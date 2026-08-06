@@ -1,0 +1,179 @@
+"""Execute campaign benchmarks and/or judges."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+from upscale_lab.benchmark.runner import BenchmarkRunner
+from upscale_lab.benchmark.schema import CaseBenchmarkStatus
+from upscale_lab.campaign.io import CampaignError, load_campaign, resolve_campaign_path
+from upscale_lab.campaign.judge_runner import run_judges
+from upscale_lab.campaign.schema import CampaignManifest
+from upscale_lab.runs.orchestrator import RunExecutionError
+
+
+def _latest_session(output_root: Path) -> Path | None:
+    if not output_root.is_dir():
+        return None
+    candidates = [
+        path
+        for path in output_root.iterdir()
+        if path.is_dir() and (path / "session.json").is_file()
+    ]
+    if not candidates:
+        return None
+    return sorted(candidates, key=lambda p: p.name)[-1]
+
+
+def run_campaign_benchmarks(
+    campaign_path: Path,
+    *,
+    only: list[str] | None = None,
+    continue_on_error: bool = True,
+) -> dict[str, Any]:
+    """Run configured benchmarks; return session paths per benchmark id."""
+    campaign_path = campaign_path.resolve()
+    campaign = load_campaign(campaign_path)
+    corpus = resolve_campaign_path(campaign_path, campaign.corpus)
+    if not corpus.is_file():
+        raise CampaignError(f"Corpus not found: {corpus}")
+
+    report: dict[str, Any] = {
+        "campaign_id": campaign.id,
+        "corpus": str(corpus),
+        "benchmarks": {},
+    }
+    selected = campaign.benchmarks
+    if only:
+        selected = [b for b in campaign.benchmarks if b.id in only]
+        missing = set(only) - {b.id for b in selected}
+        if missing:
+            raise CampaignError(f"Unknown benchmark ids: {sorted(missing)}")
+
+    for bench in selected:
+        output_root = resolve_campaign_path(campaign_path, bench.output_root)
+        try:
+            session, session_directory = BenchmarkRunner().run(
+                corpus_manifest=corpus,
+                model_id=bench.model,
+                output_root=output_root,
+                device=bench.device,
+                dtype=bench.dtype,
+                seed=bench.seed,
+                parameters=dict(bench.parameters),
+                families=bench.families or None,
+                case_ids=bench.case_ids or None,
+                limit=bench.limit,
+                continue_on_error=continue_on_error,
+            )
+        except RunExecutionError as exc:
+            report["benchmarks"][bench.id] = {
+                "ok": False,
+                "error": str(exc),
+                "diagnostics": str(exc.run_directory),
+            }
+            if not continue_on_error:
+                raise
+            continue
+        except Exception as exc:
+            report["benchmarks"][bench.id] = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+            if not continue_on_error:
+                raise
+            continue
+
+        succeeded = sum(
+            r.status is CaseBenchmarkStatus.SUCCEEDED for r in session.results
+        )
+        report["benchmarks"][bench.id] = {
+            "ok": True,
+            "session_id": session.session_id,
+            "session_path": str(session_directory),
+            "succeeded": succeeded,
+            "failed": len(session.results) - succeeded,
+        }
+    return report
+
+
+def run_campaign_judges(
+    campaign_path: Path,
+    *,
+    session_overrides: dict[str, Path] | None = None,
+    judges: list[str] | None = None,
+) -> dict[str, Any]:
+    """Judge sessions declared or discovered for a campaign."""
+    campaign_path = campaign_path.resolve()
+    campaign = load_campaign(campaign_path)
+    sessions: list[Path] = []
+    resolved_map: dict[str, str] = {}
+    overrides = session_overrides or {}
+
+    for bench in campaign.benchmarks:
+        if bench.id in overrides:
+            path = overrides[bench.id]
+        elif bench.session_path:
+            path = resolve_campaign_path(campaign_path, bench.session_path)
+        else:
+            root = resolve_campaign_path(campaign_path, bench.output_root)
+            found = _latest_session(root)
+            if found is None:
+                raise CampaignError(
+                    f"No session for benchmark {bench.id!r} under {root}; "
+                    "run campaign benchmarks first or set session_path"
+                )
+            path = found
+        if not (path / "session.json").is_file():
+            raise CampaignError(f"Invalid session for {bench.id}: {path}")
+        sessions.append(path)
+        resolved_map[bench.id] = str(path)
+
+    if not sessions:
+        raise CampaignError("Campaign has no benchmarks/sessions to judge")
+
+    eval_root = resolve_campaign_path(campaign_path, campaign.evaluation_output)
+    output = eval_root / campaign.id
+    judge_list = judges or list(campaign.judges)
+    # Always append matrix_slice + summary when not already requested
+    for extra in ("matrix_slice", "summary"):
+        if extra not in judge_list:
+            judge_list.append(extra)
+
+    annotations_dir = None
+    if campaign.annotations_dir:
+        annotations_dir = resolve_campaign_path(campaign_path, campaign.annotations_dir)
+    results = run_judges(
+        sessions=sessions,
+        output_directory=output,
+        judges=judge_list,
+        annotations_dir=annotations_dir,
+    )
+    results["campaign_id"] = campaign.id
+    results["sessions"] = resolved_map
+    # Refresh human SUMMARY with session map
+    try:
+        from upscale_lab.campaign.summary import write_campaign_summary
+
+        human = write_campaign_summary(
+            output,
+            campaign_id=campaign.id,
+            sessions=resolved_map,
+            judge_results=results.get("judges"),
+        )
+        results["summary_md"] = str(human)
+    except Exception as exc:
+        results["summary_md_error"] = f"{type(exc).__name__}: {exc}"
+    summary_path = output / "campaign-judge-summary.json"
+    summary_path.write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")
+    results["summary_path"] = str(summary_path)
+    return results
+
+
+def validate_campaign_file(campaign_path: Path) -> CampaignManifest:
+    campaign = load_campaign(campaign_path)
+    corpus = resolve_campaign_path(campaign_path, campaign.corpus)
+    if not corpus.is_file():
+        raise CampaignError(f"Corpus path does not exist: {corpus}")
+    if not campaign.benchmarks:
+        raise CampaignError("Campaign has no benchmarks")
+    return campaign

@@ -1,0 +1,79 @@
+# PiSA-SR isolated CUDA worker
+
+Upscale Lab does not install PiSA-SR into the core environment. The pinned research revision uses Python 3.10, Torch 2.0.1, Diffusers 0.25.0 and other tightly coupled dependencies. It therefore runs as a persistent protocol-v2 worker in its own virtual environment.
+
+## What is pinned
+
+- upstream repository: `csslc/PiSA-SR`;
+- revision: `9c76e12e261d1980148738a0cff41e5e27d18c9f`;
+- worker transport: persistent JSON-lines protocol v2;
+- model geometry: native ×4;
+- model load: once per benchmark session;
+- seed and all PiSA parameters: stored in `session.json` and each `run.json`.
+
+Checkpoint and base-model weights are not distributed by Upscale Lab. Their licences remain separate from the Apache-2.0 application code and must be reviewed before redistribution or commercial use.
+
+## Windows 11 / NVIDIA setup
+
+From the repository root:
+
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass
+.\scripts\pisasr\setup.ps1
+```
+
+The script creates `.venvs\pisasr`, checks out the pinned upstream commit, installs the upstream dependency set and installs Upscale Lab into that isolated environment.
+
+Download the SD 2.1 base model and the official PiSA-SR checkpoint only after accepting their respective terms. Then set paths in the same PowerShell session:
+
+```powershell
+$env:UPSCALE_LAB_PISASR_PYTHON = "$PWD\.venvs\pisasr\Scripts\python.exe"
+$env:UPSCALE_LAB_PISASR_REPO = "$PWD\.external\PiSA-SR"
+$env:UPSCALE_LAB_PISASR_SD21 = "D:\models\stable-diffusion-2-1-base"
+$env:UPSCALE_LAB_PISASR_CHECKPOINT = "D:\models\pisa_sr.pkl"
+```
+
+`UPSCALE_LAB_PISASR_CHECKPOINT` may be omitted when every command supplies `--model-path` explicitly.
+
+Before loading several gigabytes of weights, probe the isolated environment:
+
+```powershell
+& $env:UPSCALE_LAB_PISASR_PYTHON .\scripts\pisasr\probe.py
+```
+
+The probe checks Python 3.10, package versions, CUDA, the pinned Git revision and all configured paths without instantiating PiSA-SR.
+
+## First smoke run
+
+Start with a single case and fixed parameters:
+
+```powershell
+upscale-lab models list
+
+upscale-lab benchmark run `
+  --corpus corpus\smoke-v0.2\corpus.json `
+  --model pisasr `
+  --device cuda `
+  --dtype fp16 `
+  --limit 1 `
+  --param mode=adjustable `
+  --param lambda_pix=1.0 `
+  --param lambda_sem=1.0 `
+  --param color_fix=wavelet
+```
+
+PiSA-SR is fixed to ×4 in this benchmark slot. The worker rejects other target geometries rather than silently changing the protocol.
+
+## Persistent-process evidence
+
+For a multi-image benchmark, each run should record:
+
+- the same `worker_pid`;
+- increasing `persistent_request_index` values;
+- `model_session_reused: true`;
+- one `model_load_seconds` value in the session-ready metrics;
+- zero per-image model-load time in the individual run timings.
+
+## Deliberate limitations
+
+The bridge preserves the official evaluation preprocessing, including its pre-upscale and divisible-by-eight handling. It does not yet modify the upstream CUDA-only implementation for MPS, modernize the research dependency stack, or claim deterministic bit-identical results across GPU generations.

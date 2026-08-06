@@ -1,0 +1,40 @@
+schema_version: 1
+id: degradation-matrix-v1
+title: Scale × JPEG degradation matrix · SeedVR2 q8 vs Lanczos
+description: >
+  Controlled matrix from smoke text (4) + portrait (2) references.
+  Scales {2,4} × JPEG qualities {30,50,70} = 36 cases.
+  Measures OCR / LPIPS / redgradation / face-artifact under harder degradations.
+corpus: corpus/degradation-matrix-v1/corpus.json
+evaluation_output: evaluations/campaigns
+judges:
+  - lpips
+  - redgradation
+  - ocr
+  - face_artifact
+  - scoreboard
+  - matrix_slice
+  - summary
+benchmarks:
+  - id: lanczos
+    model: lanczos
+    device: cpu
+    dtype: uint8
+    output_root: benchmarks/lanczos-degradation-matrix
+    parameters: {}
+  - id: seedvr2-q8
+    model: mflux-seedvr2-3b
+    device: mlx
+    dtype: fp16
+    output_root: benchmarks/mflux-seedvr2-degradation-q8
+    parameters:
+      softness: 0.0
+      quantize_bits: 8
+      mlx_cache_limit_gb: 0
+notes: >
+  Generate corpus first: upscale-lab corpus generate-degradation-matrix --overwrite.
+  Export UPSCALE_LAB_MFLUX_PYTHON to the mflux venv python before seed runs.
+  Optionally UPSCALE_LAB_ENABLE_LPIPS=1 for LPIPS during inference.
+  Then: upscale-lab campaign run campaigns/degradation-matrix-v1.yaml
+  Judges only: upscale-lab campaign judge campaigns/degradation-matrix-v1.yaml
+  OCR: export UPSCALE_LAB_OCR_PYTHON to paddle-ocr venv if available.

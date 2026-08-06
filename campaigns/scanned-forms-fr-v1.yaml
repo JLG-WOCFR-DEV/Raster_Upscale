@@ -1,0 +1,38 @@
+schema_version: 1
+id: scanned-forms-fr-v1
+title: XFUND French scanned forms · SeedVR2 q8 vs Lanczos
+description: >
+  Real French forms from XFUND fr.val (research benchmark), with lab
+  scale×JPEG degradations. OCR FR + LPIPS + redgradation.
+corpus: corpus/scanned-forms-fr-v1/corpus.json
+evaluation_output: evaluations/campaigns
+annotations_dir: corpus/scanned-forms-fr-v1/source-annotations
+judges:
+  - lpips
+  - redgradation
+  - ocr
+  - annotation_ocr
+  - scoreboard
+  - matrix_slice
+  - summary
+benchmarks:
+  - id: lanczos
+    model: lanczos
+    device: cpu
+    dtype: uint8
+    output_root: benchmarks/lanczos-scanned-forms-fr
+    parameters: {}
+  - id: seedvr2-q8
+    model: mflux-seedvr2-3b
+    device: mlx
+    dtype: fp16
+    output_root: benchmarks/mflux-seedvr2-scanned-forms-fr-q8
+    parameters:
+      softness: 0.0
+      quantize_bits: 8
+      mlx_cache_limit_gb: 0
+notes: >
+  Download XFUND fr.val.zip + fr.val.json from
+  https://github.com/doc-analysis/XFUND/releases/tag/v1.0
+  Import: upscale-lab corpus import-xfund-fr --overwrite --limit 8
+  Set UPSCALE_LAB_OCR_LANG=fr for French OCR.

@@ -1,0 +1,127 @@
+import json
+from pathlib import Path
+from unittest.mock import patch
+
+import pytest
+
+from upscale_lab.benchmark.runner import BenchmarkRunner
+from upscale_lab.benchmark.schema import CaseBenchmarkStatus
+from upscale_lab.corpus.generate import generate_smoke_corpus
+from upscale_lab.runs.schema import RunStatus
+
+
+def test_batch_benchmark_creates_aggregate_report(tmp_path: Path) -> None:
+    _, manifest_path = generate_smoke_corpus(
+        tmp_path / "corpus",
+        seed=55,
+        cases_per_family=1,
+    )
+
+    session, session_directory = BenchmarkRunner().run(
+        corpus_manifest=manifest_path,
+        model_id="lanczos",
+        output_root=tmp_path / "benchmarks",
+        device="cpu",
+        dtype="uint8",
+        seed=42,
+        parameters={},
+        limit=2,
+    )
+
+    assert len(session.results) == 2
+    assert all(result.status is CaseBenchmarkStatus.SUCCEEDED for result in session.results)
+    assert (session_directory / "session.json").is_file()
+    assert (session_directory / "summary.json").is_file()
+    assert (session_directory / "results.csv").is_file()
+    assert (session_directory / "report.html").is_file()
+    first_run_directory = session_directory / session.results[0].run_directory
+    assert (first_run_directory / "artifacts/rois/detail-a-output.png").is_file()
+    first_run = (first_run_directory / "run.json").read_text(encoding="utf-8")
+    assert '"roi_metrics"' in first_run
+    run_report = (first_run_directory / "report.html").read_text(encoding="utf-8")
+    assert "Fixed regions of interest" in run_report
+
+    report = (session_directory / "report.html").read_text(encoding="utf-8")
+    assert "Family summary" in report
+    assert "clean-photo" in report
+    assert "Fixed regions of interest" in report
+
+
+def test_batch_benchmark_can_select_exact_case_ids(tmp_path: Path) -> None:
+    corpus, manifest_path = generate_smoke_corpus(
+        tmp_path / "corpus-cases",
+        seed=56,
+        cases_per_family=1,
+    )
+    selected_case = corpus.cases[-1]
+
+    session, _ = BenchmarkRunner().run(
+        corpus_manifest=manifest_path,
+        model_id="lanczos",
+        output_root=tmp_path / "benchmarks-cases",
+        device="cpu",
+        dtype="uint8",
+        seed=42,
+        parameters={},
+        case_ids=[selected_case.id],
+    )
+
+    assert session.selected_cases == [selected_case.id]
+    assert [result.case_id for result in session.results] == [selected_case.id]
+
+
+def test_batch_benchmark_rejects_unknown_case_ids(tmp_path: Path) -> None:
+    _, manifest_path = generate_smoke_corpus(
+        tmp_path / "corpus-missing-case",
+        seed=57,
+        cases_per_family=1,
+    )
+
+    with pytest.raises(ValueError, match="Unknown corpus case"):
+        BenchmarkRunner().run(
+            corpus_manifest=manifest_path,
+            model_id="lanczos",
+            output_root=tmp_path / "benchmarks-missing-case",
+            device="cpu",
+            dtype="uint8",
+            seed=42,
+            parameters={},
+            case_ids=["does-not-exist"],
+        )
+
+
+def test_post_inference_failure_marks_run_and_case_failed(tmp_path: Path) -> None:
+    _, manifest_path = generate_smoke_corpus(
+        tmp_path / "corpus-post-fail",
+        seed=58,
+        cases_per_family=1,
+        include_technical=False,
+    )
+
+    with patch(
+        "upscale_lab.benchmark.runner.attach_roi_artifacts",
+        side_effect=ValueError("roi boom"),
+    ):
+        session, session_directory = BenchmarkRunner().run(
+            corpus_manifest=manifest_path,
+            model_id="lanczos",
+            output_root=tmp_path / "benchmarks-post-fail",
+            device="cpu",
+            dtype="uint8",
+            seed=42,
+            parameters={},
+            limit=1,
+            continue_on_error=True,
+        )
+
+    assert len(session.results) == 1
+    result = session.results[0]
+    assert result.status is CaseBenchmarkStatus.FAILED
+    assert result.run_directory is not None
+    assert "roi boom" in (result.error or "")
+
+    run_path = session_directory / result.run_directory / "run.json"
+    run_payload = json.loads(run_path.read_text(encoding="utf-8"))
+    assert run_payload["status"] == RunStatus.FAILED.value
+    assert run_payload["error"]["message"] == "roi boom"
+    assert run_payload["output"] is not None

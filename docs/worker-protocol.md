@@ -1,0 +1,101 @@
+# External worker protocols
+
+Research engines run in isolated Python environments. The core retains a file-based request/response record for every image, even when the model process is persistent.
+
+## Version 1 — one-shot process
+
+```text
+core writes request.json
+        ↓
+core launches one worker process
+        ↓
+worker writes output + response.json
+        ↓
+core validates status, request id, paths and dimensions
+        ↓
+process exits; stdout/stderr remain with the run
+```
+
+This mode is appropriate for small utilities, protocol tests and engines whose startup cost is negligible.
+
+## Version 2 — persistent process
+
+```text
+benchmark opens model session
+        ↓
+core launches worker once
+        ↓
+stdin:  load event + model/session configuration
+stdout: ready event after model loading
+        ↓
+for every image:
+  core writes request.json
+  stdin:  run event with request/response paths
+  worker writes output + response.json
+  stdout: completed event
+        ↓
+stdin: shutdown event
+stdout: stopped event
+process exits
+```
+
+The process is sequential in version 2: one active image request at a time. This gives deterministic model ownership, straightforward CUDA-memory accounting and an unambiguous per-image log. Parallel worker pools are deferred until cancellation and memory budgets are specified.
+
+## JSON-lines control channel
+
+Version 2 reserves newline-delimited JSON messages on stdin/stdout for lifecycle control. Third-party libraries sometimes print progress text to stdout; the core records those lines but ignores anything that does not validate as a protocol event.
+
+Control commands:
+
+- `load` — model id, manifest snapshot, device, dtype, seed, resolved parameters and optional checkpoint;
+- `run` — request id plus absolute `request.json` and `response.json` paths;
+- `shutdown` — graceful model release.
+
+Worker events:
+
+- `ready` — model loaded, with optional load metrics;
+- `completed` — one request finished, with matching id and status;
+- `fatal` — session-level failure;
+- `stopped` — graceful shutdown completed.
+
+## Per-image request
+
+Both protocol versions store:
+
+- protocol and request identifiers;
+- model id and full manifest snapshot;
+- normalized input and required output paths;
+- run directory;
+- source and target geometry;
+- device, dtype and seed;
+- resolved model parameters;
+- optional checkpoint path.
+
+A response contains the matching request id, status, output path, optional warnings, artifacts and model-specific metrics. Failures contain a structured error and traceback.
+
+## Command placeholders
+
+Manifest commands may contain:
+
+- `{python}` — current core interpreter, mainly for fixtures;
+- `{run_directory}` — absolute run or model-session directory;
+- `{request}` and `{response}` — version-1 file paths;
+- `{env:VARIABLE_NAME}` — required machine-specific value, such as an isolated Python executable.
+
+An unresolved environment placeholder makes the model unavailable with an explicit diagnostic.
+
+## Timeouts and diagnostics
+
+Each manifest independently declares:
+
+- per-request timeout;
+- persistent startup/model-load timeout;
+- graceful shutdown timeout.
+
+Version 1 stores per-run stdout/stderr. Version 2 stores session-wide streams under `model-session/worker-session/` and snapshots them into each run after its request.
+
+## Path policy
+
+The output and every worker-declared artifact must resolve inside the current run directory. Request ids and response schemas are validated. This prevents accidental outside paths from being accepted as benchmark artifacts and keeps run archives self-contained.
+
+This is a provenance and containment boundary, not a sandbox against malicious model code. Model repositories and checkpoints remain executable third-party inputs and must be revision-pinned and reviewed.

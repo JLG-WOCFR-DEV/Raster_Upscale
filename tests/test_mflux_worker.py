@@ -1,0 +1,201 @@
+from __future__ import annotations
+
+import sys
+import types
+from pathlib import Path
+
+import pytest
+from PIL import Image
+
+from upscale_lab.workers.mflux_seedvr2_persistent import (
+    EXPECTED_MFLUX_VERSION,
+    MFluxConfigurationError,
+    MFluxSeedVR2Engine,
+)
+from upscale_lab.workers.protocol import PersistentCommand, WorkerGeometry, WorkerRequest
+
+
+class _FakeSeedVR2:
+    constructor_calls: list[dict[str, object]] = []
+    generation_calls: list[dict[str, object]] = []
+
+    def __init__(self, **kwargs: object) -> None:
+        self.constructor_calls.append(kwargs)
+
+    def generate_image(self, **kwargs: object) -> Image.Image:
+        self.generation_calls.append(kwargs)
+        return Image.new("RGB", (61, 45), (92, 110, 137))
+
+
+def _install_fake_mflux(monkeypatch: pytest.MonkeyPatch) -> types.ModuleType:
+    mx = types.ModuleType("mlx.core")
+    mx.cache_limit = None
+    mx.reset_count = 0
+    mx.clear_count = 0
+
+    def set_cache_limit(value: int) -> None:
+        mx.cache_limit = value
+
+    def reset_peak_memory() -> None:
+        mx.reset_count += 1
+
+    def clear_cache() -> None:
+        mx.clear_count += 1
+
+    mx.set_cache_limit = set_cache_limit
+    mx.reset_peak_memory = reset_peak_memory
+    mx.clear_cache = clear_cache
+    mx.get_active_memory = lambda: 64 * 1024**2
+    mx.get_peak_memory = lambda: 128 * 1024**2
+    mx.get_cache_memory = lambda: 32 * 1024**2
+
+    mlx = types.ModuleType("mlx")
+    mlx.__path__ = []
+    mlx.core = mx
+
+    mflux = types.ModuleType("mflux")
+    mflux.__path__ = []
+    models = types.ModuleType("mflux.models")
+    models.__path__ = []
+    common = types.ModuleType("mflux.models.common")
+    common.__path__ = []
+    config = types.ModuleType("mflux.models.common.config")
+    seedvr2 = types.ModuleType("mflux.models.seedvr2")
+
+    class FakeModelConfig:
+        @staticmethod
+        def seedvr2_3b() -> str:
+            return "seedvr2-3b-config"
+
+    config.ModelConfig = FakeModelConfig
+    seedvr2.SeedVR2 = _FakeSeedVR2
+
+    modules = {
+        "mlx": mlx,
+        "mlx.core": mx,
+        "mflux": mflux,
+        "mflux.models": models,
+        "mflux.models.common": common,
+        "mflux.models.common.config": config,
+        "mflux.models.seedvr2": seedvr2,
+    }
+    for name, module in modules.items():
+        monkeypatch.setitem(sys.modules, name, module)
+    return mx
+
+
+def _load_command(parameters: dict[str, object] | None = None) -> PersistentCommand:
+    return PersistentCommand(
+        event="load",
+        model_id="mflux-seedvr2-3b",
+        session_directory="/tmp/mflux-test-session",
+        device="mlx",
+        dtype="fp16",
+        seed=17,
+        parameters=parameters or {},
+        manifest={"implementation": {"revision": EXPECTED_MFLUX_VERSION}},
+    )
+
+
+def test_mflux_engine_persists_model_and_normalises_exact_geometry(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("UPSCALE_LAB_ALLOW_NON_APPLE_MFLUX", "1")
+    monkeypatch.setattr(
+        "upscale_lab.workers.mflux_seedvr2_persistent.package_metadata.version",
+        lambda name: EXPECTED_MFLUX_VERSION,
+    )
+    mx = _install_fake_mflux(monkeypatch)
+    _FakeSeedVR2.constructor_calls.clear()
+    _FakeSeedVR2.generation_calls.clear()
+
+    engine = MFluxSeedVR2Engine(
+        _load_command({"softness": 0.25, "quantize_bits": 8, "mlx_cache_limit_gb": 2})
+    )
+    source_path = tmp_path / "input.png"
+    source = Image.new("RGBA", (16, 12), (20, 30, 40, 0))
+    alpha = Image.new("L", source.size)
+    for y in range(alpha.height):
+        for x in range(alpha.width):
+            alpha.putpixel((x, y), min(255, x * 12 + y * 4))
+    source.putalpha(alpha)
+    source.save(source_path)
+
+    output_path = tmp_path / "run" / "artifacts" / "output.png"
+    request = WorkerRequest(
+        protocol_version=2,
+        request_id="request-1",
+        model_id="mflux-seedvr2-3b",
+        input_path=str(source_path),
+        output_path=str(output_path),
+        run_directory=str(tmp_path / "run"),
+        device="mlx",
+        dtype="fp16",
+        seed=23,
+        geometry=WorkerGeometry(
+            source_width=16,
+            source_height=12,
+            target_width=64,
+            target_height=48,
+            effective_scale_x=4.0,
+            effective_scale_y=4.0,
+        ),
+        parameters={"softness": 0.25, "quantize_bits": 8, "mlx_cache_limit_gb": 2},
+    )
+
+    result_path, metrics, warnings = engine.infer(request)
+
+    assert result_path == output_path
+    with Image.open(result_path) as result:
+        assert result.size == (64, 48)
+        assert result.mode == "RGBA"
+        assert result.getchannel("A").getextrema()[0] < result.getchannel("A").getextrema()[1]
+    assert metrics["persistent_request_index"] == 1
+    assert metrics["requested_shortest_side"] == 48
+    assert metrics["raw_output_width"] == 61
+    assert metrics["raw_output_height"] == 45
+    assert metrics["exact_target_resize_applied"] is True
+    assert metrics["alpha_passthrough"] is True
+    assert metrics["mlx_peak_memory_mb"] == 128.0
+    assert _FakeSeedVR2.constructor_calls == [
+        {
+            "model_config": "seedvr2-3b-config",
+            "quantize": 8,
+        }
+    ]
+    assert _FakeSeedVR2.generation_calls[0]["seed"] == 23
+    assert _FakeSeedVR2.generation_calls[0]["resolution"] == 48
+    assert _FakeSeedVR2.generation_calls[0]["softness"] == 0.25
+    assert mx.cache_limit == 2 * 1024**3
+    assert warnings
+
+    engine.close()
+    assert mx.clear_count == 1
+
+
+def test_mflux_engine_rejects_unpinned_runtime(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("UPSCALE_LAB_ALLOW_NON_APPLE_MFLUX", "1")
+    monkeypatch.delenv("UPSCALE_LAB_ALLOW_UNPINNED_MFLUX", raising=False)
+    monkeypatch.setattr(
+        "upscale_lab.workers.mflux_seedvr2_persistent.package_metadata.version",
+        lambda name: "99.0.0",
+    )
+
+    with pytest.raises(MFluxConfigurationError, match="version mismatch"):
+        MFluxSeedVR2Engine(_load_command())
+
+
+def test_mflux_engine_requires_apple_silicon_by_default(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("UPSCALE_LAB_ALLOW_NON_APPLE_MFLUX", raising=False)
+    monkeypatch.setattr(
+        "upscale_lab.workers.mflux_seedvr2_persistent.platform.system", lambda: "Linux"
+    )
+    monkeypatch.setattr(
+        "upscale_lab.workers.mflux_seedvr2_persistent.platform.machine", lambda: "x86_64"
+    )
+
+    with pytest.raises(MFluxConfigurationError, match="Apple Silicon"):
+        MFluxSeedVR2Engine(_load_command())

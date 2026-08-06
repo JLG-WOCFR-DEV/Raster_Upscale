@@ -1,0 +1,42 @@
+schema_version: 1
+id: nvidia-smoke-v1
+title: NVIDIA Real-PLKSR smoke (full vs tiled)
+description: >
+  Canonical RTX smoke: Real-PLKSR NomosWebPhoto 4x on technical sentinels,
+  full-frame then tiled, for evidence bundles and blind comparison.
+  Prefer scripts/rtx/realplksr-smoke.ps1 on Windows; this YAML documents intent.
+corpus: corpus/smoke-v0.2/corpus.json
+evaluation_output: evaluations/campaigns
+judges:
+  - lpips
+  - redgradation
+  - scoreboard
+  - summary
+benchmarks:
+  - id: realplksr-full
+    model: realplksr-nomos-webphoto-4x
+    device: cuda
+    dtype: fp16
+    output_root: benchmarks/realplksr-smoke/full-frame
+    case_ids:
+      - technical-seams
+    parameters:
+      tile_size: 0
+      tile_overlap: 32
+      allow_tf32: false
+  - id: realplksr-tiled
+    model: realplksr-nomos-webphoto-4x
+    device: cuda
+    dtype: fp16
+    output_root: benchmarks/realplksr-smoke/tiled
+    case_ids:
+      - technical-seams
+      - technical-alpha
+    parameters:
+      tile_size: 96
+      tile_overlap: 32
+      allow_tf32: false
+notes: >
+  On Windows, run RUN_ME.ps1 from the NVIDIA export pack, or:
+  .\\scripts\\rtx\\realplksr-smoke.ps1
+  Fetch checkpoint with --accept-license CC-BY-4.0 first.

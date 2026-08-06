@@ -1,0 +1,208 @@
+# Architecture
+
+```text
+CLI / future Tauri desktop shell
+          |
+          +---------------- corpus generator / validator
+          |                         |
+          |                         v
+          |                    corpus.json
+          |
+          +---------------- benchmark runner
+          |                         |
+          |                         +---- opens one ModelSession
+          |                         +---- reuses model across cases
+          |                         +---- closes model once
+          v
+   Run orchestrator -------- one self-contained run per case
+          |
+          +---- manifest repository ---- provenance / capabilities / licences
+          |
+          +---- managed model cache ---- SHA-256 / atomic install / receipt
+          |
+          +---- image normalization ---- EXIF / ICC record / geometry
+          |
+          +---- adapter registry
+          |       |
+          |       +---- Lanczos baseline
+          |       +---- Spandrel checkpoint adapter
+          |       |          +---- full-frame or context-crop pixel tiling
+          |       |
+          |       +---- external process adapter
+          |                  |
+          |                  +---- protocol v1 one-shot
+          |                  +---- protocol v2 persistent
+          |                              |
+          |                              +---- isolated PiSA environment
+          |                              +---- future OSEDiff / MFLUX
+          |
+          +---- reference metrics / ROI artifacts
+          +---- run.json + report.html
+                              |
+                              v
+                    session.json + aggregate report
+```
+
+## Ownership boundaries
+
+The core owns:
+
+- corpus, manifest, run and worker schemas;
+- input normalization and target geometry;
+- checkpoint lookup, hashes and provenance records;
+- model-session lifecycle;
+- process launch and protocol validation;
+- output-dimension checks;
+- common metrics and reports;
+- batch orchestration and failure retention.
+
+A model adapter owns only:
+
+- runtime availability;
+- model loading and release;
+- conversion between normalized image files and tensors;
+- inference;
+- model-specific tiling or post-processing declared in its manifest;
+- model-specific metrics and artifacts.
+
+## Model sessions
+
+A benchmark calls `load` once and reuses the returned opaque model handle. Individual runs retain zero per-image load/unload durations and link to a shared session id, load duration and use index. The session records final reuse count and unload duration.
+
+This is required for large diffusion pipelines: reloading SD 2.1, its VAE and LoRA state for every corpus image would make timing results meaningless.
+
+## Spandrel path
+
+Spandrel detects architecture and native scale from a checkpoint. Upscale Lab records that metadata and currently accepts RGB→RGB image descriptors.
+
+Pixel tiling uses non-overlapping core regions with clipped read-only context:
+
+```text
+expanded source tile → model → discard context prediction → copy core prediction
+```
+
+Every source pixel belongs to exactly one core. There is no feathered average of two independent predictions. The seam sentinel remains mandatory because finite context can still expose model receptive-field discontinuities.
+
+## Persistent research workers
+
+The core and research repositories do not share dependency resolution. PiSA-SR uses a Python 3.10 environment while the benchmark core uses Python 3.11+. Protocol v2 keeps the external process alive but preserves one `request.json`/`response.json` pair per run.
+
+## Storage model
+
+A normal run remains self-contained:
+
+```text
+runs/<run-id>/
+├── run.json
+├── model-manifest.yaml
+├── report.html
+├── traceback.txt                 # failures only
+├── worker/                       # external adapters only
+│   ├── request.json
+│   ├── response.json
+│   ├── stdout.txt
+│   └── stderr.txt
+└── artifacts/
+    ├── input-normalized.png
+    ├── output.png
+    ├── reference-normalized.png  # optional
+    └── previews / ROI artifacts
+```
+
+A benchmark adds shared model state without changing the run format:
+
+```text
+benchmarks/<session-id>/
+├── session.json
+├── report.html
+├── summary.json
+├── results.csv
+├── model-session/
+│   └── worker-session/           # persistent-worker logs/load command
+└── runs/<run-id>/...
+```
+
+Managed checkpoints live outside run archives in the platform model cache. Runs record the resolved path and SHA-256; model weights are never copied into every run.
+
+## Security boundary
+
+Worker outputs and declared artifacts must stay inside the run directory. Request ids match, JSON documents are strict, timeouts are enforced, checkpoint hashes are verified where pinned, and stdout/stderr are retained.
+
+These controls do not make arbitrary model code safe. Isolated workers are trusted local executables, not an operating-system sandbox.
+
+## 0.4 diagnostics and Apple worker
+
+Spandrel tiled inference now emits core-boundary coordinates after any native-scale and exact-target transformation. The orchestrator owns seam analysis so every tiled Spandrel model is evaluated by the same detector rather than by model-specific code.
+
+```text
+Spandrel adapter
+  └─ tile boundaries in final-output pixels
+        ↓
+Run orchestrator
+  ├─ output − reference residual, when available
+  ├─ output − bicubic(source) fallback
+  ├─ seam metrics
+  └─ annotated seam artifact
+```
+
+The MFLUX SeedVR2 integration remains a separate persistent process:
+
+```text
+benchmark core (Python 3.11)
+  ↓ JSON-lines protocol v2
+isolated MFLUX 0.18.0 environment
+  ├─ native MLX model load once
+  ├─ sequential SeedVR2 inference
+  ├─ exact target-size normalization
+  └─ MLX memory diagnostics
+```
+
+The isolation prevents MFLUX/MLX dependencies from constraining CUDA research environments or the lightweight benchmark core.
+
+## 0.5 blind-evaluation boundary
+
+Human evaluation consumes completed benchmark sessions; it never calls a model directly.
+
+```text
+session A ─┐
+session B ─┼─ common corpus/source/geometry validation
+session C ─┘
+                 ↓
+      deterministic pair schedule
+                 ↓
+   copied source/reference/candidate assets
+                 ↓
+ public evaluation.json + private answer-key.json
+                 ↓
+ static index.html → exported vote JSON
+                 ↓
+ answer-key reveal → summary HTML/JSON/CSV
+```
+
+The evaluator HTML receives blinded candidate ids only. Session and model identities remain in the separate answer key. This is protocol blindness, not cryptographic secrecy; evaluators must not inspect the answer-key file.
+
+Human questions remain separate. Fidelity, detail, artifact absence and overall preference are not automatically reduced to a single product score.
+
+## 0.5 evidence-bundle boundary
+
+A hardware session can be transferred without transferring its runtime or model weights:
+
+```text
+completed benchmark session
+          ↓
+ schema/artifact/hash audit
+          ↓
+ isolated staging copy
+          ↓
+ remove checkpoint-like files
+          ↓
+ redact structured absolute paths
+          ↓
+ per-file size/SHA-256 manifest
+          ↓
+ ZIP creation → full self-verification → atomic publish
+```
+
+Verification rejects traversal, duplicate members, undeclared files, missing files, size changes and hash changes. Extraction occurs only after full verification and confines every member to the selected destination.
+
+Evidence bundles are not environment snapshots. Repositories, virtual environments, package caches and weights remain external; their versions and provenance must be reconstructed from the run/session records.

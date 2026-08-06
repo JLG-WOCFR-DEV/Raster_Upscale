@@ -1,0 +1,131 @@
+"""Campaign load + judge runner smoke (no heavy models)."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import yaml
+from typer.testing import CliRunner
+
+from upscale_lab.campaign.io import load_campaign
+from upscale_lab.campaign.judge_runner import run_judges
+from upscale_lab.cli import app
+from upscale_lab.runs.orchestrator import RunOrchestrator
+from PIL import Image, ImageDraw
+import shutil
+
+
+def _tiny_session(root: Path, *, model: str, psnr: float) -> Path:
+    root.mkdir(parents=True, exist_ok=True)
+    src = root / "src.png"
+    ref = root / "ref.png"
+    reference = Image.new("RGB", (64, 48), (200, 200, 200))
+    ImageDraw.Draw(reference).rectangle((8, 8, 40, 40), fill=(10, 10, 120))
+    reference.save(ref)
+    reference.resize((32, 24)).save(src)
+    record, run_dir = RunOrchestrator().run(
+        model_id="lanczos",
+        source_path=src,
+        output_root=root / "runs",
+        scale=2,
+        target_width=None,
+        target_height=None,
+        device="cpu",
+        dtype="uint8",
+        seed=1,
+        parameters={},
+        reference_path=ref,
+    )
+    session_dir = root / "session"
+    session_dir.mkdir()
+    rel = Path("runs") / run_dir.name
+    shutil.copytree(run_dir, session_dir / rel)
+    qm = dict(record.quality_metrics)
+    qm["reference_psnr_db"] = psnr
+    (session_dir / "session.json").write_text(
+        json.dumps(
+            {
+                "session_id": f"sess-{model}",
+                "model_id": model,
+                "parameters": {},
+                "completed_at": "2026-01-01T00:00:00Z",
+                "results": [
+                    {
+                        "case_id": "case-a",
+                        "family": "clean-photo",
+                        "status": "succeeded",
+                        "run_directory": str(rel).replace("\\", "/"),
+                        "quality_metrics": qm,
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    return session_dir
+
+
+def test_load_campaign_yaml(tmp_path: Path) -> None:
+    path = tmp_path / "c.yaml"
+    path.write_text(
+        yaml.safe_dump(
+            {
+                "schema_version": 1,
+                "id": "demo-campaign",
+                "title": "Demo",
+                "corpus": "corpus.json",
+                "benchmarks": [
+                    {
+                        "id": "lanczos",
+                        "model": "lanczos",
+                        "output_root": "benchmarks/x",
+                    }
+                ],
+                "judges": ["lpips", "scoreboard"],
+            }
+        ),
+        encoding="utf-8",
+    )
+    campaign = load_campaign(path)
+    assert campaign.id == "demo-campaign"
+    assert campaign.benchmarks[0].model == "lanczos"
+
+
+def test_judge_lpips_and_scoreboard(tmp_path: Path) -> None:
+    a = _tiny_session(tmp_path / "A", model="mflux-seedvr2-3b", psnr=30.0)
+    # patch model label via session already
+    b = _tiny_session(tmp_path / "B", model="lanczos", psnr=25.0)
+    # Ensure quality metrics include lpips keys for ranking from session
+    for session in (a, b):
+        data = json.loads((session / "session.json").read_text(encoding="utf-8"))
+        for result in data["results"]:
+            result["quality_metrics"]["reference_lpips_alex"] = (
+                0.1 if "seed" in data["model_id"] else 0.4
+            )
+            result["quality_metrics"]["reference_dists"] = 0.2
+            result["quality_metrics"]["reference_ssim"] = 0.9
+        (session / "session.json").write_text(json.dumps(data), encoding="utf-8")
+        # also run.json
+        run_rel = data["results"][0]["run_directory"]
+        run_path = session / run_rel / "run.json"
+        run = json.loads(run_path.read_text(encoding="utf-8"))
+        run["quality_metrics"].update(data["results"][0]["quality_metrics"])
+        run_path.write_text(json.dumps(run), encoding="utf-8")
+
+    out = tmp_path / "judges"
+    report = run_judges(
+        sessions=[a, b],
+        output_directory=out,
+        judges=["lpips", "scoreboard"],
+    )
+    assert report["judges"]["lpips"]["ok"] is True
+    assert report["judges"]["scoreboard"]["ok"] is True
+    assert (out / "scoreboard" / "scoreboard.md").is_file()
+
+
+def test_cli_judge_help() -> None:
+    runner = CliRunner()
+    result = runner.invoke(app, ["judge", "run", "--help"])
+    assert result.exit_code == 0
+    assert "lpips" in result.stdout.lower() or "session" in result.stdout.lower()

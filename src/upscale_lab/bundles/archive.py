@@ -1,0 +1,552 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import shutil
+import tempfile
+import uuid
+import zipfile
+from datetime import UTC, datetime
+from pathlib import Path, PurePosixPath
+from typing import Any
+
+import yaml
+
+from upscale_lab import __version__
+from upscale_lab.benchmark.schema import BenchmarkSessionRecord, CaseBenchmarkStatus
+from upscale_lab.bundles.schema import (
+    BundleFileRecord,
+    EvidenceBundleManifest,
+    SessionAuditRecord,
+)
+from upscale_lab.image.io import sha256_file
+from upscale_lab.runs.schema import RunRecord, RunStatus
+
+
+class BundleError(ValueError):
+    """Raised when a benchmark evidence bundle is invalid or unsafe."""
+
+
+_WINDOWS_ABSOLUTE = re.compile(r"^[A-Za-z]:[\\/]")
+
+# Hard limits for untrusted evidence ZIPs (zip-bomb / memory-exhaustion mitigation).
+DEFAULT_MAX_MEMBER_BYTES = 512 * 1024 * 1024  # 512 MiB per file
+DEFAULT_MAX_TOTAL_UNCOMPRESSED_BYTES = 4 * 1024 * 1024 * 1024  # 4 GiB total
+DEFAULT_MAX_MEMBER_COUNT = 50_000
+_HASH_CHUNK_SIZE = 1024 * 1024
+
+
+def audit_benchmark_session(session_directory: Path) -> SessionAuditRecord:
+    root = session_directory.resolve()
+    audit = SessionAuditRecord()
+    session_path = root / "session.json"
+    if not session_path.is_file():
+        audit.errors.append(f"Missing session.json in {root}")
+        return audit
+    try:
+        session = BenchmarkSessionRecord.model_validate_json(
+            session_path.read_text(encoding="utf-8")
+        )
+    except (OSError, ValueError) as exc:
+        audit.errors.append(f"Invalid session.json: {exc}")
+        return audit
+    audit.session_id = session.session_id
+    if not session.completed_at:
+        audit.errors.append("Benchmark session has no completed_at timestamp")
+
+    for result in session.results:
+        if result.status is CaseBenchmarkStatus.FAILED:
+            audit.failed_runs += 1
+            audit.warnings.append(f"Case {result.case_id} failed: {result.error or 'unknown error'}")
+            continue
+        audit.successful_runs += 1
+        if not result.run_directory:
+            audit.errors.append(f"Successful case {result.case_id} has no run_directory")
+            continue
+        try:
+            run_directory = _safe_child(root, result.run_directory)
+        except BundleError as exc:
+            audit.errors.append(str(exc))
+            continue
+        run_path = run_directory / "run.json"
+        if not run_path.is_file():
+            audit.errors.append(f"Missing run.json for case {result.case_id}")
+            continue
+        try:
+            run = RunRecord.model_validate_json(run_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            audit.errors.append(f"Invalid run.json for case {result.case_id}: {exc}")
+            continue
+        if run.status is not RunStatus.SUCCEEDED:
+            audit.errors.append(f"Run {run.run_id} is not marked succeeded")
+        if result.run_id and run.run_id != result.run_id:
+            audit.errors.append(f"Run id mismatch for case {result.case_id}")
+        if run.request.model_id != session.model_id:
+            audit.errors.append(f"Model id mismatch for run {run.run_id}")
+        for artifact_name, relative in run.artifacts.items():
+            try:
+                artifact = _safe_child(run_directory, relative)
+            except BundleError as exc:
+                audit.errors.append(f"Run {run.run_id} artifact {artifact_name}: {exc}")
+                continue
+            audit.checked_artifacts += 1
+            if not artifact.is_file():
+                audit.errors.append(
+                    f"Run {run.run_id} missing artifact {artifact_name}: {relative}"
+                )
+        _verify_recorded_image_hash(
+            audit,
+            run_directory,
+            run,
+            record_section=run.input,
+            metadata_key="normalized",
+            artifact_key="input_normalized",
+            label="input",
+        )
+        _verify_recorded_image_hash(
+            audit,
+            run_directory,
+            run,
+            record_section=run.reference,
+            metadata_key="normalized",
+            artifact_key="reference_normalized",
+            label="reference",
+        )
+        _verify_recorded_image_hash(
+            audit,
+            run_directory,
+            run,
+            record_section=run.output,
+            metadata_key=None,
+            artifact_key="output",
+            label="output",
+        )
+    return audit
+
+
+def create_session_bundle(
+    *,
+    session_directory: Path,
+    output_path: Path,
+    redact_structured_paths: bool = True,
+    allow_incomplete: bool = False,
+    overwrite: bool = False,
+) -> tuple[EvidenceBundleManifest, Path]:
+    source = session_directory.resolve()
+    audit = audit_benchmark_session(source)
+    if audit.errors and not allow_incomplete:
+        raise BundleError("Session audit failed:\n" + "\n".join(audit.errors))
+    if audit.session_id is None:
+        raise BundleError("Session id could not be determined")
+
+    destination = output_path.resolve()
+    if destination.suffix.lower() != ".zip":
+        destination = destination.with_suffix(".zip")
+    if destination.exists() and not overwrite:
+        raise BundleError(f"Bundle already exists: {destination}")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+
+    with tempfile.TemporaryDirectory(prefix="upscale-lab-bundle-") as temporary:
+        staging_root = Path(temporary)
+        staged_session = staging_root / "session"
+        shutil.copytree(source, staged_session)
+        _remove_model_weights(staged_session)
+        if redact_structured_paths:
+            _redact_structured_files(staged_session)
+
+        file_records = [
+            BundleFileRecord(
+                path=path.relative_to(staging_root).as_posix(),
+                size_bytes=path.stat().st_size,
+                sha256=sha256_file(path),
+                role=_classify_file(path),
+            )
+            for path in sorted(staged_session.rglob("*"))
+            if path.is_file()
+        ]
+        manifest = EvidenceBundleManifest(
+            bundle_id=_make_bundle_id(),
+            created_at=datetime.now(UTC),
+            upscale_lab_version=__version__,
+            session_id=audit.session_id,
+            structured_paths_redacted=redact_structured_paths,
+            redaction_scope=(
+                "Absolute filesystem paths in JSON, JSONL, YAML and YML values were replaced. "
+                "Free-form logs may still contain local paths."
+                if redact_structured_paths
+                else "No path redaction was applied."
+            ),
+            audit=audit,
+            files=file_records,
+        )
+        manifest_bytes = json.dumps(
+            manifest.model_dump(mode="json"), indent=2, ensure_ascii=False
+        ).encode("utf-8")
+        temporary_archive = destination.with_name(destination.name + ".part")
+        try:
+            with zipfile.ZipFile(
+                temporary_archive,
+                mode="w",
+                compression=zipfile.ZIP_DEFLATED,
+                compresslevel=6,
+            ) as archive:
+                archive.writestr("bundle-manifest.json", manifest_bytes)
+                for record in file_records:
+                    archive.write(staging_root / record.path, arcname=record.path)
+            verify_session_bundle(temporary_archive)
+            if destination.exists():
+                destination.unlink()
+            temporary_archive.replace(destination)
+        finally:
+            if temporary_archive.exists():
+                temporary_archive.unlink()
+    return manifest, destination
+
+
+def verify_session_bundle(
+    path: Path,
+    *,
+    max_member_bytes: int = DEFAULT_MAX_MEMBER_BYTES,
+    max_total_uncompressed_bytes: int = DEFAULT_MAX_TOTAL_UNCOMPRESSED_BYTES,
+    max_member_count: int = DEFAULT_MAX_MEMBER_COUNT,
+) -> EvidenceBundleManifest:
+    archive_path = path.resolve()
+    if not archive_path.is_file():
+        raise BundleError(f"Bundle does not exist: {archive_path}")
+    try:
+        with zipfile.ZipFile(archive_path, "r") as archive:
+            names = archive.namelist()
+            if len(names) > max_member_count:
+                raise BundleError(
+                    f"Bundle has too many members ({len(names)} > {max_member_count})"
+                )
+            if len(names) != len(set(names)):
+                raise BundleError("Bundle contains duplicate archive member names")
+            for name in names:
+                _validate_archive_name(name)
+            if "bundle-manifest.json" not in names:
+                raise BundleError("Bundle is missing bundle-manifest.json")
+            _assert_member_size_limits(
+                archive,
+                "bundle-manifest.json",
+                max_member_bytes=max_member_bytes,
+            )
+            manifest = EvidenceBundleManifest.model_validate_json(
+                archive.read("bundle-manifest.json")
+            )
+            declared = {record.path: record for record in manifest.files}
+            actual = {
+                name
+                for name in names
+                if name != "bundle-manifest.json" and not name.endswith("/")
+            }
+            if actual != set(declared):
+                missing = sorted(set(declared) - actual)
+                extra = sorted(actual - set(declared))
+                details = []
+                if missing:
+                    details.append("missing: " + ", ".join(missing))
+                if extra:
+                    details.append("undeclared: " + ", ".join(extra))
+                raise BundleError("Bundle file manifest mismatch (" + "; ".join(details) + ")")
+            total_declared = sum(record.size_bytes for record in declared.values())
+            if total_declared > max_total_uncompressed_bytes:
+                raise BundleError(
+                    f"Bundle declared uncompressed size {total_declared} exceeds limit "
+                    f"{max_total_uncompressed_bytes}"
+                )
+            cumulative = 0
+            for name, record in declared.items():
+                if record.size_bytes > max_member_bytes:
+                    raise BundleError(
+                        f"Declared size for {name} exceeds per-member limit "
+                        f"({record.size_bytes} > {max_member_bytes})"
+                    )
+                _assert_member_size_limits(
+                    archive,
+                    name,
+                    max_member_bytes=max_member_bytes,
+                    expected_size=record.size_bytes,
+                )
+                size, digest = _hash_member_streaming(
+                    archive,
+                    name,
+                    max_bytes=max_member_bytes,
+                )
+                if size != record.size_bytes:
+                    raise BundleError(f"Size mismatch for {name}")
+                if digest != record.sha256:
+                    raise BundleError(f"SHA-256 mismatch for {name}")
+                cumulative += size
+                if cumulative > max_total_uncompressed_bytes:
+                    raise BundleError(
+                        f"Bundle uncompressed size exceeds limit "
+                        f"{max_total_uncompressed_bytes}"
+                    )
+            session_member = "session/session.json"
+            if session_member not in actual:
+                raise BundleError("Bundle is missing session/session.json")
+            session_payload, _ = _read_member_capped(
+                archive,
+                session_member,
+                max_bytes=max_member_bytes,
+            )
+            BenchmarkSessionRecord.model_validate_json(session_payload)
+            return manifest
+    except zipfile.BadZipFile as exc:
+        raise BundleError(f"Invalid ZIP bundle: {exc}") from exc
+
+
+def extract_session_bundle(
+    *,
+    bundle_path: Path,
+    output_directory: Path,
+    overwrite: bool = False,
+    max_member_bytes: int = DEFAULT_MAX_MEMBER_BYTES,
+    max_total_uncompressed_bytes: int = DEFAULT_MAX_TOTAL_UNCOMPRESSED_BYTES,
+    max_member_count: int = DEFAULT_MAX_MEMBER_COUNT,
+) -> tuple[EvidenceBundleManifest, Path]:
+    manifest = verify_session_bundle(
+        bundle_path,
+        max_member_bytes=max_member_bytes,
+        max_total_uncompressed_bytes=max_total_uncompressed_bytes,
+        max_member_count=max_member_count,
+    )
+    destination = output_directory.resolve()
+    if destination.exists() and any(destination.iterdir()) and not overwrite:
+        raise BundleError(f"Extraction directory is not empty: {destination}")
+    destination.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(bundle_path.resolve(), "r") as archive:
+        written = 0
+        for member in archive.infolist():
+            if member.is_dir():
+                continue
+            target = _safe_child(destination, member.filename)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            size = _extract_member_capped(
+                archive,
+                member,
+                target,
+                max_bytes=max_member_bytes,
+            )
+            written += size
+            if written > max_total_uncompressed_bytes:
+                raise BundleError(
+                    f"Extraction exceeded uncompressed size limit "
+                    f"{max_total_uncompressed_bytes}"
+                )
+    return manifest, destination
+
+
+def _verify_recorded_image_hash(
+    audit: SessionAuditRecord,
+    run_directory: Path,
+    run: RunRecord,
+    *,
+    record_section: dict[str, Any] | None,
+    metadata_key: str | None,
+    artifact_key: str,
+    label: str,
+) -> None:
+    if record_section is None or artifact_key not in run.artifacts:
+        return
+    metadata = record_section if metadata_key is None else record_section.get(metadata_key)
+    if not isinstance(metadata, dict) or not isinstance(metadata.get("sha256"), str):
+        audit.warnings.append(f"Run {run.run_id} has no recorded {label} SHA-256")
+        return
+    try:
+        path = _safe_child(run_directory, run.artifacts[artifact_key])
+    except BundleError as exc:
+        audit.errors.append(f"Run {run.run_id} {label}: {exc}")
+        return
+    if path.is_file() and sha256_file(path) != metadata["sha256"]:
+        audit.errors.append(f"Run {run.run_id} {label} SHA-256 mismatch")
+
+
+def _remove_model_weights(root: Path) -> None:
+    weight_suffixes = {".ckpt", ".safetensors", ".pt", ".pth", ".onnx", ".gguf"}
+    for path in list(root.rglob("*")):
+        if path.is_file() and path.suffix.lower() in weight_suffixes:
+            path.unlink()
+
+
+def _redact_structured_files(root: Path) -> None:
+    for path in root.rglob("*"):
+        if not path.is_file():
+            continue
+        suffix = path.suffix.lower()
+        try:
+            if suffix == ".json":
+                payload = json.loads(path.read_text(encoding="utf-8"))
+                path.write_text(
+                    json.dumps(_redact_value(payload), indent=2, ensure_ascii=False),
+                    encoding="utf-8",
+                )
+            elif suffix == ".jsonl":
+                lines = []
+                for line in path.read_text(encoding="utf-8").splitlines():
+                    if not line.strip():
+                        continue
+                    lines.append(json.dumps(_redact_value(json.loads(line)), ensure_ascii=False))
+                path.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+            elif suffix in {".yaml", ".yml"}:
+                payload = yaml.safe_load(path.read_text(encoding="utf-8"))
+                path.write_text(
+                    yaml.safe_dump(_redact_value(payload), sort_keys=False, allow_unicode=True),
+                    encoding="utf-8",
+                )
+        except (OSError, ValueError, yaml.YAMLError):
+            # Evidence collection must not silently destroy an unfamiliar structured file.
+            continue
+
+
+def _redact_value(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {key: _redact_value(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_redact_value(item) for item in value]
+    if isinstance(value, str) and _looks_like_absolute_path(value):
+        normalized = value.replace("\\", "/").rstrip("/")
+        basename = normalized.rsplit("/", 1)[-1] or "root"
+        return f"redacted://local/{basename}"
+    return value
+
+
+def _looks_like_absolute_path(value: str) -> bool:
+    if value.startswith(("http://", "https://", "redacted://", "file://")):
+        return False
+    return value.startswith("/") or bool(_WINDOWS_ABSOLUTE.match(value))
+
+
+def _classify_file(path: Path) -> str:
+    name = path.name.lower()
+    suffix = path.suffix.lower()
+    if name == "session.json":
+        return "session-record"
+    if name == "run.json":
+        return "run-record"
+    if name == "model-manifest.yaml":
+        return "model-manifest"
+    if suffix in {".png", ".jpg", ".jpeg", ".tif", ".tiff", ".webp"}:
+        return "image"
+    if suffix == ".html":
+        return "report"
+    if suffix in {".log", ".txt", ".jsonl"}:
+        return "log"
+    if suffix in {".json", ".csv", ".yaml", ".yml"}:
+        return "data"
+    return "other"
+
+
+def _validate_archive_name(name: str) -> None:
+    path = PurePosixPath(name)
+    if path.is_absolute() or ".." in path.parts or not path.parts:
+        raise BundleError(f"Unsafe archive member path: {name}")
+
+
+def _assert_member_size_limits(
+    archive: zipfile.ZipFile,
+    name: str,
+    *,
+    max_member_bytes: int,
+    expected_size: int | None = None,
+) -> None:
+    info = archive.getinfo(name)
+    # Prefer the declared uncompressed size when present; still enforce streaming caps.
+    if info.file_size > max_member_bytes:
+        raise BundleError(
+            f"Archive member {name} uncompressed size {info.file_size} exceeds limit "
+            f"{max_member_bytes}"
+        )
+    if expected_size is not None and info.file_size not in {0, expected_size}:
+        # Some writers leave file_size as 0 with data descriptors; allow that path
+        # and rely on streaming verification below.
+        if info.file_size != 0:
+            raise BundleError(
+                f"Archive header size for {name} ({info.file_size}) does not match "
+                f"declared size {expected_size}"
+            )
+
+
+def _hash_member_streaming(
+    archive: zipfile.ZipFile,
+    name: str,
+    *,
+    max_bytes: int,
+) -> tuple[int, str]:
+    digest = hashlib.sha256()
+    size = 0
+    with archive.open(name, "r") as stream:
+        while True:
+            chunk = stream.read(_HASH_CHUNK_SIZE)
+            if not chunk:
+                break
+            size += len(chunk)
+            if size > max_bytes:
+                raise BundleError(
+                    f"Archive member {name} exceeded per-member limit while reading "
+                    f"({size} > {max_bytes})"
+                )
+            digest.update(chunk)
+    return size, digest.hexdigest()
+
+
+def _read_member_capped(
+    archive: zipfile.ZipFile,
+    name: str,
+    *,
+    max_bytes: int,
+) -> tuple[bytes, int]:
+    chunks: list[bytes] = []
+    size = 0
+    with archive.open(name, "r") as stream:
+        while True:
+            chunk = stream.read(_HASH_CHUNK_SIZE)
+            if not chunk:
+                break
+            size += len(chunk)
+            if size > max_bytes:
+                raise BundleError(
+                    f"Archive member {name} exceeded per-member limit while reading "
+                    f"({size} > {max_bytes})"
+                )
+            chunks.append(chunk)
+    return b"".join(chunks), size
+
+
+def _extract_member_capped(
+    archive: zipfile.ZipFile,
+    member: zipfile.ZipInfo,
+    target: Path,
+    *,
+    max_bytes: int,
+) -> int:
+    size = 0
+    with archive.open(member, "r") as source, target.open("wb") as stream:
+        while True:
+            chunk = source.read(_HASH_CHUNK_SIZE)
+            if not chunk:
+                break
+            size += len(chunk)
+            if size > max_bytes:
+                raise BundleError(
+                    f"Archive member {member.filename} exceeded per-member limit while "
+                    f"extracting ({size} > {max_bytes})"
+                )
+            stream.write(chunk)
+    return size
+
+
+def _safe_child(root: Path, relative: str) -> Path:
+    candidate = (root / relative).resolve()
+    try:
+        candidate.relative_to(root.resolve())
+    except ValueError as exc:
+        raise BundleError(f"Path escapes its declared root: {relative}") from exc
+    return candidate
+
+
+def _make_bundle_id() -> str:
+    timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    return f"{timestamp}_evidence_{uuid.uuid4().hex[:8]}"

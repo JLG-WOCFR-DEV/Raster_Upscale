@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.venvs/
+.pytest_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+*.whl
+dist/
+build/
+
+# Local environments & secrets
+.env
+.env.*
+!.env.example
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# Lab runtime artifacts (repo-root only — do not use bare "corpus/" which
+# also matches scripts/corpus and src/**/corpus)
+/runs/
+/models/
+/benchmarks/
+/corpus/
+/evidence/
+/evaluations/
+/evaluation-summary/
+/imported/
+/exports/
+.cache/
+.external/
+doctor-*.json
+/sample-input.png
+
+# Optional local agent state
+.grok/sessions/

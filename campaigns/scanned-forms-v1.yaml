@@ -1,0 +1,37 @@
+schema_version: 1
+id: scanned-forms-v1
+title: FUNSD scanned forms · SeedVR2 q8 vs Lanczos
+description: >
+  Real noisy office scans from FUNSD (research/non-commercial), with lab
+  scale×JPEG degradations. OCR + LPIPS + redgradation under realistic scan noise.
+corpus: corpus/scanned-forms-v1/corpus.json
+evaluation_output: evaluations/campaigns
+annotations_dir: corpus/scanned-forms-v1/source-annotations
+judges:
+  - lpips
+  - redgradation
+  - ocr
+  - annotation_ocr
+  - scoreboard
+  - matrix_slice
+  - summary
+benchmarks:
+  - id: lanczos
+    model: lanczos
+    device: cpu
+    dtype: uint8
+    output_root: benchmarks/lanczos-scanned-forms
+    parameters: {}
+  - id: seedvr2-q8
+    model: mflux-seedvr2-3b
+    device: mlx
+    dtype: fp16
+    output_root: benchmarks/mflux-seedvr2-scanned-forms-q8
+    parameters:
+      softness: 0.0
+      quantize_bits: 8
+      mlx_cache_limit_gb: 0
+notes: >
+  Import: upscale-lab corpus import-funsd --overwrite --limit 12
+  Licence: FUNSD research/educational/non-commercial — see corpus LICENSE_NOTE.txt
+  Export UPSCALE_LAB_MFLUX_PYTHON and UPSCALE_LAB_OCR_PYTHON before seed/OCR.

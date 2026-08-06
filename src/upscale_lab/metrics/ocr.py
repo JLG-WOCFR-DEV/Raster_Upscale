@@ -1,0 +1,288 @@
+"""Optional OCR consistency metrics (PaddleOCR).
+
+Compares OCR transcription of the model output against OCR of the reference
+(or an explicit ground-truth string). Character Error Rate (CER) and Word Error
+Rate (WER) are reported. Lower is better.
+
+PaddleOCR is an optional heavy dependency. Install via the isolated environment
+created by ``scripts/ocr/setup.sh`` or ``pip install -e ".[ocr]"``.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+from typing import Any, Protocol
+
+
+class OcrEngine(Protocol):
+    def transcribe(self, image_path: Path) -> str: ...
+
+
+@dataclass(frozen=True)
+class _NullEngine:
+    reason: str
+
+    def transcribe(self, image_path: Path) -> str:
+        del image_path
+        raise RuntimeError(self.reason)
+
+
+class PaddleOcrEngine:
+    """Thin wrapper around PaddleOCR with a stable transcription API."""
+
+    def __init__(
+        self,
+        *,
+        lang: str = "en",
+        use_angle_cls: bool = True,
+        device: str = "cpu",
+    ) -> None:
+        del use_angle_cls  # PaddleOCR 3.x uses textline orientation flags instead.
+        try:
+            from paddleocr import PaddleOCR
+        except Exception as exc:  # pragma: no cover - optional dependency
+            raise RuntimeError(
+                "PaddleOCR is not installed. Run scripts/ocr/setup.sh or "
+                "pip install -e '.[ocr]'."
+            ) from exc
+
+        # PaddleOCR 3.x (predict pipeline) vs 2.x (legacy constructor kwargs).
+        attempts: list[dict[str, Any]] = [
+            {
+                "lang": lang,
+                "use_doc_orientation_classify": False,
+                "use_doc_unwarping": False,
+                "use_textline_orientation": False,
+            },
+            {"lang": lang},
+        ]
+        last_error: Exception | None = None
+        self._ocr = None
+        for kwargs in attempts:
+            try:
+                self._ocr = PaddleOCR(**kwargs)
+                break
+            except (TypeError, ValueError) as exc:
+                last_error = exc
+                continue
+        if self._ocr is None:
+            raise RuntimeError(f"Could not construct PaddleOCR: {last_error}")
+        self.backend = "paddleocr"
+        self.lang = lang
+        self.device = device
+
+    def transcribe(self, image_path: Path) -> str:
+        path = str(image_path.resolve())
+        # Prefer predict (PaddleOCR 3.x); fall back to legacy ocr().
+        if hasattr(self._ocr, "predict"):
+            raw = self._ocr.predict(path)
+        elif hasattr(self._ocr, "ocr"):
+            try:
+                raw = self._ocr.ocr(path, cls=True)
+            except TypeError:
+                raw = self._ocr.ocr(path)
+        else:  # pragma: no cover
+            raise RuntimeError("Unsupported PaddleOCR API surface")
+        return _normalize_text(_extract_text(raw))
+
+
+def compute_ocr_consistency_metrics(
+    output_path: Path,
+    reference_path: Path,
+    *,
+    engine: OcrEngine | None = None,
+    ground_truth: str | None = None,
+) -> dict[str, Any]:
+    """OCR the output and a reference text; return CER/WER and lengths.
+
+    When ``ground_truth`` is provided it replaces OCR of the reference image as
+    the target string. Otherwise both images are OCR'd with the same engine.
+    """
+    active = engine or get_default_ocr_engine()
+    output_text = _normalize_text(active.transcribe(output_path))
+    if ground_truth is not None:
+        reference_text = _normalize_text(ground_truth)
+        reference_source = "ground_truth"
+    else:
+        reference_text = _normalize_text(active.transcribe(reference_path))
+        reference_source = "reference_ocr"
+
+    cer = character_error_rate(reference_text, output_text)
+    wer = word_error_rate(reference_text, output_text)
+    backend = getattr(active, "backend", type(active).__name__)
+    lang = str(getattr(active, "lang", None) or "und")
+    suffix = re.sub(r"[^a-z0-9]+", "", lang.lower()) or "und"
+    base = {
+        "ocr_cer": round(cer, 6),
+        "ocr_wer": round(wer, 6),
+        "ocr_reference_chars": len(reference_text),
+        "ocr_output_chars": len(output_text),
+        "ocr_reference_words": len(_words(reference_text)),
+        "ocr_output_words": len(_words(output_text)),
+        "ocr_reference_source": reference_source,
+        "ocr_backend": backend,
+        "ocr_lang": lang,
+        "ocr_reference_text": reference_text[:500],
+        "ocr_output_text": output_text[:500],
+    }
+    # Language-suffixed copies so EN/FR runs can coexist in the same run.json.
+    for key in (
+        "ocr_cer",
+        "ocr_wer",
+        "ocr_reference_chars",
+        "ocr_output_chars",
+        "ocr_reference_words",
+        "ocr_output_words",
+        "ocr_reference_text",
+        "ocr_output_text",
+    ):
+        base[f"{key}_{suffix}"] = base[key]
+    base[f"ocr_backend_{suffix}"] = backend
+    base[f"ocr_reference_source_{suffix}"] = reference_source
+    return base
+
+
+def character_error_rate(reference: str, hypothesis: str) -> float:
+    if not reference and not hypothesis:
+        return 0.0
+    if not reference:
+        return 1.0
+    distance = _levenshtein(reference, hypothesis)
+    return distance / len(reference)
+
+
+def word_error_rate(reference: str, hypothesis: str) -> float:
+    ref_words = _words(reference)
+    hyp_words = _words(hypothesis)
+    if not ref_words and not hyp_words:
+        return 0.0
+    if not ref_words:
+        return 1.0
+    distance = _levenshtein(ref_words, hyp_words)
+    return distance / len(ref_words)
+
+
+def ocr_enabled() -> bool:
+    return os.environ.get("UPSCALE_LAB_ENABLE_OCR", "").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
+
+
+@lru_cache(maxsize=4)
+def get_default_ocr_engine(
+    lang: str = "en",
+    device: str = "cpu",
+) -> OcrEngine:
+    env_lang = os.environ.get("UPSCALE_LAB_OCR_LANG", lang).strip() or lang
+    env_device = os.environ.get("UPSCALE_LAB_OCR_DEVICE", device).strip() or device
+    return PaddleOcrEngine(lang=env_lang, device=env_device)
+
+
+def _words(text: str) -> list[str]:
+    return [token for token in re.split(r"\s+", text.strip()) if token]
+
+
+def _normalize_text(text: str) -> str:
+    collapsed = re.sub(r"\s+", " ", text.replace("\u00a0", " ")).strip()
+    return collapsed
+
+
+def _extract_text(raw: Any) -> str:
+    """Best-effort text extraction across PaddleOCR result shapes."""
+    if raw is None:
+        return ""
+    if isinstance(raw, str):
+        return raw
+    lines: list[str] = []
+
+    # PaddleOCR 3.x OCRResult mapping-like objects expose rec_texts.
+    if hasattr(raw, "get") and not isinstance(raw, dict):
+        try:
+            rec_texts = raw.get("rec_texts")  # type: ignore[call-arg]
+            if isinstance(rec_texts, list) and rec_texts:
+                return " ".join(str(item) for item in rec_texts if item)
+        except Exception:
+            pass
+    if isinstance(raw, dict) and "rec_texts" in raw:
+        rec_texts = raw.get("rec_texts") or []
+        if isinstance(rec_texts, list):
+            return " ".join(str(item) for item in rec_texts if item)
+
+    def walk(node: Any) -> None:
+        if node is None:
+            return
+        if isinstance(node, str):
+            lines.append(node)
+            return
+        if hasattr(node, "get") and not isinstance(node, dict):
+            try:
+                rec_texts = node.get("rec_texts")  # type: ignore[call-arg]
+                if isinstance(rec_texts, list) and rec_texts:
+                    lines.extend(str(item) for item in rec_texts if item)
+                    return
+            except Exception:
+                pass
+        if isinstance(node, dict):
+            if "rec_texts" in node and isinstance(node["rec_texts"], list):
+                lines.extend(str(item) for item in node["rec_texts"] if item)
+                return
+            for key in ("text", "rec_text", "transcription"):
+                value = node.get(key)
+                if isinstance(value, str):
+                    lines.append(value)
+                    return
+            for value in node.values():
+                walk(value)
+            return
+        if isinstance(node, (list, tuple)):
+            # (text, confidence)
+            if (
+                len(node) == 2
+                and isinstance(node[0], str)
+                and isinstance(node[1], (int, float))
+            ):
+                lines.append(node[0])
+                return
+            # [box, (text, conf)]
+            if len(node) == 2 and isinstance(node[1], (list, tuple)) and node[1]:
+                maybe = node[1]
+                if isinstance(maybe[0], str):
+                    lines.append(maybe[0])
+                    return
+            for item in node:
+                walk(item)
+
+    walk(raw)
+    return " ".join(lines)
+
+
+def _levenshtein(reference: Any, hypothesis: Any) -> int:
+    """Levenshtein distance for strings or token sequences."""
+    ref_seq = list(reference)
+    hyp_seq = list(hypothesis)
+    n = len(ref_seq)
+    m = len(hyp_seq)
+    if n == 0:
+        return m
+    if m == 0:
+        return n
+    previous = list(range(m + 1))
+    current = [0] * (m + 1)
+    for i, ref_item in enumerate(ref_seq, start=1):
+        current[0] = i
+        for j, hyp_item in enumerate(hyp_seq, start=1):
+            cost = 0 if ref_item == hyp_item else 1
+            current[j] = min(
+                previous[j] + 1,  # deletion
+                current[j - 1] + 1,  # insertion
+                previous[j - 1] + cost,  # substitution
+            )
+        previous, current = current, previous
+    return previous[m]

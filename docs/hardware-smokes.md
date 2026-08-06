@@ -1,0 +1,65 @@
+# Hardware smoke execution plan
+
+Canonical checklist for M2/M3 target machines. Agent skill copy lives under
+`.grok/skills/upscale-lab-protocol/references/hardware-smokes.md`.
+
+## Machines
+
+| Role | Hardware | Engines |
+|------|----------|---------|
+| CUDA lab | Windows 11 + RTX 4080 | Real-PLKSR, PiSA-SR |
+| Apple lab | Mac mini M4 24 GB | MFLUX SeedVR2 3B |
+| Review | Any | `bundle verify`, blind evaluation, summarize |
+
+## Order
+
+1. Real-PLKSR full-frame + tiled on RTX → evidence ZIPs + blind full-vs-tiled  
+2. SeedVR2 on Mac → evidence ZIP  
+3. PiSA-SR on RTX (after licence/path resolution) → evidence ZIP  
+4. Cross-engine blind A/B on common successful cases  
+5. Fix runtime failures **before** OSEDiff, extra metrics, or GUI  
+
+## Commands (short form)
+
+### RTX Real-PLKSR
+
+```powershell
+pip install -e ".[dev,spandrel]"
+.\scripts\rtx\realplksr-smoke.ps1
+```
+
+### Mac SeedVR2
+
+```bash
+./scripts/mflux/setup.sh   # PYTHON_BIN=python3.12 if needed
+export UPSCALE_LAB_MFLUX_PYTHON="$PWD/.venvs/mflux-seedvr2/bin/python"
+./scripts/mflux/run-smoke.sh              # 2-case unquantized
+# after first download:
+python scripts/mflux/record-provenance.py \
+  --output evidence/mflux-seedvr2-smoke/provenance-seedvr2-assets.json
+./scripts/mflux/run-expanded-q8.sh        # 11-case 8-bit multi-family
+```
+
+### PiSA-SR
+
+```powershell
+.\scripts\pisasr\setup.ps1
+# set UPSCALE_LAB_PISASR_* paths after licence review
+.\scripts\pisasr\run-smoke.ps1
+```
+
+### Verify on another machine
+
+```bash
+upscale-lab bundle verify evidence/ENGINE-SESSION.zip
+```
+
+## Definition of done for this slice
+
+- [ ] Two Real-PLKSR bundles verify off-box  
+- [ ] One SeedVR2 bundle verifies off-box  
+- [ ] Human full-vs-tiled votes recorded without answer-key peek  
+- [ ] `doctor-*.json` + session timings stored with evidence notes  
+- [ ] STATUS.md updated with measured facts only  
+
+Do not mark neural quality as “good” without the blind summary.

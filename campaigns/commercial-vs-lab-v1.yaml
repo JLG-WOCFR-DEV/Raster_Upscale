@@ -1,0 +1,42 @@
+schema_version: 1
+id: commercial-vs-lab-v1
+title: Commercial app vs SeedVR2 q8 vs Lanczos
+description: >
+  After import-session of Topaz (or other) outputs on the same corpus cases,
+  point session_path entries to the three completed sessions and run
+  campaign judge. This YAML documents the comparison; sessions are filled
+  after import.
+corpus: corpus/smoke-v0.2/corpus.json
+evaluation_output: evaluations/campaigns
+judges:
+  - lpips
+  - redgradation
+  - ocr
+  - scoreboard
+  - summary
+benchmarks:
+  - id: external-commercial
+    model: external-topaz  # placeholder; real model_id comes from import-session
+    device: external
+    dtype: external
+    output_root: benchmarks/external-topaz
+    session_path: null  # set after import, or rely on latest under output_root
+  - id: seedvr2-q8
+    model: mflux-seedvr2-3b
+    device: mlx
+    dtype: fp16
+    output_root: benchmarks/mflux-seedvr2-expanded-q8
+    parameters:
+      quantize_bits: 8
+  - id: lanczos
+    model: lanczos
+    device: cpu
+    dtype: uint8
+    output_root: benchmarks/lanczos-expanded-mac
+notes: >
+  1) upscale-lab export commercial-challenge --overwrite
+  2) Run Topaz on inputs/ → outputs/{case_id}.png
+  3) upscale-lab import-session --corpus corpus/smoke-v0.2/corpus.json
+       --results exports/commercial-challenge/outputs
+       --label "Topaz Photo AI · …"
+  4) upscale-lab judge run --session TOPAZ --session SEED --session LANCZOS --lpips --ocr --redgradation

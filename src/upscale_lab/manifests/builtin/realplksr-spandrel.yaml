@@ -1,0 +1,51 @@
+schema_version: 1
+id: realplksr-spandrel
+display_name: Real-PLKSR via Spandrel
+family: convolutional-super-resolution
+status: experimental
+adapter: spandrel
+implementation:
+  repository: https://github.com/chaiNNer-org/spandrel
+  revision: main
+  code_license: MIT
+  python: ">=3.11"
+checkpoint:
+  source: user-supplied
+  revision: null
+  sha256: null
+  license: review-required
+  redistributable: false
+  commercial_use: null
+  required: true
+capabilities:
+  scales: [2, 4]
+  arbitrary_target_size: true
+  devices: [cuda, mps, cpu]
+  dtypes: [fp16, fp32]
+  deterministic_seed: true
+  alpha: passthrough
+  tiling:
+    pixel: true
+    latent: false
+    vae: false
+parameters:
+  tile_size:
+    type: integer
+    default: 512
+    minimum: 0
+    maximum: 4096
+    description: Core tile edge in source pixels; 0 disables external tiling.
+  tile_overlap:
+    type: integer
+    default: 32
+    minimum: 0
+    maximum: 256
+    description: Source-pixel context added around each core tile.
+  allow_tf32:
+    type: boolean
+    default: false
+    description: Permit CUDA TF32 kernels; disabled by default for reproducibility.
+notes:
+  - Spandrel detects the architecture from a user-provided checkpoint.
+  - The architecture implementation licence does not establish the checkpoint licence.
+  - Native model output is resized with Lanczos only when an exact target size is requested.

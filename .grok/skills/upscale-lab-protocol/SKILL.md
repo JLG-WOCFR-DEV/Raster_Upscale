@@ -1,0 +1,127 @@
+---
+name: upscale-lab-protocol
+description: >
+  Enforce Upscale Lab's non-negotiable engineering protocol: measured quality first,
+  isolated engines, licence/hash provenance, evidence bundles, and blind evaluation.
+  Use when working on Upscale Lab (upscale-lab, super-resolution lab, benchmark runners,
+  workers, PiSA, SeedVR2, Real-PLKSR, evidence bundles, A/B evaluation), when planning
+  features or releases, or when the user runs /upscale-lab-protocol.
+---
+
+# Upscale Lab protocol
+
+You are working on **Upscale Lab**, a reproducible local laboratory for image super-resolution — not yet a GUI product and not a Topaz clone.
+
+## Order of truth (never invert)
+
+```text
+measured quality
+→ engine selection
+→ hardware port / optimisation
+→ hybridisation and safeguards
+→ product UI
+```
+
+Hard rules:
+
+- No Tauri/React/desktop shell until stable rankings exist from shared corpus + human preference.
+- No multi-model MLX/Core ML ports before CUDA selection of winners.
+- No best-of-n until a scorer is proven not to reward seductive hallucination.
+- No new model only because it is new or popular.
+- Never claim “better than Topaz” without a named protocol, locked corpus, and stable human preference.
+- Licences of code, checkpoints, base models, and external assets are **separate**. Never infer one from another.
+
+## What the lab answers
+
+1. Which engine is most faithful to the source?
+2. Which produces the best perceived detail?
+3. What artifacts / hallucinations does it introduce?
+4. What hardware, time, and legal cost does it impose?
+
+Positioning line:
+
+> Local, reproducible, controllable upscaling — fidelity measurement, reconstructed vs plausible information, offline execution.
+
+## Architecture boundaries
+
+| Layer | Owns |
+|-------|------|
+| Core | corpus, manifests, geometry, run/session records, metrics, reports, cache, bundles, evaluation |
+| Adapter | availability → load → infer → unload only |
+| External worker | isolated Python env; protocol v1 one-shot or v2 persistent JSON-lines |
+
+Do **not** merge PiSA, MFLUX, and core dependencies into one environment.
+
+Key entry points:
+
+- `src/upscale_lab/runs/orchestrator.py` — single run
+- `src/upscale_lab/benchmark/runner.py` — session + model reuse
+- `src/upscale_lab/adapters/external.py` — worker transport
+- `src/upscale_lab/evaluation/builder.py` — blind A/B
+- `src/upscale_lab/bundles/archive.py` — evidence ZIP
+
+## Reproducibility checklist (every neural claim)
+
+Before treating a result as comparable evidence:
+
+1. Same corpus id + `corpus.json` SHA-256
+2. Same case ids (or declared subset) and target geometry
+3. Resolved parameters recorded in `session.json` / `run.json`
+4. Checkpoint or worker asset hash recorded (or explicit exception documented)
+5. Environment packages + device recorded via `doctor` / run env
+6. Session audited: `upscale-lab bundle audit <session>`
+7. Weight-free evidence ZIP verified: `upscale-lab bundle verify <zip>`
+8. Human preference only through blind evaluation (answer key unopened)
+
+## Blind evaluation rules
+
+- Compare **completed sessions**, never call models from the evaluator.
+- Keep `answer-key.json` out of `evaluator-package.zip`.
+- Questions stay separate: fidelity, detail, artifacts, overall preference — no single automatic product score.
+- Inspect full-frame vs tiled seams **before** opening the answer key when that is the study.
+
+## Security / robustness defaults
+
+- Confine corpus paths under the corpus root.
+- Confine worker output paths under the run directory.
+- Managed downloads: HTTPS, licence acceptance, mid-stream size cap, SHA-256.
+- Evidence ZIP: path safety, size limits, per-file SHA-256, structured path redaction.
+- Workers are trusted local code, not an OS sandbox.
+
+## Allowed work by phase
+
+| Phase | Do | Do not |
+|-------|----|--------|
+| Hardening | schemas, tests, path safety, cache locks, zip limits | new engines |
+| Hardware smokes | Real-PLKSR RTX, SeedVR2 Mac, PiSA CUDA; evidence ZIPs | GUI, OSEDiff “for curiosity” |
+| Metrics | calibrate seams on real tiles; LPIPS after real outputs exist | claim calibrated pass/fail without human check |
+| Product shell | only after rankings | before M2/M3 exit criteria |
+
+## Hardware smoke sequence (canonical)
+
+See `references/hardware-smokes.md` in this skill.
+
+1. RTX: `scripts/rtx/realplksr-smoke.ps1` → two bundles + full-vs-tiled blind eval  
+2. Mac: `scripts/mflux/run-smoke.sh` → SeedVR2 bundle  
+3. RTX: PiSA after licence/path resolution → bundle  
+4. Cross-engine blind A/B on **common successful cases only**  
+5. Fix target failures before adding engines or UI  
+
+## Response style for agents
+
+- Prefer measured claims; say “not validated on this machine” when true.
+- Prefer fixing protocol bugs over adding models.
+- When asked for features, map them to the phase table; refuse silent reordering.
+- Keep STATUS.md / ROADMAP honesty: no fabricated neural quality.
+
+## Quick commands
+
+```bash
+upscale-lab version
+upscale-lab doctor --json
+upscale-lab models list
+upscale-lab corpus generate-smoke --output corpus/smoke-v0.2
+upscale-lab benchmark run --corpus corpus/smoke-v0.2/corpus.json --model lanczos --device cpu --dtype uint8
+upscale-lab bundle audit benchmarks/.../SESSION
+upscale-lab evaluation create --session A --session B --output evaluations/...
+```

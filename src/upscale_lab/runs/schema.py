@@ -1,0 +1,97 @@
+from __future__ import annotations
+
+from datetime import datetime
+from enum import StrEnum
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class StrictModel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class RunStatus(StrEnum):
+    RUNNING = "running"
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+
+
+class EnvironmentRecord(StrictModel):
+    os: str
+    os_release: str
+    machine: str
+    processor: str
+    python: str
+    executable: str
+    packages: dict[str, str | None] = Field(default_factory=dict)
+
+
+class GeometryRecord(StrictModel):
+    source_width: int
+    source_height: int
+    target_width: int
+    target_height: int
+    effective_scale_x: float
+    effective_scale_y: float
+
+
+class TimingRecord(StrictModel):
+    prepare_seconds: float = 0.0
+    load_seconds: float = 0.0
+    infer_seconds: float = 0.0
+    unload_seconds: float = 0.0
+    report_seconds: float = 0.0
+    total_seconds: float = 0.0
+
+
+class MemoryRecord(StrictModel):
+    rss_start_mb: float | None = None
+    rss_peak_mb: float | None = None
+    rss_end_mb: float | None = None
+    gpu_peak_memory_mb: float | None = None
+
+
+class RunRequestRecord(StrictModel):
+    model_id: str
+    source_path: str
+    scale: float | None = None
+    target_width: int | None = None
+    target_height: int | None = None
+    device: str
+    dtype: str
+    seed: int | None
+    parameters: dict[str, Any] = Field(default_factory=dict)
+    model_path: str | None = None
+    model_path_sha256: str | None = None
+    reference_path: str | None = None
+    reference_path_sha256: str | None = None
+
+
+class ErrorRecord(StrictModel):
+    type: str
+    message: str
+    traceback_path: str | None = None
+
+
+class RunRecord(StrictModel):
+    schema_version: Literal[1] = 1
+    run_id: str
+    created_at: datetime
+    completed_at: datetime | None = None
+    status: RunStatus
+    request: RunRequestRecord
+    model_manifest: dict[str, Any]
+    environment: EnvironmentRecord
+    context: dict[str, Any] = Field(default_factory=dict)
+    geometry: GeometryRecord | None = None
+    input: dict[str, Any] | None = None
+    reference: dict[str, Any] | None = None
+    output: dict[str, Any] | None = None
+    timings: TimingRecord = Field(default_factory=TimingRecord)
+    memory: MemoryRecord = Field(default_factory=MemoryRecord)
+    adapter_metrics: dict[str, Any] = Field(default_factory=dict)
+    quality_metrics: dict[str, Any] = Field(default_factory=dict)
+    artifacts: dict[str, str] = Field(default_factory=dict)
+    warnings: list[str] = Field(default_factory=list)
+    error: ErrorRecord | None = None

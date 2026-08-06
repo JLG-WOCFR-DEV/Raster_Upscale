@@ -1,0 +1,65 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.11", "3.12"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install package (dev)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Ruff (core E/F)
+        # Full style suite still noisy; gate CI on correctness lint (E/F, no E501).
+        # Expand select= once broader clean-up lands.
+        if: matrix.python-version == '3.12'
+        run: ruff check src tests scripts/metrics --select E,F --ignore E501
+      - name: Pytest
+        run: pytest
+      - name: Scoreboard smoke (synthetic reports)
+        if: matrix.python-version == '3.12' && matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          python - <<'PY' "$tmp"
+          import json, pathlib, sys
+          root = pathlib.Path(sys.argv[1])
+          for name, judge, pw in [
+              ("ocr-rank.json", "paddleocr-cer", {"a": "lanczos@x", "b": "mflux-seedvr2-3b-q8@y", "a_wins": 0, "b_wins": 2, "ties": 0, "n": 2}),
+              ("lpips-rank.json", "lpips-dists-ssim-psnr", {"a": "lanczos@x", "b": "mflux-seedvr2-3b-q8@y", "a_wins": 0, "b_wins": 2, "ties": 0, "n": 2}),
+          ]:
+              path = root / name
+              path.write_text(json.dumps({
+                  "schema_version": 1,
+                  "judge": judge,
+                  "summary": {
+                      "ranking": [{"label": "mflux-seedvr2-3b-q8@y", "n": 1, "mean": 0.1}],
+                      "pairwise": [pw],
+                  },
+                  "rows": [],
+              }))
+          PY
+          python scripts/metrics/lab_scoreboard.py \
+            --report "$tmp/ocr-rank.json" \
+            --report "$tmp/lpips-rank.json" \
+            --output "$tmp/board"
+          test -f "$tmp/board/scoreboard.md"
+          test -f "$tmp/board/scoreboard.json"

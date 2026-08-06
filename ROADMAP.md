@@ -1,0 +1,132 @@
+# Roadmap
+
+## M0 — Reproducible core · complete in 0.1
+
+- [x] package and CLI;
+- [x] versioned model manifests;
+- [x] common adapter protocol;
+- [x] run store with hashes, environment, timings and memory;
+- [x] Lanczos reference and optional Spandrel adapter;
+- [x] standalone reports and tests;
+- [ ] validate installation on the user's Windows 11 and macOS machines.
+
+## M1 — Smoke benchmark · implementation complete in 0.2
+
+- [x] eight content families and deterministic degradation recipes;
+- [x] fixed ROIs extracted after full-image inference;
+- [x] reference metrics and technical sentinels;
+- [x] corpus, run and aggregate HTML reports;
+- [x] summary JSON, per-case CSV and external-result import;
+- [x] exact case-id filters for focused hardware runs;
+- [ ] validate the full corpus on Windows and macOS.
+
+## M2 — First CUDA comparison · instrumentation and transfer path complete in 0.5
+
+- [x] shared model-session lifecycle;
+- [x] one-shot and persistent worker protocols;
+- [x] managed checkpoint cache and licence gate;
+- [x] pinned Real-PLKSR checkpoint slot;
+- [x] context-crop pixel tiling;
+- [x] declared-boundary seam diagnostics;
+- [x] encoded-RGB bias and clipping diagnostics;
+- [x] pinned PiSA-SR Python 3.10/CUDA bridge;
+- [x] RTX Real-PLKSR full-frame/tiled smoke script;
+- [x] PiSA-SR balanced smoke runner;
+- [x] verified, weight-free evidence bundles for hardware transfer;
+- [ ] execute Real-PLKSR on the RTX 4080;
+- [ ] execute PiSA-SR on the RTX 4080;
+- [ ] resolve and record PiSA checkpoint/base-model hashes and licences;
+- [ ] calibrate seam diagnostics against real outputs;
+- [ ] add OSEDiff only if it adds measured value beyond PiSA-SR.
+
+**Exit criterion:** at least two neural engines plus the deterministic baseline complete the same selected corpus through the same schema on target CUDA hardware, and their evidence bundles verify on another machine.
+
+## M3 — Apple reference · worker and evidence path complete in 0.5
+
+- [x] MFLUX SeedVR2 3B persistent worker;
+- [x] MFLUX 0.18.0 version guard and Apple Silicon probe;
+- [x] exact-size normalization and alpha passthrough;
+- [x] setup and focused smoke scripts;
+- [x] automatic verified evidence bundle after the Mac smoke session;
+- [x] execute SeedVR2 3B smoke on Mac mini M4 (unquantized fp16; evidence ZIP verified);
+- [x] measure 8-bit quantize mode on the same cases (evidence ZIP + blind A/B vs fp16 and vs Lanczos);
+- [x] expanded multi-family q8 smoke (11 cases) + evidence ZIP + A/B vs Lanczos;
+- [x] record HF hub revision + per-file SHA-256 for SeedVR2/VAE cache assets;
+- [x] SeedVR2 licence/provenance note (`docs/seedvr2-licensing.md`);
+- [x] SSIM always + optional LPIPS/DISTS (`.[metrics]`, recompute script);
+- [x] OCR-free text structure proxy metrics;
+- [x] PaddleOCR CER/WER consistency metrics (isolated env + recompute);
+- [x] first human votes + summarize for expanded SeedVR2 q8 vs Lanczos (1 rater: jeje);
+- [x] human↔auto metric correlation (LPIPS/DISTS best trackers);
+- [x] OCR auto-rank SeedVR2 q8 vs Lanczos and fp16 vs q8 on text cases;
+- [x] wave-2 multi-family q8 + OCR confirmation;
+- [x] wave-3 multi-family q8 + OCR;
+- [x] wave-4 multi-family q8 + French OCR rank on smoke grid;
+- [x] French synthetic text corpus + OCR FR **16–0** vs Lanczos;
+- [x] LPIPS auto-rank across all Mac waves (SeedVR2 wins all shared cases);
+- [x] portrait ROI LPIPS face-proxy rank (SeedVR2 12–0 across waves);
+- [x] FaceNet cosine identity on portrait ROIs (SeedVR2 12–0; optional `.[face]`);
+- [x] consolidated auto-judge dashboard (`docs/lab-auto-judges.md`);
+- [x] lab scoreboard roll-up (`scripts/metrics/lab_scoreboard.py` → `evaluations/lab-scoreboard-mac/`);
+- [x] CI hardening (concurrency, fail-fast false, pip cache, scoreboard smoke);
+- [x] source-redgradation rank (Lanczos wins LR-cycle; SeedVR2 wins perceptual axes);
+- [x] face-artifact rank on portrait ROIs (SeedVR2 12–0);
+- [x] session inspect/compare debug CLI + doctor judge readiness;
+- [x] multi-session additive recompute (redgrad+text persisted on 86 Mac runs);
+- [x] degradation matrix corpus (scale×JPEG) + campaign YAML;
+- [x] unified `judge run` + `campaign validate/run/judge` CLI;
+- [x] degradation campaign executed (36/36 Seed+Lanczos; multi-judge scoreboard);
+- [x] matrix slice report (OCR/LPIPS/redgrad by scale×JPEG cells);
+- [x] campaign SUMMARY.md + auto matrix_slice in judge pipeline;
+- [x] engine selection guide from measured evidence (`docs/engine-selection.md`);
+- [x] FUNSD scanned-forms corpus v1 + import CLI + campaign YAML;
+- [x] FUNSD campaign executed (24/24 Seed+Lanczos; OCR scale-gated confirmed on real scans);
+- [x] XFUND-FR corpus + campaign (16/16; same OCR scale gate in French);
+- [x] annotation-GT OCR ranker (`annotation_ocr_rank_sessions.py`);
+- [x] evidence ZIPs for scanned EN/FR sessions;
+- [x] annotation_ocr wired into campaign manifests;
+- [x] real-scans EN+FR rollup with timings;
+- [x] `upscale-lab export nvidia` pack (START.html button + RUN_ME.ps1 for RTX);
+- [x] competitive landscape doc (measured lab vs market apps; no false Topaz claims);
+- [x] commercial comparison path: `export commercial-challenge` + `import-session`;
+- [ ] optional additional human raters (not required for OCR-led ranking);
+- [ ] compare output and timing against CUDA candidates (deferred until RTX work resumes);
+- [ ] add DiffBIR/MPS only if it brings measured value without destabilising the protocol.
+
+## M4 — Evaluation and safeguards · blind A/B foundation complete in 0.5
+
+- [x] encoded-RGB colour transport diagnostics;
+- [x] uncalibrated residual tile-seam detector;
+- [x] deterministic blind A/B interface by content family and ROI;
+- [x] separate fidelity, detail, artifact and overall-preference questions;
+- [x] blinded answer key and exported vote schema;
+- [x] descriptive aggregation by question, family and model/configuration;
+- [x] session audit and portable evidence verification;
+- [ ] scene-linear ICC-aware colour metrics and Delta-E;
+- [x] LPIPS (optional Alex backend) for known-reference cases;
+- [x] DISTS (optional) for known-reference cases;
+- [x] OCR transcription consistency (PaddleOCR CER/WER; optional);
+- [ ] richer glyph / font-identity checks;
+- [x] face identity proxy (FaceNet cosine on portrait ROIs; optional);
+- [x] face-artifact structural checks (oversmooth / HF residual / composite index);
+- [x] source-redgradation consistency with multi-kernel uncertainty band;
+- [ ] masked anti-hallucination experiments;
+- [ ] best-of-n only after scorer validation;
+- [ ] confidence intervals and statistical design for larger human studies.
+
+## M5 — Product shell
+
+- [ ] Tauri 2 + React + Vite;
+- [ ] Base UI + StyleX;
+- [ ] queue, presets, before/after viewer and batch mode;
+- [x] headless local model manager with explicit licence acceptance;
+- [ ] graphical model manager;
+- [ ] light/dark interface without decorative gradients or AI-styled excess.
+
+## Immediate sequence (Mac-first; RTX deferred)
+
+1. ~~MFLUX SeedVR2 unquantized + 8-bit + expanded q8~~ **done**
+2. ~~Provenance hashes + licence note + SSIM/LPIPS/OCR/face/scoreboard~~ **done**
+3. Optional: more human raters; real scanned FR docs; no new engines without measured need
+4. **Later:** RTX Real-PLKSR / PiSA, then cross-engine CUDA↔MLX A/B
+5. No OSEDiff / GUI until protocol rankings justify them

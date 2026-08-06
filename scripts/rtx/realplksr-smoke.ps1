@@ -1,0 +1,98 @@
+param(
+    [string]$ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")),
+    [string]$Python = "",
+    [switch]$SkipDownload
+)
+
+$ErrorActionPreference = "Stop"
+if (-not $Python) {
+    $Python = Join-Path $ProjectRoot ".venv\Scripts\python.exe"
+}
+if (-not (Test-Path $Python)) {
+    throw "Core Python environment not found at $Python. Run scripts\bootstrap.ps1 first."
+}
+
+function Get-LatestSession([string]$Root) {
+    $Session = Get-ChildItem -Path $Root -Directory |
+        Where-Object { Test-Path (Join-Path $_.FullName "session.json") } |
+        Sort-Object LastWriteTime -Descending |
+        Select-Object -First 1
+    if (-not $Session) {
+        throw "No benchmark session was created under $Root"
+    }
+    return $Session.FullName
+}
+
+$Corpus = Join-Path $ProjectRoot "corpus\smoke-v0.2\corpus.json"
+$Output = Join-Path $ProjectRoot "benchmarks\realplksr-smoke"
+$Evidence = Join-Path $ProjectRoot "evidence\realplksr-smoke"
+$Evaluation = Join-Path $ProjectRoot "evaluations\realplksr-full-vs-tiled"
+New-Item -ItemType Directory -Force -Path $Evidence | Out-Null
+
+& $Python -m upscale_lab doctor
+& $Python -m upscale_lab models validate
+if (-not $SkipDownload) {
+    & $Python -m upscale_lab models fetch realplksr-nomos-webphoto-4x `
+        --accept-license CC-BY-4.0
+}
+& $Python -m upscale_lab models verify realplksr-nomos-webphoto-4x
+
+if (-not (Test-Path $Corpus)) {
+    & $Python -m upscale_lab corpus generate-smoke `
+        --output (Split-Path $Corpus -Parent)
+}
+
+$FullRoot = Join-Path $Output "full-frame"
+$TiledRoot = Join-Path $Output "tiled"
+
+# One full-frame run establishes an untiled reference for the same technical image.
+& $Python -m upscale_lab benchmark run `
+    --corpus $Corpus `
+    --model realplksr-nomos-webphoto-4x `
+    --device cuda `
+    --dtype fp16 `
+    --output-root $FullRoot `
+    --case technical-seams `
+    --param tile_size=0 `
+    --param tile_overlap=32 `
+    --param allow_tf32=false `
+    --fail-fast
+$FullSession = Get-LatestSession $FullRoot
+
+# The tiled run declares all core boundaries; 0.4+ computes residual seam diagnostics.
+& $Python -m upscale_lab benchmark run `
+    --corpus $Corpus `
+    --model realplksr-nomos-webphoto-4x `
+    --device cuda `
+    --dtype fp16 `
+    --output-root $TiledRoot `
+    --case technical-seams `
+    --case technical-alpha `
+    --param tile_size=96 `
+    --param tile_overlap=32 `
+    --param allow_tf32=false `
+    --fail-fast
+$TiledSession = Get-LatestSession $TiledRoot
+
+& $Python -m upscale_lab bundle create `
+    --session $FullSession `
+    --output (Join-Path $Evidence "realplksr-full-frame.zip") `
+    --overwrite
+& $Python -m upscale_lab bundle create `
+    --session $TiledSession `
+    --output (Join-Path $Evidence "realplksr-tiled.zip") `
+    --overwrite
+
+# Blindly compare the common seam sentinel before revealing which side is tiled.
+& $Python -m upscale_lab evaluation create `
+    --session $FullSession `
+    --session $TiledSession `
+    --case technical-seams `
+    --output $Evaluation `
+    --overwrite
+
+Write-Host ""
+Write-Host "Full-frame session: $FullSession"
+Write-Host "Tiled session:      $TiledSession"
+Write-Host "Evidence bundles:   $Evidence"
+Write-Host "Blind evaluation:   $(Join-Path $Evaluation 'index.html')"
