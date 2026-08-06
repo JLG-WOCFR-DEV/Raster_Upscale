@@ -18,9 +18,9 @@ Always keep `PROVENANCE.json` and cite the paper if you publish results.
 ## Lab packaging
 
 ```bash
-upscale-lab corpus import-funsd --overwrite --limit 12
+raster-upscale corpus import-funsd --overwrite --limit 12
 # default: 12 training pages × scales {2,4} × JPEG 50 → 24 cases
-upscale-lab corpus validate corpus/scanned-forms-v1/corpus.json
+raster-upscale corpus validate corpus/scanned-forms-v1/corpus.json
 ```
 
 | Item | Path |
@@ -36,15 +36,15 @@ Case ids: `funsd-{page}-s{scale}-j{quality}` (compatible with `matrix_slice`).
 ## Campaign
 
 ```bash
-export UPSCALE_LAB_MFLUX_PYTHON="$PWD/.venvs/mflux-seedvr2/bin/python"
-export UPSCALE_LAB_OCR_PYTHON="$PWD/.venvs/paddle-ocr/bin/python"
-export UPSCALE_LAB_ENABLE_LPIPS=1
+export RASTER_UPSCALE_MFLUX_PYTHON="$PWD/.venvs/mflux-seedvr2/bin/python"
+export RASTER_UPSCALE_OCR_PYTHON="$PWD/.venvs/paddle-ocr/bin/python"
+export RASTER_UPSCALE_ENABLE_LPIPS=1
 export PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK=True
 
-upscale-lab campaign validate campaigns/scanned-forms-v1.yaml
-upscale-lab campaign run campaigns/scanned-forms-v1.yaml --only lanczos --skip-judges
-upscale-lab campaign run campaigns/scanned-forms-v1.yaml --only seedvr2-q8 --skip-judges
-upscale-lab campaign judge campaigns/scanned-forms-v1.yaml
+raster-upscale campaign validate campaigns/scanned-forms-v1.yaml
+raster-upscale campaign run campaigns/scanned-forms-v1.yaml --only lanczos --skip-judges
+raster-upscale campaign run campaigns/scanned-forms-v1.yaml --only seedvr2-q8 --skip-judges
+raster-upscale campaign judge campaigns/scanned-forms-v1.yaml
 ```
 
 ## Notes for the lab protocol

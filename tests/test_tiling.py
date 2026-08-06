@@ -1,6 +1,6 @@
 import numpy as np
 
-from upscale_lab.tiling.grid import plan_context_tiles
+from raster_upscale.tiling.grid import plan_context_tiles
 
 
 def test_context_tiles_cover_every_pixel_once() -> None:

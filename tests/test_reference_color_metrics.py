@@ -3,7 +3,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from upscale_lab.metrics.reference import compute_reference_metrics
+from raster_upscale.metrics.reference import compute_reference_metrics
 
 
 def test_identical_images_have_zero_color_diagnostics(tmp_path: Path) -> None:

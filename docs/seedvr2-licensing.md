@@ -30,7 +30,7 @@ Blob names in the HF cache equal content SHA-256 (standard hub layout).
 
 ## Managed-cache policy
 
-Upscale Lab **does not** install these weights through `upscale-lab models fetch`. The MFLUX worker downloads them into the Hugging Face cache. Therefore the built-in manifest **must not** set managed `filename`+`sha256` on the checkpoint slot (that would force the core asset store to require a local managed install).
+Upscale Lab **does not** install these weights through `raster-upscale models fetch`. The MFLUX worker downloads them into the Hugging Face cache. Therefore the built-in manifest **must not** set managed `filename`+`sha256` on the checkpoint slot (that would force the core asset store to require a local managed install).
 
 Hashes are recorded in the provenance receipt and in documentation for reproducibility audits.
 
@@ -47,7 +47,7 @@ Before bundling SeedVR2 into a product installer:
 ## Recompute provenance
 
 ```bash
-export UPSCALE_LAB_MFLUX_PYTHON="$PWD/.venvs/mflux-seedvr2/bin/python"
-"$UPSCALE_LAB_MFLUX_PYTHON" scripts/mflux/record-provenance.py \
+export RASTER_UPSCALE_MFLUX_PYTHON="$PWD/.venvs/mflux-seedvr2/bin/python"
+"$RASTER_UPSCALE_MFLUX_PYTHON" scripts/mflux/record-provenance.py \
   --output evidence/mflux-seedvr2-smoke/provenance-seedvr2-assets.json
 ```

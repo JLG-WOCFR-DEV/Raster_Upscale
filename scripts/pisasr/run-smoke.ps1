@@ -11,10 +11,10 @@ if (-not (Test-Path $CorePython)) {
     throw "Core Python environment not found at $CorePython. Run scripts\bootstrap.ps1 first."
 }
 foreach ($Name in @(
-    "UPSCALE_LAB_PISASR_PYTHON",
-    "UPSCALE_LAB_PISASR_REPO",
-    "UPSCALE_LAB_PISASR_SD21",
-    "UPSCALE_LAB_PISASR_CHECKPOINT"
+    "RASTER_UPSCALE_PISASR_PYTHON",
+    "RASTER_UPSCALE_PISASR_REPO",
+    "RASTER_UPSCALE_PISASR_SD21",
+    "RASTER_UPSCALE_PISASR_CHECKPOINT"
 )) {
     if (-not [Environment]::GetEnvironmentVariable($Name)) {
         throw "Required environment variable is missing: $Name"
@@ -38,13 +38,13 @@ $Evidence = Join-Path $ProjectRoot "evidence\pisasr-smoke"
 New-Item -ItemType Directory -Force -Path $Evidence | Out-Null
 
 if (-not (Test-Path $Corpus)) {
-    & $CorePython -m upscale_lab corpus generate-smoke --output (Split-Path $Corpus -Parent)
+    & $CorePython -m raster_upscale corpus generate-smoke --output (Split-Path $Corpus -Parent)
 }
 
-& $CorePython -m upscale_lab benchmark run `
+& $CorePython -m raster_upscale benchmark run `
     --corpus $Corpus `
     --model pisasr `
-    --model-path $env:UPSCALE_LAB_PISASR_CHECKPOINT `
+    --model-path $env:RASTER_UPSCALE_PISASR_CHECKPOINT `
     --device cuda `
     --dtype fp16 `
     --output-root $Output `
@@ -57,7 +57,7 @@ if (-not (Test-Path $Corpus)) {
     --fail-fast
 
 $Session = Get-LatestSession $Output
-& $CorePython -m upscale_lab bundle create `
+& $CorePython -m raster_upscale bundle create `
     --session $Session `
     --output (Join-Path $Evidence "pisasr-balanced.zip") `
     --overwrite

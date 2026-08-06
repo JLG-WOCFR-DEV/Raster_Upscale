@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from upscale_lab.manifests.schema import ModelManifest
-from upscale_lab.models.cache import (
+from raster_upscale.manifests.schema import ModelManifest
+from raster_upscale.models.cache import (
     AssetState,
     LicenseAcceptanceError,
     ModelAssetError,

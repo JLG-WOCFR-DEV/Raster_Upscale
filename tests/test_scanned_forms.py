@@ -7,8 +7,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from upscale_lab.corpus.repository import load_corpus, validate_corpus_files
-from upscale_lab.corpus.scanned_forms import generate_scanned_forms_corpus
+from raster_upscale.corpus.repository import load_corpus, validate_corpus_files
+from raster_upscale.corpus.scanned_forms import generate_scanned_forms_corpus
 
 
 def _fake_funsd(root: Path, n: int = 3) -> Path:

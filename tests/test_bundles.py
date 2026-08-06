@@ -6,15 +6,15 @@ from pathlib import Path
 
 import pytest
 
-from upscale_lab.benchmark.runner import BenchmarkRunner
-from upscale_lab.bundles.archive import (
+from raster_upscale.benchmark.runner import BenchmarkRunner
+from raster_upscale.bundles.archive import (
     BundleError,
     audit_benchmark_session,
     create_session_bundle,
     extract_session_bundle,
     verify_session_bundle,
 )
-from upscale_lab.corpus.generate import generate_smoke_corpus
+from raster_upscale.corpus.generate import generate_smoke_corpus
 
 
 def _make_session(tmp_path: Path) -> Path:

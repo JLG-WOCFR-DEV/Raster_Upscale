@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from upscale_lab.metrics.ocr import (
+from raster_upscale.metrics.ocr import (
     character_error_rate,
     compute_ocr_consistency_metrics,
     word_error_rate,

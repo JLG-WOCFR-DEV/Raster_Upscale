@@ -3,8 +3,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from upscale_lab.runs.orchestrator import RunOrchestrator
-from upscale_lab.runs.schema import RunStatus
+from raster_upscale.runs.orchestrator import RunOrchestrator
+from raster_upscale.runs.schema import RunStatus
 
 
 def _create_source(path: Path) -> None:

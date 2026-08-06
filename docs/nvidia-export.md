@@ -6,18 +6,18 @@ Commande lab pour préparer un dossier/ZIP à copier sur un PC **Windows + GPU N
 
 ```bash
 # Pack + ZIP dans exports/
-upscale-lab export nvidia
+raster-upscale export nvidia
 
 # Options
-upscale-lab export nvidia --output ~/Desktop/nvidia-pack --no-zip
-upscale-lab export nvidia --no-corpus          # plus léger si smoke déjà générable
-upscale-lab export nvidia --no-mac-context     # sans rollup Mac
+raster-upscale export nvidia --output ~/Desktop/nvidia-pack --no-zip
+raster-upscale export nvidia --no-corpus          # plus léger si smoke déjà générable
+raster-upscale export nvidia --no-mac-context     # sans rollup Mac
 ```
 
 Sorties typiques :
 
-- `exports/upscale-lab-nvidia-<timestamp>/`
-- `exports/upscale-lab-nvidia-<timestamp>.zip`
+- `exports/raster-upscale-nvidia-<timestamp>/`
+- `exports/raster-upscale-nvidia-<timestamp>.zip`
 
 ### « Bouton »
 
@@ -38,14 +38,14 @@ Sorties typiques :
 ## Après retour sur le Mac
 
 ```bash
-upscale-lab bundle verify evidence/realplksr-smoke/realplksr-full-frame.zip
-upscale-lab bundle verify evidence/realplksr-smoke/realplksr-tiled.zip
+raster-upscale bundle verify evidence/realplksr-smoke/realplksr-full-frame.zip
+raster-upscale bundle verify evidence/realplksr-smoke/realplksr-tiled.zip
 # puis blind A/B vs SeedVR2 sur cases communes, etc.
 ```
 
 ## Contenu du pack
 
-- code `src/upscale_lab`
+- code `src/raster_upscale`
 - `scripts/rtx/realplksr-smoke.ps1`
 - `scripts/pisasr/*` (optionnel)
 - corpus smoke (si présent)

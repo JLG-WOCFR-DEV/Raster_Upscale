@@ -6,7 +6,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from upscale_lab.metrics.redgradation import compute_redgradation_metrics
+from raster_upscale.metrics.redgradation import compute_redgradation_metrics
 
 
 def _make_pair(tmp: Path) -> tuple[Path, Path, Path]:

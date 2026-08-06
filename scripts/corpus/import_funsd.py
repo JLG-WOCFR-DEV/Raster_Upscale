@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
-from upscale_lab.corpus.scanned_forms import (  # noqa: E402
+from raster_upscale.corpus.scanned_forms import (  # noqa: E402
     FUNSD_DEFAULT_URL,
     generate_scanned_forms_corpus,
 )

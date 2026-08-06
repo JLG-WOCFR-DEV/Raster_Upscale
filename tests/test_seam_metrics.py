@@ -3,7 +3,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from upscale_lab.metrics.seams import compute_seam_metrics
+from raster_upscale.metrics.seams import compute_seam_metrics
 
 
 def _gradient(width: int, height: int) -> np.ndarray:

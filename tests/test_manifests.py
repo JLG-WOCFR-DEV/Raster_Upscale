@@ -1,5 +1,5 @@
-from upscale_lab.manifests.repository import ManifestRepository
-from upscale_lab.manifests.schema import AdapterKind, ModelStatus
+from raster_upscale.manifests.repository import ManifestRepository
+from raster_upscale.manifests.schema import AdapterKind, ModelStatus
 
 
 def test_all_builtin_manifests_validate() -> None:

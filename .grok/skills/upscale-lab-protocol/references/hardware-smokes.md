@@ -11,8 +11,8 @@ source .venv/bin/activate
 pip install -U pip setuptools wheel
 pip install -e ".[dev]"
 
-upscale-lab doctor --json | tee doctor-$(hostname).json
-upscale-lab corpus generate-smoke --output corpus/smoke-v0.2
+raster-upscale doctor --json | tee doctor-$(hostname).json
+raster-upscale corpus generate-smoke --output corpus/smoke-v0.2
 ```
 
 Windows: `scripts/bootstrap.ps1` then the same doctor/corpus commands.
@@ -20,8 +20,8 @@ Windows: `scripts/bootstrap.ps1` then the same doctor/corpus commands.
 Transfer rule: ship **evidence ZIPs only** (no weights, no venv). Verify on the other machine:
 
 ```bash
-upscale-lab bundle verify evidence/....zip
-upscale-lab bundle extract --bundle evidence/....zip --output imported/...
+raster-upscale bundle verify evidence/....zip
+raster-upscale bundle extract --bundle evidence/....zip --output imported/...
 ```
 
 ## 1. Real-PLKSR on RTX 4080 (Windows)
@@ -48,8 +48,8 @@ Record: peak VRAM, wall time, seam diagnostics from the tiled session.
 chmod +x scripts/mflux/setup.sh scripts/mflux/run-smoke.sh
 # Prefer python3.11 if present; otherwise PYTHON_BIN=python3.12
 ./scripts/mflux/setup.sh
-export UPSCALE_LAB_MFLUX_PYTHON="$PWD/.venvs/mflux-seedvr2/bin/python"
-"$UPSCALE_LAB_MFLUX_PYTHON" scripts/mflux/probe.py
+export RASTER_UPSCALE_MFLUX_PYTHON="$PWD/.venvs/mflux-seedvr2/bin/python"
+"$RASTER_UPSCALE_MFLUX_PYTHON" scripts/mflux/probe.py
 ./scripts/mflux/run-smoke.sh
 ```
 
@@ -66,8 +66,8 @@ Notes:
 ```powershell
 .\scripts\pisasr\setup.ps1
 # Set after reviewing licences:
-# UPSCALE_LAB_PISASR_PYTHON, _REPO, _SD21, _CHECKPOINT
-& $env:UPSCALE_LAB_PISASR_PYTHON .\scripts\pisasr\probe.py
+# RASTER_UPSCALE_PISASR_PYTHON, _REPO, _SD21, _CHECKPOINT
+& $env:RASTER_UPSCALE_PISASR_PYTHON .\scripts\pisasr\probe.py
 .\scripts\pisasr\run-smoke.ps1
 ```
 
@@ -78,14 +78,14 @@ Do not claim commercial redistributability until checkpoint + SD 2.1 licences an
 Only after ≥2 neural sessions share successful cases:
 
 ```bash
-upscale-lab evaluation create \
+raster-upscale evaluation create \
   --session path/to/session-a \
   --session path/to/session-b \
   --output evaluations/cross-engine-v0
 
-upscale-lab evaluation validate evaluations/cross-engine-v0
+raster-upscale evaluation validate evaluations/cross-engine-v0
 # distribute evaluator-package.zip only
-upscale-lab evaluation summarize \
+raster-upscale evaluation summarize \
   --evaluation evaluations/cross-engine-v0 \
   --votes votes/*.json \
   --output evaluations/cross-engine-v0-summary

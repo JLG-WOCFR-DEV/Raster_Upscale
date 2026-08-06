@@ -29,16 +29,16 @@ $Evidence = Join-Path $ProjectRoot "evidence\realplksr-smoke"
 $Evaluation = Join-Path $ProjectRoot "evaluations\realplksr-full-vs-tiled"
 New-Item -ItemType Directory -Force -Path $Evidence | Out-Null
 
-& $Python -m upscale_lab doctor
-& $Python -m upscale_lab models validate
+& $Python -m raster_upscale doctor
+& $Python -m raster_upscale models validate
 if (-not $SkipDownload) {
-    & $Python -m upscale_lab models fetch realplksr-nomos-webphoto-4x `
+    & $Python -m raster_upscale models fetch realplksr-nomos-webphoto-4x `
         --accept-license CC-BY-4.0
 }
-& $Python -m upscale_lab models verify realplksr-nomos-webphoto-4x
+& $Python -m raster_upscale models verify realplksr-nomos-webphoto-4x
 
 if (-not (Test-Path $Corpus)) {
-    & $Python -m upscale_lab corpus generate-smoke `
+    & $Python -m raster_upscale corpus generate-smoke `
         --output (Split-Path $Corpus -Parent)
 }
 
@@ -46,7 +46,7 @@ $FullRoot = Join-Path $Output "full-frame"
 $TiledRoot = Join-Path $Output "tiled"
 
 # One full-frame run establishes an untiled reference for the same technical image.
-& $Python -m upscale_lab benchmark run `
+& $Python -m raster_upscale benchmark run `
     --corpus $Corpus `
     --model realplksr-nomos-webphoto-4x `
     --device cuda `
@@ -60,7 +60,7 @@ $TiledRoot = Join-Path $Output "tiled"
 $FullSession = Get-LatestSession $FullRoot
 
 # The tiled run declares all core boundaries; 0.4+ computes residual seam diagnostics.
-& $Python -m upscale_lab benchmark run `
+& $Python -m raster_upscale benchmark run `
     --corpus $Corpus `
     --model realplksr-nomos-webphoto-4x `
     --device cuda `
@@ -74,17 +74,17 @@ $FullSession = Get-LatestSession $FullRoot
     --fail-fast
 $TiledSession = Get-LatestSession $TiledRoot
 
-& $Python -m upscale_lab bundle create `
+& $Python -m raster_upscale bundle create `
     --session $FullSession `
     --output (Join-Path $Evidence "realplksr-full-frame.zip") `
     --overwrite
-& $Python -m upscale_lab bundle create `
+& $Python -m raster_upscale bundle create `
     --session $TiledSession `
     --output (Join-Path $Evidence "realplksr-tiled.zip") `
     --overwrite
 
 # Blindly compare the common seam sentinel before revealing which side is tiled.
-& $Python -m upscale_lab evaluation create `
+& $Python -m raster_upscale evaluation create `
     --session $FullSession `
     --session $TiledSession `
     --case technical-seams `

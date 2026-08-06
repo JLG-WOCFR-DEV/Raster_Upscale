@@ -44,7 +44,7 @@ Open `index.html` or distribute `evaluator-package.zip` only.
 After votes are exported:
 
 ```bash
-upscale-lab evaluation summarize \
+raster-upscale evaluation summarize \
   --evaluation evaluations/seedvr2-fp16-vs-q8 \
   --votes path/to/votes.json \
   --output evaluations/seedvr2-fp16-vs-q8-summary

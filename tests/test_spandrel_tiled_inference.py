@@ -1,8 +1,8 @@
 import numpy as np
 import pytest
 
-from upscale_lab.adapters.spandrel import _final_tile_boundaries, _infer_tiled
-from upscale_lab.tiling.grid import plan_context_tiles
+from raster_upscale.adapters.spandrel import _final_tile_boundaries, _infer_tiled
+from raster_upscale.tiling.grid import plan_context_tiles
 
 
 def test_spandrel_context_tiling_reconstructs_local_scale_model() -> None:

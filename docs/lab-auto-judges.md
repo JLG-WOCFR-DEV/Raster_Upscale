@@ -45,10 +45,10 @@ Report directories:
 
 ```bash
 # OCR rank
-export UPSCALE_LAB_OCR_PYTHON="$PWD/.venvs/paddle-ocr/bin/python"
-export UPSCALE_LAB_OCR_LANG=fr   # or en
+export RASTER_UPSCALE_OCR_PYTHON="$PWD/.venvs/paddle-ocr/bin/python"
+export RASTER_UPSCALE_OCR_LANG=fr   # or en
 export PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK=True
-"$UPSCALE_LAB_OCR_PYTHON" scripts/metrics/ocr_rank_sessions.py \
+"$RASTER_UPSCALE_OCR_PYTHON" scripts/metrics/ocr_rank_sessions.py \
   --session path/A --session path/B --rois \
   --output evaluations/ocr-auto-rank-...
 
@@ -115,7 +115,7 @@ OCR scale gate holds on EN+FR; annotation-GT OCR agrees. Seed is ~100× slower t
 | Degradation matrix corpus | `corpus/degradation-matrix-v1/` (36 cases) |
 | Campaign YAML | `campaigns/degradation-matrix-v1.yaml` |
 | Results | `evaluations/campaigns/degradation-matrix-v1/` |
-| CLI | `upscale-lab campaign run\|judge` · `upscale-lab judge run` |
+| CLI | `raster-upscale campaign run\|judge` · `raster-upscale judge run` |
 | Doc | `docs/campaign-degradation-v1.md` · `docs/engine-selection.md` |
 | Summary | `evaluations/campaigns/degradation-matrix-v1/SUMMARY.md` |
 
@@ -124,9 +124,9 @@ On the matrix: LPIPS/face Seed; OCR **×2 Lanczos / ×4 Seed**; redgradation Lan
 ## Debugging missing metrics / failed sessions
 
 ```bash
-upscale-lab doctor                          # which judges are installable here
-upscale-lab session inspect PATH            # coverage + suggestions + artifacts
-upscale-lab session compare A B --metric reference_lpips_alex
+raster-upscale doctor                          # which judges are installable here
+raster-upscale session inspect PATH            # coverage + suggestions + artifacts
+raster-upscale session compare A B --metric reference_lpips_alex
 ```
 
 See `docs/debug-session.md`.

@@ -16,10 +16,10 @@ dans le **même lab** que SeedVR2 et Lanczos — sans claims marketing.
 
 ```bash
 # 8 cases smoke représentatifs (photo, text, portrait…)
-upscale-lab export commercial-challenge --overwrite
+raster-upscale export commercial-challenge --overwrite
 
 # ou corpus scannés / matrice
-upscale-lab export commercial-challenge \
+raster-upscale export commercial-challenge \
   --corpus corpus/scanned-forms-v1/corpus.json \
   --case funsd-0000971160-s4-j50 \
   --output exports/topaz-funsd-s4 \
@@ -45,7 +45,7 @@ Pour chaque fichier dans `inputs/` :
 ### 3) Import session
 
 ```bash
-upscale-lab import-session \
+raster-upscale import-session \
   --corpus corpus/smoke-v0.2/corpus.json \
   --results exports/commercial-challenge/outputs \
   --label "Topaz Photo AI · Standard vX" \
@@ -64,14 +64,14 @@ SEED=benchmarks/mflux-seedvr2-expanded-q8/20260804T001052Z_mflux-seedvr2-3b_6197
 LANC=benchmarks/lanczos-expanded-mac/20260804T003154Z_lanczos_07fc2186
 TOPAZ=$(ls -dt benchmarks/external-topaz/20* | head -1)
 
-upscale-lab judge run \
+raster-upscale judge run \
   --session "$TOPAZ" \
   --session "$SEED" \
   --session "$LANC" \
   --lpips --ocr --redgradation \
   --output evaluations/commercial-vs-lab
 
-upscale-lab evaluation create \
+raster-upscale evaluation create \
   --session "$TOPAZ" \
   --session "$SEED" \
   --output evaluations/blind-topaz-vs-seed \
@@ -93,7 +93,7 @@ Voir aussi `docs/competitive-landscape.md`.
 
 | Commande | Rôle |
 |----------|------|
-| `upscale-lab export commercial-challenge` | Inputs pour l'app tierce |
-| `upscale-lab import-session` | Dossier de sorties → session lab |
-| `upscale-lab import-result` | Une seule image |
-| `upscale-lab export nvidia` | Pack RTX Real-PLKSR |
+| `raster-upscale export commercial-challenge` | Inputs pour l'app tierce |
+| `raster-upscale import-session` | Dossier de sorties → session lab |
+| `raster-upscale import-result` | Une seule image |
+| `raster-upscale export nvidia` | Pack RTX Real-PLKSR |

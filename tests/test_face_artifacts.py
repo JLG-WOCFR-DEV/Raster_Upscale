@@ -6,7 +6,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter
 
-from upscale_lab.metrics.face_artifacts import compute_face_artifact_metrics
+from raster_upscale.metrics.face_artifacts import compute_face_artifact_metrics
 
 
 def _face_crop(path: Path, *, noise: bool = False, blur: bool = False) -> None:

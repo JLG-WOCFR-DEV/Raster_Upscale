@@ -13,7 +13,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from upscale_lab.metrics.reference import compute_reference_metrics
+from raster_upscale.metrics.reference import compute_reference_metrics
 
 
 def _label(session: dict[str, Any]) -> str:

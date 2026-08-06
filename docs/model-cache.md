@@ -9,21 +9,21 @@ A managed checkpoint must declare all of the following in its model manifest:
 - checkpoint licence identifier;
 - attribution and licence URL when applicable.
 
-The default location is platform specific and can be overridden with `UPSCALE_LAB_MODEL_DIR` or `--cache-dir`.
+The default location is platform specific and can be overridden with `RASTER_UPSCALE_MODEL_DIR` or `--cache-dir`.
 
 ## Commands
 
 ```bash
-upscale-lab models list
-upscale-lab models fetch realplksr-nomos-webphoto-4x --accept-license CC-BY-4.0
-upscale-lab models verify realplksr-nomos-webphoto-4x
-upscale-lab models path realplksr-nomos-webphoto-4x
+raster-upscale models list
+raster-upscale models fetch realplksr-nomos-webphoto-4x --accept-license CC-BY-4.0
+raster-upscale models verify realplksr-nomos-webphoto-4x
+raster-upscale models path realplksr-nomos-webphoto-4x
 ```
 
 A manually downloaded file can use the same integrity gate:
 
 ```bash
-upscale-lab models install realplksr-nomos-webphoto-4x \
+raster-upscale models install realplksr-nomos-webphoto-4x \
   --file /path/to/4xNomosWebPhoto_RealPLKSR.safetensors \
   --accept-license CC-BY-4.0
 ```

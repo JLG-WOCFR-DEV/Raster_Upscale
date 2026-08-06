@@ -42,10 +42,10 @@ From `evaluations/campaigns/degradation-matrix-v1/matrix-slice/`:
 ## Commands to re-verify
 
 ```bash
-export UPSCALE_LAB_MFLUX_PYTHON="$PWD/.venvs/mflux-seedvr2/bin/python"
-export UPSCALE_LAB_OCR_PYTHON="$PWD/.venvs/paddle-ocr/bin/python"
+export RASTER_UPSCALE_MFLUX_PYTHON="$PWD/.venvs/mflux-seedvr2/bin/python"
+export RASTER_UPSCALE_OCR_PYTHON="$PWD/.venvs/paddle-ocr/bin/python"
 
-upscale-lab campaign judge campaigns/degradation-matrix-v1.yaml
+raster-upscale campaign judge campaigns/degradation-matrix-v1.yaml
 # → evaluations/campaigns/degradation-matrix-v1/SUMMARY.md
 # → scoreboard/ + matrix-slice/
 ```

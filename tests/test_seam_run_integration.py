@@ -3,15 +3,15 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from upscale_lab.adapters.base import (
+from raster_upscale.adapters.base import (
     AdapterResult,
     InferenceRequest,
     ModelAdapter,
     ModelLoadRequest,
     RuntimeContext,
 )
-from upscale_lab.manifests.schema import ModelManifest
-from upscale_lab.runs.orchestrator import RunOrchestrator
+from raster_upscale.manifests.schema import ModelManifest
+from raster_upscale.runs.orchestrator import RunOrchestrator
 
 
 _MANIFEST = ModelManifest.model_validate(

@@ -120,9 +120,9 @@ Blind packages (answer keys present locally; evaluator packages exclude them):
 | DISTS vs Lanczos | SeedVR2 **better (lower) on 11/11** |
 | Write-up | `docs/mac-m4-expanded-q8-vs-lanczos.md` |
 
-SSIM always on. LPIPS+DISTS opt-in (`UPSCALE_LAB_ENABLE_LPIPS=1` or recompute `--lpips` with `pip install -e ".[metrics]"`).  
+SSIM always on. LPIPS+DISTS opt-in (`RASTER_UPSCALE_ENABLE_LPIPS=1` or recompute `--lpips` with `pip install -e ".[metrics]"`).  
 OCR-free text edge proxy: recompute `--text`.  
-**PaddleOCR CER/WER** (optional): `scripts/ocr/setup.sh` + recompute `--ocr` or `UPSCALE_LAB_ENABLE_OCR=1` — see `docs/ocr-paddle.md`.
+**PaddleOCR CER/WER** (optional): `scripts/ocr/setup.sh` + recompute `--ocr` or `RASTER_UPSCALE_ENABLE_OCR=1` — see `docs/ocr-paddle.md`.
 
 ### SeedVR2 asset provenance + licence note
 
@@ -213,10 +213,10 @@ Optional face deps: `pip install -e '.[face]'` (facenet-pytorch).
 
 | Tool | Role |
 |------|------|
-| `upscale-lab doctor` | Env + **judge readiness** (LPIPS/DISTS/FaceNet/OCR/built-ins) |
-| `upscale-lab session inspect PATH` | Health, artifacts, metric coverage, recompute suggestions |
-| `upscale-lab session compare A B` | Per-case metric deltas (right − left) |
-| Module | `upscale_lab.debug.session_inspect` / `judge_readiness` |
+| `raster-upscale doctor` | Env + **judge readiness** (LPIPS/DISTS/FaceNet/OCR/built-ins) |
+| `raster-upscale session inspect PATH` | Health, artifacts, metric coverage, recompute suggestions |
+| `raster-upscale session compare A B` | Per-case metric deltas (right − left) |
+| Module | `raster_upscale.debug.session_inspect` / `judge_readiness` |
 | Doc | `docs/debug-session.md` |
 
 ### Scanned forms corpus (FUNSD)
@@ -224,7 +224,7 @@ Optional face deps: `pip install -e '.[face]'` (facenet-pytorch).
 | Item | Value |
 |------|--------|
 | Corpus | `corpus/scanned-forms-v1/` · **24 cases** (12 FUNSD pages × s2/s4 × JPEG50) |
-| Import | `upscale-lab corpus import-funsd --overwrite --limit 12` |
+| Import | `raster-upscale corpus import-funsd --overwrite --limit 12` |
 | Provenance | `PROVENANCE.json` + `LICENSE_NOTE.txt` (research / non-commercial) |
 | Campaign | `campaigns/scanned-forms-v1.yaml` |
 | Doc | `docs/scanned-forms-v1.md` |
@@ -251,7 +251,7 @@ Source: FUNSD (Jaume et al. 2019) · zip cached in `.cache/external-datasets/fun
 | Item | Value |
 |------|--------|
 | Corpus | `corpus/scanned-forms-fr-v1/` · **16 cases** (8 pages × s2/s4 × JPEG50) |
-| Import | `upscale-lab corpus import-xfund-fr --overwrite --limit 8` |
+| Import | `raster-upscale corpus import-xfund-fr --overwrite --limit 8` |
 | Campaign | `campaigns/scanned-forms-fr-v1.yaml` |
 | Doc | `docs/scanned-forms-fr-v1.md` |
 | Lanczos / Seed | **16/16** each |
@@ -266,7 +266,7 @@ Source: FUNSD (Jaume et al. 2019) · zip cached in `.cache/external-datasets/fun
 | Item | Status |
 |------|--------|
 | Corpus | `corpus/degradation-matrix-v1/` · 36 cases (4 text + 2 portrait × scales 2/4 × JPEG 30/50/70) |
-| Generator | `upscale-lab corpus generate-degradation-matrix` |
+| Generator | `raster-upscale corpus generate-degradation-matrix` |
 | Campaign | `campaigns/degradation-matrix-v1.yaml` |
 | CLI | `campaign validate\|run\|judge` · `judge run --lpips --ocr …` |
 | Doc | `docs/campaign-degradation-v1.md` |
@@ -294,7 +294,7 @@ Source: FUNSD (Jaume et al. 2019) · zip cached in `.cache/external-datasets/fun
 
 | Item | Result |
 |------|--------|
-| Module | `upscale_lab.metrics.face_artifacts` (no torch/face model) |
+| Module | `raster_upscale.metrics.face_artifacts` (no torch/face model) |
 | Ranker | `scripts/metrics/face_artifact_rank_sessions.py` |
 | Pairwise index | SeedVR2 q8 **12–0** vs Lanczos (portrait ROIs, 4 waves) |
 | Reading | Lanczos oversmooth vs reference; Seed lower residual HF / index |
@@ -304,7 +304,7 @@ Source: FUNSD (Jaume et al. 2019) · zip cached in `.cache/external-datasets/fun
 
 | Item | Result |
 |------|--------|
-| Module | `upscale_lab.metrics.redgradation` (multi-kernel: lanczos/bicubic/box) |
+| Module | `raster_upscale.metrics.redgradation` (multi-kernel: lanczos/bicubic/box) |
 | Ranker | `scripts/metrics/redgradation_rank_sessions.py` |
 | Recompute | `recompute_session_metrics.py --redgradation` |
 | Pairwise input MAE | **Lanczos 39–0** vs SeedVR2 q8 (waves + French) |
@@ -320,15 +320,15 @@ Source: FUNSD (Jaume et al. 2019) · zip cached in `.cache/external-datasets/fun
 | vs Topaz / Magnific / Adobe | **Not measured** on shared corpus — no “better than Topaz” claim |
 | Differentiation | Multi-axis lab (OCR scale gate, redgrad, evidence ZIPs) before product UI |
 | Path to real ranking | **`export commercial-challenge` → Topaz → `import-session` → judge** |
-| Challenge pack | `upscale-lab export commercial-challenge` → `exports/commercial-challenge/` |
+| Challenge pack | `raster-upscale export commercial-challenge` → `exports/commercial-challenge/` |
 
 ### NVIDIA export pack (ready for RTX machine)
 
 | Item | Value |
 |------|--------|
-| Command | `upscale-lab export nvidia` |
+| Command | `raster-upscale export nvidia` |
 | Button | `START.html` → **Export / Test NVIDIA** · or `RUN_ME.ps1` |
-| Output | `exports/upscale-lab-nvidia-<timestamp>/` + `.zip` (~2.6 MB with smoke corpus) |
+| Output | `exports/raster-upscale-nvidia-<timestamp>/` + `.zip` (~2.6 MB with smoke corpus) |
 | Doc | `docs/nvidia-export.md` |
 | Smoke script | `scripts/rtx/realplksr-smoke.ps1` (CUDA Real-PLKSR full + tiled) |
 

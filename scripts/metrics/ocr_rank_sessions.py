@@ -13,7 +13,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from upscale_lab.metrics.ocr import (
+from raster_upscale.metrics.ocr import (
     compute_ocr_consistency_metrics,
     get_default_ocr_engine,
 )

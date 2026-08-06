@@ -1,7 +1,7 @@
 # Code review · Upscale Lab 0.5.0
 
 Full-codebase architecture and implementation review (not a git-diff review).  
-Findings cite concrete locations under `src/upscale_lab/` and `tests/`.
+Findings cite concrete locations under `src/raster_upscale/` and `tests/`.
 
 ## Summary
 
@@ -23,73 +23,73 @@ Upscale Lab is a carefully designed reproducibility laboratory: strict Pydantic 
 ## Issues
 
 ### Issue 1 -- Severity: bug
-- File: `src/upscale_lab/benchmark/runner.py:114-197`
+- File: `src/raster_upscale/benchmark/runner.py:114-197`
 - Description: After a successful `orchestrator.run(...)` the case can still be recorded as `FAILED` if `attach_roi_artifacts` or `build_report` raises (`OSError` / `ValueError`). The per-run `run.json` remains `status: succeeded` with a complete output, while `session.json` marks the case failed (or omits metrics). Downstream evaluation and bundle audit treat session case status and run status inconsistently.
 - Suggestion: Wrap post-run steps so ROI/report failures either (a) update the run record to failed with a clear error, or (b) keep the case succeeded and attach a session-level warning. Prefer (a) if ROI extraction is considered part of the case contract.
 - Status: open
 
 ### Issue 2 -- Severity: bug
-- File: `src/upscale_lab/models/cache.py:286-301`, `199-244`
+- File: `src/raster_upscale/models/cache.py:286-301`, `199-244`
 - Description: `fetch` streams the entire HTTP body before enforcing `artifact.size_bytes`. A malicious or misconfigured host (or missing/wrong `Content-Length`) can fill disk with an arbitrarily large `.part` file. Hash verification only runs after the full download.
 - Suggestion: When `size_bytes` is known, abort mid-stream if `downloaded > size_bytes` (and optionally if `Content-Length` disagrees). Cap downloads when size is unknown (or refuse unmanaged size).
 - Status: open
 
 ### Issue 3 -- Severity: bug
-- File: `src/upscale_lab/corpus/repository.py:31-66`, `src/upscale_lab/corpus/schema.py:49-53`
+- File: `src/raster_upscale/corpus/repository.py:31-66`, `src/raster_upscale/corpus/schema.py:49-53`
 - Description: `CorpusCase.resolve_reference` / `resolve_input` join and `resolve()` relative paths with no confinement under the corpus root. `validate_corpus_files` checks existence, hash, and dimensions, but not that resolved paths stay inside the corpus directory. A hostile `corpus.json` can point at arbitrary readable files on the machine (hash matching is the only accidental barrier).
 - Suggestion: After resolve, require `artifact.relative_to(manifest_path.parent.resolve())` (same pattern as `_safe_child` in bundles/evaluation). Reject absolute paths and `..` segments in the schema.
 - Status: open
 
 ### Issue 4 -- Severity: suggestion
-- File: `src/upscale_lab/bundles/archive.py:200-264`
+- File: `src/raster_upscale/bundles/archive.py:200-264`
 - Description: ZIP verification and extraction read full member payloads into memory (`archive.read(name)`) with no cap on uncompressed size or total expanded bytes. Member-name path traversal is blocked (`_validate_archive_name`, `_safe_child`), which is good, but classic zip-bomb / memory-exhaustion vectors remain.
 - Suggestion: Track cumulative uncompressed size while verifying; reject archives over a configurable limit; stream hash computation in chunks; optionally check zipfile data descriptor sizes before inflate.
 - Status: open
 
 ### Issue 5 -- Severity: suggestion
-- File: `src/upscale_lab/models/cache.py:322-338`
+- File: `src/raster_upscale/models/cache.py:322-338`
 - Description: Install/fetch locking uses `O_CREAT|O_EXCL` lock files with no stale-lock recovery. A killed process leaves `*.lock` forever and blocks all future installs for that checkpoint until manual deletion.
 - Suggestion: Record PID + start time; if the PID is dead (or lock older than N minutes), break the lock with a warning, or use `fcntl`/`msvcrt` advisory locks that the OS releases on process death.
 - Status: open
 
 ### Issue 6 -- Severity: suggestion
-- File: `src/upscale_lab/runs/orchestrator.py:394-405`, manifests `pisasr.yaml`, `mflux-seedvr2-3b.yaml`
+- File: `src/raster_upscale/runs/orchestrator.py:394-405`, manifests `pisasr.yaml`, `mflux-seedvr2-3b.yaml`
 - Description: Reproducibility for the two main research engines is weaker than for Real-PLKSR. PiSA checkpoint / SD 2.1 lack pinned SHA-256 in the managed-cache sense; MFLUX owns asset acquisition and only pins the Python package version (`EXPECTED_MFLUX_VERSION = "0.18.0"`). STATUS.md already admits this; it remains a material gap before cross-machine claims.
 - Suggestion: Extend `ModelAssetStore` (or a sibling asset registry) to pin multi-file base models; record MFLUX-resolved asset revisions/hashes in worker metrics on first load; refuse benchmark completion without those hashes unless an explicit override is set.
 - Status: open
 
 ### Issue 7 -- Severity: suggestion
-- File: `src/upscale_lab/adapters/spandrel.py:209-221`, `231-266`
+- File: `src/raster_upscale/adapters/spandrel.py:209-221`, `231-266`
 - Description: GPU cleanup is minimal. `unload` drops the descriptor reference and calls `empty_cache()`, but does not move weights to CPU, clear CUDA IPC, or force GC. Tiled inference allocates a full `H×W×3` float32 destination and per-tile tensors without explicit free; peak VRAM on large images can be higher than necessary and may not return to baseline between sessions in long-lived processes.
 - Suggestion: After each tile, delete prediction tensors; on unload, move model to CPU (or `del` + `gc.collect()` + `empty_cache()`); optionally record pre/post free memory. For persistent Spandrel use inside the core process, consider process isolation similar to external workers.
 - Status: open
 
 ### Issue 8 -- Severity: suggestion
-- File: `src/upscale_lab/runs/memory.py:18-48`
+- File: `src/raster_upscale/runs/memory.py:18-48`
 - Description: Peak RSS sampling updates `self._peak` from a background thread and the main thread without synchronization. On CPython this is usually “good enough” for approximate peaks, but concurrent `max` updates can drop a sample under load. The sampler also only observes the host process, not external worker RSS/VRAM (workers report their own metrics separately).
 - Suggestion: Protect peak updates with a lock, or sample only from the main thread around phase boundaries. Document that host RSS excludes worker processes; optionally sample `process.children()` when a persistent worker is active.
 - Status: open
 
 ### Issue 9 -- Severity: suggestion
-- File: `src/upscale_lab/reporting/html.py:54-74`, `src/upscale_lab/reporting/report.html.j2`
+- File: `src/raster_upscale/reporting/html.py:54-74`, `src/raster_upscale/reporting/report.html.j2`
 - Description: Jinja2 templates are rendered without autoescape. User-controlled strings (filesystem paths, warnings, model display names, full `run_json`) are interpolated into HTML. For local `file://` reports the practical XSS impact is limited, but malicious image metadata/paths can still break markup or surprise operators who open reports in a browser profile with extensions.
 - Suggestion: Enable Jinja autoescape for HTML templates; keep the JSON dump in a properly escaped `<pre>` or load it via `json` in a script tag with the same `</` sanitization already used in evaluation.
 - Status: open
 
 ### Issue 10 -- Severity: suggestion
-- File: `src/upscale_lab/manifests/parameters.py:42-45`, `src/upscale_lab/manifests/schema.py:63-75`
+- File: `src/raster_upscale/manifests/parameters.py:42-45`, `src/raster_upscale/manifests/schema.py:63-75`
 - Description: Min/max checks apply to all parameter types after type validation. A malformed manifest (or future extension) with `minimum`/`maximum` on `string`/`boolean`/`enum` will raise `TypeError` instead of a clean validation error. ParameterSpec does not constrain which bounds apply to which types.
 - Suggestion: Apply min/max only for `integer`/`number`, or validate in `ParameterSpec` that bounds are absent for non-numeric types.
 - Status: open
 
 ### Issue 11 -- Severity: suggestion
-- File: `src/upscale_lab/adapters/external.py:532-550`
+- File: `src/raster_upscale/adapters/external.py:532-550`
 - Description: Non-JSON stdout lines are silently ignored (logged only). That is intentional for third-party progress spam, but a worker that accidentally prints a slightly invalid ready/completed event will hang until timeout with a generic error. There is no counter of ignored lines or “near-miss” diagnostics.
 - Suggestion: Count discarded lines; if no protocol event arrives and many non-JSON lines were seen, surface a hint in the timeout error. Optionally support a dedicated progress event type.
 - Status: open
 
 ### Issue 12 -- Severity: suggestion
-- File: `src/upscale_lab/runs/orchestrator.py:54-100`, `benchmark/runner.py:90-100`
+- File: `src/raster_upscale/runs/orchestrator.py:54-100`, `benchmark/runner.py:90-100`
 - Description: `open_session` creates `model-session/` with `exist_ok=False` then loads the model. If `adapter.load` fails, the empty directory remains and the session is marked with an error, but there is no automatic cleanup of partial worker-session files. Not data-corrupt, but noisy on repeated failed CUDA startups.
 - Suggestion: On load failure, best-effort rmtree of the session directory or mark it `failed-load/` with stderr retained.
 - Status: open
@@ -97,35 +97,35 @@ Upscale Lab is a carefully designed reproducibility laboratory: strict Pydantic 
 ### Issue 13 -- Severity: suggestion
 - File: multiple `*/schema.py` (`StrictModel` duplicated 7 times)
 - Description: Identical `StrictModel` bases are copy-pasted across modules. Harmless today; long-term it invites divergent `model_config` drift.
-- Suggestion: Single `upscale_lab.schema.StrictModel` (or keep duplication consciously if you want zero cross-import for worker packaging—document that choice).
+- Suggestion: Single `raster_upscale.schema.StrictModel` (or keep duplication consciously if you want zero cross-import for worker packaging—document that choice).
 - Status: open
 
 ### Issue 14 -- Severity: nit
-- File: `src/upscale_lab/cli.py:755-769`
+- File: `src/raster_upscale/cli.py:755-769`
 - Description: `--param flag=true` works (JSON bool); `--param flag=True` or `flag=yes` becomes a string and fails boolean validation. Easy footgun for CLI users.
 - Suggestion: Document JSON typing clearly in `--help`; optionally accept case-insensitive `true`/`false` for bare tokens.
 - Status: open
 
 ### Issue 15 -- Severity: nit
-- File: `src/upscale_lab/bundles/archive.py:231`
+- File: `src/raster_upscale/bundles/archive.py:231`
 - Description: `import hashlib` is local inside the verification loop body (once per call, not per file, but still an odd placement).
 - Suggestion: Module-level import next to the other stdlib imports.
 - Status: open
 
 ### Issue 16 -- Severity: nit
-- File: `src/upscale_lab/metrics/reference.py:25`
+- File: `src/raster_upscale/metrics/reference.py:25`
 - Description: Perfect match PSNR is hard-coded to `120.0` rather than `inf` or a documented constant. Fine for aggregation, but surprising if someone treats it as IEEE PSNR.
 - Suggestion: Named constant with a comment; mention in docs/metrics section.
 - Status: open
 
 ### Issue 17 -- Severity: suggestion
-- File: `src/upscale_lab/image/io.py:78-105`, adapters generally
+- File: `src/raster_upscale/image/io.py:78-105`, adapters generally
 - Description: No maximum image dimension or pixel budget. Benchmark/orchestrator will happily load multi-gigapixel inputs into Pillow/numpy and OOM the host. Acceptable for a lab tool, risky for a future desktop shell queue.
 - Suggestion: Configurable soft limit (pixels and/or bytes) enforced in `prepare_input` / geometry resolution, with a clear error.
 - Status: open
 
 ### Issue 18 -- Severity: suggestion
-- File: `src/upscale_lab/evaluation/builder.py:465-485`
+- File: `src/raster_upscale/evaluation/builder.py:465-485`
 - Description: Relative asset path computation uses `destination.parents[2]`, which encodes the directory depth assumption `evaluation/assets/<item>/file.png`. Correct today; brittle if layout changes.
 - Suggestion: Pass `evaluation_root` explicitly into `_copy_artifact`.
 - Status: open

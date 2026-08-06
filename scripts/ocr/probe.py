@@ -19,7 +19,7 @@ def main() -> int:
         "imports": {},
         "ready": False,
     }
-    for name in ("paddlepaddle", "paddle", "paddleocr", "upscale-lab"):
+    for name in ("paddlepaddle", "paddle", "paddleocr", "raster-upscale"):
         try:
             result["packages"][name] = importlib.metadata.version(
                 "paddlepaddle" if name == "paddle" else name
@@ -44,7 +44,7 @@ def main() -> int:
             result["imports"][module_name] = f"{type(exc).__name__}: {exc}"
 
     try:
-        from upscale_lab.metrics.ocr import PaddleOcrEngine
+        from raster_upscale.metrics.ocr import PaddleOcrEngine
 
         engine = PaddleOcrEngine(lang="en", device="cpu")
         result["engine"] = {

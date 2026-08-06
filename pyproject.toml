@@ -3,13 +3,13 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "upscale-lab"
+name = "raster-upscale"
 version = "0.5.0"
-description = "Reproducible local benchmark laboratory for image super-resolution engines."
+description = "Laboratoire local reproductible pour moteurs de super-résolution d'images (Raster_Upscale)."
 readme = "README.md"
 requires-python = ">=3.11,<3.14"
 license = { text = "Apache-2.0" }
-authors = [{ name = "Upscale Lab contributors" }]
+authors = [{ name = "Raster_Upscale contributors" }]
 dependencies = [
   "Jinja2>=3.1,<4",
   "numpy>=2.0,<3",
@@ -47,7 +47,8 @@ face = [
 ]
 
 [project.scripts]
-upscale-lab = "upscale_lab.cli:app"
+raster-upscale = "raster_upscale.cli:app"
+upscale-lab = "raster_upscale.cli:app"
 
 [tool.setuptools.package-dir]
 "" = "src"
@@ -56,9 +57,9 @@ upscale-lab = "upscale_lab.cli:app"
 where = ["src"]
 
 [tool.setuptools.package-data]
-"upscale_lab.manifests.builtin" = ["*.yaml"]
-"upscale_lab.reporting" = ["*.j2"]
-"upscale_lab.evaluation" = ["*.j2"]
+"raster_upscale.manifests.builtin" = ["*.yaml"]
+"raster_upscale.reporting" = ["*.j2"]
+"raster_upscale.evaluation" = ["*.j2"]
 
 [tool.pytest.ini_options]
 addopts = "-q"

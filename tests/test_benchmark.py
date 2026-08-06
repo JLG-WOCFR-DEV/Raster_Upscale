@@ -4,10 +4,10 @@ from unittest.mock import patch
 
 import pytest
 
-from upscale_lab.benchmark.runner import BenchmarkRunner
-from upscale_lab.benchmark.schema import CaseBenchmarkStatus
-from upscale_lab.corpus.generate import generate_smoke_corpus
-from upscale_lab.runs.schema import RunStatus
+from raster_upscale.benchmark.runner import BenchmarkRunner
+from raster_upscale.benchmark.schema import CaseBenchmarkStatus
+from raster_upscale.corpus.generate import generate_smoke_corpus
+from raster_upscale.runs.schema import RunStatus
 
 
 def test_batch_benchmark_creates_aggregate_report(tmp_path: Path) -> None:
@@ -99,7 +99,7 @@ def test_post_inference_failure_marks_run_and_case_failed(tmp_path: Path) -> Non
     )
 
     with patch(
-        "upscale_lab.benchmark.runner.attach_roi_artifacts",
+        "raster_upscale.benchmark.runner.attach_roi_artifacts",
         side_effect=ValueError("roi boom"),
     ):
         session, session_directory = BenchmarkRunner().run(

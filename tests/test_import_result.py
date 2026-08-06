@@ -2,7 +2,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from upscale_lab.runs.importer import ExternalResultImporter
+from raster_upscale.runs.importer import ExternalResultImporter
 
 
 def test_external_result_is_imported_into_common_run_format(tmp_path: Path) -> None:

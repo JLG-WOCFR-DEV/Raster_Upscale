@@ -1,0 +1,32 @@
+schema_version: 1
+id: worker-reference
+display_name: External worker protocol reference
+family: protocol-fixture
+status: experimental
+adapter: external
+implementation:
+  repository: null
+  revision: "raster-upscale-0.4.0"
+  code_license: Apache-2.0
+  python: ">=3.11"
+capabilities:
+  scales: []
+  arbitrary_target_size: true
+  devices: [cpu]
+  dtypes: [uint8]
+  deterministic_seed: true
+  alpha: native
+  tiling:
+    pixel: false
+    latent: false
+    vae: false
+parameters: {}
+external_worker:
+  protocol_version: 1
+  mode: one-shot
+  command: ["{python}", "-m", "raster_upscale.workers.reference", "--request", "{request}", "--response", "{response}"]
+  environment: core-protocol-fixture
+  timeout_seconds: 120
+notes:
+  - Exercises the isolated-worker transport without downloading model weights.
+  - Uses Pillow Lanczos and must never be treated as an SR quality candidate.

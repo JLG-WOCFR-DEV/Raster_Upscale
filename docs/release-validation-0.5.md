@@ -38,7 +38,7 @@ All previous tests for corpus generation, benchmark runs, persistent workers, mo
 ## Wheel
 
 ```text
-File: dist/upscale_lab-0.5.0-py3-none-any.whl
+File: dist/raster_upscale-0.5.0-py3-none-any.whl
 SHA-256: 73750ef71412aff33740f8fb658a3fcbb695f6b5b01214d4db64d1261ce78ef6
 ```
 
@@ -46,7 +46,7 @@ The wheel was installed into a separate target directory and executed from `/tmp
 
 Validated from the installed wheel:
 
-- `upscale-lab version` returned `0.5.0`;
+- `raster-upscale version` returned `0.5.0`;
 - all eight built-in manifests validated;
 - an eight-case smoke corpus was generated;
 - a two-case Lanczos benchmark completed with zero failures;

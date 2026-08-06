@@ -6,13 +6,13 @@ from pathlib import Path
 
 from PIL import Image
 
-from upscale_lab.benchmark.import_session import (
+from raster_upscale.benchmark.import_session import (
     export_commercial_challenge,
     find_result_for_case,
     import_external_session,
 )
-from upscale_lab.benchmark.schema import CaseBenchmarkStatus
-from upscale_lab.corpus.generate import generate_smoke_corpus
+from raster_upscale.benchmark.schema import CaseBenchmarkStatus
+from raster_upscale.corpus.generate import generate_smoke_corpus
 
 
 def test_find_result_for_case(tmp_path: Path) -> None:

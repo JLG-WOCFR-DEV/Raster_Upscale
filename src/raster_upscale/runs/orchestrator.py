@@ -1,0 +1,484 @@
+from __future__ import annotations
+
+import json
+import re
+import time
+import traceback
+import uuid
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+from raster_upscale.env import getenv
+
+import yaml
+
+from raster_upscale.adapters.base import InferenceRequest, ModelLoadRequest, RuntimeContext
+from raster_upscale.adapters.registry import AdapterRegistry
+from raster_upscale.image.geometry import resolve_target_geometry
+from raster_upscale.image.io import inspect_image, prepare_input, sha256_file
+from raster_upscale.manifests.parameters import resolve_parameters
+from raster_upscale.manifests.repository import ManifestRepository
+from raster_upscale.manifests.schema import ModelManifest
+from raster_upscale.metrics.reference import compute_reference_metrics
+from raster_upscale.metrics.seams import compute_seam_metrics
+from raster_upscale.models.cache import AssetState, ModelAssetError, ModelAssetStore
+from raster_upscale.reporting.html import build_report
+from raster_upscale.runs.environment import collect_environment
+from raster_upscale.runs.memory import MemorySampler
+from raster_upscale.runs.schema import (
+    ErrorRecord,
+    GeometryRecord,
+    MemoryRecord,
+    RunRecord,
+    RunRequestRecord,
+    RunStatus,
+    TimingRecord,
+)
+from raster_upscale.runs.session import ModelSession
+
+
+class RunExecutionError(RuntimeError):
+    def __init__(self, message: str, run_directory: Path) -> None:
+        super().__init__(message)
+        self.run_directory = run_directory
+
+
+class RunOrchestrator:
+    def __init__(
+        self,
+        manifests: ManifestRepository | None = None,
+        adapters: AdapterRegistry | None = None,
+    ) -> None:
+        self.manifests = manifests or ManifestRepository()
+        self.adapters = adapters or AdapterRegistry()
+
+    def open_session(
+        self,
+        *,
+        model_id: str,
+        session_directory: Path,
+        device: str,
+        dtype: str,
+        seed: int | None,
+        parameters: dict[str, Any],
+        model_path: Path | None = None,
+    ) -> ModelSession:
+        """Load one model once so a benchmark can reuse it across many image runs."""
+        manifest = self.manifests.get(model_id)
+        effective_parameters = resolve_parameters(manifest, parameters)
+        model_path, model_path_hash = _resolve_model_path(manifest, model_path)
+        session_directory = session_directory.resolve()
+        session_directory.mkdir(parents=True, exist_ok=False)
+        runtime = RuntimeContext(
+            device=device,
+            dtype=dtype,
+            run_directory=session_directory,
+        )
+        adapter = self.adapters.get(manifest.adapter)
+        available, reason = adapter.availability(manifest, runtime)
+        if not available:
+            raise RuntimeError(f"Model '{model_id}' is unavailable: {reason}")
+        load_request = ModelLoadRequest(
+            seed=seed,
+            parameters=effective_parameters,
+            model_path=model_path,
+        )
+        started = time.perf_counter()
+        loaded_model = adapter.load(manifest, runtime, load_request)
+        load_seconds = time.perf_counter() - started
+        return ModelSession(
+            manifest=manifest,
+            adapter=adapter,
+            loaded_model=loaded_model,
+            device=device,
+            dtype=dtype,
+            seed=seed,
+            parameters=effective_parameters,
+            model_path=model_path,
+            model_path_sha256=model_path_hash,
+            directory=session_directory,
+            load_seconds=load_seconds,
+        )
+
+    def run(
+        self,
+        *,
+        model_id: str,
+        source_path: Path,
+        output_root: Path,
+        scale: float | None,
+        target_width: int | None,
+        target_height: int | None,
+        device: str,
+        dtype: str,
+        seed: int | None,
+        parameters: dict[str, Any],
+        model_path: Path | None = None,
+        reference_path: Path | None = None,
+        context: dict[str, Any] | None = None,
+        generate_report: bool = True,
+        model_session: ModelSession | None = None,
+    ) -> tuple[RunRecord, Path]:
+        manifest = self.manifests.get(model_id)
+        effective_parameters = resolve_parameters(manifest, parameters)
+        if model_session is not None:
+            if model_path is not None and model_session.model_path is not None:
+                if model_path.expanduser().resolve() != model_session.model_path.resolve():
+                    raise ValueError("model path differs from the loaded model session")
+            elif model_path is not None or model_session.model_path is not None:
+                raise ValueError("model path differs from the loaded model session")
+            model_path = model_session.model_path
+            model_path_hash = model_session.model_path_sha256
+        else:
+            model_path, model_path_hash = _resolve_model_path(manifest, model_path)
+        if reference_path is not None and not reference_path.is_file():
+            raise ValueError(f"Reference image does not exist: {reference_path}")
+        reference_path_hash = sha256_file(reference_path) if reference_path else None
+
+        if model_session is not None:
+            model_session.assert_compatible(
+                model_id=model_id,
+                device=device,
+                dtype=dtype,
+                seed=seed,
+                parameters=effective_parameters,
+                model_path=model_path,
+                model_path_sha256=model_path_hash,
+            )
+
+        run_id = _make_run_id(model_id, source_path.stem)
+        run_directory = output_root.resolve() / run_id
+        artifacts_directory = run_directory / "artifacts"
+        artifacts_directory.mkdir(parents=True, exist_ok=False)
+
+        record_context = dict(context or {})
+        request_record = RunRequestRecord(
+            model_id=model_id,
+            source_path=str(source_path.resolve()),
+            scale=scale,
+            target_width=target_width,
+            target_height=target_height,
+            device=device,
+            dtype=dtype,
+            seed=seed,
+            parameters=effective_parameters,
+            model_path=str(model_path.resolve()) if model_path else None,
+            model_path_sha256=model_path_hash,
+            reference_path=str(reference_path.resolve()) if reference_path else None,
+            reference_path_sha256=reference_path_hash,
+        )
+        record = RunRecord(
+            run_id=run_id,
+            created_at=datetime.now(UTC),
+            status=RunStatus.RUNNING,
+            request=request_record,
+            model_manifest=manifest.model_dump(mode="json"),
+            environment=collect_environment(),
+            context=record_context,
+        )
+        _write_record(run_directory, record)
+        (run_directory / "model-manifest.yaml").write_text(
+            yaml.safe_dump(manifest.model_dump(mode="json"), sort_keys=False),
+            encoding="utf-8",
+        )
+
+        total_start = time.perf_counter()
+        timings = TimingRecord()
+        memory_sampler = MemorySampler()
+        loaded_model: Any = None
+        adapter = None
+        owns_loaded_model = model_session is None
+
+        try:
+            with memory_sampler:
+                prepare_start = time.perf_counter()
+                source_metadata = inspect_image(source_path)
+                prepared = prepare_input(source_path, artifacts_directory / "input-normalized.png")
+                geometry = resolve_target_geometry(
+                    prepared.metadata.width,
+                    prepared.metadata.height,
+                    scale=scale,
+                    target_width=target_width,
+                    target_height=target_height,
+                )
+                timings.prepare_seconds = time.perf_counter() - prepare_start
+
+                record.input = {
+                    "source": source_metadata.to_dict(),
+                    "normalized": prepared.metadata.to_dict(),
+                }
+                record.geometry = GeometryRecord(**geometry.__dict__)
+                record.artifacts["input_normalized"] = str(
+                    prepared.path.relative_to(run_directory)
+                )
+
+                prepared_reference = None
+                if reference_path is not None:
+                    reference_source_metadata = inspect_image(reference_path)
+                    prepared_reference = prepare_input(
+                        reference_path,
+                        artifacts_directory / "reference-normalized.png",
+                    )
+                    if (
+                        prepared_reference.metadata.width != geometry.target_width
+                        or prepared_reference.metadata.height != geometry.target_height
+                    ):
+                        raise ValueError(
+                            "Reference dimensions must match target geometry: "
+                            f"{prepared_reference.metadata.width}×"
+                            f"{prepared_reference.metadata.height} != "
+                            f"{geometry.target_width}×{geometry.target_height}"
+                        )
+                    record.reference = {
+                        "source": reference_source_metadata.to_dict(),
+                        "normalized": prepared_reference.metadata.to_dict(),
+                    }
+                    record.artifacts["reference_normalized"] = str(
+                        prepared_reference.path.relative_to(run_directory)
+                    )
+
+                runtime = RuntimeContext(device=device, dtype=dtype, run_directory=run_directory)
+                inference_request = InferenceRequest(
+                    input_path=prepared.path,
+                    output_path=artifacts_directory / "output.png",
+                    geometry=geometry,
+                    seed=seed,
+                    parameters=effective_parameters,
+                    model_path=model_path,
+                )
+
+                if model_session is not None:
+                    adapter = model_session.adapter
+                    loaded_model = model_session.loaded_model
+                    use_index = model_session.mark_used()
+                    record.context["model_session"] = {
+                        "session_id": model_session.session_id,
+                        "use_index": use_index,
+                        "shared_load_seconds": model_session.load_seconds,
+                    }
+                    record.adapter_metrics["model_session_reused"] = True
+                    record.adapter_metrics["model_session_use_index"] = use_index
+                else:
+                    adapter = self.adapters.get(manifest.adapter)
+                    available, reason = adapter.availability(manifest, runtime)
+                    if not available:
+                        raise RuntimeError(f"Model '{model_id}' is unavailable: {reason}")
+                    load_request = ModelLoadRequest(
+                        seed=seed,
+                        parameters=effective_parameters,
+                        model_path=model_path,
+                    )
+                    load_start = time.perf_counter()
+                    loaded_model = adapter.load(manifest, runtime, load_request)
+                    timings.load_seconds = time.perf_counter() - load_start
+                    record.adapter_metrics["model_session_reused"] = False
+
+                infer_start = time.perf_counter()
+                result = adapter.infer(loaded_model, manifest, runtime, inference_request)
+                timings.infer_seconds = time.perf_counter() - infer_start
+
+                if owns_loaded_model:
+                    unload_start = time.perf_counter()
+                    adapter.unload(loaded_model)
+                    loaded_model = None
+                    timings.unload_seconds = time.perf_counter() - unload_start
+
+                output_metadata = inspect_image(result.output_path)
+                if (
+                    output_metadata.width != geometry.target_width
+                    or output_metadata.height != geometry.target_height
+                ):
+                    raise ValueError(
+                        "Model output dimensions do not match target geometry: "
+                        f"{output_metadata.width}×{output_metadata.height} != "
+                        f"{geometry.target_width}×{geometry.target_height}"
+                    )
+                record.output = output_metadata.to_dict()
+                record.artifacts["output"] = str(result.output_path.relative_to(run_directory))
+                record.warnings.extend(result.warnings)
+                record.adapter_metrics.update(result.metrics)
+                alpha_preserved = not prepared.metadata.has_alpha or output_metadata.has_alpha
+                icc_preserved = (
+                    prepared.metadata.icc_profile_sha256 == output_metadata.icc_profile_sha256
+                )
+                record.adapter_metrics["technical_alpha_preserved"] = alpha_preserved
+                record.adapter_metrics["technical_icc_preserved"] = icc_preserved
+                if not alpha_preserved:
+                    record.warnings.append("The model output lost the input alpha channel.")
+                if prepared.metadata.icc_profile_sha256 and not icc_preserved:
+                    record.warnings.append(
+                        "The model output did not preserve the input ICC profile."
+                    )
+                if prepared_reference is not None:
+                    record.quality_metrics.update(
+                        compute_reference_metrics(
+                            result.output_path,
+                            prepared_reference.path,
+                            include_lpips=_lpips_enabled(),
+                        )
+                    )
+                    family = str((record_context or {}).get("family") or "")
+                    if _ocr_enabled() and family in {"text-ui-document", "technical"}:
+                        from raster_upscale.metrics.ocr import (
+                            compute_ocr_consistency_metrics,
+                            get_default_ocr_engine,
+                        )
+
+                        try:
+                            record.quality_metrics.update(
+                                compute_ocr_consistency_metrics(
+                                    result.output_path,
+                                    prepared_reference.path,
+                                    engine=get_default_ocr_engine(),
+                                )
+                            )
+                        except Exception as ocr_exc:
+                            record.warnings.append(f"OCR metrics skipped: {ocr_exc}")
+                vertical_boundaries = _integer_metric_list(
+                    result.metrics.get("tile_vertical_boundaries_px")
+                )
+                horizontal_boundaries = _integer_metric_list(
+                    result.metrics.get("tile_horizontal_boundaries_px")
+                )
+                if vertical_boundaries or horizontal_boundaries:
+                    seam_metrics, seam_preview = compute_seam_metrics(
+                        result.output_path,
+                        vertical_boundaries=vertical_boundaries,
+                        horizontal_boundaries=horizontal_boundaries,
+                        reference_path=(
+                            prepared_reference.path if prepared_reference is not None else None
+                        ),
+                        source_path=prepared.path,
+                        preview_path=artifacts_directory / "seam-analysis.png",
+                    )
+                    record.quality_metrics.update(seam_metrics)
+                    record.adapter_metrics["seam_diagnostics_generated"] = True
+                    if seam_preview is not None:
+                        record.artifacts["seam_analysis_preview"] = str(
+                            seam_preview.relative_to(run_directory)
+                        )
+                for name, artifact_path in result.artifacts.items():
+                    record.artifacts[name] = str(artifact_path.relative_to(run_directory))
+
+                if "gpu_peak_memory_mb" in result.metrics:
+                    record.memory.gpu_peak_memory_mb = float(result.metrics["gpu_peak_memory_mb"])
+
+            memory = memory_sampler.result()
+            record.memory.rss_start_mb = round(memory.start_mb, 3)
+            record.memory.rss_peak_mb = round(memory.peak_mb, 3)
+            record.memory.rss_end_mb = round(memory.end_mb, 3)
+
+            record.status = RunStatus.SUCCEEDED
+            record.completed_at = datetime.now(UTC)
+            timings.total_seconds = time.perf_counter() - total_start
+            record.timings = timings
+
+            if generate_report:
+                record.artifacts["report"] = "report.html"
+                report_start = time.perf_counter()
+                report_path = build_report(run_directory, record)
+                timings.report_seconds = time.perf_counter() - report_start
+                record.artifacts["report"] = str(report_path.relative_to(run_directory))
+
+            timings.total_seconds = time.perf_counter() - total_start
+            record.timings = timings
+            _write_record(run_directory, record)
+            return record, run_directory
+
+        except Exception as exc:
+            if owns_loaded_model and loaded_model is not None and adapter is not None:
+                try:
+                    adapter.unload(loaded_model)
+                except Exception:
+                    pass
+            traceback_path = run_directory / "traceback.txt"
+            traceback_path.write_text(traceback.format_exc(), encoding="utf-8")
+            timings.total_seconds = time.perf_counter() - total_start
+            record.timings = timings
+            memory = memory_sampler.result()
+            record.memory = MemoryRecord(
+                rss_start_mb=round(memory.start_mb, 3),
+                rss_peak_mb=round(memory.peak_mb, 3),
+                rss_end_mb=round(memory.end_mb, 3),
+            )
+            record.status = RunStatus.FAILED
+            record.completed_at = datetime.now(UTC)
+            record.error = ErrorRecord(
+                type=type(exc).__name__,
+                message=str(exc),
+                traceback_path=traceback_path.name,
+            )
+            record.artifacts["traceback"] = traceback_path.name
+            _write_record(run_directory, record)
+            raise RunExecutionError(str(exc), run_directory) from exc
+
+
+def _resolve_model_path(
+    manifest: ModelManifest,
+    model_path: Path | None,
+) -> tuple[Path | None, str | None]:
+    store = ModelAssetStore()
+    managed = store.inspect(manifest, verify_hash=False)
+    if model_path is None and managed.state is not AssetState.UNMANAGED:
+        try:
+            resolved = store.require(manifest)
+        except ModelAssetError as exc:
+            raise ValueError(str(exc)) from exc
+        return resolved, sha256_file(resolved)
+    if model_path is None:
+        return None, None
+
+    resolved = model_path.expanduser().resolve()
+    if not resolved.is_file():
+        raise ValueError(f"Model checkpoint does not exist: {resolved}")
+    actual_hash = sha256_file(resolved)
+    artifact = manifest.checkpoint
+    if artifact and artifact.filename and artifact.sha256 and actual_hash != artifact.sha256.lower():
+        raise ValueError(
+            f"Checkpoint hash for '{manifest.id}' does not match its pinned manifest: "
+            f"expected {artifact.sha256}, got {actual_hash}"
+        )
+    return resolved, actual_hash
+
+
+def _write_record(run_directory: Path, record: RunRecord) -> None:
+    (run_directory / "run.json").write_text(
+        json.dumps(record.model_dump(mode="json"), indent=2, ensure_ascii=False),
+        encoding="utf-8",
+    )
+
+
+def _make_run_id(model_id: str, source_stem: str) -> str:
+    timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    safe_stem = re.sub(r"[^a-zA-Z0-9-]+", "-", source_stem).strip("-").lower()[:32]
+    suffix = uuid.uuid4().hex[:8]
+    return f"{timestamp}_{model_id}_{safe_stem or 'image'}_{suffix}"
+
+
+def _integer_metric_list(value: Any) -> list[int]:
+    if not isinstance(value, (list, tuple)):
+        return []
+    result: list[int] = []
+    for item in value:
+        if isinstance(item, bool) or not isinstance(item, (int, float)):
+            continue
+        result.append(int(round(item)))
+    return result
+
+
+def _lpips_enabled() -> bool:
+    """LPIPS is optional and relatively heavy; enable with RASTER_UPSCALE_ENABLE_LPIPS=1."""
+
+    return getenv("RASTER_UPSCALE_ENABLE_LPIPS", "").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
+
+
+def _ocr_enabled() -> bool:
+    """PaddleOCR consistency metrics; enable with RASTER_UPSCALE_ENABLE_OCR=1."""
+    from raster_upscale.metrics.ocr import ocr_enabled
+
+    return ocr_enabled()

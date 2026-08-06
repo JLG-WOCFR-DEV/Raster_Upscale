@@ -34,5 +34,5 @@ benchmarks:
 notes: >
   Download XFUND fr.val.zip + fr.val.json from
   https://github.com/doc-analysis/XFUND/releases/tag/v1.0
-  Import: upscale-lab corpus import-xfund-fr --overwrite --limit 8
-  Set UPSCALE_LAB_OCR_LANG=fr for French OCR.
+  Import: raster-upscale corpus import-xfund-fr --overwrite --limit 8
+  Set RASTER_UPSCALE_OCR_LANG=fr for French OCR.

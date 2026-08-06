@@ -19,9 +19,9 @@ The container-wide `pip check` reports an unrelated pre-existing conflict betwee
 The `0.3.0` wheel was installed into a separate target directory with no source-tree import path. From `/tmp`, the installed package successfully executed:
 
 ```text
-python -m upscale_lab version
-python -m upscale_lab models validate
-python -m upscale_lab doctor
+python -m raster_upscale version
+python -m raster_upscale models validate
+python -m raster_upscale doctor
 ```
 
 The imported package path resolved to the installed wheel target, not `src/`.

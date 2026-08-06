@@ -28,13 +28,13 @@ The script creates `.venvs/mflux-seedvr2`, installs `mflux==0.18.0`, then instal
 Set the worker interpreter in the shell that launches a run:
 
 ```bash
-export UPSCALE_LAB_MFLUX_PYTHON="$PWD/.venvs/mflux-seedvr2/bin/python"
+export RASTER_UPSCALE_MFLUX_PYTHON="$PWD/.venvs/mflux-seedvr2/bin/python"
 ```
 
 Probe imports and versions without loading several gigabytes of weights:
 
 ```bash
-"$UPSCALE_LAB_MFLUX_PYTHON" scripts/mflux/probe.py
+"$RASTER_UPSCALE_MFLUX_PYTHON" scripts/mflux/probe.py
 ```
 
 ## First persistent smoke benchmark
@@ -48,7 +48,7 @@ It runs `clean-photo-01` and `technical-seams` in one model session. The first i
 Equivalent manual command:
 
 ```bash
-"$UPSCALE_LAB_MFLUX_PYTHON" -m upscale_lab benchmark run \
+"$RASTER_UPSCALE_MFLUX_PYTHON" -m raster_upscale benchmark run \
   --corpus corpus/smoke-v0.2/corpus.json \
   --model mflux-seedvr2-3b \
   --device mlx \

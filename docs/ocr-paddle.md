@@ -15,8 +15,8 @@ not required.
 ```bash
 chmod +x scripts/ocr/setup.sh scripts/ocr/probe.py
 ./scripts/ocr/setup.sh
-export UPSCALE_LAB_OCR_PYTHON="$PWD/.venvs/paddle-ocr/bin/python"
-"$UPSCALE_LAB_OCR_PYTHON" scripts/ocr/probe.py
+export RASTER_UPSCALE_OCR_PYTHON="$PWD/.venvs/paddle-ocr/bin/python"
+"$RASTER_UPSCALE_OCR_PYTHON" scripts/ocr/probe.py
 ```
 
 Or into an existing env (may conflict with other torch/paddle stacks):
@@ -28,10 +28,10 @@ pip install -e ".[ocr]"
 ## Enable on live runs
 
 ```bash
-export UPSCALE_LAB_ENABLE_OCR=1
-export UPSCALE_LAB_OCR_LANG=en          # or fr
-# export UPSCALE_LAB_OCR_DEVICE=cpu     # default
-upscale-lab benchmark run ... --model ...
+export RASTER_UPSCALE_ENABLE_OCR=1
+export RASTER_UPSCALE_OCR_LANG=en          # or fr
+# export RASTER_UPSCALE_OCR_DEVICE=cpu     # default
+raster-upscale benchmark run ... --model ...
 ```
 
 OCR runs only when a reference image exists and the case family is
@@ -40,8 +40,8 @@ OCR runs only when a reference image exists and the case family is
 French:
 
 ```bash
-export UPSCALE_LAB_OCR_LANG=fr
-"$UPSCALE_LAB_OCR_PYTHON" scripts/metrics/recompute_session_metrics.py --ocr --ocr-all path/to/session
+export RASTER_UPSCALE_OCR_LANG=fr
+"$RASTER_UPSCALE_OCR_PYTHON" scripts/metrics/recompute_session_metrics.py --ocr --ocr-all path/to/session
 ```
 
 Mac multi-wave FR ranking: `evaluations/ocr-auto-rank-mac-wave1234-fr/`.  
@@ -52,7 +52,7 @@ Metric keys store both last-run generics (`ocr_cer`) and language suffixes (`ocr
 ## Recompute on an existing session
 
 ```bash
-"$UPSCALE_LAB_OCR_PYTHON" scripts/metrics/recompute_session_metrics.py --ocr \
+"$RASTER_UPSCALE_OCR_PYTHON" scripts/metrics/recompute_session_metrics.py --ocr \
   benchmarks/mflux-seedvr2-expanded-q8/SESSION_ID
 ```
 
@@ -67,7 +67,7 @@ Metric keys store both last-run generics (`ocr_cer`) and language suffixes (`ocr
 ### Automatic OCR ranking (no human votes)
 
 ```bash
-"$UPSCALE_LAB_OCR_PYTHON" scripts/metrics/ocr_rank_sessions.py \
+"$RASTER_UPSCALE_OCR_PYTHON" scripts/metrics/ocr_rank_sessions.py \
   --session path/to/session-a \
   --session path/to/session-b \
   --rois \

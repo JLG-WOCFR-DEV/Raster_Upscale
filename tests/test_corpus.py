@@ -3,10 +3,10 @@ from pathlib import Path
 
 import pytest
 
-from upscale_lab.corpus.generate import generate_smoke_corpus
-from upscale_lab.corpus.repository import load_corpus, validate_corpus_files
-from upscale_lab.corpus.schema import CorpusPathError
-from upscale_lab.image.io import prepare_input
+from raster_upscale.corpus.generate import generate_smoke_corpus
+from raster_upscale.corpus.repository import load_corpus, validate_corpus_files
+from raster_upscale.corpus.schema import CorpusPathError
+from raster_upscale.image.io import prepare_input
 
 
 def test_smoke_corpus_is_deterministic_and_valid(tmp_path: Path) -> None:

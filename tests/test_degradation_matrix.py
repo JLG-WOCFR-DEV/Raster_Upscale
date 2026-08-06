@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from upscale_lab.corpus.degradation_matrix import generate_degradation_matrix_corpus
-from upscale_lab.corpus.generate import generate_smoke_corpus
-from upscale_lab.corpus.repository import load_corpus, validate_corpus_files
+from raster_upscale.corpus.degradation_matrix import generate_degradation_matrix_corpus
+from raster_upscale.corpus.generate import generate_smoke_corpus
+from raster_upscale.corpus.repository import load_corpus, validate_corpus_files
 
 
 def test_generate_degradation_matrix(tmp_path: Path) -> None:

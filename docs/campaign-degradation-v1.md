@@ -7,7 +7,7 @@ Controlled **scale × JPEG** stress matrix to complement the clean smoke corpus.
 | Field | Value |
 |-------|--------|
 | Path | `corpus/degradation-matrix-v1/` |
-| Generator | `upscale-lab corpus generate-degradation-matrix` |
+| Generator | `raster-upscale corpus generate-degradation-matrix` |
 | Sources | smoke `text-ui-document-01…04` + `portrait-01…02` |
 | Scales | 2, 4 |
 | JPEG | 30, 50, 70 |
@@ -31,22 +31,22 @@ Judges: LPIPS, redgradation, OCR, face-artifact, scoreboard.
 
 ```bash
 # 1) Corpus (from smoke references)
-upscale-lab corpus generate-degradation-matrix --overwrite
-upscale-lab corpus validate corpus/degradation-matrix-v1/corpus.json
+raster-upscale corpus generate-degradation-matrix --overwrite
+raster-upscale corpus validate corpus/degradation-matrix-v1/corpus.json
 
 # 2) Benchmarks
-export UPSCALE_LAB_MFLUX_PYTHON="$PWD/.venvs/mflux-seedvr2/bin/python"
-export UPSCALE_LAB_ENABLE_LPIPS=1
-upscale-lab campaign validate campaigns/degradation-matrix-v1.yaml
-upscale-lab campaign run campaigns/degradation-matrix-v1.yaml --only lanczos --skip-judges
-upscale-lab campaign run campaigns/degradation-matrix-v1.yaml --only seedvr2-q8 --skip-judges
+export RASTER_UPSCALE_MFLUX_PYTHON="$PWD/.venvs/mflux-seedvr2/bin/python"
+export RASTER_UPSCALE_ENABLE_LPIPS=1
+raster-upscale campaign validate campaigns/degradation-matrix-v1.yaml
+raster-upscale campaign run campaigns/degradation-matrix-v1.yaml --only lanczos --skip-judges
+raster-upscale campaign run campaigns/degradation-matrix-v1.yaml --only seedvr2-q8 --skip-judges
 
 # 3) Judges (latest sessions under each output_root)
-export UPSCALE_LAB_OCR_PYTHON="$PWD/.venvs/paddle-ocr/bin/python"   # optional
-upscale-lab campaign judge campaigns/degradation-matrix-v1.yaml
+export RASTER_UPSCALE_OCR_PYTHON="$PWD/.venvs/paddle-ocr/bin/python"   # optional
+raster-upscale campaign judge campaigns/degradation-matrix-v1.yaml
 
 # Or ad-hoc unified judge:
-upscale-lab judge run \
+raster-upscale judge run \
   --session benchmarks/lanczos-degradation-matrix/<session> \
   --session benchmarks/mflux-seedvr2-degradation-q8/<session> \
   --lpips --redgradation --ocr --face-artifact \
@@ -57,10 +57,10 @@ upscale-lab judge run \
 
 | Command | Role |
 |---------|------|
-| `upscale-lab judge run --session A --session B --lpips --ocr …` | One-shot multi-judge |
-| `upscale-lab campaign validate PATH.yaml` | Schema + corpus check |
-| `upscale-lab campaign run PATH.yaml` | Benchmarks + judges |
-| `upscale-lab campaign judge PATH.yaml` | Judges only |
+| `raster-upscale judge run --session A --session B --lpips --ocr …` | One-shot multi-judge |
+| `raster-upscale campaign validate PATH.yaml` | Schema + corpus check |
+| `raster-upscale campaign run PATH.yaml` | Benchmarks + judges |
+| `raster-upscale campaign judge PATH.yaml` | Judges only |
 
 ## Executed results (Mac M4)
 

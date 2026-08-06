@@ -7,7 +7,7 @@ Model weights are explicitly excluded.
 ## Audit a session
 
 ```bash
-upscale-lab bundle audit benchmarks/ENGINE/SESSION_ID
+raster-upscale bundle audit benchmarks/ENGINE/SESSION_ID
 ```
 
 The audit checks:
@@ -23,13 +23,13 @@ The audit checks:
 Machine-readable form:
 
 ```bash
-upscale-lab bundle audit benchmarks/ENGINE/SESSION_ID --json
+raster-upscale bundle audit benchmarks/ENGINE/SESSION_ID --json
 ```
 
 ## Create a bundle
 
 ```bash
-upscale-lab bundle create \
+raster-upscale bundle create \
   --session benchmarks/ENGINE/SESSION_ID \
   --output evidence/ENGINE-SESSION_ID.zip
 ```
@@ -51,7 +51,7 @@ A failed session can be bundled for debugging with `--allow-incomplete`, but the
 ## Verify a received bundle
 
 ```bash
-upscale-lab bundle verify evidence/ENGINE-SESSION_ID.zip
+raster-upscale bundle verify evidence/ENGINE-SESSION_ID.zip
 ```
 
 Verification rejects:
@@ -67,7 +67,7 @@ Verification rejects:
 ## Extract safely
 
 ```bash
-upscale-lab bundle extract \
+raster-upscale bundle extract \
   --bundle evidence/ENGINE-SESSION_ID.zip \
   --output imported/ENGINE-SESSION_ID
 ```

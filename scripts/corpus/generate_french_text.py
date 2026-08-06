@@ -11,16 +11,16 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-from upscale_lab import __version__
-from upscale_lab.corpus.degradations import apply_degradation
-from upscale_lab.corpus.repository import save_corpus
-from upscale_lab.corpus.schema import (
+from raster_upscale import __version__
+from raster_upscale.corpus.degradations import apply_degradation
+from raster_upscale.corpus.repository import save_corpus
+from raster_upscale.corpus.schema import (
     CorpusCase,
     CorpusManifest,
     DegradationStep,
     RegionOfInterest,
 )
-from upscale_lab.image.io import inspect_image, sha256_file
+from raster_upscale.image.io import inspect_image, sha256_file
 
 
 def _font(size: int) -> ImageFont.ImageFont:

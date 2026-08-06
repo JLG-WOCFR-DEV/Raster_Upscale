@@ -9,9 +9,9 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 from typer.testing import CliRunner
 
-from upscale_lab.cli import app
-from upscale_lab.debug.session_inspect import compare_sessions, inspect_session
-from upscale_lab.runs.orchestrator import RunOrchestrator
+from raster_upscale.cli import app
+from raster_upscale.debug.session_inspect import compare_sessions, inspect_session
+from raster_upscale.runs.orchestrator import RunOrchestrator
 
 
 def _pair(tmp: Path) -> tuple[Path, Path]:

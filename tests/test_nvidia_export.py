@@ -6,8 +6,8 @@ from pathlib import Path
 
 from typer.testing import CliRunner
 
-from upscale_lab.cli import app
-from upscale_lab.export.nvidia import build_nvidia_export
+from raster_upscale.cli import app
+from raster_upscale.export.nvidia import build_nvidia_export
 
 
 def test_build_nvidia_export_minimal(tmp_path: Path) -> None:
@@ -26,7 +26,7 @@ def test_build_nvidia_export_minimal(tmp_path: Path) -> None:
     assert (pack / "START.html").is_file()
     assert (pack / "README_NVIDIA.md").is_file()
     assert (pack / "EXPORT_MANIFEST.json").is_file()
-    assert (pack / "src" / "upscale_lab" / "cli.py").is_file()
+    assert (pack / "src" / "raster_upscale" / "cli.py").is_file()
     assert (pack / "scripts" / "rtx" / "realplksr-smoke.ps1").is_file()
     assert result["zip"] and Path(result["zip"]).is_file()
     html = (pack / "START.html").read_text(encoding="utf-8")

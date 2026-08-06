@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from upscale_lab.benchmark.runner import BenchmarkRunner
-from upscale_lab.corpus.generate import generate_smoke_corpus
+from raster_upscale.benchmark.runner import BenchmarkRunner
+from raster_upscale.corpus.generate import generate_smoke_corpus
 
 
 def test_persistent_worker_reuses_one_process_across_benchmark(tmp_path: Path) -> None:
@@ -29,7 +29,7 @@ def test_persistent_worker_reuses_one_process_across_benchmark(tmp_path: Path) -
     runs = []
     for result in session.results:
         run_directory = session_directory / str(result.run_directory)
-        from upscale_lab.runs.schema import RunRecord
+        from raster_upscale.runs.schema import RunRecord
 
         record = RunRecord.model_validate_json(
             (run_directory / "run.json").read_text(encoding="utf-8")

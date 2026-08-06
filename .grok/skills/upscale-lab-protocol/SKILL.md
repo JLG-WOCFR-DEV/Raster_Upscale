@@ -1,11 +1,11 @@
 ---
-name: upscale-lab-protocol
+name: raster-upscale-protocol
 description: >
   Enforce Upscale Lab's non-negotiable engineering protocol: measured quality first,
   isolated engines, licence/hash provenance, evidence bundles, and blind evaluation.
-  Use when working on Upscale Lab (upscale-lab, super-resolution lab, benchmark runners,
+  Use when working on Upscale Lab (raster-upscale, super-resolution lab, benchmark runners,
   workers, PiSA, SeedVR2, Real-PLKSR, evidence bundles, A/B evaluation), when planning
-  features or releases, or when the user runs /upscale-lab-protocol.
+  features or releases, or when the user runs /raster-upscale-protocol.
 ---
 
 # Upscale Lab protocol
@@ -54,11 +54,11 @@ Do **not** merge PiSA, MFLUX, and core dependencies into one environment.
 
 Key entry points:
 
-- `src/upscale_lab/runs/orchestrator.py` — single run
-- `src/upscale_lab/benchmark/runner.py` — session + model reuse
-- `src/upscale_lab/adapters/external.py` — worker transport
-- `src/upscale_lab/evaluation/builder.py` — blind A/B
-- `src/upscale_lab/bundles/archive.py` — evidence ZIP
+- `src/raster_upscale/runs/orchestrator.py` — single run
+- `src/raster_upscale/benchmark/runner.py` — session + model reuse
+- `src/raster_upscale/adapters/external.py` — worker transport
+- `src/raster_upscale/evaluation/builder.py` — blind A/B
+- `src/raster_upscale/bundles/archive.py` — evidence ZIP
 
 ## Reproducibility checklist (every neural claim)
 
@@ -69,8 +69,8 @@ Before treating a result as comparable evidence:
 3. Resolved parameters recorded in `session.json` / `run.json`
 4. Checkpoint or worker asset hash recorded (or explicit exception documented)
 5. Environment packages + device recorded via `doctor` / run env
-6. Session audited: `upscale-lab bundle audit <session>`
-7. Weight-free evidence ZIP verified: `upscale-lab bundle verify <zip>`
+6. Session audited: `raster-upscale bundle audit <session>`
+7. Weight-free evidence ZIP verified: `raster-upscale bundle verify <zip>`
 8. Human preference only through blind evaluation (answer key unopened)
 
 ## Blind evaluation rules
@@ -117,11 +117,11 @@ See `references/hardware-smokes.md` in this skill.
 ## Quick commands
 
 ```bash
-upscale-lab version
-upscale-lab doctor --json
-upscale-lab models list
-upscale-lab corpus generate-smoke --output corpus/smoke-v0.2
-upscale-lab benchmark run --corpus corpus/smoke-v0.2/corpus.json --model lanczos --device cpu --dtype uint8
-upscale-lab bundle audit benchmarks/.../SESSION
-upscale-lab evaluation create --session A --session B --output evaluations/...
+raster-upscale version
+raster-upscale doctor --json
+raster-upscale models list
+raster-upscale corpus generate-smoke --output corpus/smoke-v0.2
+raster-upscale benchmark run --corpus corpus/smoke-v0.2/corpus.json --model lanczos --device cpu --dtype uint8
+raster-upscale bundle audit benchmarks/.../SESSION
+raster-upscale evaluation create --session A --session B --output evaluations/...
 ```

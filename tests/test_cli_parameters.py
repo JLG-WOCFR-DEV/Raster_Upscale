@@ -1,4 +1,4 @@
-from upscale_lab.cli import _parse_parameters
+from raster_upscale.cli import _parse_parameters
 
 
 def test_parse_parameters_supports_json_values() -> None:

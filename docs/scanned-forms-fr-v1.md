@@ -20,8 +20,8 @@ mkdir -p .cache/external-datasets/xfund-fr/val
 # download fr.val.zip + fr.val.json from the XFUND v1.0 release, then:
 unzip -qo .cache/external-datasets/xfund-fr.val.zip -d .cache/external-datasets/xfund-fr/val
 
-upscale-lab corpus import-xfund-fr --overwrite --limit 8
-upscale-lab corpus validate corpus/scanned-forms-fr-v1/corpus.json
+raster-upscale corpus import-xfund-fr --overwrite --limit 8
+raster-upscale corpus validate corpus/scanned-forms-fr-v1/corpus.json
 ```
 
 Default: **8 pages** × scales {2,4} × JPEG 50 → **16 cases**.  
@@ -30,19 +30,19 @@ Reference long side capped at **1600px** for lab runtime.
 ## Campaign
 
 ```bash
-export UPSCALE_LAB_MFLUX_PYTHON="$PWD/.venvs/mflux-seedvr2/bin/python"
-export UPSCALE_LAB_OCR_PYTHON="$PWD/.venvs/paddle-ocr/bin/python"
-export UPSCALE_LAB_OCR_LANG=fr
-export UPSCALE_LAB_ENABLE_LPIPS=1
+export RASTER_UPSCALE_MFLUX_PYTHON="$PWD/.venvs/mflux-seedvr2/bin/python"
+export RASTER_UPSCALE_OCR_PYTHON="$PWD/.venvs/paddle-ocr/bin/python"
+export RASTER_UPSCALE_OCR_LANG=fr
+export RASTER_UPSCALE_ENABLE_LPIPS=1
 export PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK=True
 
-upscale-lab campaign run campaigns/scanned-forms-fr-v1.yaml
+raster-upscale campaign run campaigns/scanned-forms-fr-v1.yaml
 ```
 
 Annotation GT OCR:
 
 ```bash
-"$UPSCALE_LAB_OCR_PYTHON" scripts/metrics/annotation_ocr_rank_sessions.py \
+"$RASTER_UPSCALE_OCR_PYTHON" scripts/metrics/annotation_ocr_rank_sessions.py \
   --session path/seed --session path/lanczos \
   --annotations corpus/scanned-forms-fr-v1/source-annotations \
   --output evaluations/campaigns/scanned-forms-fr-v1/annotation-ocr

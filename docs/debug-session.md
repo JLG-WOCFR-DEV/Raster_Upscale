@@ -6,8 +6,8 @@ re-run inference; they audit what is already on disk.
 ## Environment + judges
 
 ```bash
-upscale-lab doctor
-upscale-lab doctor --json
+raster-upscale doctor
+raster-upscale doctor --json
 ```
 
 `doctor` now reports automatic-judge readiness (LPIPS, DISTS, FaceNet, PaddleOCR env,
@@ -16,10 +16,10 @@ built-in redgradation / face-artifacts / scoreboard / session inspect).
 ## Inspect one session
 
 ```bash
-upscale-lab session inspect benchmarks/mflux-seedvr2-expanded-q8/<session_id>
-upscale-lab session inspect PATH --json -o /tmp/inspect.json
-upscale-lab session inspect PATH --case clean-photo-01
-upscale-lab session inspect PATH --no-logs   # skip worker log tails
+raster-upscale session inspect benchmarks/mflux-seedvr2-expanded-q8/<session_id>
+raster-upscale session inspect PATH --json -o /tmp/inspect.json
+raster-upscale session inspect PATH --case clean-photo-01
+raster-upscale session inspect PATH --no-logs   # skip worker log tails
 ```
 
 Reports:
@@ -28,16 +28,16 @@ Reports:
 - per-case missing artifacts (`output`, `input_normalized`, reference…);
 - metric coverage (PSNR, LPIPS, OCR, redgrad, face, …);
 - worker stderr/stdout tails for failed or noisy runs;
-- **suggestions** (e.g. recompute `--lpips`, set `UPSCALE_LAB_OCR_PYTHON`).
+- **suggestions** (e.g. recompute `--lpips`, set `RASTER_UPSCALE_OCR_PYTHON`).
 
 Exit code `1` if structural errors or failed cases.
 
 ## Compare two sessions
 
 ```bash
-upscale-lab session compare SESSION_A SESSION_B
-upscale-lab session compare A B --metric reference_lpips_alex --metric ocr_cer
-upscale-lab session compare A B --json -o /tmp/compare.json
+raster-upscale session compare SESSION_A SESSION_B
+raster-upscale session compare A B --metric reference_lpips_alex --metric ocr_cer
+raster-upscale session compare A B --json -o /tmp/compare.json
 ```
 
 Diffs shared `case_id`s. `Δ` is **right − left** for each metric.
@@ -49,7 +49,7 @@ Diffs shared `case_id`s. `Δ` is **right − left** for each metric.
 | `scripts/metrics/recompute_session_metrics.py` | Fill missing PSNR/LPIPS/OCR/text/redgrad (multi-session) |
 | `scripts/metrics/*_rank_sessions.py` | Auto judges (OCR, LPIPS, ROI, face, redgrad) |
 | `scripts/metrics/lab_scoreboard.py` | Roll-up all rank JSON |
-| `upscale-lab bundle audit` | Evidence package integrity |
+| `raster-upscale bundle audit` | Evidence package integrity |
 
 ### Batch recompute (persist optional metrics into run.json)
 

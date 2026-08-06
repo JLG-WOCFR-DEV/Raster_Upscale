@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ run.run_id }} · Raster_Upscale</title>
+<style>
+:root{color-scheme:light dark;font-family:ui-sans-serif,system-ui,sans-serif;background:Canvas;color:CanvasText}
+*{box-sizing:border-box}body{margin:0}main{width:min(1600px,calc(100% - 40px));margin:32px auto 64px}
+header{display:flex;justify-content:space-between;gap:24px;margin-bottom:24px}
+h1{font-size:clamp(24px,4vw,44px);letter-spacing:-.04em;margin:0 0 8px}
+h2.section-title{margin:38px 0 14px;font-size:20px}.status{border:1px solid color-mix(in srgb,CanvasText 18%,transparent);border-radius:999px;padding:7px 11px;font:600 12px/1 ui-monospace,monospace;text-transform:uppercase}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.card{border:1px solid color-mix(in srgb,CanvasText 16%,transparent);border-radius:14px;overflow:hidden}
+.card h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin:0;padding:12px 14px;border-bottom:1px solid color-mix(in srgb,CanvasText 12%,transparent)}
+.image-stage{min-height:260px;display:grid;place-items:center;padding:14px}img{max-width:100%;max-height:75vh;object-fit:contain}
+.wide{grid-column:1/-1}dl{display:grid;grid-template-columns:minmax(150px,240px) 1fr;margin:0}
+dt,dd{padding:10px 14px;margin:0;border-bottom:1px solid color-mix(in srgb,CanvasText 10%,transparent)}
+dd{font-family:ui-monospace,monospace;overflow-wrap:anywhere}.warnings{padding:0;list-style:none}
+.warnings li{padding:10px 12px;border-left:3px solid #d18b00;margin-top:8px}
+.roi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:16px}
+.roi-card{border:1px solid color-mix(in srgb,CanvasText 16%,transparent);border-radius:14px;overflow:hidden}
+.roi-card h3{margin:0;padding:11px 13px;font-size:14px;border-bottom:1px solid color-mix(in srgb,CanvasText 12%,transparent)}
+.roi-images{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:color-mix(in srgb,CanvasText 12%,transparent)}
+.roi-images figure{margin:0;background:Canvas;padding:8px}.roi-images img{display:block;width:100%;aspect-ratio:4/3;object-fit:contain}
+.roi-images figcaption{font-size:11px;opacity:.65;margin-top:5px;text-transform:uppercase;letter-spacing:.06em}
+.roi-metrics{padding:10px 13px;font:12px/1.5 ui-monospace,monospace;opacity:.8}
+pre{overflow:auto;padding:16px;border:1px solid color-mix(in srgb,CanvasText 14%,transparent);border-radius:12px;font-size:12px}
+@media(max-width:850px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}header{display:block}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div><h1>{{ run.model_manifest.display_name }}</h1><p>{{ run.run_id }} · {{ run.created_at }}</p></div>
+<span class="status">{{ run.status }}</span>
+</header>
+<section class="grid">
+<article class="card"><h2>Normalised source</h2><div class="image-stage"><img src="{{ run.artifacts.input_preview }}" alt="Normalised source"></div></article>
+<article class="card"><h2>Model output</h2><div class="image-stage"><img src="{{ run.artifacts.output_preview }}" alt="Model output"></div></article>
+{% if run.artifacts.reference_preview is defined %}
+<article class="card"><h2>Ground-truth reference</h2><div class="image-stage"><img src="{{ run.artifacts.reference_preview }}" alt="Reference"></div></article>
+<article class="card"><h2>Difference against reference</h2><div class="image-stage"><img src="{{ run.artifacts.reference_difference_preview }}" alt="Reference difference"></div></article>
+{% endif %}
+<article class="card wide"><h2>Difference against bicubic source resize</h2><div class="image-stage"><img src="{{ run.artifacts.difference_preview }}" alt="Input difference"></div></article>
+{% if run.artifacts.seam_analysis_preview is defined %}
+<article class="card wide"><h2>Declared tile-boundary diagnostics</h2><div class="image-stage"><img src="{{ run.artifacts.seam_analysis_preview }}" alt="Tile seam diagnostics"></div></article>
+{% endif %}
+{% if scalar_quality_metrics %}
+<article class="card wide"><h2>Ground-truth metrics</h2><dl>{% for key,value in scalar_quality_metrics.items() %}<dt>{{ key }}</dt><dd>{{ value }}</dd>{% endfor %}</dl></article>
+{% endif %}
+<article class="card wide"><h2>Run facts</h2><dl>
+<dt>Source</dt><dd>{{ run.request.source_path }}</dd>
+{% if run.request.reference_path %}<dt>Reference</dt><dd>{{ run.request.reference_path }}</dd>{% endif %}
+<dt>Geometry</dt><dd>{{ run.geometry.source_width }}×{{ run.geometry.source_height }} → {{ run.geometry.target_width }}×{{ run.geometry.target_height }}</dd>
+<dt>Device / dtype</dt><dd>{{ run.request.device }} / {{ run.request.dtype }}</dd>
+<dt>Total time</dt><dd>{{ "%.4f"|format(run.timings.total_seconds) }} s</dd>
+<dt>Inference time</dt><dd>{{ "%.4f"|format(run.timings.infer_seconds) }} s</dd>
+{% if run.context.model_session is defined %}
+<dt>Shared model session</dt><dd>{{ run.context.model_session.session_id }} · use {{ run.context.model_session.use_index }} · load {{ "%.4f"|format(run.context.model_session.shared_load_seconds) }} s</dd>
+{% endif %}
+<dt>Peak RSS</dt><dd>{{ run.memory.rss_peak_mb }} MB</dd>
+<dt>Output SHA-256</dt><dd>{{ run.output.sha256 }}</dd>
+</dl></article>
+{% if scalar_adapter_metrics %}
+<article class="card wide"><h2>Adapter metrics</h2><dl>{% for key,value in scalar_adapter_metrics.items() %}<dt>{{ key }}</dt><dd>{{ value }}</dd>{% endfor %}</dl></article>
+{% endif %}
+</section>
+{% if roi_views %}
+<h2 class="section-title">Fixed regions of interest</h2>
+<section class="roi-grid">
+{% for roi in roi_views %}
+<article class="roi-card">
+<h3>{{ roi.label }} · {{ roi.id }}</h3>
+<div class="roi-images">
+<figure><img loading="lazy" src="{{ roi.input }}" alt="ROI input"><figcaption>input pixels</figcaption></figure>
+<figure><img loading="lazy" src="{{ roi.output }}" alt="ROI output"><figcaption>output</figcaption></figure>
+<figure><img loading="lazy" src="{{ roi.reference }}" alt="ROI reference"><figcaption>reference</figcaption></figure>
+<figure><img loading="lazy" src="{{ roi.difference }}" alt="ROI difference"><figcaption>difference ×4</figcaption></figure>
+</div>
+<div class="roi-metrics">PSNR {{ roi.metrics.reference_psnr_db }} dB · MAE {{ roi.metrics.reference_mae_rgb }} · edge {{ roi.metrics.reference_edge_mae }}</div>
+</article>
+{% endfor %}
+</section>
+{% endif %}
+{% if run.warnings %}<ul class="warnings">{% for warning in run.warnings %}<li>{{ warning }}</li>{% endfor %}</ul>{% endif %}
+<details><summary>Complete run manifest</summary><pre>{{ run_json }}</pre></details>
+</main>
+</body>
+</html>

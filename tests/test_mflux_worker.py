@@ -7,12 +7,12 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from upscale_lab.workers.mflux_seedvr2_persistent import (
+from raster_upscale.workers.mflux_seedvr2_persistent import (
     EXPECTED_MFLUX_VERSION,
     MFluxConfigurationError,
     MFluxSeedVR2Engine,
 )
-from upscale_lab.workers.protocol import PersistentCommand, WorkerGeometry, WorkerRequest
+from raster_upscale.workers.protocol import PersistentCommand, WorkerGeometry, WorkerRequest
 
 
 class _FakeSeedVR2:
@@ -101,9 +101,9 @@ def test_mflux_engine_persists_model_and_normalises_exact_geometry(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("UPSCALE_LAB_ALLOW_NON_APPLE_MFLUX", "1")
+    monkeypatch.setenv("RASTER_UPSCALE_ALLOW_NON_APPLE_MFLUX", "1")
     monkeypatch.setattr(
-        "upscale_lab.workers.mflux_seedvr2_persistent.package_metadata.version",
+        "raster_upscale.workers.mflux_seedvr2_persistent.package_metadata.version",
         lambda name: EXPECTED_MFLUX_VERSION,
     )
     mx = _install_fake_mflux(monkeypatch)
@@ -175,10 +175,10 @@ def test_mflux_engine_persists_model_and_normalises_exact_geometry(
 
 
 def test_mflux_engine_rejects_unpinned_runtime(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("UPSCALE_LAB_ALLOW_NON_APPLE_MFLUX", "1")
-    monkeypatch.delenv("UPSCALE_LAB_ALLOW_UNPINNED_MFLUX", raising=False)
+    monkeypatch.setenv("RASTER_UPSCALE_ALLOW_NON_APPLE_MFLUX", "1")
+    monkeypatch.delenv("RASTER_UPSCALE_ALLOW_UNPINNED_MFLUX", raising=False)
     monkeypatch.setattr(
-        "upscale_lab.workers.mflux_seedvr2_persistent.package_metadata.version",
+        "raster_upscale.workers.mflux_seedvr2_persistent.package_metadata.version",
         lambda name: "99.0.0",
     )
 
@@ -189,12 +189,12 @@ def test_mflux_engine_rejects_unpinned_runtime(monkeypatch: pytest.MonkeyPatch) 
 def test_mflux_engine_requires_apple_silicon_by_default(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.delenv("UPSCALE_LAB_ALLOW_NON_APPLE_MFLUX", raising=False)
+    monkeypatch.delenv("RASTER_UPSCALE_ALLOW_NON_APPLE_MFLUX", raising=False)
     monkeypatch.setattr(
-        "upscale_lab.workers.mflux_seedvr2_persistent.platform.system", lambda: "Linux"
+        "raster_upscale.workers.mflux_seedvr2_persistent.platform.system", lambda: "Linux"
     )
     monkeypatch.setattr(
-        "upscale_lab.workers.mflux_seedvr2_persistent.platform.machine", lambda: "x86_64"
+        "raster_upscale.workers.mflux_seedvr2_persistent.platform.machine", lambda: "x86_64"
     )
 
     with pytest.raises(MFluxConfigurationError, match="Apple Silicon"):

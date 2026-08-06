@@ -4,19 +4,19 @@ import json
 from pathlib import Path
 from typing import Any
 
-from upscale_lab.adapters.base import (
+from raster_upscale.adapters.base import (
     AdapterResult,
     InferenceRequest,
     ModelAdapter,
     ModelLoadRequest,
     RuntimeContext,
 )
-from upscale_lab.adapters.registry import AdapterRegistry
-from upscale_lab.benchmark.runner import BenchmarkRunner
-from upscale_lab.corpus.generate import generate_smoke_corpus
-from upscale_lab.image.io import save_with_source_metadata
-from upscale_lab.manifests.schema import AdapterKind, ModelManifest
-from upscale_lab.runs.orchestrator import RunOrchestrator
+from raster_upscale.adapters.registry import AdapterRegistry
+from raster_upscale.benchmark.runner import BenchmarkRunner
+from raster_upscale.corpus.generate import generate_smoke_corpus
+from raster_upscale.image.io import save_with_source_metadata
+from raster_upscale.manifests.schema import AdapterKind, ModelManifest
+from raster_upscale.runs.orchestrator import RunOrchestrator
 from PIL import Image
 
 

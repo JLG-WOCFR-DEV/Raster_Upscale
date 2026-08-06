@@ -3,7 +3,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from upscale_lab.metrics.reference import compute_reference_metrics
+from raster_upscale.metrics.reference import compute_reference_metrics
 
 
 def test_ssim_is_high_for_mild_noise(tmp_path: Path) -> None:

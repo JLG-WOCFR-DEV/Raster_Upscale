@@ -1,2 +1,2 @@
-73750ef71412aff33740f8fb658a3fcbb695f6b5b01214d4db64d1261ce78ef6  dist/upscale_lab-0.5.0-py3-none-any.whl
+73750ef71412aff33740f8fb658a3fcbb695f6b5b01214d4db64d1261ce78ef6  dist/raster_upscale-0.5.0-py3-none-any.whl
 9be0228f98156a100d6636d99b373ed2785b999723f9adc4cca504329ab157f2  4xNomosWebPhoto_RealPLKSR.safetensors (expected managed checkpoint)

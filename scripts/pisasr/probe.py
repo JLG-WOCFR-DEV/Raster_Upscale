@@ -46,10 +46,10 @@ def main() -> int:
             )
         },
         "paths": {
-            "repo": _path_status("UPSCALE_LAB_PISASR_REPO", directory=True),
-            "sd21": _path_status("UPSCALE_LAB_PISASR_SD21", directory=True),
+            "repo": _path_status("RASTER_UPSCALE_PISASR_REPO", directory=True),
+            "sd21": _path_status("RASTER_UPSCALE_PISASR_SD21", directory=True),
             "checkpoint": _path_status(
-                "UPSCALE_LAB_PISASR_CHECKPOINT", directory=False
+                "RASTER_UPSCALE_PISASR_CHECKPOINT", directory=False
             ),
         },
         "cuda": {},
@@ -70,7 +70,7 @@ def main() -> int:
     except Exception as exc:
         report["cuda"] = {"available": False, "error": f"{type(exc).__name__}: {exc}"}
 
-    repo_raw = os.environ.get("UPSCALE_LAB_PISASR_REPO")
+    repo_raw = os.environ.get("RASTER_UPSCALE_PISASR_REPO")
     if repo_raw and Path(repo_raw).is_dir():
         try:
             completed = subprocess.run(

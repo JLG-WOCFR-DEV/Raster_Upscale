@@ -5,14 +5,14 @@ description: >
   and StyleX styling (light/dark, no decorative AI excess). Use when building Tauri/React
   UI, Base UI components, StyleX tokens/themes, or when the user runs /base-ui-stylex.
   Do not use this skill to start a GUI before Upscale Lab hardware rankings exist —
-  defer to upscale-lab-protocol first.
+  defer to raster-upscale-protocol first.
 ---
 
 # Base UI + StyleX (Upscale Lab product shell)
 
 ## Gate
 
-Before any non-trivial UI work, check with `upscale-lab-protocol`:
+Before any non-trivial UI work, check with `raster-upscale-protocol`:
 
 - Evidence for ≥2 engines + baseline exists, **or**
 - The task is pure scaffolding/docs with no product claims.
@@ -40,7 +40,7 @@ If the user asks for a full GUI early, explain the protocol gate and offer a min
 
 ## First screens (when unblocked)
 
-1. **Doctor / environment** — mirror `upscale-lab doctor`
+1. **Doctor / environment** — mirror `raster-upscale doctor`
 2. **Model manager** — list, fetch with licence gate, verify hash
 3. **Run / benchmark queue** — single image + batch corpus subset
 4. **Before/after viewer** — pixel-aligned; shaders optional phase 2
@@ -75,7 +75,7 @@ If the user asks for a full GUI early, explain the protocol gate and offer a min
 
 ## Related skills
 
-- `upscale-lab-protocol` — when and why not to build UI yet
+- `raster-upscale-protocol` — when and why not to build UI yet
 - `ui-craft` / `mies` / `impeccable` — visual quality passes
 - `fixing-accessibility` — dialogs, forms, focus
 - `fixing-motion-performance` — viewer animations

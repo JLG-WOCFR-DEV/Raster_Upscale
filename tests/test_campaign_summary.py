@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from upscale_lab.campaign.summary import write_campaign_summary
+from raster_upscale.campaign.summary import write_campaign_summary
 
 
 def test_write_campaign_summary(tmp_path: Path) -> None:

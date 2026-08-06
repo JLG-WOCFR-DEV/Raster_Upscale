@@ -5,11 +5,11 @@ import zipfile
 from datetime import UTC, datetime
 from pathlib import Path
 
-from upscale_lab.benchmark.runner import BenchmarkRunner
-from upscale_lab.corpus.generate import generate_smoke_corpus
-from upscale_lab.evaluation.builder import EvaluationBuilder, validate_evaluation_directory
-from upscale_lab.evaluation.schema import EvaluationAnswerKey, EvaluationSubmission
-from upscale_lab.evaluation.summary import summarize_submissions
+from raster_upscale.benchmark.runner import BenchmarkRunner
+from raster_upscale.corpus.generate import generate_smoke_corpus
+from raster_upscale.evaluation.builder import EvaluationBuilder, validate_evaluation_directory
+from raster_upscale.evaluation.schema import EvaluationAnswerKey, EvaluationSubmission
+from raster_upscale.evaluation.summary import summarize_submissions
 
 
 def _make_sessions(tmp_path: Path) -> tuple[Path, Path]:

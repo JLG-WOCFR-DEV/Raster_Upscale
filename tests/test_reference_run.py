@@ -2,7 +2,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from upscale_lab.runs.orchestrator import RunOrchestrator
+from raster_upscale.runs.orchestrator import RunOrchestrator
 
 
 def _make_pair(source_path: Path, reference_path: Path) -> None:

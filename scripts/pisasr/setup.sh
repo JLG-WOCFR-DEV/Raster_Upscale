@@ -2,10 +2,10 @@
 set -euo pipefail
 
 PROJECT_ROOT="${1:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
-ENV_ROOT="${UPSCALE_LAB_PISASR_ENV:-$PROJECT_ROOT/.venvs/pisasr}"
-REPO_ROOT="${UPSCALE_LAB_PISASR_REPO:-$PROJECT_ROOT/.external/PiSA-SR}"
+ENV_ROOT="${RASTER_UPSCALE_PISASR_ENV:-$PROJECT_ROOT/.venvs/pisasr}"
+REPO_ROOT="${RASTER_UPSCALE_PISASR_REPO:-$PROJECT_ROOT/.external/PiSA-SR}"
 REVISION="9c76e12e261d1980148738a0cff41e5e27d18c9f"
-TORCH_INDEX_URL="${UPSCALE_LAB_TORCH_INDEX_URL:-https://download.pytorch.org/whl/cu118}"
+TORCH_INDEX_URL="${RASTER_UPSCALE_TORCH_INDEX_URL:-https://download.pytorch.org/whl/cu118}"
 
 python3.10 -m venv "$ENV_ROOT"
 PYTHON="$ENV_ROOT/bin/python"
@@ -30,8 +30,8 @@ cat <<EOF
 Environment created.
 Export these variables in the shell used for benchmarks:
 
-export UPSCALE_LAB_PISASR_PYTHON="$PYTHON"
-export UPSCALE_LAB_PISASR_REPO="$REPO_ROOT"
-export UPSCALE_LAB_PISASR_SD21="/path/to/stable-diffusion-2-1-base"
-export UPSCALE_LAB_PISASR_CHECKPOINT="/path/to/pisa_sr.pkl"
+export RASTER_UPSCALE_PISASR_PYTHON="$PYTHON"
+export RASTER_UPSCALE_PISASR_REPO="$REPO_ROOT"
+export RASTER_UPSCALE_PISASR_SD21="/path/to/stable-diffusion-2-1-base"
+export RASTER_UPSCALE_PISASR_CHECKPOINT="/path/to/pisa_sr.pkl"
 EOF

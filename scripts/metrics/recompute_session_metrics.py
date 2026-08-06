@@ -12,13 +12,13 @@ import json
 import sys
 from pathlib import Path
 
-from upscale_lab.benchmark.schema import BenchmarkSessionRecord, CaseBenchmarkStatus
-from upscale_lab.benchmark.summary import write_benchmark_exports
-from upscale_lab.metrics.ocr import compute_ocr_consistency_metrics, get_default_ocr_engine
-from upscale_lab.metrics.redgradation import compute_redgradation_metrics
-from upscale_lab.metrics.reference import compute_reference_metrics
-from upscale_lab.metrics.text import compute_text_structure_metrics
-from upscale_lab.runs.schema import RunRecord, RunStatus
+from raster_upscale.benchmark.schema import BenchmarkSessionRecord, CaseBenchmarkStatus
+from raster_upscale.benchmark.summary import write_benchmark_exports
+from raster_upscale.metrics.ocr import compute_ocr_consistency_metrics, get_default_ocr_engine
+from raster_upscale.metrics.redgradation import compute_redgradation_metrics
+from raster_upscale.metrics.reference import compute_reference_metrics
+from raster_upscale.metrics.text import compute_text_structure_metrics
+from raster_upscale.runs.schema import RunRecord, RunStatus
 
 _OCR_FAMILIES = frozenset({"text-ui-document", "technical", "french-text"})
 _TEXT_FAMILIES = frozenset({"text-ui-document", "technical", "french-text"})

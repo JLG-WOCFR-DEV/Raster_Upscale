@@ -2,7 +2,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from upscale_lab.metrics.text import compute_text_structure_metrics
+from raster_upscale.metrics.text import compute_text_structure_metrics
 
 
 def test_identical_text_images_have_low_edge_error(tmp_path: Path) -> None:

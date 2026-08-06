@@ -34,9 +34,9 @@ benchmarks:
     dtype: uint8
     output_root: benchmarks/lanczos-expanded-mac
 notes: >
-  1) upscale-lab export commercial-challenge --overwrite
+  1) raster-upscale export commercial-challenge --overwrite
   2) Run Topaz on inputs/ → outputs/{case_id}.png
-  3) upscale-lab import-session --corpus corpus/smoke-v0.2/corpus.json
+  3) raster-upscale import-session --corpus corpus/smoke-v0.2/corpus.json
        --results exports/commercial-challenge/outputs
        --label "Topaz Photo AI · …"
-  4) upscale-lab judge run --session TOPAZ --session SEED --session LANCZOS --lpips --ocr --redgradation
+  4) raster-upscale judge run --session TOPAZ --session SEED --session LANCZOS --lpips --ocr --redgradation

@@ -14,7 +14,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from upscale_lab.metrics.face import FaceMetricError, compute_face_identity_metrics
+from raster_upscale.metrics.face import FaceMetricError, compute_face_identity_metrics
 
 
 def _label(session: dict[str, Any]) -> str:
@@ -163,7 +163,7 @@ def main() -> int:
 
     try:
         # Fail fast if optional deps missing
-        from upscale_lab.metrics.face import _load_resnet  # noqa: F401
+        from raster_upscale.metrics.face import _load_resnet  # noqa: F401
 
         _load_resnet()
     except FaceMetricError as exc:

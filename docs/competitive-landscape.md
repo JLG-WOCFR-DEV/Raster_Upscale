@@ -138,12 +138,12 @@ Voir le guide détaillé : **`docs/commercial-comparison.md`**.
 
 ```bash
 # 1) Pack d'inputs lab pour Topaz
-upscale-lab export commercial-challenge --overwrite
+raster-upscale export commercial-challenge --overwrite
 
 # 2) Dans Topaz: upscale chaque inputs/*.png → outputs/{case_id}.png
 
 # 3) Importer tout le dossier comme une session
-upscale-lab import-session \
+raster-upscale import-session \
   --corpus corpus/smoke-v0.2/corpus.json \
   --results exports/commercial-challenge/outputs \
   --label "Topaz Photo AI · Standard" \
@@ -151,14 +151,14 @@ upscale-lab import-session \
   --application-version "…"
 
 # 4) Juger vs Seed + Lanczos
-upscale-lab judge run --session TOPAZ --session SEED --session LANCZOS \
+raster-upscale judge run --session TOPAZ --session SEED --session LANCZOS \
   --lpips --ocr --redgradation --output evaluations/commercial-vs-lab
 ```
 
 ### Option B — Pack NVIDIA d’abord
 
 ```bash
-upscale-lab export nvidia
+raster-upscale export nvidia
 # sur RTX: RUN_ME.ps1 → Real-PLKSR evidence
 # puis A/B Real-PLKSR ↔ SeedVR2 sur cases communes
 ```
@@ -199,7 +199,7 @@ Même package que `evaluations/seedvr2-expanded-q8-vs-lanczos/`, avec une jambe 
 Commandes utiles :
 
 ```bash
-upscale-lab export nvidia
+raster-upscale export nvidia
 # docs
 open docs/competitive-landscape.md
 open docs/engine-selection.md

@@ -14,7 +14,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from upscale_lab.metrics.face_artifacts import compute_face_artifact_metrics
+from raster_upscale.metrics.face_artifacts import compute_face_artifact_metrics
 
 
 def _label(session: dict[str, Any]) -> str:

@@ -3,8 +3,8 @@
 set -euo pipefail
 
 PROJECT_ROOT="${1:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
-ENV_ROOT="${UPSCALE_LAB_MFLUX_ENV:-$PROJECT_ROOT/.venvs/mflux-seedvr2}"
-PYTHON="${UPSCALE_LAB_MFLUX_PYTHON:-$ENV_ROOT/bin/python}"
+ENV_ROOT="${RASTER_UPSCALE_MFLUX_ENV:-$PROJECT_ROOT/.venvs/mflux-seedvr2}"
+PYTHON="${RASTER_UPSCALE_MFLUX_PYTHON:-$ENV_ROOT/bin/python}"
 CORPUS="$PROJECT_ROOT/corpus/smoke-v0.2/corpus.json"
 OUTPUT="$PROJECT_ROOT/benchmarks/mflux-seedvr2-expanded-q8"
 EVIDENCE="$PROJECT_ROOT/evidence/mflux-seedvr2-expanded-q8"
@@ -14,12 +14,12 @@ if [[ ! -x "$PYTHON" ]]; then
   echo "Run scripts/mflux/setup.sh first." >&2
   exit 2
 fi
-export UPSCALE_LAB_MFLUX_PYTHON="$PYTHON"
+export RASTER_UPSCALE_MFLUX_PYTHON="$PYTHON"
 mkdir -p "$EVIDENCE"
 
 "$PYTHON" "$PROJECT_ROOT/scripts/mflux/probe.py"
 if [[ ! -f "$CORPUS" ]]; then
-  "$PYTHON" -m upscale_lab corpus generate-smoke --output "$(dirname "$CORPUS")"
+  "$PYTHON" -m raster_upscale corpus generate-smoke --output "$(dirname "$CORPUS")"
 fi
 
 # Representative subset: first case of each family + technical sentinels that exercise geometry/alpha/seams.
@@ -37,7 +37,7 @@ CASES=(
   --case technical-orientation
 )
 
-"$PYTHON" -m upscale_lab benchmark run \
+"$PYTHON" -m raster_upscale benchmark run \
   --corpus "$CORPUS" \
   --model mflux-seedvr2-3b \
   --device mlx \
@@ -54,7 +54,7 @@ if [[ -z "$SESSION" ]]; then
   exit 3
 fi
 
-"$PYTHON" -m upscale_lab bundle create \
+"$PYTHON" -m raster_upscale bundle create \
   --session "$SESSION" \
   --output "$EVIDENCE/mflux-seedvr2-3b-expanded-q8.zip" \
   --overwrite

@@ -32,6 +32,6 @@ benchmarks:
       quantize_bits: 8
       mlx_cache_limit_gb: 0
 notes: >
-  Import: upscale-lab corpus import-funsd --overwrite --limit 12
+  Import: raster-upscale corpus import-funsd --overwrite --limit 12
   Licence: FUNSD research/educational/non-commercial — see corpus LICENSE_NOTE.txt
-  Export UPSCALE_LAB_MFLUX_PYTHON and UPSCALE_LAB_OCR_PYTHON before seed/OCR.
+  Export RASTER_UPSCALE_MFLUX_PYTHON and RASTER_UPSCALE_OCR_PYTHON before seed/OCR.

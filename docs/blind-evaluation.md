@@ -14,7 +14,7 @@ The model and session mapping is stored separately in `answer-key.json`. The gen
 ## Create an evaluation
 
 ```bash
-upscale-lab evaluation create \
+raster-upscale evaluation create \
   --session benchmarks/model-a/SESSION_ID \
   --session benchmarks/model-b/SESSION_ID \
   --output evaluations/model-a-vs-model-b
@@ -30,7 +30,7 @@ Sessions must:
 Optional filters:
 
 ```bash
-upscale-lab evaluation create \
+raster-upscale evaluation create \
   --session SESSION_A \
   --session SESSION_B \
   --family portrait \
@@ -66,7 +66,7 @@ evaluation/
 Every image path, SHA-256 and dimension is recorded in `evaluation.json`. Validate before distribution:
 
 ```bash
-upscale-lab evaluation validate evaluations/model-a-vs-model-b
+raster-upscale evaluation validate evaluations/model-a-vs-model-b
 ```
 
 ## Evaluator workflow
@@ -82,7 +82,7 @@ The UI stores four distinct judgements because “more detailed” is not equiva
 ## Reveal and summarize
 
 ```bash
-upscale-lab evaluation summarize \
+raster-upscale evaluation summarize \
   --evaluation evaluations/model-a-vs-model-b \
   --votes votes/alice.json \
   --votes votes/bob.json \

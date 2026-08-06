@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from PIL import Image, ImageDraw
 
-from upscale_lab.metrics import face as face_mod
+from raster_upscale.metrics import face as face_mod
 
 
 def _has_facenet() -> bool:

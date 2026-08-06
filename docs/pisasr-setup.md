@@ -27,18 +27,18 @@ The script creates `.venvs\pisasr`, checks out the pinned upstream commit, insta
 Download the SD 2.1 base model and the official PiSA-SR checkpoint only after accepting their respective terms. Then set paths in the same PowerShell session:
 
 ```powershell
-$env:UPSCALE_LAB_PISASR_PYTHON = "$PWD\.venvs\pisasr\Scripts\python.exe"
-$env:UPSCALE_LAB_PISASR_REPO = "$PWD\.external\PiSA-SR"
-$env:UPSCALE_LAB_PISASR_SD21 = "D:\models\stable-diffusion-2-1-base"
-$env:UPSCALE_LAB_PISASR_CHECKPOINT = "D:\models\pisa_sr.pkl"
+$env:RASTER_UPSCALE_PISASR_PYTHON = "$PWD\.venvs\pisasr\Scripts\python.exe"
+$env:RASTER_UPSCALE_PISASR_REPO = "$PWD\.external\PiSA-SR"
+$env:RASTER_UPSCALE_PISASR_SD21 = "D:\models\stable-diffusion-2-1-base"
+$env:RASTER_UPSCALE_PISASR_CHECKPOINT = "D:\models\pisa_sr.pkl"
 ```
 
-`UPSCALE_LAB_PISASR_CHECKPOINT` may be omitted when every command supplies `--model-path` explicitly.
+`RASTER_UPSCALE_PISASR_CHECKPOINT` may be omitted when every command supplies `--model-path` explicitly.
 
 Before loading several gigabytes of weights, probe the isolated environment:
 
 ```powershell
-& $env:UPSCALE_LAB_PISASR_PYTHON .\scripts\pisasr\probe.py
+& $env:RASTER_UPSCALE_PISASR_PYTHON .\scripts\pisasr\probe.py
 ```
 
 The probe checks Python 3.10, package versions, CUDA, the pinned Git revision and all configured paths without instantiating PiSA-SR.
@@ -48,9 +48,9 @@ The probe checks Python 3.10, package versions, CUDA, the pinned Git revision an
 Start with a single case and fixed parameters:
 
 ```powershell
-upscale-lab models list
+raster-upscale models list
 
-upscale-lab benchmark run `
+raster-upscale benchmark run `
   --corpus corpus\smoke-v0.2\corpus.json `
   --model pisasr `
   --device cuda `

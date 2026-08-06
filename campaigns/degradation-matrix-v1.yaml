@@ -32,9 +32,9 @@ benchmarks:
       quantize_bits: 8
       mlx_cache_limit_gb: 0
 notes: >
-  Generate corpus first: upscale-lab corpus generate-degradation-matrix --overwrite.
-  Export UPSCALE_LAB_MFLUX_PYTHON to the mflux venv python before seed runs.
-  Optionally UPSCALE_LAB_ENABLE_LPIPS=1 for LPIPS during inference.
-  Then: upscale-lab campaign run campaigns/degradation-matrix-v1.yaml
-  Judges only: upscale-lab campaign judge campaigns/degradation-matrix-v1.yaml
-  OCR: export UPSCALE_LAB_OCR_PYTHON to paddle-ocr venv if available.
+  Generate corpus first: raster-upscale corpus generate-degradation-matrix --overwrite.
+  Export RASTER_UPSCALE_MFLUX_PYTHON to the mflux venv python before seed runs.
+  Optionally RASTER_UPSCALE_ENABLE_LPIPS=1 for LPIPS during inference.
+  Then: raster-upscale campaign run campaigns/degradation-matrix-v1.yaml
+  Judges only: raster-upscale campaign judge campaigns/degradation-matrix-v1.yaml
+  OCR: export RASTER_UPSCALE_OCR_PYTHON to paddle-ocr venv if available.

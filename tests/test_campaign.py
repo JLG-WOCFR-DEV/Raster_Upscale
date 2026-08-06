@@ -8,10 +8,10 @@ from pathlib import Path
 import yaml
 from typer.testing import CliRunner
 
-from upscale_lab.campaign.io import load_campaign
-from upscale_lab.campaign.judge_runner import run_judges
-from upscale_lab.cli import app
-from upscale_lab.runs.orchestrator import RunOrchestrator
+from raster_upscale.campaign.io import load_campaign
+from raster_upscale.campaign.judge_runner import run_judges
+from raster_upscale.cli import app
+from raster_upscale.runs.orchestrator import RunOrchestrator
 from PIL import Image, ImageDraw
 import shutil
 

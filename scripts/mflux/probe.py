@@ -24,7 +24,7 @@ def main() -> int:
         "machine": platform.machine(),
         "packages": {
             name: _version(name)
-            for name in ("mflux", "mlx", "Pillow", "pydantic", "upscale-lab")
+            for name in ("mflux", "mlx", "Pillow", "pydantic", "raster-upscale")
         },
         "imports": {},
         "mlx_memory_api": {},

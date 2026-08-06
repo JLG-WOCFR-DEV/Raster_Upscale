@@ -2,7 +2,7 @@
 set -euo pipefail
 
 PROJECT_ROOT="${1:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
-ENV_ROOT="${UPSCALE_LAB_MFLUX_ENV:-$PROJECT_ROOT/.venvs/mflux-seedvr2}"
+ENV_ROOT="${RASTER_UPSCALE_MFLUX_ENV:-$PROJECT_ROOT/.venvs/mflux-seedvr2}"
 # Prefer 3.11 when present; 3.12 is acceptable when mflux==0.18.0 supports it.
 if [[ -z "${PYTHON_BIN:-}" ]]; then
   if command -v python3.11 >/dev/null 2>&1; then
@@ -31,7 +31,7 @@ MFLUX SeedVR2 environment created.
 
 Export this variable in every shell that launches the benchmark:
 
-export UPSCALE_LAB_MFLUX_PYTHON="$PYTHON"
+export RASTER_UPSCALE_MFLUX_PYTHON="$PYTHON"
 
 Probe without loading model weights:
 

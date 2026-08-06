@@ -1,0 +1,31 @@
+schema_version: 1
+id: lanczos
+display_name: Lanczos reference
+family: deterministic-resampler
+status: ready
+adapter: lanczos
+implementation:
+  repository: null
+  revision: "raster-upscale-0.4.0"
+  code_license: Apache-2.0
+  python: ">=3.11"
+capabilities:
+  scales: []
+  arbitrary_target_size: true
+  devices: [cpu]
+  dtypes: [uint8, uint16]
+  deterministic_seed: true
+  alpha: native
+  tiling:
+    pixel: false
+    latent: false
+    vae: false
+parameters:
+  reducing_gap:
+    type: number
+    default: 3.0
+    minimum: 1.0
+    maximum: 8.0
+    description: Pillow two-stage resize optimisation threshold.
+notes:
+  - Deterministic reference only; it performs no learned restoration.

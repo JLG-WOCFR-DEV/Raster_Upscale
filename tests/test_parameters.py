@@ -1,7 +1,7 @@
 import pytest
 
-from upscale_lab.manifests.parameters import resolve_parameters
-from upscale_lab.manifests.repository import ManifestRepository
+from raster_upscale.manifests.parameters import resolve_parameters
+from raster_upscale.manifests.repository import ManifestRepository
 
 
 def test_parameters_are_resolved_with_defaults() -> None:

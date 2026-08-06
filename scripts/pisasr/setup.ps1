@@ -41,11 +41,11 @@ Write-Host "Installing the CUDA stack expected by the pinned upstream revision."
 
 Write-Host ""
 Write-Host "Environment created. In the PowerShell session used for benchmarks, set:"
-Write-Host ('$env:UPSCALE_LAB_PISASR_PYTHON = "{0}"' -f $Python)
-Write-Host ('$env:UPSCALE_LAB_PISASR_REPO = "{0}"' -f $RepositoryRoot)
-Write-Host '$env:UPSCALE_LAB_PISASR_SD21 = "C:\path\to\stable-diffusion-2-1-base"'
-Write-Host '$env:UPSCALE_LAB_PISASR_CHECKPOINT = "C:\path\to\pisa_sr.pkl"'
+Write-Host ('$env:RASTER_UPSCALE_PISASR_PYTHON = "{0}"' -f $Python)
+Write-Host ('$env:RASTER_UPSCALE_PISASR_REPO = "{0}"' -f $RepositoryRoot)
+Write-Host '$env:RASTER_UPSCALE_PISASR_SD21 = "C:\path\to\stable-diffusion-2-1-base"'
+Write-Host '$env:RASTER_UPSCALE_PISASR_CHECKPOINT = "C:\path\to\pisa_sr.pkl"'
 Write-Host ""
 Write-Host "Then validate with:"
-Write-Host "upscale-lab models list"
-Write-Host "upscale-lab benchmark run --corpus corpus\smoke-v0.2\corpus.json --model pisasr --device cuda --dtype fp16 --limit 1"
+Write-Host "raster-upscale models list"
+Write-Host "raster-upscale benchmark run --corpus corpus\smoke-v0.2\corpus.json --model pisasr --device cuda --dtype fp16 --limit 1"

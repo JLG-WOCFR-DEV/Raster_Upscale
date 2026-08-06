@@ -8,7 +8,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from upscale_lab.metrics.seams import compute_seam_metrics
+from raster_upscale.metrics.seams import compute_seam_metrics
 
 
 def _reference_image() -> Image.Image:

@@ -86,7 +86,7 @@
 - [x] evidence ZIPs for scanned EN/FR sessions;
 - [x] annotation_ocr wired into campaign manifests;
 - [x] real-scans EN+FR rollup with timings;
-- [x] `upscale-lab export nvidia` pack (START.html button + RUN_ME.ps1 for RTX);
+- [x] `raster-upscale export nvidia` pack (START.html button + RUN_ME.ps1 for RTX);
 - [x] competitive landscape doc (measured lab vs market apps; no false Topaz claims);
 - [x] commercial comparison path: `export commercial-challenge` + `import-session`;
 - [ ] optional additional human raters (not required for OCR-led ranking);

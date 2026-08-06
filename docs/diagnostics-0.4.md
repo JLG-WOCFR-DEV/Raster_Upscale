@@ -30,7 +30,7 @@ The current calculations are performed in normalized encoded RGB. They are usefu
 `benchmark run` accepts repeatable exact case filters:
 
 ```bash
-upscale-lab benchmark run ... \
+raster-upscale benchmark run ... \
   --case technical-seams \
   --case technical-alpha
 ```

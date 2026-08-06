@@ -15,7 +15,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from upscale_lab.metrics.redgradation import DEFAULT_KERNELS, compute_redgradation_metrics
+from raster_upscale.metrics.redgradation import DEFAULT_KERNELS, compute_redgradation_metrics
 
 
 def _label(session: dict[str, Any]) -> str:

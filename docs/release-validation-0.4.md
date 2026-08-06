@@ -24,9 +24,9 @@ Ruff is declared in the development extras and CI configuration, but its executa
 The `0.4.0` wheel was installed into a separate target directory, outside the source tree. From `/tmp`, the installed package successfully executed:
 
 ```text
-python -m upscale_lab version
-python -m upscale_lab models validate
-python -m upscale_lab doctor
+python -m raster_upscale version
+python -m raster_upscale models validate
+python -m raster_upscale doctor
 ```
 
 The imported package resolved to the wheel target rather than `src/`. A focused Lanczos benchmark was then executed through the installed wheel on the exact cases `technical-icc`, `technical-alpha` and `technical-seams`:

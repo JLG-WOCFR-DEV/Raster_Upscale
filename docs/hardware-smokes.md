@@ -1,7 +1,7 @@
 # Hardware smoke execution plan
 
 Canonical checklist for M2/M3 target machines. Agent skill copy lives under
-`.grok/skills/upscale-lab-protocol/references/hardware-smokes.md`.
+`.grok/skills/raster-upscale-protocol/references/hardware-smokes.md`.
 
 ## Machines
 
@@ -32,7 +32,7 @@ pip install -e ".[dev,spandrel]"
 
 ```bash
 ./scripts/mflux/setup.sh   # PYTHON_BIN=python3.12 if needed
-export UPSCALE_LAB_MFLUX_PYTHON="$PWD/.venvs/mflux-seedvr2/bin/python"
+export RASTER_UPSCALE_MFLUX_PYTHON="$PWD/.venvs/mflux-seedvr2/bin/python"
 ./scripts/mflux/run-smoke.sh              # 2-case unquantized
 # after first download:
 python scripts/mflux/record-provenance.py \
@@ -44,14 +44,14 @@ python scripts/mflux/record-provenance.py \
 
 ```powershell
 .\scripts\pisasr\setup.ps1
-# set UPSCALE_LAB_PISASR_* paths after licence review
+# set RASTER_UPSCALE_PISASR_* paths after licence review
 .\scripts\pisasr\run-smoke.ps1
 ```
 
 ### Verify on another machine
 
 ```bash
-upscale-lab bundle verify evidence/ENGINE-SESSION.zip
+raster-upscale bundle verify evidence/ENGINE-SESSION.zip
 ```
 
 ## Definition of done for this slice

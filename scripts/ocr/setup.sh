@@ -3,7 +3,7 @@
 set -euo pipefail
 
 PROJECT_ROOT="${1:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
-ENV_ROOT="${UPSCALE_LAB_OCR_ENV:-$PROJECT_ROOT/.venvs/paddle-ocr}"
+ENV_ROOT="${RASTER_UPSCALE_OCR_ENV:-$PROJECT_ROOT/.venvs/paddle-ocr}"
 
 if [[ -z "${PYTHON_BIN:-}" ]]; then
   if command -v python3.12 >/dev/null 2>&1; then
@@ -33,15 +33,15 @@ PaddleOCR environment created.
 
 Export:
 
-  export UPSCALE_LAB_OCR_PYTHON="$PYTHON"
-  export UPSCALE_LAB_ENABLE_OCR=1
+  export RASTER_UPSCALE_OCR_PYTHON="$PYTHON"
+  export RASTER_UPSCALE_ENABLE_OCR=1
 
 Probe:
 
-  "\$UPSCALE_LAB_OCR_PYTHON" "$PROJECT_ROOT/scripts/ocr/probe.py"
+  "\$RASTER_UPSCALE_OCR_PYTHON" "$PROJECT_ROOT/scripts/ocr/probe.py"
 
 Recompute on a session (text families):
 
-  "\$UPSCALE_LAB_OCR_PYTHON" scripts/metrics/recompute_session_metrics.py --ocr \\
+  "\$RASTER_UPSCALE_OCR_PYTHON" scripts/metrics/recompute_session_metrics.py --ocr \\
       benchmarks/.../SESSION_ID
 EOF

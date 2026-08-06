@@ -170,14 +170,14 @@ Les dépôts de recherche incompatibles restent dans des environnements Python i
 | `docs/evidence-bundles.md` | transfert vérifié des runs matériels |
 | `docs/pisasr-setup.md` | environnement PiSA-SR CUDA |
 | `docs/mflux-setup.md` | environnement SeedVR2/MLX |
-| `src/upscale_lab/runs/orchestrator.py` | cycle d’un run |
-| `src/upscale_lab/benchmark/runner.py` | cycle d’une session |
-| `src/upscale_lab/adapters/external.py` | transport des workers persistants |
-| `src/upscale_lab/adapters/spandrel.py` | Real-PLKSR et tiling |
-| `src/upscale_lab/workers/pisasr_persistent.py` | bridge PiSA-SR |
-| `src/upscale_lab/workers/mflux_seedvr2_persistent.py` | bridge SeedVR2 |
-| `src/upscale_lab/evaluation/builder.py` | génération du protocole A/B |
-| `src/upscale_lab/bundles/archive.py` | audit et archive de preuve |
+| `src/raster_upscale/runs/orchestrator.py` | cycle d’un run |
+| `src/raster_upscale/benchmark/runner.py` | cycle d’une session |
+| `src/raster_upscale/adapters/external.py` | transport des workers persistants |
+| `src/raster_upscale/adapters/spandrel.py` | Real-PLKSR et tiling |
+| `src/raster_upscale/workers/pisasr_persistent.py` | bridge PiSA-SR |
+| `src/raster_upscale/workers/mflux_seedvr2_persistent.py` | bridge SeedVR2 |
+| `src/raster_upscale/evaluation/builder.py` | génération du protocole A/B |
+| `src/raster_upscale/bundles/archive.py` | audit et archive de preuve |
 
 ---
 
@@ -272,18 +272,18 @@ Ne jamais fusionner automatiquement ces questions en un score unique. Une sortie
 Le viewer n’intègre aucun nom de modèle. Distribuer `evaluator-package.zip`, qui exclut physiquement `answer-key.json`; conserver la clé séparée jusqu’à la fin des votes.
 
 ```bash
-upscale-lab evaluation create \
+raster-upscale evaluation create \
   --session SESSION_A \
   --session SESSION_B \
   --output evaluations/A-vs-B
 
-upscale-lab evaluation validate evaluations/A-vs-B
+raster-upscale evaluation validate evaluations/A-vs-B
 ```
 
 Après export des votes :
 
 ```bash
-upscale-lab evaluation summarize \
+raster-upscale evaluation summarize \
   --evaluation evaluations/A-vs-B \
   --votes votes/01.json \
   --votes votes/02.json \
@@ -299,13 +299,13 @@ Le score actuel est descriptif : victoires + moitié des égalités. Il n’impl
 ### Installation du cœur
 
 ```powershell
-cd upscale-lab
+cd raster-upscale
 py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install -e ".[dev,spandrel]"
-python -m upscale_lab doctor
-python -m upscale_lab models validate
+python -m raster_upscale doctor
+python -m raster_upscale models validate
 ```
 
 Vérifier impérativement que `doctor` voit CUDA et la RTX 4080.
@@ -335,7 +335,7 @@ evaluations/realplksr-full-vs-tiled/index.html
 - `technical-alpha` conserve un alpha cohérent ;
 - le run tiled déclare ses frontières ;
 - le diagnostic de coutures produit une carte et des métriques ;
-- les deux bundles passent `upscale-lab bundle verify` sur une autre machine ;
+- les deux bundles passent `raster-upscale bundle verify` sur une autre machine ;
 - l’évaluation full-frame/tiled est remplie avant lecture de l’answer key ;
 - aucun seuil de couture n’est proclamé « bon » avant comparaison visuelle.
 
@@ -344,7 +344,7 @@ evaluations/realplksr-full-vs-tiled/index.html
 Conserver le run échoué et le traceback. Créer un bundle avec :
 
 ```powershell
-upscale-lab bundle create \
+raster-upscale bundle create \
   --session SESSION_EN_ECHEC \
   --output evidence/failure.zip \
   --allow-incomplete
@@ -367,10 +367,10 @@ Ne pas masquer un OOM en diminuant arbitrairement la taille de toutes les images
 ## 9. Deuxième mission Grok — Mac mini M4 24 Go
 
 ```bash
-cd upscale-lab
+cd raster-upscale
 chmod +x scripts/mflux/setup.sh scripts/mflux/run-smoke.sh
 ./scripts/mflux/setup.sh
-export UPSCALE_LAB_MFLUX_PYTHON="$PWD/.venvs/mflux-seedvr2/bin/python"
+export RASTER_UPSCALE_MFLUX_PYTHON="$PWD/.venvs/mflux-seedvr2/bin/python"
 ./scripts/mflux/run-smoke.sh
 ```
 
@@ -400,10 +400,10 @@ Après le run non quantifié, mesurer le mode 8 bits dans une session séparée.
 Installer l’environnement isolé selon `docs/pisasr-setup.md`, puis définir :
 
 ```powershell
-$env:UPSCALE_LAB_PISASR_PYTHON = "C:\...\python.exe"
-$env:UPSCALE_LAB_PISASR_REPO = "C:\...\PiSA-SR"
-$env:UPSCALE_LAB_PISASR_SD21 = "C:\...\stable-diffusion-2-1-base"
-$env:UPSCALE_LAB_PISASR_CHECKPOINT = "C:\...\pisa_sr.pkl"
+$env:RASTER_UPSCALE_PISASR_PYTHON = "C:\...\python.exe"
+$env:RASTER_UPSCALE_PISASR_REPO = "C:\...\PiSA-SR"
+$env:RASTER_UPSCALE_PISASR_SD21 = "C:\...\stable-diffusion-2-1-base"
+$env:RASTER_UPSCALE_PISASR_CHECKPOINT = "C:\...\pisa_sr.pkl"
 ```
 
 Exécuter :
@@ -440,9 +440,9 @@ Chaque configuration doit être une session distincte. Utiliser l’A/B aveugle 
 Chaque session matérielle doit être auditée et empaquetée :
 
 ```bash
-upscale-lab bundle audit SESSION
-upscale-lab bundle create --session SESSION --output evidence/SESSION.zip
-upscale-lab bundle verify evidence/SESSION.zip
+raster-upscale bundle audit SESSION
+raster-upscale bundle create --session SESSION --output evidence/SESSION.zip
+raster-upscale bundle verify evidence/SESSION.zip
 ```
 
 Le bundle contient les images, métriques, manifests et logs, mais pas les poids. Les chemins structurés absolus sont redacted par défaut. Les logs libres peuvent toujours contenir des chemins locaux.
@@ -450,7 +450,7 @@ Le bundle contient les images, métriques, manifests et logs, mais pas les poids
 Pour examiner un bundle reçu :
 
 ```bash
-upscale-lab bundle extract \
+raster-upscale bundle extract \
   --bundle evidence/SESSION.zip \
   --output imported/SESSION
 ```
@@ -536,8 +536,8 @@ Depuis le dépôt :
 ```bash
 python -m compileall -q src tests
 PYTHONPATH=src pytest -q
-PYTHONPATH=src python -m upscale_lab models validate
-PYTHONPATH=src python -m upscale_lab --help
+PYTHONPATH=src python -m raster_upscale models validate
+PYTHONPATH=src python -m raster_upscale --help
 ```
 
 Après modification :

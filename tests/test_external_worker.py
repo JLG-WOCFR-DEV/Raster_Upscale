@@ -2,7 +2,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from upscale_lab.runs.orchestrator import RunOrchestrator
+from raster_upscale.runs.orchestrator import RunOrchestrator
 
 
 def test_external_worker_protocol_runs_in_subprocess(tmp_path: Path) -> None:

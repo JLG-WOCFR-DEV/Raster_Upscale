@@ -1,4 +1,4 @@
-from upscale_lab.image.geometry import resolve_target_geometry
+from raster_upscale.image.geometry import resolve_target_geometry
 
 
 def test_scale_geometry() -> None:

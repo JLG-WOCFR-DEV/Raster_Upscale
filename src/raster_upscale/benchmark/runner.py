@@ -1,0 +1,260 @@
+from __future__ import annotations
+
+import json
+import re
+import time
+import uuid
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from raster_upscale.benchmark.report import build_benchmark_report
+from raster_upscale.benchmark.roi import attach_roi_artifacts
+from raster_upscale.benchmark.schema import (
+    BenchmarkSessionRecord,
+    CaseBenchmarkRecord,
+    CaseBenchmarkStatus,
+)
+from raster_upscale.benchmark.summary import write_benchmark_exports
+from raster_upscale.corpus.repository import load_corpus, validate_corpus_files
+from raster_upscale.image.io import sha256_file
+from raster_upscale.reporting.html import build_report
+from raster_upscale.runs.orchestrator import RunExecutionError, RunOrchestrator
+from raster_upscale.runs.schema import ErrorRecord, RunRecord, RunStatus
+from raster_upscale.runs.session import ModelSession
+
+
+class BenchmarkRunner:
+    def __init__(self, orchestrator: RunOrchestrator | None = None) -> None:
+        self.orchestrator = orchestrator or RunOrchestrator()
+
+    def run(
+        self,
+        *,
+        corpus_manifest: Path,
+        model_id: str,
+        output_root: Path,
+        device: str,
+        dtype: str,
+        seed: int | None,
+        parameters: dict[str, Any],
+        model_path: Path | None = None,
+        families: list[str] | None = None,
+        case_ids: list[str] | None = None,
+        limit: int | None = None,
+        continue_on_error: bool = True,
+    ) -> tuple[BenchmarkSessionRecord, Path]:
+        manifest_path = corpus_manifest.resolve()
+        corpus = load_corpus(manifest_path)
+        errors = validate_corpus_files(manifest_path, corpus)
+        if errors:
+            raise ValueError("Corpus validation failed:\n" + "\n".join(errors))
+        requested_case_ids = set(case_ids or [])
+        if requested_case_ids:
+            available_case_ids = {case.id for case in corpus.cases}
+            missing_case_ids = sorted(requested_case_ids - available_case_ids)
+            if missing_case_ids:
+                raise ValueError(
+                    "Unknown corpus case id(s): " + ", ".join(missing_case_ids)
+                )
+        selected = [
+            case
+            for case in corpus.cases
+            if (not families or case.family in families)
+            and (not requested_case_ids or case.id in requested_case_ids)
+        ]
+        if limit is not None:
+            selected = selected[:limit]
+        if not selected:
+            raise ValueError("No corpus cases match the selected filters")
+
+        session_id = _make_session_id(model_id)
+        session_directory = output_root.resolve() / session_id
+        session_directory.mkdir(parents=True, exist_ok=False)
+        session = BenchmarkSessionRecord(
+            session_id=session_id,
+            created_at=datetime.now(UTC),
+            model_id=model_id,
+            corpus_manifest=str(manifest_path),
+            corpus_sha256=sha256_file(manifest_path),
+            device=device,
+            dtype=dtype,
+            seed=seed,
+            parameters=parameters,
+            model_path=str(model_path.resolve()) if model_path else None,
+            selected_families=families or [],
+            selected_cases=case_ids or [],
+        )
+        _write_session(session_directory, session)
+
+        model_session: ModelSession | None = None
+        try:
+            model_session = self.orchestrator.open_session(
+                model_id=model_id,
+                session_directory=session_directory / "model-session",
+                device=device,
+                dtype=dtype,
+                seed=seed,
+                parameters=parameters,
+                model_path=model_path,
+            )
+            session.parameters = model_session.parameters
+            session.model_path = (
+                str(model_session.model_path.resolve()) if model_session.model_path else None
+            )
+            session.model_path_sha256 = model_session.model_path_sha256
+            session.model_session = {
+                "session_id": model_session.session_id,
+                "load_seconds": model_session.load_seconds,
+                "reuse_count": 0,
+                "unload_seconds": 0.0,
+            }
+            _write_session(session_directory, session)
+
+            for case in selected:
+                run_directory: Path | None = None
+                record: RunRecord | None = None
+                try:
+                    record, run_directory = self.orchestrator.run(
+                        model_id=model_id,
+                        source_path=case.resolve_input(manifest_path),
+                        output_root=session_directory / "runs",
+                        scale=None,
+                        target_width=case.reference_width,
+                        target_height=case.reference_height,
+                        device=device,
+                        dtype=dtype,
+                        seed=seed,
+                        parameters=model_session.parameters,
+                        model_path=model_session.model_path,
+                        reference_path=case.resolve_reference(manifest_path),
+                        context={
+                            "corpus_id": corpus.id,
+                            "case_id": case.id,
+                            "family": case.family,
+                            "recipe_id": case.recipe_id,
+                            "rois": [roi.model_dump(mode="json") for roi in case.rois],
+                        },
+                        generate_report=False,
+                        model_session=model_session,
+                    )
+                    try:
+                        roi_start = time.perf_counter()
+                        attach_roi_artifacts(
+                            run_directory,
+                            record,
+                            [roi.model_dump(mode="json") for roi in case.rois],
+                        )
+                        roi_seconds = time.perf_counter() - roi_start
+                        record.timings.report_seconds += roi_seconds
+                        record.timings.total_seconds += roi_seconds
+                        record.artifacts["report"] = "report.html"
+                        report_start = time.perf_counter()
+                        build_report(run_directory, record)
+                        report_seconds = time.perf_counter() - report_start
+                        record.timings.report_seconds += report_seconds
+                        record.timings.total_seconds += report_seconds
+                        _write_run(run_directory, record)
+                    except (OSError, ValueError, RuntimeError) as post_exc:
+                        # Keep session case status and run.json aligned: post-inference
+                        # ROI/report failures are part of the case contract.
+                        _mark_run_failed(run_directory, record, post_exc)
+                        raise
+                    session.results.append(
+                        CaseBenchmarkRecord(
+                            case_id=case.id,
+                            family=case.family,
+                            status=CaseBenchmarkStatus.SUCCEEDED,
+                            run_id=record.run_id,
+                            run_directory=str(run_directory.relative_to(session_directory)),
+                            quality_metrics=record.quality_metrics,
+                            total_seconds=record.timings.total_seconds,
+                        )
+                    )
+                except RunExecutionError as exc:
+                    session.results.append(
+                        CaseBenchmarkRecord(
+                            case_id=case.id,
+                            family=case.family,
+                            status=CaseBenchmarkStatus.FAILED,
+                            run_directory=str(exc.run_directory.relative_to(session_directory)),
+                            error=str(exc),
+                        )
+                    )
+                    if not continue_on_error:
+                        _write_session(session_directory, session)
+                        raise
+                except (OSError, ValueError, RuntimeError) as exc:
+                    relative_directory = (
+                        str(run_directory.relative_to(session_directory))
+                        if run_directory is not None
+                        else None
+                    )
+                    session.results.append(
+                        CaseBenchmarkRecord(
+                            case_id=case.id,
+                            family=case.family,
+                            status=CaseBenchmarkStatus.FAILED,
+                            run_directory=relative_directory,
+                            error=f"{type(exc).__name__}: {exc}",
+                        )
+                    )
+                    if not continue_on_error:
+                        _write_session(session_directory, session)
+                        raise
+                session.model_session["reuse_count"] = model_session.reuse_count
+                _write_session(session_directory, session)
+        except Exception as exc:
+            session.error = f"{type(exc).__name__}: {exc}"
+            _write_session(session_directory, session)
+            raise
+        finally:
+            if model_session is not None:
+                try:
+                    model_session.close()
+                finally:
+                    session.model_session["reuse_count"] = model_session.reuse_count
+                    session.model_session["unload_seconds"] = model_session.unload_seconds
+                    _write_session(session_directory, session)
+
+        session.completed_at = datetime.now(UTC)
+        session.artifacts.update(write_benchmark_exports(session_directory, session))
+        session.artifacts["report"] = "report.html"
+        build_benchmark_report(session_directory, session)
+        _write_session(session_directory, session)
+        return session, session_directory
+
+
+def _write_run(directory: Path, record: RunRecord) -> None:
+    (directory / "run.json").write_text(
+        json.dumps(record.model_dump(mode="json"), indent=2, ensure_ascii=False),
+        encoding="utf-8",
+    )
+
+
+def _mark_run_failed(directory: Path, record: RunRecord, exc: BaseException) -> None:
+    """Align run.json with a post-inference failure after a successful adapter run."""
+    record.status = RunStatus.FAILED
+    record.completed_at = datetime.now(UTC)
+    record.error = ErrorRecord(
+        type=type(exc).__name__,
+        message=str(exc),
+        traceback_path=None,
+    )
+    record.warnings.append(
+        "Run was marked failed after inference during ROI extraction or report generation."
+    )
+    _write_run(directory, record)
+
+
+def _write_session(directory: Path, session: BenchmarkSessionRecord) -> None:
+    (directory / "session.json").write_text(
+        json.dumps(session.model_dump(mode="json"), indent=2, ensure_ascii=False),
+        encoding="utf-8",
+    )
+
+
+def _make_session_id(model_id: str) -> str:
+    timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    safe_model = re.sub(r"[^a-zA-Z0-9-]+", "-", model_id).strip("-").lower()
+    return f"{timestamp}_{safe_model}_{uuid.uuid4().hex[:8]}"
