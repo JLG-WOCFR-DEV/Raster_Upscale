@@ -1,0 +1,103 @@
+name: immutable release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Verify immutable tag identity and publication vacancy
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python scripts/release/prepare.py --tag "$GITHUB_REF_NAME"
+          test "$(git rev-list -n 1 "$GITHUB_REF_NAME")" = "$GITHUB_SHA"
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "A release for $GITHUB_REF_NAME already exists; refusing replacement." >&2
+            exit 1
+          fi
+      - name: Validate the tagged source before publication
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          python -m pip install ".[dev,release]"
+          python -m pip check
+          ruff check src tests scripts/metrics scripts/release scripts/export_json_schemas.py
+          pytest -ra --cov=raster_upscale --cov-report=term --cov-fail-under=67 \
+            --allow-skip 'tests/test_face_metrics.py::*' \
+            --allow-skip 'tests/test_spandrel_tiled_inference.py::test_spandrel_context_tiling_reconstructs_local_scale_model' \
+            --allow-skip 'tests/test_bundles.py::test_bundle_creation_rejects_declared_source_symlink' \
+            --allow-skip 'tests/test_bundles.py::test_bundle_creation_rejects_symlink_destination'
+      - name: Build the only publication artifact set
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip check
+          python -m build --outdir dist
+      - name: Install wheel outside the source tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          repository="$PWD"
+          smoke="$(mktemp -d)"
+          wheel="$(find "$repository/dist" -maxdepth 1 -type f -name '*.whl' -print -quit)"
+          python -m pip install --no-deps --target "$smoke/site" "$wheel"
+          cd "$smoke"
+          PYTHONPATH="$smoke/site" python -m raster_upscale version --json
+          PYTHONPATH="$smoke/site" python -c 'from raster_upscale.manifests.repository import ManifestRepository; assert len(ManifestRepository().all()) == 8'
+      - name: Derive checksums and validation record from built files
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/release/prepare.py \
+            --tag "$GITHUB_REF_NAME" \
+            --commit "$GITHUB_SHA" \
+            --dist dist
+          (cd dist && sha256sum --check SHA256SUMS)
+      - name: Attest wheel and source distribution
+        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
+        with:
+          subject-path: |
+            dist/*.whl
+            dist/*.tar.gz
+      - name: Publish a new GitHub release without replacement
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "$GITHUB_REF_NAME" \
+            dist/*.whl \
+            dist/*.tar.gz \
+            dist/SHA256SUMS \
+            dist/release-manifest.json \
+            dist/release-validation.md \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --title "Raster_Upscale $GITHUB_REF_NAME" \
+            --notes-file dist/release-validation.md

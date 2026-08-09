@@ -1,5 +1,9 @@
 # Release validation 0.5.0
 
+> Historical local validation snapshot. It is not a current release attestation. New release
+> records are generated from the exact wheel/sdist by the immutable workflow documented in
+> [release-process.md](release-process.md).
+
 ## Environment
 
 ```text

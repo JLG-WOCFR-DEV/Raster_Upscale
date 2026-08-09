@@ -28,6 +28,9 @@ dev = [
   "pytest-cov>=7.1,<8",
   "ruff>=0.16,<1",
 ]
+release = [
+  "build==1.5.0",
+]
 spandrel = [
   "spandrel>=0.4.2,<0.5",
   "torch>=2.13,<3",
