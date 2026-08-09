@@ -35,12 +35,17 @@ New 0.5 tests cover:
 
 All previous tests for corpus generation, benchmark runs, persistent workers, model sessions, checkpoint cache, tiling, seams, colour diagnostics, MFLUX bridge logic and reports continue to pass.
 
-## Wheel
+## Historical wheel validation
 
 ```text
-File: dist/raster_upscale-0.5.0-py3-none-any.whl
-SHA-256: 73750ef71412aff33740f8fb658a3fcbb695f6b5b01214d4db64d1261ce78ef6
+Artifact: raster_upscale-0.5.0-py3-none-any.whl
+Publication status: not published and no longer retained in this repository
 ```
+
+The former local checksum has been retired: `dist/` is intentionally ignored and the
+repository has no GitHub release containing that exact artifact. This section is therefore
+a historical validation record, not a downloadable release attestation. A new checksum must
+only be published together with its immutable artifact.
 
 The wheel was installed into a separate target directory and executed from `/tmp`, outside the source tree.
 

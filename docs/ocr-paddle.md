@@ -1,5 +1,10 @@
 # PaddleOCR text consistency metrics
 
+> Correction historique (9 août 2026) : les runs et dossiers nommés `fp16` dans les
+> résultats antérieurs au correctif dtype ont réellement utilisé le défaut MFLUX
+> `bfloat16`. Les scores restent valides comme comparaison legacy unquantized/q8, mais ne
+> prouvent pas une comparaison fp16/q8 contrôlée.
+
 Upscale Lab can measure whether super-resolution preserves readable text by
 running the **same OCR engine** on the reference image and the model output,
 then computing:
@@ -11,6 +16,9 @@ Default backend: **PaddleOCR** (open source, Apache-2.0 ecosystem). Tesseract is
 not required.
 
 ## Install (isolated environment)
+
+Validated dependency pair: **PaddlePaddle 3.3.1 + PaddleOCR 3.7.0**. PaddleX 3.7.x
+currently pins PyYAML 6.0.2; the project metadata deliberately keeps that compatible.
 
 ```bash
 chmod +x scripts/ocr/setup.sh scripts/ocr/probe.py

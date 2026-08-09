@@ -1,5 +1,10 @@
 # Mac M4 · SeedVR2 smoke comparison (no human ranking yet)
 
+> Correction historique (9 août 2026) : les identifiants `seedvr2-fp16` ci-dessous sont
+> conservés pour retrouver les artefacts, mais ce run antérieur au correctif dtype a utilisé
+> le défaut MFLUX `bfloat16`. Lire la comparaison comme « unquantized vs q8 », pas comme un
+> test fp16/q8 contrôlé ; le replay fp16/bf16/q8 est planifié.
+
 Measured on Apple M4, Upscale Lab 0.5.0, `mflux==0.18.0`.  
 Same corpus cases: `clean-photo-01`, `technical-seams`.
 

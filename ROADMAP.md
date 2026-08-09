@@ -1,5 +1,11 @@
 # Roadmap
 
+La roadmap d’exécution détaillée, avec affectation `Terra` / `Luna`, effort de raisonnement,
+charge de réalisation et gates produit, est disponible dans
+[`docs/ROADMAP_TERRA_LUNA.md`](docs/ROADMAP_TERRA_LUNA.md).
+Les décisions de portefeuille sont justifiées par l'[état de l'art open source,
+scientifique et commercial au 9 août 2026](docs/STATE_OF_THE_ART_2026.md).
+
 ## M0 — Reproducible core · complete in 0.1
 
 - [x] package and CLI;
@@ -48,8 +54,8 @@
 - [x] exact-size normalization and alpha passthrough;
 - [x] setup and focused smoke scripts;
 - [x] automatic verified evidence bundle after the Mac smoke session;
-- [x] execute SeedVR2 3B smoke on Mac mini M4 (unquantized fp16; evidence ZIP verified);
-- [x] measure 8-bit quantize mode on the same cases (evidence ZIP + blind A/B vs fp16 and vs Lanczos);
+- [x] execute the legacy unquantized SeedVR2 3B smoke on Mac mini M4 (evidence ZIP verified; requested `fp16`, actual MFLUX default `bfloat16`, therefore `precision_unverified` until replay);
+- [x] measure 8-bit quantize mode on the same cases (evidence ZIP + blind A/B vs the legacy unquantized run and vs Lanczos; not a controlled fp16/q8 comparison);
 - [x] expanded multi-family q8 smoke (11 cases) + evidence ZIP + A/B vs Lanczos;
 - [x] record HF hub revision + per-file SHA-256 for SeedVR2/VAE cache assets;
 - [x] SeedVR2 licence/provenance note (`docs/seedvr2-licensing.md`);
@@ -58,7 +64,7 @@
 - [x] PaddleOCR CER/WER consistency metrics (isolated env + recompute);
 - [x] first human votes + summarize for expanded SeedVR2 q8 vs Lanczos (1 rater: jeje);
 - [x] human↔auto metric correlation (LPIPS/DISTS best trackers);
-- [x] OCR auto-rank SeedVR2 q8 vs Lanczos and fp16 vs q8 on text cases;
+- [x] OCR auto-rank SeedVR2 q8 vs Lanczos and legacy unquantized vs q8 on text cases;
 - [x] wave-2 multi-family q8 + OCR confirmation;
 - [x] wave-3 multi-family q8 + OCR;
 - [x] wave-4 multi-family q8 + French OCR rank on smoke grid;

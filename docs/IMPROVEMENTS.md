@@ -1,0 +1,72 @@
+# Améliorations vérifiées
+
+État réconcilié le 9 août 2026 à partir du commit `a0f4bb1` et des tests du dépôt.
+Ce document remplace l’inventaire brut par un backlog fondé sur le code courant.
+
+## Corrigé avant cette revue
+
+| Constat initial | État vérifié |
+| --- | --- |
+| Statut `run.json` incohérent après un échec ROI/report | Déjà corrigé par `_mark_run_failed`, avec test de régression. |
+| Chemins de corpus capables de sortir du root | Déjà corrigé par `_resolve_corpus_path`, avec tests relatifs et absolus. |
+| Locks de modèles impossibles à récupérer | Déjà corrigé par PID, timestamp et détection de processus mort. |
+| ZIP bundles sans protection contre les bombes | Faux dans sa formulation générale : limites par membre, taille totale, nombre de membres et lecture streaming existaient déjà. L’extraction directe du bundle reste à rendre transactionnelle. |
+| `xfund_forms.py` serait du code mort | Faux : `corpus import-xfund-fr` appelle directement `generate_xfund_fr_corpus`. Le manque de couverture reste réel. |
+
+## Corrigé dans le lot courant
+
+- Le worker MFLUX applique réellement `fp16`, `fp32` ou `bf16` via
+  `ModelConfig.precision`. La quantification reste un paramètre séparé.
+- Les sessions MFLUX historiques qui annoncent `dtype=fp16` mais précèdent ce correctif ont
+  utilisé la précision MFLUX par défaut (`bfloat16`). Elles doivent être requalifiées ou
+  rejouées avant une comparaison où la précision est une variable contrôlée.
+- Une requête persistante malformée produit une réponse `failed` associée à la commande,
+  sans tuer le modèle chargé. Le même comportement couvre reference, MFLUX et PiSA.
+- Les fichiers `request.json` et `response.json` sont publiés par remplacement atomique.
+- Les preuves stdout/stderr persistantes ne contiennent plus les requêtes précédentes.
+- `campaign run --skip-judges` retourne désormais `1` si un benchmark ou un cas échoue.
+- La redaction couvre les chemins absolus inclus dans les messages et tracebacks structurés.
+  Si un JSON/JSONL/YAML ne peut pas être parsé, la création du bundle échoue au lieu
+  d’affirmer une redaction incomplète.
+- L’import FUNSD utilise un extracteur ZIP confiné, plafonné et transactionnel.
+- Les téléchargements de modèles ont un plafond dur configurable même sans taille déclarée
+  ou `Content-Length`. Une taille déclarée reste vérifiée exactement.
+- Le wheel `upscale_lab` obsolète a été retiré de `dist/`. `CHECKSUMS.txt` a été supprimé :
+  aucun checksum n’est désormais publié sans l’artefact immuable correspondant.
+- La CI teste Python 3.11, 3.12 et 3.13, active tout le profil Ruff déclaré et impose un
+  seuil de couverture initial de 67 %. Les exceptions Ruff `B008` (API Typer) et `E501`
+  (prose/HTML historique) sont explicites.
+
+## Backlog restant, par valeur
+
+### Priorité haute
+
+1. Ajouter une allow-list explicite des skips CI. Les jobs optionnels Spandrel/Torch/Face et
+   OCR sont présents ; la suite locale avec extras passe sans skip et couvre 68,16 %.
+2. Ajouter des tests directs de `campaign/runner.py`, `xfund_forms.py`,
+   `judge_readiness.py` et du worker PiSA. Leur faible couverture est réelle.
+3. Rendre l’extraction d’un evidence bundle transactionnelle lorsque `--overwrite` remplace
+   une destination existante.
+4. Enregistrer et vérifier les révisions/hashes de tous les assets résolus par les moteurs de
+   recherche avant de qualifier un benchmark de reproductible.
+
+### Priorité moyenne
+
+1. Extraire un noyau fonctionnel commun aux workers persistants après avoir ajouté des tests
+   de contrat aux workers lourds. Un mixin n’est pas nécessaire.
+2. Mutualiser les scripts de ranking et choisir une source de vérité unique (`run.json` ou
+   `session.json`) pour les métriques.
+3. Introduire `--json` sur les commandes d’automatisation et définir un schéma de sortie
+   versionné avant d’ajouter progression et reprise.
+4. Scinder `cli.py` progressivement, commande par commande, seulement lors de changements
+   fonctionnels associés. Un découpage massif isolé apporterait surtout du churn.
+
+### Programme scientifique
+
+- Plusieurs évaluateurs humains indépendants, intervalles de confiance et protocole
+  statistique avant toute comparaison commerciale.
+- Pipeline couleur explicite (linéaire, gamut, profondeur, Delta-E) et politique EXIF.
+- Validation du scorer avant tout `best-of-n`.
+
+Le gate produit reste inchangé : pas de nouvelle UI ni de nouveau moteur prioritaire avant
+des classements mesurés et reproductibles.

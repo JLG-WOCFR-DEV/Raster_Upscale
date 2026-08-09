@@ -11,22 +11,19 @@ Ce document compare donc :
 
 ---
 
-## 1. Carte des « meilleures apps du genre » (2025–2026)
+## 1. État du marché au 9 août 2026
 
-Sources : guides produits / blogs spécialisés (LetsEnhance, comparatifs pro, communauté photo).  
-Ce sont des **positions de marché**, pas des scores lab.
+La veille sourcée sur les moteurs, projets open source, runtimes et produits commerciaux est
+maintenue dans [`STATE_OF_THE_ART_2026.md`](STATE_OF_THE_ART_2026.md). Elle remplace les
+anciens classements issus de blogs : une liste de fonctionnalités officielles ne permet pas
+de classer la qualité.
 
-| Produit | Type | Forces typiques (marché) | Limites typiques |
-|---------|------|--------------------------|------------------|
-| **Topaz Photo AI / Gigapixel** | Desktop local (Win/Mac), payant | Référence pro photo ; RAW ; denoise + upscale ; GPU NVIDIA ; workflow Lightroom/PS | Cher ; boîte noire ; peu d’audit de fidélité/OCR ; « détail plaisant » ≠ cycle LR |
-| **Adobe Super Resolution** (Camera Raw / Lightroom) | Intégré Adobe | Simple, dans le flux photo ; correct pour ×2 | Moins agressif / moins « wow » que Topaz Magnific ; écosystème Adobe |
-| **Magnific AI** | Cloud / creative | Très fort sur **invention** de détail (IA art, créa) | Peut halluciner fort ; moins « fidélité source » ; cloud / abonnement |
-| **ON1 Resize AI** | Desktop | Print large format, photographes | Moins cité que Topaz comme référence pure upscale |
-| **Upscayl** | Local gratuit (open models) | Gratuit, local, bon pour usage libre | Qualité variable selon modèle ; pas de lab multi-axes |
-| **LetsEnhance / cloud enhancers** | Cloud SaaS | Pratique, souvent bons sur web/print | Dépendance cloud, crédits, privacy |
-| **Lanczos / bicubic** (OS, PS, librairies) | Classique | Zéro hallucination, prévisible, instantané | Pas de « reconstruction » de texture |
-
-**En résumé marché** : pour la **photo pro locale**, Topaz reste la référence citée ; pour le **créatif « invente du détail »**, Magnific ; pour le **gratuit local**, Upscayl.
+Le socle produit commun vérifié est : intention, batch, comparaison et livraison. Topaz,
+Adobe, ON1, Magnific/Freepik, Let's Enhance et Claid servent de références de workflow ;
+Upscayl, chaiNNer, ComfyUI, OpenModelDB, Spandrel, ncnn et ONNX Runtime servent de références
+open source ou d'infrastructure. Aucun n'est déclaré meilleur sans replay sur le corpus du
+lab. Adobe a par ailleurs annoncé en juin 2026 un accord pour acquérir Topaz Labs : les offres
+restent distinguées tant que l'opération n'est pas confirmée comme clôturée.
 
 ---
 
@@ -57,27 +54,17 @@ Corpus : smoke, matrice scale×JPEG, FUNSD (scans EN), XFUND (formulaires FR).
 |-----|------------|---------|--------------------------------|
 | Look / LPIPS | **Gagne** quasi systématiquement | Perd | Se rapproche du créneau « neural detail » (Topaz-like), **sans** prouver qu’on bat Topaz |
 | OCR docs **×4** + JPEG dur | **Gagne** (synthétique + FUNSD + XFUND FR) | Perd | Point fort lab : texte **très** abîmé |
-| OCR docs **×2** (dégât léger) | Perd souvent | **Gagne** | Topaz aussi peut « trop reconstruire » ; le lab **détecte** le piège |
-| Cycle LR / anti-hallucination | Perd | **Gagne** | Les apps neurales sont en général **faibles** sur cet axe ; le lab le **quantifie** |
-| Faces (proxy) | **Gagne** | Oversmooth | Aligné attentes neural upscalers |
-| Vitesse (Mac) | ~47 s/case FUNSD · ~177 s XFUND FR | ~0.4–1.2 s | Topaz sur RTX 4080 sera bien plus rapide que SeedVR2 q8 MLX pour des tailles similaires |
+| OCR docs **×2** (dégât léger) | Perd souvent | **Gagne** | Le lab détecte qu'une reconstruction plus forte n'est pas toujours utile |
+| Cycle LR / anti-hallucination | Perd | **Gagne** | Quantifie une divergence avec la source ; ce n'est pas seul une vérité d'hallucination |
+| Faces (proxy) | **Gagne** | Oversmooth | Signal exploratoire, pas encore un claim de conservation d'identité |
+| Vitesse (Mac) | ~47 s/case FUNSD · ~177 s XFUND FR | ~0.4–1.2 s | Aucune extrapolation vers une app commerciale ou un autre matériel sans mesure |
 | Human (1 rater, expanded) | ~**95 %** préférence vs Lanczos | ~5 % | Indique un gap net **neural vs classique**, pas vs Topaz |
 
 ### Synthèse
 
-```
-                    détail plaisant
-                          ▲
-                          │
-            Magnific ·····│····· Topaz Photo AI
-                          │
-              SeedVR2 q8 ─┼─ (lab, mesuré vs Lanczos only)
-                          │
-     ─────────────────────┼─────────────────────► fidélité / cycle LR
-                          │
-                     Lanczos
-                          │
-```
+Une carte plaçant Topaz ou Magnific sur les axes du lab à partir de leurs pages produit
+serait une fausse mesure. Le seul segment positionnable ici est SeedVR2 q8 ↔ Lanczos sur le
+protocole Mac existant.
 
 - **Vs Lanczos** : SeedVR2 q8 est clairement « dans la famille neural / plaisant » (comme les apps IA).  
 - **Vs Topaz / Magnific** : **non classé** en qualité jusqu’à import A/B sur le **même** corpus.

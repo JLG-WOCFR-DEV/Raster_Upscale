@@ -101,8 +101,10 @@ Lanczos baseline on the same cases: `benchmarks/lanczos-smoke-mac/20260804T00054
 
 Blind packages (answer keys present locally; evaluator packages exclude them):
 
-- `evaluations/seedvr2-fp16-vs-q8/` — quantization trade-off (2 cases)
-- `evaluations/seedvr2-fp16-vs-lanczos/` — neural vs deterministic (2 cases)
+- `evaluations/seedvr2-fp16-vs-q8/` — legacy directory name; unquantized
+  (`actual_dtype=bfloat16`, precision historically mislabeled) vs q8 (2 cases)
+- `evaluations/seedvr2-fp16-vs-lanczos/` — legacy directory name; unquantized
+  (`actual_dtype=bfloat16`, precision historically mislabeled) vs deterministic (2 cases)
 - `evaluations/seedvr2-expanded-q8-vs-lanczos/` — **11-case** multi-family A/B
 
 ### Expanded q8 multi-family session (executed)
@@ -175,7 +177,7 @@ Isolated env `.venvs/paddle-ocr` (`paddleocr==3.7.0`). Ranker: `scripts/metrics/
 |------------|------------|
 | Wave 1–4 q8 vs Lanczos (FR OCR flag) | **22–0** SeedVR2 (+8 ties), n=30 text-rich views |
 | Wave 4 alone | **6–0** (+1 tie) |
-| SeedVR2 fp16 vs q8 (text) | **identical CER** (earlier EN check) |
+| SeedVR2 legacy unquantized vs q8 (text) | **identical CER** (earlier EN check ; comparaison de quantification, pas fp16 contrôlé) |
 | text-ui-document-01…04 CER (FR run) | q8 **0.109 / 0.127 / 0.137 / 0.137** vs Lanczos **0.198 / 0.216 / 0.275 / 0.226** |
 
 Note: smoke text is mostly English synthetic labels; `lang=fr` still ranks the same direction.  
@@ -206,7 +208,11 @@ Optional face deps: `pip install -e '.[face]'` (facenet-pytorch).
 ### Lab scoreboard + CI hardening
 
 - Consolidated auto-judge scoreboard (OCR / LPIPS / ROI / FaceNet / face-artifacts / redgradation family roll-up).
-- CI: concurrency cancel-in-progress, `fail-fast: false`, pip cache, ruff once per OS (3.12), scoreboard smoke step.
+- CI: Python 3.11–3.13 on Linux/macOS/Windows, concurrency cancel-in-progress,
+  `fail-fast: false`, pip cache, full Ruff gate, 67% coverage floor, scoreboard smoke step.
+- Dependency maintenance: GitHub Actions v6, `pip check` in CI and weekly Dependabot
+  groups for Python and Actions; focused Linux jobs resolve and test Torch/Spandrel/Face
+  and PaddleOCR extras.
 - Unit tests: `tests/test_lab_scoreboard.py`; face tests skip without facenet.
 
 ### Debug tooling (session inspect / doctor judges)
@@ -285,7 +291,7 @@ Source: FUNSD (Jaume et al. 2019) · zip cached in `.cache/external-datasets/fun
 | Field | Value |
 |-------|--------|
 | Flags used | `--additive --redgradation --text` |
-| Sessions | 14 Mac sessions (expanded waves, French, smokes, fp16 text) |
+| Sessions | 14 Mac sessions (expanded waves, French, smokes, legacy fp16-named text) |
 | Runs updated | **86** |
 | Effect | `redgrad_*` (+ text edge where family matches) written into `run.json` / session aggregates |
 | Verify | `session inspect` shows `redgrad_input_mae_rgb` **full**; `session compare --metric redgrad_input_mae_rgb` |
