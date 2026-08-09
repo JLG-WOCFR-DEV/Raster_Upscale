@@ -8,6 +8,9 @@ Les preuves canoniques ont chacune leur propre contrat. Depuis la v2 :
 | `session.json` | `document_type: benchmark-session` | `schemas/benchmark-session-v2.schema.json` |
 | `evidence-manifest.json` | `document_type: evidence-bundle` | `schemas/evidence-bundle-v2.schema.json` |
 
+Les enveloppes et événements de la CLI utilisent un contrat indépendant v1, documenté dans
+[machine-contract.md](machine-contract.md), avec leurs propres JSON Schemas.
+
 Les writers publient uniquement la version courante. Les readers acceptent les fixtures v1,
 les migrent en mémoire par étapes déterministes, puis appliquent le modèle strict v2. Ils ne
 réécrivent jamais le fichier ou le ZIP source. Une version future inconnue échoue explicitement

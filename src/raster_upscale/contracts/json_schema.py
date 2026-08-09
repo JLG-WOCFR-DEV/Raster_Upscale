@@ -6,6 +6,7 @@ from typing import Any
 
 from raster_upscale.benchmark.schema import BenchmarkSessionRecord
 from raster_upscale.bundles.schema import EvidenceBundleManifest
+from raster_upscale.contracts.machine import MACHINE_EVENT_ADAPTER, MachineResultEnvelope
 from raster_upscale.runs.schema import RunRecord
 
 _SCHEMA_BASE = "https://raster-upscale.local/schemas"
@@ -23,6 +24,16 @@ def exported_json_schemas() -> dict[str, dict[str, Any]]:
         schema["$schema"] = "https://json-schema.org/draft/2020-12/schema"
         schema["$id"] = f"{_SCHEMA_BASE}/{filename}"
         schemas[filename] = schema
+    event_schema = MACHINE_EVENT_ADAPTER.json_schema()
+    event_filename = "machine-event-v1.schema.json"
+    event_schema["$schema"] = "https://json-schema.org/draft/2020-12/schema"
+    event_schema["$id"] = f"{_SCHEMA_BASE}/{event_filename}"
+    schemas[event_filename] = event_schema
+    result_schema = MachineResultEnvelope.model_json_schema()
+    result_filename = "machine-result-v1.schema.json"
+    result_schema["$schema"] = "https://json-schema.org/draft/2020-12/schema"
+    result_schema["$id"] = f"{_SCHEMA_BASE}/{result_filename}"
+    schemas[result_filename] = result_schema
     return schemas
 
 
