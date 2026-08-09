@@ -392,11 +392,11 @@ def _resolve_precision(dtype: str | None) -> str:
 
 
 def _checkpoint_path(command: PersistentCommand) -> Path:
-    raw = command.model_path or os.environ.get("RASTER_UPSCALE_PISASR_CHECKPOINT")
+    raw = command.model_path
     if not raw:
         raise PiSAConfigurationError(
-            "PiSA-SR checkpoint is missing; pass --model-path or set "
-            "RASTER_UPSCALE_PISASR_CHECKPOINT"
+            "PiSA-SR checkpoint is missing; pass --model-path so the parent can verify and "
+            "scan it before worker startup"
         )
     path = Path(raw).expanduser().resolve()
     if not path.is_file():

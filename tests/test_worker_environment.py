@@ -96,3 +96,13 @@ def test_worker_environment_excludes_tokens_and_allows_explicit_passthrough(
 def test_worker_environment_passthrough_rejects_invalid_names() -> None:
     with pytest.raises(ValidationError, match="environment_passthrough"):
         ExternalWorkerSpec(environment_passthrough=["BAD=NAME"])
+
+
+def test_pickle_worker_requires_parent_verified_model_path(tmp_path: Path) -> None:
+    manifest = ManifestRepository().get("pisasr")
+    with pytest.raises(ValueError, match="--model-path is required"):
+        ExternalProcessAdapter().load(
+            manifest,
+            RuntimeContext(device="cuda", dtype="fp16", run_directory=tmp_path),
+            ModelLoadRequest(seed=7),
+        )

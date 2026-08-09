@@ -21,6 +21,7 @@ checkpoint:
   redistributable: true
   commercial_use: true
   required: true
+  serialization: safetensors
 capabilities:
   scales: [4]
   arbitrary_target_size: true

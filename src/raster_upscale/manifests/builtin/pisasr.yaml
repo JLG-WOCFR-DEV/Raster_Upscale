@@ -13,6 +13,8 @@ checkpoint:
   source: official-project-links
   revision: null
   sha256: null
+  size_bytes: null
+  serialization: pickle
   license: review-required
   redistributable: false
   commercial_use: null
@@ -87,11 +89,11 @@ parameters:
 external_worker:
   protocol_version: 2
   mode: persistent
+  network_access: deny
   command: ["{env:RASTER_UPSCALE_PISASR_PYTHON}", "-m", "raster_upscale.workers.pisasr_persistent"]
   environment: env-pisasr
   environment_passthrough:
     - RASTER_UPSCALE_ALLOW_UNPINNED_PISASR
-    - RASTER_UPSCALE_PISASR_CHECKPOINT
     - RASTER_UPSCALE_PISASR_REPO
     - RASTER_UPSCALE_PISASR_SD21
   timeout_seconds: 3600
@@ -101,5 +103,6 @@ notes:
   - The bridge loads PiSA-SR once and reuses the process for every case in a benchmark session.
   - RASTER_UPSCALE_PISASR_PYTHON must point to the Python executable of the isolated PiSA environment.
   - RASTER_UPSCALE_PISASR_REPO and RASTER_UPSCALE_PISASR_SD21 must point to the pinned repository and local SD 2.1 base model.
-  - Pass the PiSA checkpoint with --model-path or RASTER_UPSCALE_PISASR_CHECKPOINT.
+  - Pass the PiSA checkpoint with --model-path so the parent verifies it before worker startup.
   - Exact checkpoint and base-model licence review remains mandatory before distribution.
+  - Loading remains blocked until the checkpoint has an immutable SHA-256 and byte size.

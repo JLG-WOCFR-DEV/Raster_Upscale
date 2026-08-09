@@ -44,6 +44,7 @@ class BenchmarkSessionRecord(StrictModel):
     parameters: dict[str, Any] = Field(default_factory=dict)
     model_path: str | None = None
     model_path_sha256: str | None = None
+    model_security: dict[str, Any] | None = None
     model_session: dict[str, Any] = Field(default_factory=dict)
     error: str | None = None
     selected_families: list[str] = Field(default_factory=list)

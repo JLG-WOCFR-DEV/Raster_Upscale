@@ -19,7 +19,13 @@ from raster_upscale import __version__
 from raster_upscale.env import getenv
 from raster_upscale.image.io import sha256_file
 from raster_upscale.manifests.schema import ArtifactSpec, ModelManifest
+from raster_upscale.models.security import (
+    ModelSecurityError,
+    assess_model_artifact,
+    scan_safetensors_file,
+)
 from raster_upscale.storage import write_json_atomic
+from raster_upscale.workers.isolation import network_isolation_backend
 
 
 class ModelAssetError(RuntimeError):
@@ -315,6 +321,11 @@ class ModelAssetStore:
             raise ModelAssetError(
                 f"Checkpoint SHA-256 mismatch: expected {artifact.sha256}, got {actual_hash}"
             )
+        if artifact.serialization == "safetensors" or path.suffix.lower() == ".safetensors":
+            try:
+                scan_safetensors_file(path)
+            except ModelSecurityError as exc:
+                raise ModelAssetError(f"Checkpoint security scan failed: {exc}") from exc
 
     @staticmethod
     def _copy_download(
@@ -353,6 +364,14 @@ class ModelAssetStore:
     @staticmethod
     def _write_receipt(manifest: ModelManifest, checkpoint: Path, *, acquisition: str) -> None:
         artifact = manifest.checkpoint
+        try:
+            security = assess_model_artifact(
+                checkpoint,
+                manifest,
+                isolation_backend=network_isolation_backend(),
+            ).to_dict()
+        except ModelSecurityError as exc:
+            raise ModelAssetError(f"Checkpoint security assessment failed: {exc}") from exc
         receipt = {
             "schema_version": 1,
             "model_id": manifest.id,
@@ -363,6 +382,7 @@ class ModelAssetStore:
             "license": artifact.license if artifact else None,
             "acquisition": acquisition,
             "installed_at": datetime.now(UTC).isoformat(),
+            "security": security,
         }
         write_json_atomic(
             checkpoint.with_suffix(checkpoint.suffix + ".receipt.json"),

@@ -1,5 +1,6 @@
 import hashlib
 import io
+import json
 import time
 from pathlib import Path
 
@@ -52,8 +53,13 @@ def _manifest(payload: bytes) -> ModelManifest:
     )
 
 
+def _safetensors_payload() -> bytes:
+    header = b"{}"
+    return len(header).to_bytes(8, "little") + header
+
+
 def test_model_cache_installs_and_verifies_pinned_file(tmp_path: Path) -> None:
-    payload = b"reproducible checkpoint fixture"
+    payload = _safetensors_payload()
     manifest = _manifest(payload)
     source = tmp_path / "downloaded.safetensors"
     source.write_bytes(payload)
@@ -73,7 +79,10 @@ def test_model_cache_installs_and_verifies_pinned_file(tmp_path: Path) -> None:
     assert status.path == installed
     assert status.actual_sha256 == manifest.checkpoint.sha256
     assert store.require(manifest) == installed
-    assert installed.with_suffix(installed.suffix + ".receipt.json").is_file()
+    receipt_path = installed.with_suffix(installed.suffix + ".receipt.json")
+    receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    assert receipt["security"]["trust_decision"] == "preferred"
+    assert receipt["security"]["scanner"] == "safetensors-header-v1"
 
 
 def test_model_cache_rejects_hash_mismatch(tmp_path: Path) -> None:

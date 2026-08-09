@@ -66,6 +66,7 @@ class RunRequestRecord(StrictModel):
     parameters: dict[str, Any] = Field(default_factory=dict)
     model_path: str | None = None
     model_path_sha256: str | None = None
+    model_security: dict[str, Any] | None = None
     reference_path: str | None = None
     reference_path_sha256: str | None = None
 

@@ -104,6 +104,7 @@ class BenchmarkRunner:
                 str(model_session.model_path.resolve()) if model_session.model_path else None
             )
             session.model_path_sha256 = model_session.model_path_sha256
+            session.model_security = model_session.model_security
             session.actual_dtype = model_session.actual_dtype
             session.precision_status = (
                 "verified" if model_session.actual_dtype is not None else "unverified"
@@ -116,6 +117,7 @@ class BenchmarkRunner:
                 "requested_dtype": dtype,
                 "actual_dtype": model_session.actual_dtype,
                 "precision_status": session.precision_status,
+                "model_security": model_session.model_security,
             }
             _write_session(session_directory, session)
 

@@ -24,6 +24,7 @@ class ModelSession:
     parameters: dict[str, Any]
     model_path: Path | None
     model_path_sha256: str | None
+    model_security: dict[str, Any] | None
     directory: Path
     load_seconds: float
     session_id: str = field(default_factory=lambda: uuid.uuid4().hex)

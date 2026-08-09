@@ -21,6 +21,7 @@ from raster_upscale.manifests.schema import AdapterKind, ModelManifest
 from raster_upscale.metrics.reference import compute_reference_metrics
 from raster_upscale.metrics.seams import compute_seam_metrics
 from raster_upscale.models.cache import AssetState, ModelAssetError, ModelAssetStore
+from raster_upscale.models.security import ModelSecurityError, assess_model_artifact
 from raster_upscale.reporting.html import build_report
 from raster_upscale.runs.environment import collect_environment
 from raster_upscale.runs.memory import MemorySampler
@@ -35,6 +36,7 @@ from raster_upscale.runs.schema import (
 )
 from raster_upscale.runs.session import ModelSession
 from raster_upscale.storage import write_json_atomic, write_text_atomic
+from raster_upscale.workers.isolation import network_isolation_backend
 
 
 class RunExecutionError(RuntimeError):
@@ -66,7 +68,7 @@ class RunOrchestrator:
         """Load one model once so a benchmark can reuse it across many image runs."""
         manifest = self.manifests.get(model_id)
         effective_parameters = resolve_parameters(manifest, parameters)
-        model_path, model_path_hash = _resolve_model_path(manifest, model_path)
+        model_path, model_path_hash, model_security = _resolve_model_path(manifest, model_path)
         session_directory = session_directory.resolve()
         session_directory.mkdir(parents=True, exist_ok=False)
         runtime = RuntimeContext(
@@ -98,6 +100,7 @@ class RunOrchestrator:
             parameters=effective_parameters,
             model_path=model_path,
             model_path_sha256=model_path_hash,
+            model_security=model_security,
             directory=session_directory,
             load_seconds=load_seconds,
         )
@@ -131,8 +134,11 @@ class RunOrchestrator:
                 raise ValueError("model path differs from the loaded model session")
             model_path = model_session.model_path
             model_path_hash = model_session.model_path_sha256
+            model_security = model_session.model_security
         else:
-            model_path, model_path_hash = _resolve_model_path(manifest, model_path)
+            model_path, model_path_hash, model_security = _resolve_model_path(
+                manifest, model_path
+            )
         if reference_path is not None and not reference_path.is_file():
             raise ValueError(f"Reference image does not exist: {reference_path}")
         reference_path_hash = sha256_file(reference_path) if reference_path else None
@@ -168,6 +174,7 @@ class RunOrchestrator:
             parameters=effective_parameters,
             model_path=str(model_path.resolve()) if model_path else None,
             model_path_sha256=model_path_hash,
+            model_security=model_security,
             reference_path=str(reference_path.resolve()) if reference_path else None,
             reference_path_sha256=reference_path_hash,
         )
@@ -436,7 +443,7 @@ class RunOrchestrator:
 def _resolve_model_path(
     manifest: ModelManifest,
     model_path: Path | None,
-) -> tuple[Path | None, str | None]:
+) -> tuple[Path | None, str | None, dict[str, Any] | None]:
     store = ModelAssetStore()
     managed = store.inspect(manifest, verify_hash=False)
     if model_path is None and managed.state is not AssetState.UNMANAGED:
@@ -444,21 +451,30 @@ def _resolve_model_path(
             resolved = store.require(manifest)
         except ModelAssetError as exc:
             raise ValueError(str(exc)) from exc
-        return resolved, sha256_file(resolved)
+        try:
+            security = assess_model_artifact(
+                resolved,
+                manifest,
+                isolation_backend=network_isolation_backend(),
+            )
+        except ModelSecurityError as exc:
+            raise ValueError(str(exc)) from exc
+        return resolved, security.sha256, security.to_dict()
     if model_path is None:
-        return None, None
+        return None, None, None
 
     resolved = model_path.expanduser().resolve()
     if not resolved.is_file():
         raise ValueError(f"Model checkpoint does not exist: {resolved}")
-    actual_hash = sha256_file(resolved)
-    artifact = manifest.checkpoint
-    if artifact and artifact.filename and artifact.sha256 and actual_hash != artifact.sha256.lower():
-        raise ValueError(
-            f"Checkpoint hash for '{manifest.id}' does not match its pinned manifest: "
-            f"expected {artifact.sha256}, got {actual_hash}"
+    try:
+        security = assess_model_artifact(
+            resolved,
+            manifest,
+            isolation_backend=network_isolation_backend(),
         )
-    return resolved, actual_hash
+    except ModelSecurityError as exc:
+        raise ValueError(str(exc)) from exc
+    return resolved, security.sha256, security.to_dict()
 
 
 def _loaded_model_actual_dtype(

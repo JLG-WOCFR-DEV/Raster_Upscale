@@ -73,6 +73,9 @@ def test_pisasr_configuration_helpers_validate_precision_paths_and_arguments(
     with pytest.raises(pisa.PiSAConfigurationError, match="unsupported"):
         pisa._resolve_precision("uint8")
     assert pisa._checkpoint_path(command) == checkpoint
+    monkeypatch.setenv("RASTER_UPSCALE_PISASR_CHECKPOINT", str(checkpoint))
+    with pytest.raises(pisa.PiSAConfigurationError, match="pass --model-path"):
+        pisa._checkpoint_path(_load_command(tmp_path))
     monkeypatch.setenv("PISA_TEST_DIRECTORY", str(sd21))
     assert pisa._required_directory("PISA_TEST_DIRECTORY") == sd21
 

@@ -33,7 +33,14 @@ $env:RASTER_UPSCALE_PISASR_SD21 = "D:\models\stable-diffusion-2-1-base"
 $env:RASTER_UPSCALE_PISASR_CHECKPOINT = "D:\models\pisa_sr.pkl"
 ```
 
-`RASTER_UPSCALE_PISASR_CHECKPOINT` may be omitted when every command supplies `--model-path` explicitly.
+Use `RASTER_UPSCALE_PISASR_CHECKPOINT` only as shell convenience when expanding
+`--model-path "$RASTER_UPSCALE_PISASR_CHECKPOINT"`; it is deliberately not passed through to
+the worker.
+
+PiSA's upstream checkpoint uses pickle serialization. Raster_Upscale therefore refuses to
+load it until the manifest records its exact SHA-256 and byte size. Once pinned, it runs only
+through an external worker with OS-level network isolation (`sandbox-exec` on macOS or
+Bubblewrap on Linux). Static opcode scanning is evidence, not proof that a pickle is safe.
 
 Before loading several gigabytes of weights, probe the isolated environment:
 

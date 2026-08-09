@@ -24,6 +24,7 @@ from raster_upscale.adapters.base import (
 )
 from raster_upscale.manifests.schema import ExternalWorkerSpec, ModelManifest
 from raster_upscale.storage import write_json_atomic
+from raster_upscale.workers.isolation import isolate_worker_command, network_isolation_backend
 from raster_upscale.workers.protocol import (
     PersistentCommand,
     PersistentEvent,
@@ -286,6 +287,11 @@ class ExternalProcessAdapter(ModelAdapter):
         except ValueError as exc:
             return False, str(exc)
         executable = command[0]
+        if worker.network_access == "deny" and network_isolation_backend() is None:
+            return False, (
+                "external worker requires OS network isolation; install bubblewrap on Linux "
+                "(macOS uses sandbox-exec)"
+            )
         if Path(executable).is_file() or shutil.which(executable):
             return (
                 True,
@@ -303,6 +309,15 @@ class ExternalProcessAdapter(ModelAdapter):
         worker = manifest.external_worker
         if worker is None or not worker.command:
             raise ValueError(f"Model '{manifest.id}' has no external worker command")
+        if (
+            manifest.checkpoint is not None
+            and manifest.checkpoint.serialization == "pickle"
+            and request.model_path is None
+        ):
+            raise ValueError(
+                f"Model '{manifest.id}' uses pickle serialization; --model-path is required "
+                "so integrity and quarantine policy are checked before worker startup"
+            )
         command = tuple(worker.command)
         if worker.mode == "one-shot":
             return OneShotWorkerSession(spec=worker, command=command)
@@ -368,9 +383,12 @@ class ExternalProcessAdapter(ModelAdapter):
         worker_directory.mkdir(parents=True, exist_ok=True)
         stdout_path = worker_directory / "stdout.txt"
         stderr_path = worker_directory / "stderr.txt"
-        command = tuple(
-            _expand_command(list(raw_command), runtime.run_directory, None, None)
+        expanded = _expand_command(list(raw_command), runtime.run_directory, None, None)
+        isolated, _isolation_backend = isolate_worker_command(
+            expanded,
+            network_access=spec.network_access,
         )
+        command = tuple(isolated)
         environment = _worker_environment(spec)
         working_directory = _working_directory(spec, runtime.run_directory)
         process = subprocess.Popen(
@@ -477,6 +495,10 @@ class ExternalProcessAdapter(ModelAdapter):
             command.extend(["--request", str(paths.request)])
         if not any("{response}" in token for token in original_command):
             command.extend(["--response", str(paths.response)])
+        command, isolation_backend = isolate_worker_command(
+            command,
+            network_access=loaded_model.spec.network_access,
+        )
 
         return_code, stdout_stats, stderr_stats = _run_one_shot_process(
             command,
@@ -507,6 +529,8 @@ class ExternalProcessAdapter(ModelAdapter):
                 "worker_protocol_version": loaded_model.spec.protocol_version,
                 "worker_mode": loaded_model.spec.mode,
                 "worker_command": command,
+                "worker_network_access": loaded_model.spec.network_access,
+                "worker_isolation_backend": isolation_backend,
                 **_log_metrics(stdout_stats, stderr_stats),
             },
         )
@@ -584,6 +608,12 @@ class ExternalProcessAdapter(ModelAdapter):
             "worker_protocol_version": loaded_model.spec.protocol_version,
             "worker_mode": loaded_model.spec.mode,
             "worker_command": list(loaded_model.command),
+            "worker_network_access": loaded_model.spec.network_access,
+            "worker_isolation_backend": (
+                network_isolation_backend()
+                if loaded_model.spec.network_access == "deny"
+                else None
+            ),
             "worker_pid": loaded_model.process.pid,
             "worker_id": loaded_model.worker_id,
             "worker_request_index": loaded_model.request_count,

@@ -132,9 +132,15 @@ keeps the previous document; a crash after replace leaves the complete new docum
 
 ## Security boundary
 
-Worker outputs and declared artifacts must stay inside the run directory. Request ids match, JSON documents are strict, timeouts are enforced, checkpoint hashes are verified where pinned, and stdout/stderr are retained.
+Worker outputs and declared artifacts must stay inside the run directory. Request ids match,
+JSON documents are strict, timeouts are enforced, checkpoint hashes and sizes are verified
+before loading, and stdout/stderr are retained. Data-only safetensors headers are scanned in the
+core. Pickle-like weights are refused in-process and require a pinned, network-isolated external
+worker; the run records the scanner, isolation backend and trust decision.
 
-These controls do not make arbitrary model code safe. Isolated workers are trusted local executables, not an operating-system sandbox.
+Network denial is an OS process policy, not a complete sandbox: workers retain the local file and
+device permissions of the user. Arbitrary model code is therefore never considered safe, and
+`trust_remote_code` cannot be enabled by a manifest.
 
 ## 0.4 diagnostics and Apple worker
 

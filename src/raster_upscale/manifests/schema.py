@@ -28,6 +28,7 @@ class ImplementationSpec(StrictModel):
     revision: str | None = None
     code_license: str
     python: str | None = None
+    trust_remote_code: Literal[False] = False
 
 
 class ArtifactSpec(StrictModel):
@@ -42,6 +43,7 @@ class ArtifactSpec(StrictModel):
     redistributable: bool | None = None
     commercial_use: bool | None = None
     required: bool = True
+    serialization: Literal["safetensors", "pickle", "directory", "other"] | None = None
 
 
 class TilingCapabilities(StrictModel):
@@ -95,6 +97,7 @@ class ExternalWorkerSpec(StrictModel):
     working_directory: str | None = None
     environment_passthrough: list[EnvironmentVariableName] = Field(default_factory=list)
     environment_variables: dict[EnvironmentVariableName, str] = Field(default_factory=dict)
+    network_access: Literal["allow", "deny"] = "allow"
 
     @model_validator(mode="after")
     def validate_transport(self) -> ExternalWorkerSpec:
@@ -125,4 +128,9 @@ class ModelManifest(StrictModel):
     def validate_adapter_configuration(self) -> ModelManifest:
         if self.adapter == AdapterKind.EXTERNAL and self.external_worker is None:
             raise ValueError("external adapters require external_worker configuration")
+        if self.checkpoint and self.checkpoint.serialization == "pickle":
+            if self.adapter != AdapterKind.EXTERNAL or self.external_worker is None:
+                raise ValueError("pickle checkpoints require an external worker")
+            if self.external_worker.network_access != "deny":
+                raise ValueError("pickle checkpoints require network_access: deny")
         return self
