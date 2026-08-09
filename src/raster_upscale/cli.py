@@ -22,6 +22,11 @@ from raster_upscale.bundles.archive import (
     extract_session_bundle,
     verify_session_bundle,
 )
+from raster_upscale.contracts.machine import (
+    MachineResultEnvelope,
+    MachineResultStatus,
+    write_machine_result,
+)
 from raster_upscale.corpus.degradation_matrix import (
     DEFAULT_JPEG_QUALITIES,
     DEFAULT_SCALES,
@@ -71,8 +76,13 @@ app.add_typer(export_app, name="export")
 
 
 @app.command()
-def version() -> None:
+def version(
+    as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
+) -> None:
     """Print the Raster_Upscale version."""
+    if as_json:
+        _emit_machine_result("version", {"version": __version__})
+        return
     typer.echo(__version__)
 
 
@@ -154,6 +164,7 @@ def doctor(
 @models_app.command("list")
 def list_models(
     cache_dir: Path | None = typer.Option(None, "--cache-dir"),
+    as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
 ) -> None:
     """List built-in model slots, runtime availability, and managed assets."""
     repository = ManifestRepository()
@@ -161,6 +172,7 @@ def list_models(
     store = ModelAssetStore(cache_dir)
     runtime = RuntimeContext(device="auto", dtype="auto", run_directory=Path.cwd())
     rows: list[tuple[str, str, str, str, str]] = []
+    machine_rows: list[dict[str, Any]] = []
     for model_id, manifest in sorted(repository.all().items()):
         available, reason = adapters.get(manifest.adapter).availability(manifest, runtime)
         asset = store.inspect(manifest, verify_hash=False)
@@ -179,6 +191,24 @@ def list_models(
                 "available" if available else reason,
             )
         )
+        machine_rows.append(
+            {
+                "id": model_id,
+                "status": manifest.status.value,
+                "adapter": manifest.adapter.value,
+                "asset_state": asset.state.value,
+                "asset_path": str(asset.path) if asset.path else None,
+                "runtime_available": available,
+                "runtime_detail": reason,
+            }
+        )
+
+    if as_json:
+        _emit_machine_result(
+            "models.list",
+            {"models": machine_rows, "count": len(machine_rows), "cache": str(store.root)},
+        )
+        return
 
     header = ("MODEL", "STATUS", "ADAPTER", "ASSET", "RUNTIME")
     widths = [
@@ -203,14 +233,21 @@ def validate_models() -> None:
 
 
 @models_app.command("show")
-def show_model(model_id: str = typer.Argument(..., help="Manifest model id.")) -> None:
+def show_model(
+    model_id: str = typer.Argument(..., help="Manifest model id."),
+    as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
+) -> None:
     """Print a model manifest as JSON."""
     try:
         manifest = ManifestRepository().get(model_id)
     except ManifestError as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(1) from exc
-    typer.echo(json.dumps(manifest.model_dump(mode="json"), indent=2, ensure_ascii=False))
+    manifest_payload = manifest.model_dump(mode="json")
+    if as_json:
+        _emit_machine_result("models.show", {"model": manifest_payload})
+        return
+    typer.echo(json.dumps(manifest_payload, indent=2, ensure_ascii=False))
 
 
 @models_app.command("fetch")
@@ -364,6 +401,7 @@ def run_model(
         help="Repeatable model parameter in key=value form. JSON values are accepted.",
     ),
     report: bool = typer.Option(True, "--report/--no-report"),
+    as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
 ) -> None:
     """Execute one reproducible model run."""
     if scale is None and target_width is None and target_height is None:
@@ -393,8 +431,25 @@ def run_model(
         typer.echo(f"Diagnostics: {exc.run_directory}", err=True)
         raise typer.Exit(1) from exc
 
+    output_path = run_directory / record.artifacts["output"]
+    if as_json:
+        result: dict[str, Any] = {
+            "run_id": record.run_id,
+            "run_directory": str(run_directory),
+            "status": record.status.value,
+            "output": str(output_path),
+            "report": (
+                str(run_directory / record.artifacts["report"])
+                if "report" in record.artifacts
+                else None
+            ),
+            "quality_metrics": record.quality_metrics,
+            "schema_version": record.schema_version,
+        }
+        _emit_machine_result("run", result)
+        return
     typer.echo(f"Run:    {record.run_id}")
-    typer.echo(f"Output: {run_directory / record.artifacts['output']}")
+    typer.echo(f"Output: {output_path}")
     if record.quality_metrics:
         typer.echo(
             "Metrics: "
@@ -800,6 +855,7 @@ def run_benchmark(
     continue_on_error: bool = typer.Option(
         True, "--continue-on-error/--fail-fast"
     ),
+    as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
 ) -> None:
     """Run one model over a validated corpus and create an aggregate report."""
     try:
@@ -830,6 +886,28 @@ def run_benchmark(
         result.status is CaseBenchmarkStatus.SUCCEEDED for result in session.results
     )
     failed = len(session.results) - succeeded
+    if as_json:
+        _emit_machine_result(
+            "benchmark.run",
+            {
+                "session_id": session.session_id,
+                "session_directory": str(session_directory),
+                "succeeded": succeeded,
+                "failed": failed,
+                "status": "partial" if failed else "succeeded",
+                "artifacts": {
+                    name: str(session_directory / relative)
+                    for name, relative in session.artifacts.items()
+                },
+                "schema_version": session.schema_version,
+            },
+            status=(
+                MachineResultStatus.PARTIAL
+                if failed
+                else MachineResultStatus.SUCCEEDED
+            ),
+        )
+        return
     typer.echo(f"Session:   {session.session_id}")
     typer.echo(f"Succeeded: {succeeded}")
     typer.echo(f"Failed:    {failed}")
@@ -929,6 +1007,7 @@ def summarize_evaluation(
     ),
     output: Path = typer.Option(Path("evaluation-summary"), "--output", "-o"),
     overwrite: bool = typer.Option(False, "--overwrite"),
+    as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
 ) -> None:
     """Reveal the answer key and aggregate exported blind-evaluation votes."""
     try:
@@ -941,6 +1020,21 @@ def summarize_evaluation(
     except (SubmissionError, OSError, ValueError) as exc:
         typer.echo(f"Evaluation summary failed: {exc}", err=True)
         raise typer.Exit(2) from exc
+    if as_json:
+        _emit_machine_result(
+            "evaluation.summarize",
+            {
+                "evaluation_id": summary["evaluation_id"],
+                "submission_count": summary["submission_count"],
+                "destination": str(destination),
+                "artifacts": {
+                    "report": str(destination / "evaluation-summary.html"),
+                    "json": str(destination / "evaluation-summary.json"),
+                    "csv": str(destination / "evaluation-summary.csv"),
+                },
+            },
+        )
+        return
     typer.echo(f"Evaluation:  {summary['evaluation_id']}")
     typer.echo(f"Submissions:{summary['submission_count']:>4}")
     typer.echo(f"Report:      {destination / 'evaluation-summary.html'}")
@@ -1140,6 +1234,7 @@ def campaign_run(
         False, "--skip-judges", help="Only run benchmarks, do not auto-judge"
     ),
     fail_fast: bool = typer.Option(False, "--fail-fast", help="Stop on first failed run"),
+    as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
 ) -> None:
     """Run campaign benchmarks (and judges unless --skip-judges)."""
     from raster_upscale.campaign.io import CampaignError
@@ -1155,6 +1250,8 @@ def campaign_run(
         typer.echo(f"Campaign run failed: {exc}", err=True)
         raise typer.Exit(2) from exc
     for bench_id, info in (bench_report.get("benchmarks") or {}).items():
+        if as_json:
+            continue
         if info.get("ok"):
             typer.echo(
                 f"[{bench_id}] session={info.get('session_path')} "
@@ -1167,6 +1264,16 @@ def campaign_run(
         for info in (bench_report.get("benchmarks") or {}).values()
     )
     if skip_judges:
+        if as_json:
+            _emit_machine_result(
+                "campaign.run",
+                {"benchmarks": bench_report, "judges": None},
+                status=(
+                    MachineResultStatus.PARTIAL
+                    if benchmarks_failed
+                    else MachineResultStatus.SUCCEEDED
+                ),
+            )
         if benchmarks_failed:
             raise typer.Exit(1)
         return
@@ -1176,7 +1283,8 @@ def campaign_run(
         if info.get("ok") and info.get("session_path")
     }
     if not overrides:
-        typer.echo("No successful sessions to judge.", err=True)
+        if not as_json:
+            typer.echo("No successful sessions to judge.", err=True)
         raise typer.Exit(1)
     try:
         judge_report = run_campaign_judges(campaign, session_overrides=overrides)
@@ -1184,10 +1292,24 @@ def campaign_run(
         typer.echo(f"Campaign judge failed: {exc}", err=True)
         raise typer.Exit(2) from exc
     for name, info in (judge_report.get("judges") or {}).items():
+        if as_json:
+            continue
         status = "ok" if info.get("ok") else "FAIL"
         typer.echo(f"judge {name}: {status} → {info.get('output_dir')}")
-    typer.echo(f"Summary: {judge_report.get('summary_path')}")
-    if benchmarks_failed or not judge_report.get("all_ok"):
+    overall_failed = benchmarks_failed or not judge_report.get("all_ok")
+    if as_json:
+        _emit_machine_result(
+            "campaign.run",
+            {"benchmarks": bench_report, "judges": judge_report},
+            status=(
+                MachineResultStatus.PARTIAL
+                if overall_failed
+                else MachineResultStatus.SUCCEEDED
+            ),
+        )
+    else:
+        typer.echo(f"Summary: {judge_report.get('summary_path')}")
+    if overall_failed:
         raise typer.Exit(1)
 
 
@@ -1240,6 +1362,7 @@ def judge_run(
     ),
     summary: bool = typer.Option(True, "--summary/--no-summary", help="Write SUMMARY.md"),
     all_judges: bool = typer.Option(False, "--all", help="Enable all automatic judges"),
+    as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
 ) -> None:
     """Unified automatic judge runner over completed sessions."""
     from raster_upscale.campaign.judge_runner import run_judges
@@ -1292,11 +1415,24 @@ def judge_run(
         raise typer.Exit(2)
     report = run_judges(sessions=session, output_directory=output, judges=selected)
     for name, info in (report.get("judges") or {}).items():
+        if as_json:
+            continue
         status = "ok" if info.get("ok") else "FAIL"
         typer.echo(f"{name}: {status} → {info.get('output_dir')}")
         if not info.get("ok") and info.get("stderr_tail"):
             typer.echo(info["stderr_tail"][-500:], err=True)
-    if not report.get("all_ok"):
+    all_ok = bool(report.get("all_ok"))
+    if as_json:
+        _emit_machine_result(
+            "judge.run",
+            report,
+            status=(
+                MachineResultStatus.SUCCEEDED
+                if all_ok
+                else MachineResultStatus.PARTIAL
+            ),
+        )
+    if not all_ok:
         raise typer.Exit(1)
 
 
@@ -1391,6 +1527,18 @@ def _parse_parameters(values: list[str]) -> dict[str, Any]:
             value = raw
         parsed[key] = value
     return parsed
+
+
+def _emit_machine_result(
+    command: str,
+    result: dict[str, Any],
+    *,
+    status: MachineResultStatus = MachineResultStatus.SUCCEEDED,
+) -> None:
+    write_machine_result(
+        sys.stdout,
+        MachineResultEnvelope(command=command, status=status, result=result),
+    )
 
 
 if __name__ == "__main__":

@@ -47,5 +47,29 @@ worker. Les schémas publics sont :
 - `schemas/machine-event-v1.schema.json`.
 
 Ils sont régénérés avec `scripts/export_json_schemas.py` et contrôlés en CI. Le câblage des
-commandes CLI et les codes de sortie relèvent respectivement de A3 et A4 ; ce document ne
-prétend pas qu'une commande non encore migrée accepte déjà `--json`.
+commandes CLI est progressif ; les codes de sortie uniformes relèvent d'A4.
+
+## Commandes raccordées
+
+Les commandes suivantes produisent l'enveloppe finale avec `--json` :
+
+| Commande | `command` |
+| --- | --- |
+| `version` | `version` |
+| `models list` | `models.list` |
+| `models show` | `models.show` |
+| `run` | `run` |
+| `benchmark run` | `benchmark.run` |
+| `evaluation summarize` | `evaluation.summarize` |
+| `campaign run` | `campaign.run` |
+| `judge run` | `judge.run` |
+
+Exemple :
+
+```bash
+raster-upscale models list --json | jq '.result.models[] | {id, runtime_available}'
+raster-upscale benchmark run --corpus corpus.json --model lanczos --json > result.json
+```
+
+Une session benchmark terminée avec certains cases en échec répond `partial` et conserve les
+compteurs `succeeded`/`failed`. Le texte tabulaire historique reste identique sans `--json`.
