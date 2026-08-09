@@ -36,10 +36,20 @@ jobs:
         run: ruff check src tests scripts/metrics
       - name: Pytest with coverage gate
         if: matrix.python-version == '3.12' && matrix.os == 'ubuntu-latest'
-        run: pytest -ra --cov=raster_upscale --cov-report=term --cov-fail-under=67
+        run: >-
+          pytest -ra --cov=raster_upscale --cov-report=term --cov-fail-under=67
+          --allow-skip 'tests/test_face_metrics.py::*'
+          --allow-skip 'tests/test_spandrel_tiled_inference.py::test_spandrel_context_tiling_reconstructs_local_scale_model'
+          --allow-skip 'tests/test_bundles.py::test_bundle_creation_rejects_declared_source_symlink'
+          --allow-skip 'tests/test_bundles.py::test_bundle_creation_rejects_symlink_destination'
       - name: Pytest
         if: matrix.python-version != '3.12' || matrix.os != 'ubuntu-latest'
-        run: pytest -ra
+        run: >-
+          pytest -ra
+          --allow-skip 'tests/test_face_metrics.py::*'
+          --allow-skip 'tests/test_spandrel_tiled_inference.py::test_spandrel_context_tiling_reconstructs_local_scale_model'
+          --allow-skip 'tests/test_bundles.py::test_bundle_creation_rejects_declared_source_symlink'
+          --allow-skip 'tests/test_bundles.py::test_bundle_creation_rejects_symlink_destination'
       - name: Scoreboard smoke (synthetic reports)
         if: matrix.python-version == '3.12' && matrix.os == 'ubuntu-latest'
         shell: bash
@@ -78,9 +88,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: torch
-            extras: dev,spandrel,metrics,face
-            tests: tests/test_spandrel_tiled_inference.py tests/test_face_metrics.py tests/test_face_artifacts.py
+          - name: spandrel
+            extras: dev,spandrel
+            tests: tests/test_spandrel_tiled_inference.py
+          - name: face
+            extras: dev,face
+            tests: tests/test_face_metrics.py tests/test_face_artifacts.py
           - name: ocr
             extras: dev,ocr
             tests: tests/test_ocr_metrics.py

@@ -1,0 +1,149 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+import yaml
+
+from raster_upscale.campaign.io import CampaignError
+from raster_upscale.campaign.runner import (
+    _latest_session,
+    run_campaign_benchmarks,
+    run_campaign_judges,
+    validate_campaign_file,
+)
+from raster_upscale.corpus.generate import generate_smoke_corpus
+
+
+def _write_campaign(path: Path, *, corpus: Path, benchmarks: list[dict]) -> Path:
+    path.write_text(
+        yaml.safe_dump(
+            {
+                "schema_version": 1,
+                "id": "direct-campaign",
+                "title": "Direct campaign test",
+                "corpus": str(corpus),
+                "benchmarks": benchmarks,
+                "judges": ["lpips"],
+                "evaluation_output": str(path.parent / "evaluations"),
+            }
+        ),
+        encoding="utf-8",
+    )
+    return path
+
+
+def test_run_campaign_benchmarks_executes_lanczos_session(tmp_path: Path) -> None:
+    _, corpus_path = generate_smoke_corpus(
+        tmp_path / "corpus",
+        cases_per_family=1,
+        include_technical=False,
+    )
+    campaign_path = _write_campaign(
+        tmp_path / "campaign.yaml",
+        corpus=corpus_path,
+        benchmarks=[
+            {
+                "id": "lanczos-cpu",
+                "model": "lanczos",
+                "device": "cpu",
+                "dtype": "uint8",
+                "output_root": str(tmp_path / "benchmarks"),
+                "limit": 1,
+            }
+        ],
+    )
+
+    report = run_campaign_benchmarks(campaign_path)
+
+    benchmark = report["benchmarks"]["lanczos-cpu"]
+    assert benchmark["ok"] is True
+    assert benchmark["succeeded"] == 1
+    assert benchmark["failed"] == 0
+    assert Path(benchmark["session_path"], "session.json").is_file()
+    assert validate_campaign_file(campaign_path).id == "direct-campaign"
+
+
+def test_run_campaign_benchmarks_reports_failure_and_validates_only_filter(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    corpus = tmp_path / "corpus.json"
+    corpus.write_text("{}", encoding="utf-8")
+    campaign_path = _write_campaign(
+        tmp_path / "campaign.yaml",
+        corpus=corpus,
+        benchmarks=[
+            {
+                "id": "broken",
+                "model": "lanczos",
+                "output_root": str(tmp_path / "benchmarks"),
+            }
+        ],
+    )
+
+    def fail_run(*_args: object, **_kwargs: object) -> None:
+        raise RuntimeError("synthetic benchmark failure")
+
+    monkeypatch.setattr("raster_upscale.campaign.runner.BenchmarkRunner.run", fail_run)
+    report = run_campaign_benchmarks(campaign_path, continue_on_error=True)
+    assert report["benchmarks"]["broken"] == {
+        "ok": False,
+        "error": "RuntimeError: synthetic benchmark failure",
+    }
+
+    with pytest.raises(RuntimeError, match="synthetic benchmark failure"):
+        run_campaign_benchmarks(campaign_path, continue_on_error=False)
+    with pytest.raises(CampaignError, match="Unknown benchmark ids"):
+        run_campaign_benchmarks(campaign_path, only=["missing"])
+
+
+def test_run_campaign_judges_resolves_session_and_preserves_input_list(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    corpus = tmp_path / "corpus.json"
+    corpus.write_text("{}", encoding="utf-8")
+    session = tmp_path / "session"
+    session.mkdir()
+    (session / "session.json").write_text("{}", encoding="utf-8")
+    campaign_path = _write_campaign(
+        tmp_path / "campaign.yaml",
+        corpus=corpus,
+        benchmarks=[
+            {
+                "id": "existing",
+                "model": "lanczos",
+                "output_root": str(tmp_path / "unused"),
+                "session_path": str(session),
+            }
+        ],
+    )
+    captured: dict[str, object] = {}
+
+    def fake_judges(**kwargs: object) -> dict[str, object]:
+        captured.update(kwargs)
+        return {"judges": {"lpips": {"ok": True}}}
+
+    monkeypatch.setattr("raster_upscale.campaign.runner.run_judges", fake_judges)
+    requested = ["lpips"]
+    result = run_campaign_judges(campaign_path, judges=requested)
+
+    assert requested == ["lpips"]
+    assert captured["sessions"] == [session]
+    assert captured["judges"] == ["lpips", "matrix_slice", "summary"]
+    assert Path(result["summary_path"]).is_file()
+    stored = json.loads(Path(result["summary_path"]).read_text(encoding="utf-8"))
+    assert stored["sessions"] == {"existing": str(session)}
+
+
+def test_latest_session_ignores_incomplete_directories(tmp_path: Path) -> None:
+    (tmp_path / "20260101-incomplete").mkdir()
+    for name in ("20260101-complete", "20260102-complete"):
+        directory = tmp_path / name
+        directory.mkdir()
+        (directory / "session.json").write_text("{}", encoding="utf-8")
+
+    assert _latest_session(tmp_path) == tmp_path / "20260102-complete"
+    assert _latest_session(tmp_path / "missing") is None

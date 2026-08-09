@@ -51,16 +51,16 @@ Ce document remplace l’inventaire brut par un backlog fondé sur le code coura
 - La CI teste Python 3.11, 3.12 et 3.13, active tout le profil Ruff déclaré et impose un
   seuil de couverture initial de 67 %. Les exceptions Ruff `B008` (API Typer) et `E501`
   (prose/HTML historique) sont explicites.
+- Pytest échoue sur tout skip non déclaré. La matrice core n’autorise que FaceNet, Torch et
+  les deux tests symlink dépendants de la plateforme ; les jobs Spandrel, Face et OCR ne
+  tolèrent aucun skip. Des tests directs portent campagne à 81 %, XFUND à 100 %, readiness
+  à 94 % et PiSA à 67 % ; la couverture totale atteint 73,97 %.
 
 ## Backlog restant, par valeur
 
 ### Priorité haute
 
-1. Ajouter une allow-list explicite des skips CI. Les jobs optionnels Spandrel/Torch/Face et
-   OCR sont présents ; la suite locale avec extras passe sans skip et couvre 69,05 %.
-2. Ajouter des tests directs de `campaign/runner.py`, `xfund_forms.py`,
-   `judge_readiness.py` et du worker PiSA. Leur faible couverture est réelle.
-3. Enregistrer et vérifier les révisions/hashes de tous les assets résolus par les moteurs de
+1. Enregistrer et vérifier les révisions/hashes de tous les assets résolus par les moteurs de
    recherche avant de qualifier un benchmark de reproductible.
 
 ### Priorité moyenne

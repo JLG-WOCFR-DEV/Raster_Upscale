@@ -133,7 +133,7 @@ def run_campaign_judges(
 
     eval_root = resolve_campaign_path(campaign_path, campaign.evaluation_output)
     output = eval_root / campaign.id
-    judge_list = judges or list(campaign.judges)
+    judge_list = list(judges) if judges is not None else list(campaign.judges)
     # Always append matrix_slice + summary when not already requested
     for extra in ("matrix_slice", "summary"):
         if extra not in judge_list:
