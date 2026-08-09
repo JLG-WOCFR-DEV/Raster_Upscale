@@ -187,6 +187,7 @@ Juges auto : [docs/lab-auto-judges.md](docs/lab-auto-judges.md)
 | [docs/schema-versioning.md](docs/schema-versioning.md) | Schémas JSON et migrations |
 | [docs/machine-contract.md](docs/machine-contract.md) | Sorties machine et événements JSONL |
 | [docs/preflight.md](docs/preflight.md) | Préflight hashé et `--dry-run` |
+| [docs/conflict-policy.md](docs/conflict-policy.md) | Conflits, overwrite et confirmation |
 | [docs/blind-evaluation.md](docs/blind-evaluation.md) | A/B à l’aveugle |
 | [docs/nvidia-export.md](docs/nvidia-export.md) | Pack RTX |
 | [docs/mflux-setup.md](docs/mflux-setup.md) | SeedVR2 sur Apple Silicon |

@@ -22,6 +22,11 @@ from raster_upscale.bundles.archive import (
     extract_session_bundle,
     verify_session_bundle,
 )
+from raster_upscale.conflicts import (
+    ConflictPolicy,
+    normalize_conflict_policy,
+    resolve_destination,
+)
 from raster_upscale.contracts.machine import (
     MachineError,
     MachineResultEnvelope,
@@ -583,6 +588,7 @@ def export_commercial_challenge_cmd(
         help="Case ids (default: a compact photo+text+portrait set if present)",
     ),
     overwrite: bool = typer.Option(False, "--overwrite"),
+    on_conflict: ConflictPolicy = typer.Option(ConflictPolicy.FAIL, "--on-conflict"),
 ) -> None:
     """Export corpus inputs for Topaz/Adobe/Upscayl; re-import with import-session."""
     from raster_upscale.benchmark.import_session import export_commercial_challenge
@@ -606,11 +612,15 @@ def export_commercial_challenge_cmd(
         if not case_ids:
             case_ids = [c.id for c in corpus_obj.cases[:8]]
     try:
+        resolution = _resolve_cli_conflict(output, on_conflict, overwrite=overwrite)
+        if resolution.skipped:
+            typer.echo(f"Skipped existing challenge: {resolution.destination}")
+            return
         path = export_commercial_challenge(
             corpus_manifest=corpus,
-            output_directory=output,
+            output_directory=resolution.destination,
             case_ids=case_ids,
-            overwrite=overwrite,
+            overwrite=resolution.overwrites,
         )
     except (OSError, ValueError) as exc:
         typer.echo(f"Challenge export failed: {exc}", err=True)
@@ -672,15 +682,20 @@ def generate_smoke(
     cases_per_family: int = typer.Option(4, "--cases-per-family", min=1),
     technical: bool = typer.Option(True, "--technical/--no-technical"),
     overwrite: bool = typer.Option(False, "--overwrite"),
+    on_conflict: ConflictPolicy = typer.Option(ConflictPolicy.FAIL, "--on-conflict"),
 ) -> None:
     """Generate the deterministic synthetic smoke corpus."""
     try:
+        resolution = _resolve_cli_conflict(output, on_conflict, overwrite=overwrite)
+        if resolution.skipped:
+            typer.echo(f"Skipped existing corpus: {resolution.destination}")
+            return
         manifest, manifest_path = generate_smoke_corpus(
-            output,
+            resolution.destination,
             seed=seed,
             cases_per_family=cases_per_family,
             include_technical=technical,
-            overwrite=overwrite,
+            overwrite=resolution.overwrites,
         )
     except (OSError, ValueError) as exc:
         typer.echo(f"Corpus generation failed: {exc}", err=True)
@@ -707,6 +722,7 @@ def import_funsd(
     jpeg: list[int] | None = typer.Option(None, "--jpeg", help="Repeatable; default 50"),
     seed: int = typer.Option(20260805, "--seed"),
     overwrite: bool = typer.Option(False, "--overwrite"),
+    on_conflict: ConflictPolicy = typer.Option(ConflictPolicy.FAIL, "--on-conflict"),
     download: bool = typer.Option(True, "--download/--no-download"),
 ) -> None:
     """Import FUNSD scanned forms into a lab corpus (research / non-commercial)."""
@@ -717,6 +733,10 @@ def import_funsd(
     )
 
     try:
+        resolution = _resolve_cli_conflict(output, on_conflict, overwrite=overwrite)
+        if resolution.skipped:
+            typer.echo(f"Skipped existing corpus: {resolution.destination}")
+            return
         root = funsd_root
         if root is None:
             cache = cache.resolve()
@@ -739,13 +759,13 @@ def import_funsd(
                 extract_untrusted_zip(zip_path, extract_root)
             root = extract_root
         manifest, manifest_path, provenance = generate_scanned_forms_corpus(
-            output,
+            resolution.destination,
             funsd_root=root,
             limit=limit,
             scales=tuple(scale) if scale else (2, 4),
             jpeg_qualities=tuple(jpeg) if jpeg else (50,),
             seed=seed,
-            overwrite=overwrite,
+            overwrite=resolution.overwrites,
         )
     except (OSError, ValueError, FileNotFoundError) as exc:
         typer.echo(f"FUNSD import failed: {exc}", err=True)
@@ -776,20 +796,25 @@ def import_xfund_fr(
     jpeg: list[int] | None = typer.Option(None, "--jpeg"),
     seed: int = typer.Option(20260805, "--seed"),
     overwrite: bool = typer.Option(False, "--overwrite"),
+    on_conflict: ConflictPolicy = typer.Option(ConflictPolicy.FAIL, "--on-conflict"),
 ) -> None:
     """Import XFUND French validation forms into a lab corpus (research)."""
     from raster_upscale.corpus.xfund_forms import generate_xfund_fr_corpus
 
     try:
+        resolution = _resolve_cli_conflict(output, on_conflict, overwrite=overwrite)
+        if resolution.skipped:
+            typer.echo(f"Skipped existing corpus: {resolution.destination}")
+            return
         manifest, manifest_path, provenance = generate_xfund_fr_corpus(
-            output,
+            resolution.destination,
             images_dir=images_dir,
             annotations_json=annotations,
             limit=limit,
             scales=tuple(scale) if scale else (2, 4),
             jpeg_qualities=tuple(jpeg) if jpeg else (50,),
             seed=seed,
-            overwrite=overwrite,
+            overwrite=resolution.overwrites,
         )
     except (OSError, ValueError, RuntimeError) as exc:
         typer.echo(f"XFUND-FR import failed: {exc}", err=True)
@@ -829,17 +854,22 @@ def generate_degradation_matrix(
     ),
     seed: int = typer.Option(20260804, "--seed"),
     overwrite: bool = typer.Option(False, "--overwrite"),
+    on_conflict: ConflictPolicy = typer.Option(ConflictPolicy.FAIL, "--on-conflict"),
 ) -> None:
     """Generate a controlled scale × JPEG degradation matrix corpus."""
     try:
+        resolution = _resolve_cli_conflict(output, on_conflict, overwrite=overwrite)
+        if resolution.skipped:
+            typer.echo(f"Skipped existing corpus: {resolution.destination}")
+            return
         manifest, manifest_path = generate_degradation_matrix_corpus(
-            output,
+            resolution.destination,
             source_corpus=source_corpus,
             source_case_ids=tuple(case) if case else DEFAULT_SOURCE_CASES,
             scales=tuple(scale) if scale else DEFAULT_SCALES,
             jpeg_qualities=tuple(jpeg) if jpeg else DEFAULT_JPEG_QUALITIES,
             seed=seed,
-            overwrite=overwrite,
+            overwrite=resolution.overwrites,
         )
     except (OSError, ValueError, CorpusError) as exc:
         typer.echo(f"Degradation matrix generation failed: {exc}", err=True)
@@ -1017,12 +1047,17 @@ def create_evaluation(
         min=1,
     ),
     overwrite: bool = typer.Option(False, "--overwrite"),
+    on_conflict: ConflictPolicy = typer.Option(ConflictPolicy.FAIL, "--on-conflict"),
 ) -> None:
     """Create a portable, deterministic blind A/B evaluation from benchmark sessions."""
     try:
+        resolution = _resolve_cli_conflict(output, on_conflict, overwrite=overwrite)
+        if resolution.skipped:
+            typer.echo(f"Skipped existing evaluation: {resolution.destination}")
+            return
         evaluation, directory = EvaluationBuilder().create(
             session_directories=session,
-            output_directory=output,
+            output_directory=resolution.destination,
             random_seed=random_seed,
             locale=locale,
             question_ids=question or None,
@@ -1031,7 +1066,7 @@ def create_evaluation(
             include_full=full,
             include_rois=rois,
             max_pairs_per_case=max_pairs_per_case,
-            overwrite=overwrite,
+            overwrite=resolution.overwrites,
         )
     except (EvaluationError, OSError, ValueError) as exc:
         typer.echo(f"Evaluation creation failed: {exc}", err=True)
@@ -1079,15 +1114,26 @@ def summarize_evaluation(
     ),
     output: Path = typer.Option(Path("evaluation-summary"), "--output", "-o"),
     overwrite: bool = typer.Option(False, "--overwrite"),
+    on_conflict: ConflictPolicy = typer.Option(ConflictPolicy.FAIL, "--on-conflict"),
     as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
 ) -> None:
     """Reveal the answer key and aggregate exported blind-evaluation votes."""
     try:
+        resolution = _resolve_cli_conflict(output, on_conflict, overwrite=overwrite)
+        if resolution.skipped:
+            if as_json:
+                _emit_machine_result(
+                    "evaluation.summarize",
+                    {"skipped": True, "destination": str(resolution.destination)},
+                )
+            else:
+                typer.echo(f"Skipped existing summary: {resolution.destination}")
+            return
         summary, destination = summarize_submissions(
             evaluation_directory=directory,
             submission_paths=votes,
-            output_directory=output,
-            overwrite=overwrite,
+            output_directory=resolution.destination,
+            overwrite=resolution.overwrites,
         )
     except (SubmissionError, OSError, ValueError) as exc:
         _exit_with_error(
@@ -1157,15 +1203,23 @@ def create_bundle(
     redact_paths: bool = typer.Option(True, "--redact-paths/--keep-paths"),
     allow_incomplete: bool = typer.Option(False, "--allow-incomplete"),
     overwrite: bool = typer.Option(False, "--overwrite"),
+    on_conflict: ConflictPolicy = typer.Option(ConflictPolicy.FAIL, "--on-conflict"),
 ) -> None:
     """Create a portable benchmark evidence ZIP without model weights."""
     try:
+        requested_output = output if output.suffix.lower() == ".zip" else output.with_suffix(".zip")
+        resolution = _resolve_cli_conflict(
+            requested_output, on_conflict, overwrite=overwrite
+        )
+        if resolution.skipped:
+            typer.echo(f"Skipped existing bundle: {resolution.destination}")
+            return
         manifest, path = create_session_bundle(
             session_directory=session,
-            output_path=output,
+            output_path=resolution.destination,
             redact_structured_paths=redact_paths,
             allow_incomplete=allow_incomplete,
-            overwrite=overwrite,
+            overwrite=resolution.overwrites,
         )
     except (BundleError, OSError, ValueError) as exc:
         typer.echo(f"Bundle creation failed: {exc}", err=True)
@@ -1199,13 +1253,18 @@ def extract_bundle(
     ),
     output: Path = typer.Option(..., "--output", "-o"),
     overwrite: bool = typer.Option(False, "--overwrite"),
+    on_conflict: ConflictPolicy = typer.Option(ConflictPolicy.FAIL, "--on-conflict"),
 ) -> None:
     """Verify and safely extract a benchmark evidence bundle."""
     try:
+        resolution = _resolve_cli_conflict(output, on_conflict, overwrite=overwrite)
+        if resolution.skipped:
+            typer.echo(f"Skipped existing extraction: {resolution.destination}")
+            return
         manifest, destination = extract_session_bundle(
             bundle_path=bundle,
-            output_directory=output,
-            overwrite=overwrite,
+            output_directory=resolution.destination,
+            overwrite=resolution.overwrites,
         )
     except (BundleError, OSError, ValueError) as exc:
         typer.echo(f"Bundle extraction failed: {exc}", err=True)
@@ -1252,6 +1311,7 @@ def export_nvidia(
         help="Include Mac ranking rollup docs for comparison context",
     ),
     make_zip: bool = typer.Option(True, "--zip/--no-zip", help="Also write a .zip archive"),
+    on_conflict: ConflictPolicy = typer.Option(ConflictPolicy.FAIL, "--on-conflict"),
 ) -> None:
     """Build a portable NVIDIA RTX pack (RUN_ME.ps1 + START.html button)."""
     from raster_upscale.export.nvidia import build_nvidia_export
@@ -1268,11 +1328,15 @@ def export_nvidia(
             include_corpus=include_corpus,
             include_mac_context=include_mac_context,
             make_zip=make_zip,
+            on_conflict=on_conflict,
         )
     except OSError as exc:
         typer.echo(f"NVIDIA export failed: {exc}", err=True)
         raise typer.Exit(2) from exc
 
+    if result.get("skipped"):
+        typer.echo(f"Skipped existing pack: {result['pack_directory']}")
+        return
     typer.echo(f"Pack:   {result['pack_directory']}")
     if result.get("zip"):
         typer.echo(f"ZIP:    {result['zip']}")
@@ -1726,6 +1790,16 @@ def _handle_preflight(
             typer.echo(f"  {check.status.value:<7} {check.code}: {check.detail}")
         typer.echo("Dry-run only; no files were written and no model was loaded.")
     return True
+
+
+def _resolve_cli_conflict(
+    destination: Path,
+    policy: ConflictPolicy,
+    *,
+    overwrite: bool,
+):
+    effective = normalize_conflict_policy(policy, legacy_overwrite=overwrite)
+    return resolve_destination(destination, policy=effective)
 
 
 if __name__ == "__main__":

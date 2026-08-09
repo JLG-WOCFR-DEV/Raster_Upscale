@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from raster_upscale import __version__
+from raster_upscale.conflicts import ConflictPolicy, resolve_destination
 
 _REPO_FILES = (
     "pyproject.toml",
@@ -280,13 +281,25 @@ def build_nvidia_export(
     include_corpus: bool = True,
     include_mac_context: bool = True,
     make_zip: bool = True,
+    on_conflict: ConflictPolicy = ConflictPolicy.FAIL,
 ) -> dict[str, Any]:
     """Assemble the NVIDIA pack under ``output_directory``."""
     repo_root = repo_root.resolve()
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     pack_name = f"raster-upscale-nvidia-{stamp}"
-    pack_root = output_directory.resolve() / pack_name
-    if pack_root.exists():
+    requested_pack_root = output_directory.resolve() / pack_name
+    resolution = resolve_destination(requested_pack_root, policy=on_conflict)
+    pack_root = resolution.destination
+    pack_name = pack_root.name
+    if resolution.skipped:
+        existing_zip = pack_root.parent / f"{pack_name}.zip"
+        return {
+            "pack_directory": str(pack_root),
+            "zip": str(existing_zip) if existing_zip.is_file() else None,
+            "manifest": {},
+            "skipped": True,
+        }
+    if resolution.overwrites and pack_root.exists():
         shutil.rmtree(pack_root)
     pack_root.mkdir(parents=True)
 
@@ -365,4 +378,5 @@ def build_nvidia_export(
         "pack_directory": str(pack_root),
         "zip": str(zip_path) if zip_path else None,
         "manifest": manifest,
+        "skipped": False,
     }
