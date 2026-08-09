@@ -25,6 +25,21 @@ def _emit(event: PersistentEvent) -> None:
     print(encode_persistent_message(event), flush=True)
 
 
+def _emit_diagnostics(byte_count: int) -> None:
+    chunk = b"x" * (64 * 1024)
+    remaining = byte_count
+    while remaining > 0:
+        payload = chunk[:remaining]
+        sys.stdout.buffer.write(payload)
+        sys.stderr.buffer.write(payload)
+        remaining -= len(payload)
+    if byte_count:
+        sys.stdout.buffer.write(b"\n")
+        sys.stderr.buffer.write(b"\n")
+        sys.stdout.buffer.flush()
+        sys.stderr.buffer.flush()
+
+
 def _run_request(
     request_path: Path,
     response_path: Path,
@@ -35,6 +50,7 @@ def _run_request(
         request = read_request(request_path)
         if request.request_id != request_id:
             raise ValueError("worker request_id does not match persistent command")
+        _emit_diagnostics(int(request.parameters.get("_diagnostic_bytes", 0)))
         input_path = Path(request.input_path)
         output_path = Path(request.output_path)
         with Image.open(input_path) as source:

@@ -87,6 +87,8 @@ class ExternalWorkerSpec(StrictModel):
     timeout_seconds: int = Field(default=3600, ge=1)
     startup_timeout_seconds: int = Field(default=900, ge=1)
     shutdown_timeout_seconds: int = Field(default=30, ge=1)
+    max_stdout_bytes: int = Field(default=8 * 1024 * 1024, ge=1024)
+    max_stderr_bytes: int = Field(default=8 * 1024 * 1024, ge=1024)
     working_directory: str | None = None
     environment_variables: dict[str, str] = Field(default_factory=dict)
 

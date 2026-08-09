@@ -13,7 +13,7 @@ from contextlib import suppress
 from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
-from typing import TextIO
+from typing import BinaryIO
 
 from raster_upscale.adapters.base import (
     AdapterResult,
@@ -37,6 +37,10 @@ from raster_upscale.workers.protocol import (
     write_request,
 )
 
+_LOG_CHUNK_BYTES = 64 * 1024
+_MAX_PROTOCOL_LINE_BYTES = 1024 * 1024
+_MAX_PENDING_EVENTS = 64
+
 
 @dataclass(frozen=True)
 class OneShotWorkerSession:
@@ -47,6 +51,115 @@ class OneShotWorkerSession:
 @dataclass(frozen=True)
 class _StreamClosed:
     stream_name: str
+
+
+@dataclass(frozen=True)
+class _LogStats:
+    truncated: bool
+    dropped_bytes: int
+    retained_bytes: int
+
+
+class _BoundedLogFile:
+    def __init__(self, path: Path, max_bytes: int) -> None:
+        self.path = path
+        self.max_bytes = max_bytes
+        self.retained_bytes = 0
+        self.dropped_bytes = 0
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self._stream = path.open("wb")
+        self._closed = False
+
+    def write(self, payload: bytes) -> None:
+        if self._closed:
+            return
+        available = max(0, self.max_bytes - self.retained_bytes)
+        retained = payload[:available]
+        if retained:
+            self._stream.write(retained)
+            self._stream.flush()
+            self.retained_bytes += len(retained)
+        self.dropped_bytes += len(payload) - len(retained)
+
+    def close(self) -> _LogStats:
+        if not self._closed:
+            self._stream.close()
+            self._closed = True
+        return _LogStats(
+            truncated=self.dropped_bytes > 0,
+            dropped_bytes=self.dropped_bytes,
+            retained_bytes=self.retained_bytes,
+        )
+
+
+class _RotatingLog:
+    """Two-segment binary log whose retained disk footprint never exceeds max_bytes."""
+
+    def __init__(self, path: Path, max_bytes: int) -> None:
+        self.path = path
+        self.backup_path = path.with_name(path.name + ".1")
+        self.max_bytes = max_bytes
+        self.segment_bytes = max(1, max_bytes // 2)
+        self._lock = threading.Lock()
+        self._current_bytes = 0
+        self._dropped_bytes = 0
+        self._capture: _BoundedLogFile | None = None
+        self._closed = False
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self.backup_path.unlink(missing_ok=True)
+        self._stream = path.open("wb")
+
+    def write(self, payload: bytes) -> None:
+        with self._lock:
+            if self._closed:
+                return
+            if self._capture is not None:
+                self._capture.write(payload)
+            remaining = memoryview(payload)
+            while remaining:
+                if self._current_bytes >= self.segment_bytes:
+                    self._rotate()
+                available = self.segment_bytes - self._current_bytes
+                chunk = remaining[:available]
+                self._stream.write(chunk)
+                self._stream.flush()
+                self._current_bytes += len(chunk)
+                remaining = remaining[len(chunk) :]
+
+    def start_capture(self, path: Path, max_bytes: int) -> _BoundedLogFile:
+        with self._lock:
+            if self._capture is not None:
+                raise RuntimeError(f"a log capture is already active for {self.path}")
+            self._capture = _BoundedLogFile(path, max_bytes)
+            return self._capture
+
+    def finish_capture(self, capture: _BoundedLogFile) -> _LogStats:
+        with self._lock:
+            if self._capture is not capture:
+                raise RuntimeError(f"log capture is not active for {self.path}")
+            self._capture = None
+            return capture.close()
+
+    @property
+    def dropped_bytes(self) -> int:
+        with self._lock:
+            return self._dropped_bytes
+
+    def close(self) -> None:
+        with self._lock:
+            if self._closed:
+                return
+            self._stream.close()
+            self._closed = True
+
+    def _rotate(self) -> None:
+        self._stream.close()
+        if self.backup_path.exists():
+            self._dropped_bytes += self.backup_path.stat().st_size
+            self.backup_path.unlink()
+        os.replace(self.path, self.backup_path)
+        self._stream = self.path.open("wb")
+        self._current_bytes = 0
 
 
 class PersistentWorkerState(StrEnum):
@@ -67,17 +180,17 @@ class WorkerExecutionError(RuntimeError):
 class PersistentWorkerSession:
     spec: ExternalWorkerSpec
     command: tuple[str, ...]
-    process: subprocess.Popen[str]
+    process: subprocess.Popen[bytes]
     events: queue.Queue[PersistentEvent | _StreamClosed | BaseException]
     stdout_path: Path
     stderr_path: Path
     stdout_thread: threading.Thread
     stderr_thread: threading.Thread
+    stdout_log: _RotatingLog
+    stderr_log: _RotatingLog
     worker_id: str | None = None
     ready_metrics: dict[str, object] = field(default_factory=dict)
     request_count: int = 0
-    stdout_offset: int = 0
-    stderr_offset: int = 0
     state: PersistentWorkerState = PersistentWorkerState.HEALTHY
     poison_reason: str | None = None
 
@@ -195,25 +308,26 @@ class ExternalProcessAdapter(ModelAdapter):
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            bufsize=1,
+            bufsize=0,
         )
         if process.stdin is None or process.stdout is None or process.stderr is None:
             process.kill()
             raise RuntimeError("failed to open persistent worker pipes")
 
-        events: queue.Queue[PersistentEvent | _StreamClosed | BaseException] = queue.Queue()
+        events: queue.Queue[PersistentEvent | _StreamClosed | BaseException] = queue.Queue(
+            maxsize=_MAX_PENDING_EVENTS
+        )
+        stdout_log = _RotatingLog(stdout_path, spec.max_stdout_bytes)
+        stderr_log = _RotatingLog(stderr_path, spec.max_stderr_bytes)
         stdout_thread = threading.Thread(
             target=_read_protocol_stream,
-            args=(process.stdout, stdout_path, events),
+            args=(process.stdout, stdout_log, events),
             name=f"upscale-worker-stdout-{process.pid}",
             daemon=True,
         )
         stderr_thread = threading.Thread(
             target=_copy_stream,
-            args=(process.stderr, stderr_path),
+            args=(process.stderr, stderr_log),
             name=f"upscale-worker-stderr-{process.pid}",
             daemon=True,
         )
@@ -226,6 +340,8 @@ class ExternalProcessAdapter(ModelAdapter):
             stderr_path=stderr_path,
             stdout_thread=stdout_thread,
             stderr_thread=stderr_thread,
+            stdout_log=stdout_log,
+            stderr_log=stderr_log,
         )
         stdout_thread.start()
         stderr_thread.start()
@@ -261,8 +377,6 @@ class ExternalProcessAdapter(ModelAdapter):
             raise
         session.worker_id = ready.worker_id
         session.ready_metrics = dict(ready.metrics)
-        session.stdout_offset = _file_size(stdout_path)
-        session.stderr_offset = _file_size(stderr_path)
         return session
 
     def _infer_one_shot(
@@ -292,24 +406,21 @@ class ExternalProcessAdapter(ModelAdapter):
         if not any("{response}" in token for token in original_command):
             command.extend(["--response", str(paths.response)])
 
-        completed = subprocess.run(
+        return_code, stdout_stats, stderr_stats = _run_one_shot_process(
             command,
             cwd=_working_directory(loaded_model.spec, runtime.run_directory),
             env=_worker_environment(loaded_model.spec),
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
             timeout=loaded_model.spec.timeout_seconds,
-            check=False,
+            stdout_path=paths.stdout,
+            stderr_path=paths.stderr,
+            max_stdout_bytes=loaded_model.spec.max_stdout_bytes,
+            max_stderr_bytes=loaded_model.spec.max_stderr_bytes,
         )
-        paths.stdout.write_text(completed.stdout, encoding="utf-8")
-        paths.stderr.write_text(completed.stderr, encoding="utf-8")
         response = _read_and_validate_response(
             paths.response,
             request_id=request_id,
             protocol_version=1,
-            return_code=completed.returncode,
+            return_code=return_code,
             stderr_path=paths.stderr,
         )
         _raise_for_worker_failure(response)
@@ -319,11 +430,12 @@ class ExternalProcessAdapter(ModelAdapter):
             runtime=runtime,
             paths=paths,
             metrics={
-                "worker_exit_code": completed.returncode,
+                "worker_exit_code": return_code,
                 "worker_environment": loaded_model.spec.environment,
                 "worker_protocol_version": loaded_model.spec.protocol_version,
                 "worker_mode": loaded_model.spec.mode,
                 "worker_command": command,
+                **_log_metrics(stdout_stats, stderr_stats),
             },
         )
 
@@ -347,6 +459,18 @@ class ExternalProcessAdapter(ModelAdapter):
                 request=request,
             ),
         )
+        stdout_capture = loaded_model.stdout_log.start_capture(
+            paths.stdout,
+            loaded_model.spec.max_stdout_bytes,
+        )
+        try:
+            stderr_capture = loaded_model.stderr_log.start_capture(
+                paths.stderr,
+                loaded_model.spec.max_stderr_bytes,
+            )
+        except BaseException:
+            loaded_model.stdout_log.finish_capture(stdout_capture)
+            raise
         try:
             _send_command(
                 loaded_model.process,
@@ -364,16 +488,6 @@ class ExternalProcessAdapter(ModelAdapter):
                 timeout_seconds=loaded_model.spec.timeout_seconds,
             )
             loaded_model.request_count += 1
-            loaded_model.stdout_offset = _snapshot_file(
-                loaded_model.stdout_path,
-                paths.stdout,
-                offset=loaded_model.stdout_offset,
-            )
-            loaded_model.stderr_offset = _snapshot_file(
-                loaded_model.stderr_path,
-                paths.stderr,
-                offset=loaded_model.stderr_offset,
-            )
             response = _read_and_validate_response(
                 paths.response,
                 request_id=request_id,
@@ -386,8 +500,11 @@ class ExternalProcessAdapter(ModelAdapter):
                     "persistent worker event and response status disagree"
                 )
         except Exception as exc:
-            _poison_session(loaded_model, exc, paths=paths)
+            _poison_session(loaded_model, exc)
             raise
+        finally:
+            stdout_stats = loaded_model.stdout_log.finish_capture(stdout_capture)
+            stderr_stats = loaded_model.stderr_log.finish_capture(stderr_capture)
 
         _raise_for_worker_failure(response)
         metrics: dict[str, object] = {
@@ -400,6 +517,9 @@ class ExternalProcessAdapter(ModelAdapter):
             "worker_request_index": loaded_model.request_count,
             "worker_ready_metrics": loaded_model.ready_metrics,
             "worker_session_state": loaded_model.state.value,
+            "worker_session_stdout_dropped_bytes": loaded_model.stdout_log.dropped_bytes,
+            "worker_session_stderr_dropped_bytes": loaded_model.stderr_log.dropped_bytes,
+            **_log_metrics(stdout_stats, stderr_stats),
         }
         metrics.update(event.metrics)
         try:
@@ -411,7 +531,7 @@ class ExternalProcessAdapter(ModelAdapter):
                 metrics=metrics,
             )
         except Exception as exc:
-            _poison_session(loaded_model, exc, paths=paths)
+            _poison_session(loaded_model, exc)
             raise
 
 
@@ -554,6 +674,8 @@ def _terminate_process(
             process.stdin.close()
     session.stdout_thread.join(timeout=2)
     session.stderr_thread.join(timeout=2)
+    session.stdout_log.close()
+    session.stderr_log.close()
     session.state = final_state
 
 
@@ -575,8 +697,6 @@ def _assert_persistent_worker_healthy(session: PersistentWorkerSession) -> None:
 def _poison_session(
     session: PersistentWorkerSession,
     error: BaseException,
-    *,
-    paths: _WorkerPaths | None = None,
 ) -> None:
     if session.state is not PersistentWorkerState.HEALTHY:
         return
@@ -587,25 +707,12 @@ def _poison_session(
         timeout_seconds=min(session.spec.shutdown_timeout_seconds, 5),
         final_state=PersistentWorkerState.POISONED,
     )
-    if paths is not None:
-        with suppress(OSError):
-            session.stdout_offset = _snapshot_file(
-                session.stdout_path,
-                paths.stdout,
-                offset=session.stdout_offset,
-            )
-        with suppress(OSError):
-            session.stderr_offset = _snapshot_file(
-                session.stderr_path,
-                paths.stderr,
-                offset=session.stderr_offset,
-            )
 
 
-def _send_command(process: subprocess.Popen[str], command: PersistentCommand) -> None:
+def _send_command(process: subprocess.Popen[bytes], command: PersistentCommand) -> None:
     if process.stdin is None or process.poll() is not None:
         raise BrokenPipeError("persistent worker stdin is unavailable")
-    process.stdin.write(encode_persistent_message(command) + "\n")
+    process.stdin.write((encode_persistent_message(command) + "\n").encode("utf-8"))
     process.stdin.flush()
 
 
@@ -617,93 +724,192 @@ def _wait_for_event(
     request_id: str | None = None,
 ) -> PersistentEvent:
     deadline = time.monotonic() + timeout_seconds
-    deferred: list[PersistentEvent] = []
-    try:
-        while True:
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                raise TimeoutError(
-                    f"persistent worker timed out waiting for {sorted(expected)}; "
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError(
+                f"persistent worker timed out waiting for {sorted(expected)}; "
+                f"see {session.stderr_path}"
+            )
+        try:
+            item = session.events.get(timeout=min(remaining, 0.5))
+        except queue.Empty:
+            if session.process.poll() is not None:
+                raise RuntimeError(
+                    f"persistent worker exited with code {session.process.returncode}; "
                     f"see {session.stderr_path}"
+                ) from None
+            continue
+        if isinstance(item, BaseException):
+            raise RuntimeError(f"persistent worker protocol reader failed: {item}") from item
+        if isinstance(item, _StreamClosed):
+            if session.process.poll() is not None:
+                raise RuntimeError(
+                    f"persistent worker {item.stream_name} closed with exit code "
+                    f"{session.process.returncode}; see {session.stderr_path}"
                 )
-            try:
-                item = session.events.get(timeout=min(remaining, 0.5))
-            except queue.Empty:
-                if session.process.poll() is not None:
-                    raise RuntimeError(
-                        f"persistent worker exited with code {session.process.returncode}; "
-                        f"see {session.stderr_path}"
-                    ) from None
-                continue
-            if isinstance(item, BaseException):
-                raise RuntimeError(f"persistent worker protocol reader failed: {item}") from item
-            if isinstance(item, _StreamClosed):
-                if session.process.poll() is not None:
-                    raise RuntimeError(
-                        f"persistent worker {item.stream_name} closed with exit code "
-                        f"{session.process.returncode}; see {session.stderr_path}"
-                    )
-                continue
-            if item.event == "fatal":
-                raise RuntimeError(f"persistent worker failed: {item.message}")
-            if item.event in expected and (request_id is None or item.request_id == request_id):
-                return item
-            deferred.append(item)
+            continue
+        if item.event == "fatal":
+            raise RuntimeError(f"persistent worker failed: {item.message}")
+        if item.event not in expected:
+            raise WorkerProtocolError(
+                f"persistent worker emitted unexpected event {item.event!r}; "
+                f"expected {sorted(expected)}"
+            )
+        if request_id is not None and item.request_id != request_id:
+            raise WorkerProtocolError(
+                "persistent worker event request_id does not match the active request"
+            )
+        return item
+
+
+def _run_one_shot_process(
+    command: list[str],
+    *,
+    cwd: Path,
+    env: dict[str, str],
+    timeout: int,
+    stdout_path: Path,
+    stderr_path: Path,
+    max_stdout_bytes: int,
+    max_stderr_bytes: int,
+) -> tuple[int, _LogStats, _LogStats]:
+    process = subprocess.Popen(
+        command,
+        cwd=cwd,
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        bufsize=0,
+    )
+    if process.stdout is None or process.stderr is None:
+        process.kill()
+        raise RuntimeError("failed to open one-shot worker pipes")
+    stdout_log = _BoundedLogFile(stdout_path, max_stdout_bytes)
+    stderr_log = _BoundedLogFile(stderr_path, max_stderr_bytes)
+    stdout_thread = threading.Thread(
+        target=_copy_stream,
+        args=(process.stdout, stdout_log),
+        name=f"upscale-one-shot-stdout-{process.pid}",
+        daemon=True,
+    )
+    stderr_thread = threading.Thread(
+        target=_copy_stream,
+        args=(process.stderr, stderr_log),
+        name=f"upscale-one-shot-stderr-{process.pid}",
+        daemon=True,
+    )
+    stdout_thread.start()
+    stderr_thread.start()
+    try:
+        return_code = process.wait(timeout=timeout)
+    except BaseException:
+        if process.poll() is None:
+            process.kill()
+            process.wait(timeout=5)
+        raise
     finally:
-        for event in deferred:
-            session.events.put(event)
+        stdout_thread.join(timeout=5)
+        stderr_thread.join(timeout=5)
+        stdout_stats = stdout_log.close()
+        stderr_stats = stderr_log.close()
+    return return_code, stdout_stats, stderr_stats
 
 
 def _read_protocol_stream(
-    stream: TextIO,
-    log_path: Path,
+    stream: BinaryIO,
+    log: _RotatingLog,
     events: queue.Queue[PersistentEvent | _StreamClosed | BaseException],
 ) -> None:
+    pending = bytearray()
+    discarding_oversized_line = False
+    log_error_reported = False
     try:
-        with log_path.open("a", encoding="utf-8") as log:
-            for line in stream:
-                log.write(line)
-                log.flush()
-                stripped = line.strip()
-                if not stripped:
+        while chunk := stream.read(_LOG_CHUNK_BYTES):
+            try:
+                log.write(chunk)
+            except BaseException as exc:  # pragma: no cover - disk failure boundary
+                if not log_error_reported:
+                    _queue_transport_item(events, exc)
+                    log_error_reported = True
+            cursor = 0
+            while cursor < len(chunk):
+                if discarding_oversized_line:
+                    newline = chunk.find(b"\n", cursor)
+                    if newline < 0:
+                        break
+                    cursor = newline + 1
+                    discarding_oversized_line = False
                     continue
-                try:
-                    events.put(decode_persistent_event(stripped))
-                except Exception:
-                    # Third-party libraries sometimes print progress to stdout. It remains in
-                    # the diagnostic log but is deliberately ignored by the JSON-line channel.
-                    continue
+                newline = chunk.find(b"\n", cursor)
+                end = len(chunk) if newline < 0 else newline
+                pending.extend(chunk[cursor:end])
+                if len(pending) > _MAX_PROTOCOL_LINE_BYTES:
+                    pending.clear()
+                    discarding_oversized_line = newline < 0
+                elif newline >= 0:
+                    _decode_and_queue_event(pending, events)
+                    pending.clear()
+                if newline < 0:
+                    break
+                cursor = newline + 1
+        if pending and not discarding_oversized_line:
+            _decode_and_queue_event(pending, events)
     except BaseException as exc:  # pragma: no cover - defensive thread boundary
-        events.put(exc)
+        _queue_transport_item(events, exc)
     finally:
-        events.put(_StreamClosed("stdout"))
+        _queue_transport_item(events, _StreamClosed("stdout"))
 
 
-def _copy_stream(stream: TextIO, log_path: Path) -> None:
-    with log_path.open("a", encoding="utf-8") as log:
-        for line in stream:
-            log.write(line)
-            log.flush()
-
-
-def _file_size(path: Path) -> int:
+def _decode_and_queue_event(
+    raw: bytes,
+    events: queue.Queue[PersistentEvent | _StreamClosed | BaseException],
+) -> None:
+    stripped = raw.strip()
+    if not stripped:
+        return
     try:
-        return path.stat().st_size
-    except OSError:
-        return 0
+        event = decode_persistent_event(stripped.decode("utf-8", errors="replace"))
+    except Exception:
+        # Third-party libraries may print progress to stdout. It remains in the bounded
+        # diagnostic log but is deliberately ignored by the JSON-line channel.
+        return
+    _queue_transport_item(events, event)
 
 
-def _snapshot_file(source: Path, destination: Path, *, offset: int = 0) -> int:
-    if not source.exists():
-        destination.write_text("", encoding="utf-8")
-        return 0
-    with source.open("rb") as stream:
-        size = _file_size(source)
-        stream.seek(min(offset, size))
-        payload = stream.read()
-        end_offset = stream.tell()
-    destination.write_text(payload.decode("utf-8", errors="replace"), encoding="utf-8")
-    return end_offset
+def _queue_transport_item(
+    events: queue.Queue[PersistentEvent | _StreamClosed | BaseException],
+    item: PersistentEvent | _StreamClosed | BaseException,
+) -> None:
+    try:
+        events.put_nowait(item)
+    except queue.Full:
+        with suppress(queue.Empty):
+            events.get_nowait()
+        with suppress(queue.Full):
+            events.put_nowait(WorkerProtocolError("persistent worker event queue overflow"))
+
+
+def _copy_stream(stream: BinaryIO, log: _BoundedLogFile | _RotatingLog) -> None:
+    logging_failed = False
+    while chunk := stream.read(_LOG_CHUNK_BYTES):
+        if logging_failed:
+            continue
+        try:
+            log.write(chunk)
+        except BaseException:  # pragma: no cover - keep draining a broken diagnostic sink
+            logging_failed = True
+
+
+def _log_metrics(stdout: _LogStats, stderr: _LogStats) -> dict[str, object]:
+    return {
+        "worker_stdout_truncated": stdout.truncated,
+        "worker_stdout_dropped_bytes": stdout.dropped_bytes,
+        "worker_stdout_retained_bytes": stdout.retained_bytes,
+        "worker_stderr_truncated": stderr.truncated,
+        "worker_stderr_dropped_bytes": stderr.dropped_bytes,
+        "worker_stderr_retained_bytes": stderr.retained_bytes,
+    }
 
 
 def _worker_environment(spec: ExternalWorkerSpec) -> dict[str, str]:

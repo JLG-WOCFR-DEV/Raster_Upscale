@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import sys
 import traceback
 from pathlib import Path
 
@@ -16,9 +17,25 @@ from raster_upscale.workers.protocol import (
 )
 
 
+def _emit_diagnostics(byte_count: int) -> None:
+    chunk = b"x" * (64 * 1024)
+    remaining = byte_count
+    while remaining > 0:
+        payload = chunk[:remaining]
+        sys.stdout.buffer.write(payload)
+        sys.stderr.buffer.write(payload)
+        remaining -= len(payload)
+    if byte_count:
+        sys.stdout.buffer.write(b"\n")
+        sys.stderr.buffer.write(b"\n")
+        sys.stdout.buffer.flush()
+        sys.stderr.buffer.flush()
+
+
 def run(request_path: Path, response_path: Path) -> int:
     request = read_request(request_path)
     try:
+        _emit_diagnostics(int(request.parameters.get("_diagnostic_bytes", 0)))
         input_path = Path(request.input_path)
         output_path = Path(request.output_path)
         with Image.open(input_path) as source:

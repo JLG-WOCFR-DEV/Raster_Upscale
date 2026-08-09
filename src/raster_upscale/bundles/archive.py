@@ -188,7 +188,9 @@ def _collect_declared_session_files(
     for relative in (
         "model-session/worker-session/load-command.json",
         "model-session/worker-session/stdout.txt",
+        "model-session/worker-session/stdout.txt.1",
         "model-session/worker-session/stderr.txt",
+        "model-session/worker-session/stderr.txt.1",
     ):
         include(relative, required=False)
     return sorted(declared, key=lambda item: item.as_posix())

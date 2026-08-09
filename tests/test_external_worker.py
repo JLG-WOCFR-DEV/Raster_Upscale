@@ -45,8 +45,19 @@ def test_external_worker_protocol_runs_in_subprocess(tmp_path: Path) -> None:
 
 def _open_reference_worker(
     tmp_path: Path,
+    *,
+    max_log_bytes: int | None = None,
 ) -> tuple[ExternalProcessAdapter, PersistentWorkerSession, object, RuntimeContext]:
     manifest = ManifestRepository().get("worker-reference-persistent")
+    if max_log_bytes is not None:
+        assert manifest.external_worker is not None
+        worker = manifest.external_worker.model_copy(
+            update={
+                "max_stdout_bytes": max_log_bytes,
+                "max_stderr_bytes": max_log_bytes,
+            }
+        )
+        manifest = manifest.model_copy(update={"external_worker": worker})
     runtime = RuntimeContext(
         device="cpu",
         dtype="uint8",
@@ -62,14 +73,86 @@ def _open_reference_worker(
     return adapter, loaded, manifest, runtime
 
 
-def _inference_request(runtime: RuntimeContext, source: Path) -> InferenceRequest:
+def _inference_request(
+    runtime: RuntimeContext,
+    source: Path,
+    *,
+    parameters: dict[str, object] | None = None,
+) -> InferenceRequest:
     return InferenceRequest(
         input_path=source,
         output_path=runtime.run_directory / "artifacts" / "output.png",
         geometry=resolve_target_geometry(8, 8, scale=2),
         seed=7,
-        parameters={},
+        parameters=parameters or {},
     )
+
+
+def test_one_shot_worker_logs_are_streamed_and_bounded(tmp_path: Path) -> None:
+    manifest = ManifestRepository().get("worker-reference")
+    assert manifest.external_worker is not None
+    worker = manifest.external_worker.model_copy(
+        update={"max_stdout_bytes": 1024, "max_stderr_bytes": 1024}
+    )
+    manifest = manifest.model_copy(update={"external_worker": worker})
+    runtime = RuntimeContext(device="cpu", dtype="uint8", run_directory=tmp_path / "run")
+    source = tmp_path / "source.png"
+    Image.new("RGB", (8, 8), (1, 2, 3)).save(source)
+    adapter = ExternalProcessAdapter()
+    loaded = adapter.load(manifest, runtime, ModelLoadRequest(seed=7, parameters={}))
+
+    result = adapter.infer(
+        loaded,
+        manifest,
+        runtime,
+        _inference_request(
+            runtime,
+            source,
+            parameters={"_diagnostic_bytes": 2 * 1024 * 1024},
+        ),
+    )
+
+    assert result.metrics["worker_stdout_truncated"] is True
+    assert result.metrics["worker_stderr_truncated"] is True
+    assert result.metrics["worker_stdout_dropped_bytes"] > 2_000_000
+    assert result.metrics["worker_stderr_dropped_bytes"] > 2_000_000
+    assert (runtime.run_directory / "worker" / "stdout.txt").stat().st_size == 1024
+    assert (runtime.run_directory / "worker" / "stderr.txt").stat().st_size == 1024
+
+
+def test_persistent_worker_logs_rotate_and_request_snapshots_are_bounded(
+    tmp_path: Path,
+) -> None:
+    adapter, loaded, manifest, runtime = _open_reference_worker(
+        tmp_path,
+        max_log_bytes=1024,
+    )
+    source = tmp_path / "source.png"
+    Image.new("RGB", (8, 8), (1, 2, 3)).save(source)
+
+    try:
+        result = adapter.infer(
+            loaded,
+            manifest,
+            runtime,
+            _inference_request(
+                runtime,
+                source,
+                parameters={"_diagnostic_bytes": 2 * 1024 * 1024},
+            ),
+        )
+
+        assert result.metrics["worker_stdout_truncated"] is True
+        assert result.metrics["worker_stderr_truncated"] is True
+        assert result.metrics["worker_session_stdout_dropped_bytes"] > 0
+        assert result.metrics["worker_session_stderr_dropped_bytes"] > 0
+        assert (runtime.run_directory / "worker" / "stdout.txt").stat().st_size == 1024
+        assert (runtime.run_directory / "worker" / "stderr.txt").stat().st_size == 1024
+        for name in ("stdout.txt", "stdout.txt.1", "stderr.txt", "stderr.txt.1"):
+            assert (runtime.run_directory / "worker-session" / name).stat().st_size <= 512
+        assert loaded.state is PersistentWorkerState.HEALTHY
+    finally:
+        adapter.unload(loaded)
 
 
 def test_persistent_timeout_poisons_and_terminates_session(

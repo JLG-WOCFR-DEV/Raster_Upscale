@@ -91,9 +91,16 @@ Each manifest independently declares:
 - per-request timeout;
 - persistent startup/model-load timeout;
 - graceful shutdown timeout.
+- maximum retained stdout and stderr bytes (`max_stdout_bytes`, `max_stderr_bytes`, 8 MiB
+  each by default).
 
-Version 1 stores per-run stdout/stderr. Version 2 stores session-wide streams under
-`model-session/worker-session/` and snapshots only the current request into its run.
+Both transports drain stdout and stderr concurrently in fixed-size binary blocks, so a
+large line or a verbose process cannot accumulate unbounded output in core memory. Version
+1 stores a capped prefix per run. Version 2 keeps a two-segment rotating session log under
+`model-session/worker-session/` and a separately capped snapshot for the current request.
+Run metrics report retained bytes, whether each stream was truncated and its exact dropped
+byte count. The JSON-lines decoder also rejects protocol lines above 1 MiB without retaining
+the line in memory; subsequent valid events remain readable.
 
 A persistent session has an explicit lifecycle: `healthy`, `poisoned`, then `closed`.
 A structured request failure leaves it `healthy`; a timeout, process exit, unreadable or

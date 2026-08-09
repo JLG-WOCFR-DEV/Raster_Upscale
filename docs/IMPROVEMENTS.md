@@ -31,6 +31,9 @@ Ce document remplace l’inventaire brut par un backlog fondé sur le code coura
   membres ZIP symlink/spéciaux, puis publient création et extraction depuis un staging.
   Un overwrite remplace l’arbre entier, retire les fichiers obsolètes et restaure l’ancienne
   destination si le swap échoue.
+- Les workers one-shot et persistants drainent leurs deux pipes par blocs bornés. Les logs
+  one-shot sont plafonnés, les logs de session tournent sur deux segments et les snapshots
+  par requête sont plafonnés ; les métriques publient troncature, octets retenus et perdus.
 - Les preuves stdout/stderr persistantes ne contiennent plus les requêtes précédentes.
 - `campaign run --skip-judges` retourne désormais `1` si un benchmark ou un cas échoue.
 - La redaction couvre les chemins absolus inclus dans les messages et tracebacks structurés.
@@ -50,7 +53,7 @@ Ce document remplace l’inventaire brut par un backlog fondé sur le code coura
 ### Priorité haute
 
 1. Ajouter une allow-list explicite des skips CI. Les jobs optionnels Spandrel/Torch/Face et
-   OCR sont présents ; la suite locale avec extras passe sans skip et couvre 68,16 %.
+   OCR sont présents ; la suite locale avec extras passe sans skip et couvre 69,05 %.
 2. Ajouter des tests directs de `campaign/runner.py`, `xfund_forms.py`,
    `judge_readiness.py` et du worker PiSA. Leur faible couverture est réelle.
 3. Enregistrer et vérifier les révisions/hashes de tous les assets résolus par les moteurs de
