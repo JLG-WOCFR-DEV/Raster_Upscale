@@ -9,6 +9,18 @@ from typer.testing import CliRunner
 from raster_upscale import __version__
 from raster_upscale.cli import app
 from raster_upscale.corpus.generate import generate_smoke_corpus
+from raster_upscale.planning.preflight import PreflightPlan
+
+
+def _campaign_plan() -> PreflightPlan:
+    return PreflightPlan(
+        command="campaign.run",
+        plan_hash="a" * 64,
+        intent={"benchmark_plans": {}},
+        checks=[],
+        can_execute=True,
+        estimated_output_bytes=0,
+    )
 
 
 def _payload(result) -> dict:
@@ -63,28 +75,35 @@ def test_run_and_benchmark_json_do_not_mix_human_output(tmp_path: Path) -> None:
     source = tmp_path / "source.png"
     Image.new("RGB", (8, 6), (10, 20, 30)).save(source)
     runner = CliRunner()
+    run_args = [
+        "run",
+        "--model",
+        "lanczos",
+        "--input",
+        str(source),
+        "--scale",
+        "2",
+        "--output-root",
+        str(tmp_path / "runs"),
+        "--no-report",
+        "--json",
+    ]
+    dry_run = _payload(runner.invoke(app, [*run_args, "--dry-run"]))
+    assert dry_run["result"]["dry_run"] is True
+    assert dry_run["result"]["plan"]["can_execute"] is True
+    assert not (tmp_path / "runs").exists()
     run = _payload(
-        runner.invoke(
-            app,
-            [
-                "run",
-                "--model",
-                "lanczos",
-                "--input",
-                str(source),
-                "--scale",
-                "2",
-                "--output-root",
-                str(tmp_path / "runs"),
-                "--no-report",
-                "--json",
-            ],
-        )
+        runner.invoke(app, run_args)
     )
     assert run["command"] == "run"
     assert run["result"]["status"] == "succeeded"
     assert Path(run["result"]["output"]).is_file()
     assert run["result"]["report"] is None
+    assert run["result"]["plan_hash"] == dry_run["result"]["plan"]["plan_hash"]
+    run_record = json.loads(
+        Path(run["result"]["run_directory"], "run.json").read_text(encoding="utf-8")
+    )
+    assert run_record["context"]["preflight_plan_hash"] == run["result"]["plan_hash"]
 
     _, corpus_path = generate_smoke_corpus(
         tmp_path / "corpus", seed=3, cases_per_family=1
@@ -115,6 +134,15 @@ def test_run_and_benchmark_json_do_not_mix_human_output(tmp_path: Path) -> None:
     assert benchmark["result"]["succeeded"] == 1
     assert benchmark["result"]["failed"] == 0
     assert Path(benchmark["result"]["artifacts"]["report"]).is_file()
+    session_record = json.loads(
+        Path(benchmark["result"]["session_directory"], "session.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert (
+        session_record["model_session"]["preflight_plan_hash"]
+        == benchmark["result"]["plan_hash"]
+    )
 
 
 def test_evaluation_campaign_and_judge_json_envelopes(
@@ -174,6 +202,7 @@ def test_evaluation_campaign_and_judge_json_envelopes(
         "run_campaign_benchmarks",
         lambda *_args, **_kwargs: bench_report,
     )
+    monkeypatch.setattr(cli_module, "build_campaign_plan", lambda *_args, **_kwargs: _campaign_plan())
     campaign = _payload(
         runner.invoke(
             app,
@@ -277,6 +306,7 @@ def test_json_failures_use_structured_errors_and_exit_taxonomy(
         raise CampaignError("invalid campaign")
 
     monkeypatch.setattr(campaign_module, "run_campaign_benchmarks", fail_campaign)
+    monkeypatch.setattr(cli_module, "build_campaign_plan", lambda *_args, **_kwargs: _campaign_plan())
     bad_campaign = _failure_payload(
         runner.invoke(app, ["campaign", "run", str(campaign_path), "--json"]),
         exit_code=2,
@@ -310,6 +340,7 @@ def test_partial_machine_results_exit_one_without_failed_envelope(
 ) -> None:
     import raster_upscale.campaign.judge_runner as judge_module
     import raster_upscale.campaign.runner as campaign_module
+    import raster_upscale.cli as cli_module
 
     campaign_path = tmp_path / "campaign.yaml"
     campaign_path.write_text("schema_version: 1\n", encoding="utf-8")
@@ -327,6 +358,7 @@ def test_partial_machine_results_exit_one_without_failed_envelope(
             }
         },
     )
+    monkeypatch.setattr(cli_module, "build_campaign_plan", lambda *_args, **_kwargs: _campaign_plan())
     runner = CliRunner()
     campaign = _failure_payload(
         runner.invoke(

@@ -43,6 +43,7 @@ class BenchmarkRunner:
         case_ids: list[str] | None = None,
         limit: int | None = None,
         continue_on_error: bool = True,
+        preflight_plan_hash: str | None = None,
     ) -> tuple[BenchmarkSessionRecord, Path]:
         manifest_path = corpus_manifest.resolve()
         corpus = load_corpus(manifest_path)
@@ -118,6 +119,7 @@ class BenchmarkRunner:
                 "actual_dtype": model_session.actual_dtype,
                 "precision_status": session.precision_status,
                 "model_security": model_session.model_security,
+                "preflight_plan_hash": preflight_plan_hash,
             }
             _write_session(session_directory, session)
 
@@ -144,6 +146,7 @@ class BenchmarkRunner:
                             "family": case.family,
                             "recipe_id": case.recipe_id,
                             "rois": [roi.model_dump(mode="json") for roi in case.rois],
+                            "preflight_plan_hash": preflight_plan_hash,
                         },
                         generate_report=False,
                         model_session=model_session,

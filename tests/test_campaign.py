@@ -138,6 +138,20 @@ def test_campaign_run_skip_judges_exits_nonzero_when_a_benchmark_fails(
     campaign_path = tmp_path / "campaign.yaml"
     campaign_path.write_text("schema_version: 1\n", encoding="utf-8")
 
+    from raster_upscale.planning.preflight import PreflightPlan
+
+    monkeypatch.setattr(
+        "raster_upscale.cli.build_campaign_plan",
+        lambda *args, **kwargs: PreflightPlan(
+            command="campaign.run",
+            plan_hash="a" * 64,
+            intent={"benchmark_plans": {}},
+            checks=[],
+            can_execute=True,
+            estimated_output_bytes=0,
+        ),
+    )
+
     monkeypatch.setattr(
         "raster_upscale.campaign.runner.run_campaign_benchmarks",
         lambda *args, **kwargs: {

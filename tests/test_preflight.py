@@ -1,0 +1,123 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+import yaml
+from PIL import Image
+
+from raster_upscale.corpus.generate import generate_smoke_corpus
+from raster_upscale.planning import build_benchmark_plan, build_campaign_plan, build_run_plan
+
+
+def test_run_plan_is_deterministic_and_reports_configuration_failures(tmp_path: Path) -> None:
+    source = tmp_path / "source.png"
+    Image.new("RGB", (10, 8), (1, 2, 3)).save(source)
+    arguments = {
+        "model_id": "lanczos",
+        "source_path": source,
+        "output_root": tmp_path / "runs",
+        "scale": 2.0,
+        "target_width": None,
+        "target_height": None,
+        "device": "cpu",
+        "dtype": "uint8",
+        "seed": 42,
+        "parameters": {"reducing_gap": 3.0},
+        "model_path": None,
+        "reference_path": None,
+    }
+
+    first = build_run_plan(**arguments)
+    second = build_run_plan(**arguments)
+
+    assert first.plan_hash == second.plan_hash
+    assert first.can_execute is True
+    assert first.intent["input"]["sha256"]
+    assert not (tmp_path / "runs").exists()
+
+    invalid = build_run_plan(**{**arguments, "dtype": "fp16"})
+    assert invalid.can_execute is False
+    assert any(
+        check.code == "runtime.dtype" and check.status == "failed"
+        for check in invalid.checks
+    )
+
+
+def test_benchmark_plan_validates_selection_integrity_and_collisions(tmp_path: Path) -> None:
+    _, manifest_path = generate_smoke_corpus(
+        tmp_path / "corpus", seed=9, cases_per_family=1
+    )
+    output_file = tmp_path / "occupied"
+    output_file.write_text("collision", encoding="utf-8")
+
+    plan = build_benchmark_plan(
+        corpus_manifest=manifest_path,
+        model_id="lanczos",
+        output_root=output_file,
+        device="cpu",
+        dtype="uint8",
+        seed=42,
+        parameters={},
+        model_path=None,
+        families=None,
+        case_ids=["missing-case"],
+        limit=None,
+        continue_on_error=True,
+    )
+
+    assert plan.can_execute is False
+    failed = {check.code for check in plan.checks if check.status == "failed"}
+    assert {"corpus.selection", "output.collision"} <= failed
+
+
+def test_campaign_plan_composes_benchmarks_and_validates_judges(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    _, manifest_path = generate_smoke_corpus(
+        tmp_path / "corpus-campaign", seed=10, cases_per_family=1
+    )
+    campaign_path = tmp_path / "campaign.yaml"
+    campaign_path.write_text(
+        yaml.safe_dump(
+            {
+                "schema_version": 1,
+                "id": "preflight-campaign",
+                "title": "Preflight",
+                "corpus": str(manifest_path),
+                "judges": ["lpips"],
+                "benchmarks": [
+                    {
+                        "id": "baseline",
+                        "model": "lanczos",
+                        "device": "cpu",
+                        "dtype": "uint8",
+                        "output_root": str(tmp_path / "benchmarks"),
+                        "limit": 1,
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    without_judges = build_campaign_plan(
+        campaign_path, only=None, skip_judges=True, fail_fast=False
+    )
+    assert without_judges.can_execute is True
+    assert set(without_judges.intent["benchmark_plans"]) == {"baseline"}
+
+    monkeypatch.setattr(
+        "raster_upscale.planning.preflight.probe_judge_readiness",
+        lambda: {
+            "judges": {"lpips": {"ready": False, "detail": "metrics extra missing"}}
+        },
+    )
+    with_judges = build_campaign_plan(
+        campaign_path, only=None, skip_judges=False, fail_fast=False
+    )
+    assert with_judges.can_execute is False
+    assert any(
+        check.code == "judge.lpips" and check.status == "failed"
+        for check in with_judges.checks
+    )

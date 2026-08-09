@@ -49,6 +49,12 @@ from raster_upscale.models.cache import (
     ModelAssetStore,
     default_model_cache,
 )
+from raster_upscale.planning.preflight import (
+    PreflightPlan,
+    build_benchmark_plan,
+    build_campaign_plan,
+    build_run_plan,
+)
 from raster_upscale.reporting.html import build_report
 from raster_upscale.runs.importer import ExternalResultImporter
 from raster_upscale.runs.orchestrator import RunExecutionError, RunOrchestrator
@@ -408,12 +414,29 @@ def run_model(
     ),
     report: bool = typer.Option(True, "--report/--no-report"),
     as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Validate and hash without mutation."),
 ) -> None:
     """Execute one reproducible model run."""
     if scale is None and target_width is None and target_height is None:
         scale = 4.0
     try:
         parameters = _parse_parameters(param or [])
+        plan = build_run_plan(
+            model_id=model,
+            source_path=input_path,
+            output_root=output_root,
+            scale=scale,
+            target_width=target_width,
+            target_height=target_height,
+            device=device,
+            dtype=dtype,
+            seed=seed,
+            parameters=parameters,
+            model_path=model_path,
+            reference_path=reference,
+        )
+        if _handle_preflight(plan, as_json=as_json, dry_run=dry_run):
+            return
         record, run_directory = RunOrchestrator().run(
             model_id=model,
             source_path=input_path,
@@ -427,6 +450,7 @@ def run_model(
             parameters=parameters,
             model_path=model_path,
             reference_path=reference,
+            context={"preflight_plan_hash": plan.plan_hash},
             generate_report=report,
         )
     except (ManifestError, ValueError) as exc:
@@ -461,10 +485,12 @@ def run_model(
             ),
             "quality_metrics": record.quality_metrics,
             "schema_version": record.schema_version,
+            "plan_hash": plan.plan_hash,
         }
         _emit_machine_result("run", result)
         return
     typer.echo(f"Run:    {record.run_id}")
+    typer.echo(f"Plan:   {plan.plan_hash}")
     typer.echo(f"Output: {output_path}")
     if record.quality_metrics:
         typer.echo(
@@ -872,10 +898,27 @@ def run_benchmark(
         True, "--continue-on-error/--fail-fast"
     ),
     as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Validate and hash without mutation."),
 ) -> None:
     """Run one model over a validated corpus and create an aggregate report."""
     try:
         parameters = _parse_parameters(param or [])
+        plan = build_benchmark_plan(
+            corpus_manifest=corpus_manifest,
+            model_id=model,
+            output_root=output_root,
+            device=device,
+            dtype=dtype,
+            seed=seed,
+            parameters=parameters,
+            model_path=model_path,
+            families=family or None,
+            case_ids=case or None,
+            limit=limit,
+            continue_on_error=continue_on_error,
+        )
+        if _handle_preflight(plan, as_json=as_json, dry_run=dry_run):
+            return
         session, session_directory = BenchmarkRunner().run(
             corpus_manifest=corpus_manifest,
             model_id=model,
@@ -889,6 +932,7 @@ def run_benchmark(
             case_ids=case or None,
             limit=limit,
             continue_on_error=continue_on_error,
+            preflight_plan_hash=plan.plan_hash,
         )
     except (CorpusError, ManifestError, OSError, ValueError) as exc:
         _exit_with_error(
@@ -926,6 +970,7 @@ def run_benchmark(
                     for name, relative in session.artifacts.items()
                 },
                 "schema_version": session.schema_version,
+                "plan_hash": plan.plan_hash,
             },
             status=(
                 MachineResultStatus.PARTIAL
@@ -935,6 +980,7 @@ def run_benchmark(
         )
         return
     typer.echo(f"Session:   {session.session_id}")
+    typer.echo(f"Plan:      {plan.plan_hash}")
     typer.echo(f"Succeeded: {succeeded}")
     typer.echo(f"Failed:    {failed}")
     typer.echo(f"Report:    {session_directory / session.artifacts['report']}")
@@ -1245,7 +1291,7 @@ def campaign_validate(
 
     try:
         manifest = validate_campaign_file(campaign)
-    except CampaignError as exc:
+    except (CampaignError, ManifestError, OSError, ValueError) as exc:
         typer.echo(f"Campaign invalid: {exc}", err=True)
         raise typer.Exit(2) from exc
     typer.echo(f"Campaign:   {manifest.id}")
@@ -1266,18 +1312,28 @@ def campaign_run(
     ),
     fail_fast: bool = typer.Option(False, "--fail-fast", help="Stop on first failed run"),
     as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Validate and hash without mutation."),
 ) -> None:
     """Run campaign benchmarks (and judges unless --skip-judges)."""
     from raster_upscale.campaign.io import CampaignError
     from raster_upscale.campaign.runner import run_campaign_benchmarks, run_campaign_judges
 
     try:
+        plan = build_campaign_plan(
+            campaign,
+            only=only or None,
+            skip_judges=skip_judges,
+            fail_fast=fail_fast,
+        )
+        if _handle_preflight(plan, as_json=as_json, dry_run=dry_run):
+            return
         bench_report = run_campaign_benchmarks(
             campaign,
             only=only or None,
             continue_on_error=not fail_fast,
+            benchmark_plan_hashes=dict(plan.intent["benchmark_plans"]),
         )
-    except CampaignError as exc:
+    except (CampaignError, ManifestError, OSError, ValueError) as exc:
         _exit_with_error(
             as_json=as_json,
             command="campaign.run",
@@ -1300,6 +1356,7 @@ def campaign_run(
         for info in (bench_report.get("benchmarks") or {}).values()
     )
     if skip_judges:
+        bench_report["preflight_plan_hash"] = plan.plan_hash
         if as_json:
             _emit_machine_result(
                 "campaign.run",
@@ -1344,6 +1401,7 @@ def campaign_run(
         typer.echo(f"judge {name}: {status} → {info.get('output_dir')}")
     overall_failed = benchmarks_failed or not judge_report.get("all_ok")
     if as_json:
+        bench_report["preflight_plan_hash"] = plan.plan_hash
         _emit_machine_result(
             "campaign.run",
             {"benchmarks": bench_report, "judges": judge_report},
@@ -1354,6 +1412,7 @@ def campaign_run(
             ),
         )
     else:
+        typer.echo(f"Plan:    {plan.plan_hash}")
         typer.echo(f"Summary: {judge_report.get('summary_path')}")
     if overall_failed:
         raise typer.Exit(1)
@@ -1621,6 +1680,52 @@ def _exit_with_error(
             for name, value in details.items():
                 typer.echo(f"  {name}: {value}", err=True)
     raise typer.Exit(exit_code)
+
+
+def _handle_preflight(
+    plan: PreflightPlan,
+    *,
+    as_json: bool,
+    dry_run: bool,
+) -> bool:
+    payload = {"dry_run": dry_run, "plan": plan.model_dump(mode="json")}
+    if not plan.can_execute:
+        if as_json:
+            write_machine_result(
+                sys.stdout,
+                MachineResultEnvelope(
+                    command=plan.command,
+                    status=MachineResultStatus.FAILED,
+                    result=payload,
+                    error=MachineError(
+                        code="preflight.failed",
+                        message="Preflight checks failed",
+                        details={
+                            "failed_checks": [
+                                check.model_dump(mode="json")
+                                for check in plan.checks
+                                if check.status.value == "failed"
+                            ]
+                        },
+                    ),
+                ),
+            )
+        else:
+            typer.echo(f"Plan: {plan.plan_hash}")
+            for check in plan.checks:
+                typer.echo(f"  {check.status.value:<7} {check.code}: {check.detail}")
+            typer.echo("Error [preflight.failed]: preflight checks failed", err=True)
+        raise typer.Exit(2)
+    if not dry_run:
+        return False
+    if as_json:
+        _emit_machine_result(plan.command, payload)
+    else:
+        typer.echo(f"Plan: {plan.plan_hash}")
+        for check in plan.checks:
+            typer.echo(f"  {check.status.value:<7} {check.code}: {check.detail}")
+        typer.echo("Dry-run only; no files were written and no model was loaded.")
+    return True
 
 
 if __name__ == "__main__":

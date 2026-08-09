@@ -1,0 +1,424 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import shutil
+from enum import StrEnum
+from pathlib import Path
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from raster_upscale.adapters.base import RuntimeContext
+from raster_upscale.adapters.registry import AdapterRegistry
+from raster_upscale.campaign.io import load_campaign, resolve_campaign_path
+from raster_upscale.corpus.repository import load_corpus, validate_corpus_files
+from raster_upscale.debug.judge_readiness import probe_judge_readiness
+from raster_upscale.image.geometry import resolve_target_geometry
+from raster_upscale.image.io import inspect_image, sha256_file
+from raster_upscale.manifests.parameters import resolve_parameters
+from raster_upscale.manifests.repository import ManifestRepository
+from raster_upscale.models.cache import AssetState, ModelAssetStore
+from raster_upscale.runs.orchestrator import _resolve_model_path
+
+
+class StrictModel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class CheckStatus(StrEnum):
+    PASSED = "passed"
+    WARNING = "warning"
+    FAILED = "failed"
+
+
+class PreflightCheck(StrictModel):
+    code: str
+    status: CheckStatus
+    detail: str
+    data: dict[str, Any] = Field(default_factory=dict)
+
+
+class PreflightPlan(StrictModel):
+    schema_version: Literal[1] = 1
+    command: Literal["run", "benchmark.run", "campaign.run"]
+    plan_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+    intent: dict[str, Any]
+    checks: list[PreflightCheck]
+    can_execute: bool
+    estimated_output_bytes: int = Field(ge=0)
+
+
+def build_run_plan(
+    *,
+    model_id: str,
+    source_path: Path,
+    output_root: Path,
+    scale: float | None,
+    target_width: int | None,
+    target_height: int | None,
+    device: str,
+    dtype: str,
+    seed: int | None,
+    parameters: dict[str, Any],
+    model_path: Path | None,
+    reference_path: Path | None,
+) -> PreflightPlan:
+    source = source_path.expanduser().resolve()
+    if not source.is_file():
+        raise ValueError(f"Input image does not exist: {source}")
+    source_info = inspect_image(source)
+    geometry = resolve_target_geometry(
+        source_info.width,
+        source_info.height,
+        scale=scale,
+        target_width=target_width,
+        target_height=target_height,
+    )
+    manifest = ManifestRepository().get(model_id)
+    resolved_parameters = resolve_parameters(manifest, parameters)
+    checks = _model_checks(
+        manifest=manifest,
+        model_path=model_path,
+        output_root=output_root,
+        device=device,
+        dtype=dtype,
+    )
+    reference = reference_path.expanduser().resolve() if reference_path else None
+    if reference is not None and not reference.is_file():
+        raise ValueError(f"Reference image does not exist: {reference}")
+    estimated = geometry.target_width * geometry.target_height * 4 * 3
+    checks.append(_disk_check(output_root, estimated))
+    checks.append(_output_root_check(output_root))
+    model_asset = _check_data(checks, "model.asset")
+    intent = {
+        "command": "run",
+        "model_id": model_id,
+        "model_manifest_sha256": _manifest_fingerprint(manifest),
+        "model_asset": model_asset,
+        "input": {"path": str(source), "sha256": sha256_file(source)},
+        "reference": (
+            {"path": str(reference), "sha256": sha256_file(reference)}
+            if reference
+            else None
+        ),
+        "output_root": str(output_root.expanduser().resolve()),
+        "geometry": {
+            "source_width": geometry.source_width,
+            "source_height": geometry.source_height,
+            "target_width": geometry.target_width,
+            "target_height": geometry.target_height,
+        },
+        "device": device,
+        "dtype": dtype,
+        "seed": seed,
+        "parameters": resolved_parameters,
+        "model_path": str(model_path.expanduser().resolve()) if model_path else None,
+    }
+    return _plan("run", intent, checks, estimated)
+
+
+def build_benchmark_plan(
+    *,
+    corpus_manifest: Path,
+    model_id: str,
+    output_root: Path,
+    device: str,
+    dtype: str,
+    seed: int | None,
+    parameters: dict[str, Any],
+    model_path: Path | None,
+    families: list[str] | None,
+    case_ids: list[str] | None,
+    limit: int | None,
+    continue_on_error: bool,
+) -> PreflightPlan:
+    manifest_path = corpus_manifest.expanduser().resolve()
+    corpus = load_corpus(manifest_path)
+    corpus_errors = validate_corpus_files(manifest_path, corpus)
+    checks = [
+        PreflightCheck(
+            code="corpus.integrity",
+            status=CheckStatus.FAILED if corpus_errors else CheckStatus.PASSED,
+            detail=("; ".join(corpus_errors) if corpus_errors else f"{len(corpus.cases)} cases verified"),
+        )
+    ]
+    requested = set(case_ids or [])
+    available = {case.id for case in corpus.cases}
+    missing = sorted(requested - available)
+    if missing:
+        checks.append(
+            PreflightCheck(
+                code="corpus.selection",
+                status=CheckStatus.FAILED,
+                detail="Unknown corpus case ids: " + ", ".join(missing),
+            )
+        )
+    selected = [
+        case
+        for case in corpus.cases
+        if (not families or case.family in families)
+        and (not requested or case.id in requested)
+    ]
+    if limit is not None:
+        selected = selected[:limit]
+    checks.append(
+        PreflightCheck(
+            code="corpus.selection",
+            status=CheckStatus.PASSED if selected else CheckStatus.FAILED,
+            detail=f"{len(selected)} cases selected" if selected else "No cases selected",
+        )
+    )
+    manifest = ManifestRepository().get(model_id)
+    resolved_parameters = resolve_parameters(manifest, parameters)
+    checks.extend(
+        _model_checks(
+            manifest=manifest,
+            model_path=model_path,
+            output_root=output_root,
+            device=device,
+            dtype=dtype,
+        )
+    )
+    estimated = sum(case.reference_width * case.reference_height * 4 * 3 for case in selected)
+    checks.append(_disk_check(output_root, estimated))
+    checks.append(_output_root_check(output_root))
+    model_asset = _check_data(checks, "model.asset")
+    intent = {
+        "command": "benchmark.run",
+        "corpus": {"path": str(manifest_path), "sha256": sha256_file(manifest_path)},
+        "model_id": model_id,
+        "model_manifest_sha256": _manifest_fingerprint(manifest),
+        "model_asset": model_asset,
+        "output_root": str(output_root.expanduser().resolve()),
+        "device": device,
+        "dtype": dtype,
+        "seed": seed,
+        "parameters": resolved_parameters,
+        "model_path": str(model_path.expanduser().resolve()) if model_path else None,
+        "families": sorted(families or []),
+        "case_ids": [case.id for case in selected],
+        "limit": limit,
+        "continue_on_error": continue_on_error,
+    }
+    return _plan("benchmark.run", intent, checks, estimated)
+
+
+def build_campaign_plan(
+    campaign_path: Path,
+    *,
+    only: list[str] | None,
+    skip_judges: bool,
+    fail_fast: bool,
+) -> PreflightPlan:
+    path = campaign_path.expanduser().resolve()
+    campaign = load_campaign(path)
+    corpus = resolve_campaign_path(path, campaign.corpus)
+    selected = campaign.benchmarks
+    if only:
+        selected = [benchmark for benchmark in selected if benchmark.id in set(only)]
+        missing = sorted(set(only) - {benchmark.id for benchmark in selected})
+        if missing:
+            raise ValueError("Unknown benchmark ids: " + ", ".join(missing))
+    checks: list[PreflightCheck] = []
+    benchmark_hashes: dict[str, str] = {}
+    estimated = 0
+    for benchmark in selected:
+        plan = build_benchmark_plan(
+            corpus_manifest=corpus,
+            model_id=benchmark.model,
+            output_root=resolve_campaign_path(path, benchmark.output_root),
+            device=benchmark.device,
+            dtype=benchmark.dtype,
+            seed=benchmark.seed,
+            parameters=dict(benchmark.parameters),
+            model_path=None,
+            families=benchmark.families or None,
+            case_ids=benchmark.case_ids or None,
+            limit=benchmark.limit,
+            continue_on_error=not fail_fast,
+        )
+        benchmark_hashes[benchmark.id] = plan.plan_hash
+        estimated += plan.estimated_output_bytes
+        checks.extend(
+            check.model_copy(update={"code": f"benchmark.{benchmark.id}.{check.code}"})
+            for check in plan.checks
+        )
+    if not skip_judges:
+        checks.extend(_judge_checks(campaign.judges))
+    intent = {
+        "command": "campaign.run",
+        "campaign": {"path": str(path), "sha256": sha256_file(path)},
+        "only": sorted(only or []),
+        "skip_judges": skip_judges,
+        "fail_fast": fail_fast,
+        "benchmark_plans": benchmark_hashes,
+        "judges": [] if skip_judges else list(campaign.judges),
+    }
+    return _plan("campaign.run", intent, checks, estimated)
+
+
+def _model_checks(*, manifest, model_path: Path | None, output_root: Path, device: str, dtype: str):
+    checks: list[PreflightCheck] = []
+    if device != "auto" and device not in manifest.capabilities.devices:
+        checks.append(
+            PreflightCheck(
+                code="runtime.device",
+                status=CheckStatus.FAILED,
+                detail=f"Device {device!r} is not declared by {manifest.id}",
+            )
+        )
+    else:
+        checks.append(PreflightCheck(code="runtime.device", status="passed", detail=device))
+    if dtype != "auto" and dtype not in manifest.capabilities.dtypes:
+        checks.append(
+            PreflightCheck(
+                code="runtime.dtype",
+                status=CheckStatus.FAILED,
+                detail=f"Dtype {dtype!r} is not declared by {manifest.id}",
+            )
+        )
+    else:
+        checks.append(PreflightCheck(code="runtime.dtype", status="passed", detail=dtype))
+
+    store = ModelAssetStore()
+    asset = store.inspect(manifest, verify_hash=False)
+    required_unmanaged = bool(
+        manifest.checkpoint and manifest.checkpoint.required and asset.state is AssetState.UNMANAGED
+    )
+    if model_path is None and required_unmanaged:
+        checks.append(
+            PreflightCheck(
+                code="model.asset",
+                status=CheckStatus.FAILED,
+                detail=f"Model {manifest.id!r} requires an explicit --model-path",
+            )
+        )
+    else:
+        try:
+            resolved, digest, security = _resolve_model_path(manifest, model_path)
+        except ValueError as exc:
+            checks.append(
+                PreflightCheck(code="model.asset", status=CheckStatus.FAILED, detail=str(exc))
+            )
+        else:
+            checks.append(
+                PreflightCheck(
+                    code="model.asset",
+                    status=CheckStatus.PASSED,
+                    detail=str(resolved) if resolved else "no local checkpoint required",
+                    data={"sha256": digest, "security": security},
+                )
+            )
+    runtime = RuntimeContext(device=device, dtype=dtype, run_directory=output_root.resolve())
+    available, detail = AdapterRegistry().get(manifest.adapter).availability(manifest, runtime)
+    checks.append(
+        PreflightCheck(
+            code="runtime.available",
+            status=CheckStatus.PASSED if available else CheckStatus.FAILED,
+            detail=detail,
+        )
+    )
+    artifact = manifest.checkpoint
+    if artifact is None:
+        license_status = CheckStatus.PASSED
+        license_detail = "no external checkpoint licence"
+    elif artifact.commercial_use is None or "review-required" in artifact.license:
+        license_status = CheckStatus.WARNING
+        license_detail = f"licence requires review: {artifact.license}"
+    else:
+        license_status = CheckStatus.PASSED
+        license_detail = artifact.license
+    checks.append(
+        PreflightCheck(code="model.licence", status=license_status, detail=license_detail)
+    )
+    return checks
+
+
+def _judge_checks(judges: list[str]) -> list[PreflightCheck]:
+    readiness = probe_judge_readiness()["judges"]
+    mapping = {
+        "lpips": "lpips",
+        "ocr": "paddleocr",
+        "face": "facenet_identity",
+        "redgradation": "source_redgradation",
+        "face_artifact": "face_artifacts",
+        "scoreboard": "lab_scoreboard",
+    }
+    checks: list[PreflightCheck] = []
+    for judge in judges:
+        key = mapping.get(judge)
+        info = readiness.get(key, {"ready": True, "detail": "built-in"}) if key else {
+            "ready": True,
+            "detail": "built-in",
+        }
+        checks.append(
+            PreflightCheck(
+                code=f"judge.{judge}",
+                status=CheckStatus.PASSED if info.get("ready") else CheckStatus.FAILED,
+                detail=str(info.get("detail") or "unknown"),
+            )
+        )
+    return checks
+
+
+def _disk_check(output_root: Path, estimated: int) -> PreflightCheck:
+    existing = output_root.expanduser().resolve()
+    while not existing.exists() and existing != existing.parent:
+        existing = existing.parent
+    free = shutil.disk_usage(existing).free
+    required = max(estimated, 16 * 1024 * 1024)
+    return PreflightCheck(
+        code="storage.capacity",
+        status=CheckStatus.PASSED if free >= required else CheckStatus.FAILED,
+        detail=f"{free} bytes free; {required} estimated minimum",
+        data={"free_bytes": free, "required_bytes": required},
+    )
+
+
+def _output_root_check(output_root: Path) -> PreflightCheck:
+    resolved = output_root.expanduser().resolve()
+    if resolved.exists() and not resolved.is_dir():
+        return PreflightCheck(
+            code="output.collision",
+            status=CheckStatus.FAILED,
+            detail=f"Output root is an existing file: {resolved}",
+        )
+    return PreflightCheck(
+        code="output.collision",
+        status=CheckStatus.PASSED,
+        detail="unique run/session id will be allocated below the output root",
+    )
+
+
+def _plan(command, intent: dict[str, Any], checks: list[PreflightCheck], estimated: int):
+    canonical = json.dumps(
+        intent,
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+        allow_nan=False,
+    ).encode("utf-8")
+    return PreflightPlan(
+        command=command,
+        plan_hash=hashlib.sha256(canonical).hexdigest(),
+        intent=intent,
+        checks=checks,
+        can_execute=not any(check.status is CheckStatus.FAILED for check in checks),
+        estimated_output_bytes=estimated,
+    )
+
+
+def _check_data(checks: list[PreflightCheck], code: str) -> dict[str, Any]:
+    return next((dict(check.data) for check in checks if check.code == code), {})
+
+
+def _manifest_fingerprint(manifest) -> str:
+    canonical = json.dumps(
+        manifest.model_dump(mode="json"),
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+        allow_nan=False,
+    ).encode("utf-8")
+    return hashlib.sha256(canonical).hexdigest()

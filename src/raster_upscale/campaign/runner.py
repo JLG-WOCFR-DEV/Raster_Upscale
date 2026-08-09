@@ -32,6 +32,7 @@ def run_campaign_benchmarks(
     *,
     only: list[str] | None = None,
     continue_on_error: bool = True,
+    benchmark_plan_hashes: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Run configured benchmarks; return session paths per benchmark id."""
     campaign_path = campaign_path.resolve()
@@ -67,6 +68,7 @@ def run_campaign_benchmarks(
                 case_ids=bench.case_ids or None,
                 limit=bench.limit,
                 continue_on_error=continue_on_error,
+                preflight_plan_hash=(benchmark_plan_hashes or {}).get(bench.id),
             )
         except RunExecutionError as exc:
             report["benchmarks"][bench.id] = {

@@ -55,13 +55,20 @@ def test_run_campaign_benchmarks_executes_lanczos_session(tmp_path: Path) -> Non
         ],
     )
 
-    report = run_campaign_benchmarks(campaign_path)
+    report = run_campaign_benchmarks(
+        campaign_path,
+        benchmark_plan_hashes={"lanczos-cpu": "b" * 64},
+    )
 
     benchmark = report["benchmarks"]["lanczos-cpu"]
     assert benchmark["ok"] is True
     assert benchmark["succeeded"] == 1
     assert benchmark["failed"] == 0
     assert Path(benchmark["session_path"], "session.json").is_file()
+    session_payload = json.loads(
+        Path(benchmark["session_path"], "session.json").read_text(encoding="utf-8")
+    )
+    assert session_payload["model_session"]["preflight_plan_hash"] == "b" * 64
     assert validate_campaign_file(campaign_path).id == "direct-campaign"
 
 
