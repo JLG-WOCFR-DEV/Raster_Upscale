@@ -73,3 +73,24 @@ raster-upscale benchmark run --corpus corpus.json --model lanczos --json > resul
 
 Une session benchmark terminée avec certains cases en échec répond `partial` et conserve les
 compteurs `succeeded`/`failed`. Le texte tabulaire historique reste identique sans `--json`.
+
+## Codes de sortie et erreurs
+
+La taxonomie CLI est indépendante du domaine :
+
+| Code | Sens | Exemples |
+| --- | --- | --- |
+| `0` | succès total | résultat `succeeded` |
+| `1` | exécution échouée ou partielle | worker en échec, preuve invalide, certains cases/juges en échec |
+| `2` | usage ou configuration | option invalide, manifeste/asset manquant, campagne non exécutable |
+
+Click/Typer produit déjà le code 2 lorsqu'il refuse les arguments avant d'appeler une commande.
+Pour les commandes raccordées à `--json`, une erreur applicative produit une enveloppe `failed`
+avec un code stable ; une exécution qui a conservé des résultats utiles produit `partial`, puis
+quitte avec 1.
+
+Codes structurés initiaux : `models.not-found`, `run.configuration`, `run.execution`,
+`benchmark.configuration`, `benchmark.execution`, `evaluation.configuration`,
+`campaign.configuration`, `campaign.judge-configuration`,
+`campaign.no-successful-sessions` et `judge.selection`. Leur message peut être amélioré ou
+traduit ; le code et la classe de sortie restent stables dans la version 1 du contrat.

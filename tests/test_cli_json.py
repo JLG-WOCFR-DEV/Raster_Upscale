@@ -19,6 +19,16 @@ def _payload(result) -> dict:
     return json.loads(lines[0])
 
 
+def _failure_payload(result, *, exit_code: int) -> dict:
+    assert result.exit_code == exit_code
+    assert result.stderr == ""
+    lines = result.stdout.splitlines()
+    assert len(lines) == 1
+    payload = json.loads(lines[0])
+    assert payload["status"] in {"failed", "partial"}
+    return payload
+
+
 def test_version_and_models_have_stable_machine_envelopes() -> None:
     runner = CliRunner()
     human_version = runner.invoke(app, ["version"])
@@ -199,3 +209,151 @@ def test_evaluation_campaign_and_judge_json_envelopes(
     )
     assert judged["command"] == "judge.run"
     assert judged["result"] == judge_report
+
+
+def test_json_failures_use_structured_errors_and_exit_taxonomy(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    import raster_upscale.campaign.runner as campaign_module
+    import raster_upscale.cli as cli_module
+    from raster_upscale.campaign.io import CampaignError
+
+    runner = CliRunner()
+    missing = _failure_payload(
+        runner.invoke(app, ["models", "show", "does-not-exist", "--json"]),
+        exit_code=2,
+    )
+    assert missing["error"]["code"] == "models.not-found"
+
+    source = tmp_path / "source.png"
+    Image.new("RGB", (4, 4)).save(source)
+    bad_run = _failure_payload(
+        runner.invoke(
+            app,
+            [
+                "run",
+                "--model",
+                "does-not-exist",
+                "--input",
+                str(source),
+                "--json",
+            ],
+        ),
+        exit_code=2,
+    )
+    assert bad_run["error"]["code"] == "run.configuration"
+
+    evaluation = tmp_path / "evaluation"
+    evaluation.mkdir()
+    vote = tmp_path / "vote.json"
+    vote.write_text("{}", encoding="utf-8")
+
+    def fail_summary(**_kwargs):
+        raise ValueError("bad votes")
+
+    monkeypatch.setattr(cli_module, "summarize_submissions", fail_summary)
+    bad_evaluation = _failure_payload(
+        runner.invoke(
+            app,
+            [
+                "evaluation",
+                "summarize",
+                "--evaluation",
+                str(evaluation),
+                "--votes",
+                str(vote),
+                "--json",
+            ],
+        ),
+        exit_code=2,
+    )
+    assert bad_evaluation["error"]["code"] == "evaluation.configuration"
+
+    campaign_path = tmp_path / "campaign.yaml"
+    campaign_path.write_text("schema_version: 1\n", encoding="utf-8")
+
+    def fail_campaign(*_args, **_kwargs):
+        raise CampaignError("invalid campaign")
+
+    monkeypatch.setattr(campaign_module, "run_campaign_benchmarks", fail_campaign)
+    bad_campaign = _failure_payload(
+        runner.invoke(app, ["campaign", "run", str(campaign_path), "--json"]),
+        exit_code=2,
+    )
+    assert bad_campaign["error"]["code"] == "campaign.configuration"
+
+    session = tmp_path / "session"
+    session.mkdir()
+    bad_judge = _failure_payload(
+        runner.invoke(
+            app,
+            [
+                "judge",
+                "run",
+                "--session",
+                str(session),
+                "--no-scoreboard",
+                "--no-matrix-slice",
+                "--no-summary",
+                "--json",
+            ],
+        ),
+        exit_code=2,
+    )
+    assert bad_judge["error"]["code"] == "judge.selection"
+
+
+def test_partial_machine_results_exit_one_without_failed_envelope(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    import raster_upscale.campaign.judge_runner as judge_module
+    import raster_upscale.campaign.runner as campaign_module
+
+    campaign_path = tmp_path / "campaign.yaml"
+    campaign_path.write_text("schema_version: 1\n", encoding="utf-8")
+    monkeypatch.setattr(
+        campaign_module,
+        "run_campaign_benchmarks",
+        lambda *_args, **_kwargs: {
+            "benchmarks": {
+                "broken": {
+                    "ok": False,
+                    "failed": 1,
+                    "succeeded": 0,
+                    "error": "fixture",
+                }
+            }
+        },
+    )
+    runner = CliRunner()
+    campaign = _failure_payload(
+        runner.invoke(
+            app,
+            ["campaign", "run", str(campaign_path), "--skip-judges", "--json"],
+        ),
+        exit_code=1,
+    )
+    assert campaign["status"] == "partial"
+    assert campaign["error"] is None
+
+    session = tmp_path / "session"
+    session.mkdir()
+    monkeypatch.setattr(
+        judge_module,
+        "run_judges",
+        lambda **_kwargs: {
+            "all_ok": False,
+            "judges": {"lpips": {"ok": False, "output_dir": None}},
+        },
+    )
+    judged = _failure_payload(
+        runner.invoke(
+            app,
+            ["judge", "run", "--session", str(session), "--lpips", "--json"],
+        ),
+        exit_code=1,
+    )
+    assert judged["status"] == "partial"
+    assert judged["error"] is None

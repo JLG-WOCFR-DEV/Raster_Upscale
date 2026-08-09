@@ -23,6 +23,7 @@ from raster_upscale.bundles.archive import (
     verify_session_bundle,
 )
 from raster_upscale.contracts.machine import (
+    MachineError,
     MachineResultEnvelope,
     MachineResultStatus,
     write_machine_result,
@@ -228,7 +229,7 @@ def validate_models() -> None:
         manifests = ManifestRepository().all(refresh=True)
     except ManifestError as exc:
         typer.echo(str(exc), err=True)
-        raise typer.Exit(1) from exc
+        raise typer.Exit(2) from exc
     typer.echo(f"Validated {len(manifests)} model manifests.")
 
 
@@ -241,8 +242,13 @@ def show_model(
     try:
         manifest = ManifestRepository().get(model_id)
     except ManifestError as exc:
-        typer.echo(str(exc), err=True)
-        raise typer.Exit(1) from exc
+        _exit_with_error(
+            as_json=as_json,
+            command="models.show",
+            code="models.not-found",
+            message=str(exc),
+            exit_code=2,
+        )
     manifest_payload = manifest.model_dump(mode="json")
     if as_json:
         _emit_machine_result("models.show", {"model": manifest_payload})
@@ -347,7 +353,7 @@ def model_path(
         path = ModelAssetStore(cache_dir).require(manifest)
     except (ManifestError, ModelAssetError) as exc:
         typer.echo(str(exc), err=True)
-        raise typer.Exit(1) from exc
+        raise typer.Exit(2) from exc
     typer.echo(str(path))
 
 
@@ -424,12 +430,22 @@ def run_model(
             generate_report=report,
         )
     except (ManifestError, ValueError) as exc:
-        typer.echo(f"Error: {exc}", err=True)
-        raise typer.Exit(2) from exc
+        _exit_with_error(
+            as_json=as_json,
+            command="run",
+            code="run.configuration",
+            message=str(exc),
+            exit_code=2,
+        )
     except RunExecutionError as exc:
-        typer.echo(f"Run failed: {exc}", err=True)
-        typer.echo(f"Diagnostics: {exc.run_directory}", err=True)
-        raise typer.Exit(1) from exc
+        _exit_with_error(
+            as_json=as_json,
+            command="run",
+            code="run.execution",
+            message=str(exc),
+            details={"run_directory": str(exc.run_directory)},
+            exit_code=1,
+        )
 
     output_path = run_directory / record.artifacts["output"]
     if as_json:
@@ -875,12 +891,22 @@ def run_benchmark(
             continue_on_error=continue_on_error,
         )
     except (CorpusError, ManifestError, OSError, ValueError) as exc:
-        typer.echo(f"Benchmark failed: {exc}", err=True)
-        raise typer.Exit(2) from exc
+        _exit_with_error(
+            as_json=as_json,
+            command="benchmark.run",
+            code="benchmark.configuration",
+            message=str(exc),
+            exit_code=2,
+        )
     except RunExecutionError as exc:
-        typer.echo(f"Benchmark stopped on failed run: {exc}", err=True)
-        typer.echo(f"Diagnostics: {exc.run_directory}", err=True)
-        raise typer.Exit(1) from exc
+        _exit_with_error(
+            as_json=as_json,
+            command="benchmark.run",
+            code="benchmark.execution",
+            message=str(exc),
+            details={"run_directory": str(exc.run_directory)},
+            exit_code=1,
+        )
 
     succeeded = sum(
         result.status is CaseBenchmarkStatus.SUCCEEDED for result in session.results
@@ -1018,8 +1044,13 @@ def summarize_evaluation(
             overwrite=overwrite,
         )
     except (SubmissionError, OSError, ValueError) as exc:
-        typer.echo(f"Evaluation summary failed: {exc}", err=True)
-        raise typer.Exit(2) from exc
+        _exit_with_error(
+            as_json=as_json,
+            command="evaluation.summarize",
+            code="evaluation.configuration",
+            message=str(exc),
+            exit_code=2,
+        )
     if as_json:
         _emit_machine_result(
             "evaluation.summarize",
@@ -1247,8 +1278,13 @@ def campaign_run(
             continue_on_error=not fail_fast,
         )
     except CampaignError as exc:
-        typer.echo(f"Campaign run failed: {exc}", err=True)
-        raise typer.Exit(2) from exc
+        _exit_with_error(
+            as_json=as_json,
+            command="campaign.run",
+            code="campaign.configuration",
+            message=str(exc),
+            exit_code=2,
+        )
     for bench_id, info in (bench_report.get("benchmarks") or {}).items():
         if as_json:
             continue
@@ -1283,14 +1319,24 @@ def campaign_run(
         if info.get("ok") and info.get("session_path")
     }
     if not overrides:
-        if not as_json:
-            typer.echo("No successful sessions to judge.", err=True)
-        raise typer.Exit(1)
+        _exit_with_error(
+            as_json=as_json,
+            command="campaign.run",
+            code="campaign.no-successful-sessions",
+            message="No successful sessions to judge.",
+            details={"benchmarks": bench_report},
+            exit_code=1,
+        )
     try:
         judge_report = run_campaign_judges(campaign, session_overrides=overrides)
     except CampaignError as exc:
-        typer.echo(f"Campaign judge failed: {exc}", err=True)
-        raise typer.Exit(2) from exc
+        _exit_with_error(
+            as_json=as_json,
+            command="campaign.run",
+            code="campaign.judge-configuration",
+            message=str(exc),
+            exit_code=2,
+        )
     for name, info in (judge_report.get("judges") or {}).items():
         if as_json:
             continue
@@ -1408,11 +1454,13 @@ def judge_run(
         "face_artifact",
     }
     if not (metric_judges & set(selected)):
-        typer.echo(
-            "Select at least one metric judge flag (--lpips, --ocr, …) or --all",
-            err=True,
+        _exit_with_error(
+            as_json=as_json,
+            command="judge.run",
+            code="judge.selection",
+            message="Select at least one metric judge flag (--lpips, --ocr, …) or --all",
+            exit_code=2,
         )
-        raise typer.Exit(2)
     report = run_judges(sessions=session, output_directory=output, judges=selected)
     for name, info in (report.get("judges") or {}).items():
         if as_json:
@@ -1539,6 +1587,40 @@ def _emit_machine_result(
         sys.stdout,
         MachineResultEnvelope(command=command, status=status, result=result),
     )
+
+
+def _exit_with_error(
+    *,
+    as_json: bool,
+    command: str,
+    code: str,
+    message: str,
+    exit_code: int,
+    details: dict[str, Any] | None = None,
+    retryable: bool = False,
+) -> None:
+    if exit_code not in {1, 2}:
+        raise ValueError(f"unsupported CLI failure exit code: {exit_code}")
+    if as_json:
+        write_machine_result(
+            sys.stdout,
+            MachineResultEnvelope(
+                command=command,
+                status=MachineResultStatus.FAILED,
+                error=MachineError(
+                    code=code,
+                    message=message,
+                    details=details or {},
+                    retryable=retryable,
+                ),
+            ),
+        )
+    else:
+        typer.echo(f"Error [{code}]: {message}", err=True)
+        if details:
+            for name, value in details.items():
+                typer.echo(f"  {name}: {value}", err=True)
+    raise typer.Exit(exit_code)
 
 
 if __name__ == "__main__":
