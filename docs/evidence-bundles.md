@@ -37,12 +37,16 @@ raster-upscale bundle create \
 The command:
 
 1. audits the source session;
-2. copies the session into isolated staging;
+2. copies only the artifacts declared by `session.json` and each `run.json` into isolated
+   staging;
 3. removes files with common model-weight extensions;
 4. redacts absolute filesystem paths in structured JSON/JSONL/YAML values by default;
 5. records every file size, role and SHA-256;
 6. writes `bundle-manifest.json`;
 7. verifies the temporary archive before atomically publishing it.
+
+Declared source paths containing a symlink or special file are rejected. Undeclared files
+left in a session directory are not evidence and are not copied into the archive.
 
 Use `--keep-paths` only when exact local paths are necessary. Structured redaction does not guarantee that arbitrary free-form logs contain no local path; the bundle manifest states this explicitly.
 
@@ -59,6 +63,7 @@ Verification rejects:
 - invalid ZIP files;
 - duplicate archive member names;
 - absolute paths or `..` traversal;
+- symlink and special-file members;
 - missing or undeclared members;
 - file-size mismatches;
 - SHA-256 mismatches;
@@ -72,7 +77,10 @@ raster-upscale bundle extract \
   --output imported/ENGINE-SESSION_ID
 ```
 
-The archive is fully verified before extraction, and every destination path is confined to the selected output directory.
+The archive is fully verified and extracted into sibling staging before publication. Every
+destination path is confined to staging. With `--overwrite`, the complete staged tree
+replaces the previous destination; stale files cannot survive. If extraction or the swap
+fails, the previous destination is restored and no partial tree is published.
 
 ## Bundle contents
 

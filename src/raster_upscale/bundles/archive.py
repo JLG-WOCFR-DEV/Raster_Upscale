@@ -2,11 +2,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import shutil
+import stat
 import tempfile
 import uuid
 import zipfile
+from contextlib import suppress
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -22,6 +25,7 @@ from raster_upscale.bundles.schema import (
 )
 from raster_upscale.image.io import sha256_file
 from raster_upscale.runs.schema import RunRecord, RunStatus
+from raster_upscale.storage import publish_file_atomic
 
 
 class BundleError(ValueError):
@@ -131,6 +135,99 @@ def audit_benchmark_session(session_directory: Path) -> SessionAuditRecord:
     return audit
 
 
+def _collect_declared_session_files(
+    root: Path,
+    *,
+    allow_incomplete: bool = False,
+) -> list[PurePosixPath]:
+    session_path = root / "session.json"
+    _assert_regular_source_file(root, session_path)
+    try:
+        session = BenchmarkSessionRecord.model_validate_json(
+            session_path.read_text(encoding="utf-8")
+        )
+    except (OSError, ValueError) as exc:
+        raise BundleError(f"Invalid declared session record {session_path}: {exc}") from exc
+    declared: set[PurePosixPath] = set()
+
+    def include(relative: str, *, required: bool = True) -> Path | None:
+        normalized = relative.replace("\\", "/")
+        _validate_archive_name(normalized)
+        rel = PurePosixPath(normalized)
+        candidate = root.joinpath(*rel.parts)
+        if not candidate.exists() and not candidate.is_symlink():
+            if allow_incomplete or not required:
+                return None
+            raise BundleError(f"Declared session file does not exist: {normalized}")
+        _assert_regular_source_file(root, candidate)
+        declared.add(rel)
+        return candidate
+
+    include("session.json")
+    for relative in session.artifacts.values():
+        include(relative)
+
+    for result in session.results:
+        if not result.run_directory:
+            continue
+        run_prefix = result.run_directory.replace("\\", "/").rstrip("/")
+        run_path = include(f"{run_prefix}/run.json")
+        if run_path is None:
+            continue
+        try:
+            run = RunRecord.model_validate_json(run_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            if allow_incomplete:
+                continue
+            raise BundleError(f"Invalid declared run record {run_path}: {exc}") from exc
+        for relative in run.artifacts.values():
+            include(f"{run_prefix}/{relative}")
+        # 0.5 run records predate declaration of this immutable snapshot.
+        include(f"{run_prefix}/model-manifest.yaml", required=False)
+
+    for relative in (
+        "model-session/worker-session/load-command.json",
+        "model-session/worker-session/stdout.txt",
+        "model-session/worker-session/stderr.txt",
+    ):
+        include(relative, required=False)
+    return sorted(declared, key=lambda item: item.as_posix())
+
+
+def _assert_regular_source_file(root: Path, path: Path) -> None:
+    try:
+        relative = path.relative_to(root)
+    except ValueError as exc:
+        raise BundleError(f"Source file escapes session directory: {path}") from exc
+    current = root
+    for index, part in enumerate(relative.parts):
+        current = current / part
+        try:
+            mode = current.lstat().st_mode
+        except OSError as exc:
+            raise BundleError(f"Could not inspect declared source file {current}: {exc}") from exc
+        if stat.S_ISLNK(mode):
+            raise BundleError(f"Declared source path contains a symlink: {current}")
+        if index < len(relative.parts) - 1 and not stat.S_ISDIR(mode):
+            raise BundleError(f"Declared source parent is not a directory: {current}")
+    if not stat.S_ISREG(path.lstat().st_mode):
+        raise BundleError(f"Declared source is not a regular file: {path}")
+
+
+def _copy_declared_session_files(
+    source: Path,
+    destination: Path,
+    declared: list[PurePosixPath],
+) -> None:
+    destination.mkdir(parents=True, exist_ok=False)
+    for relative in declared:
+        source_path = source.joinpath(*relative.parts)
+        _assert_regular_source_file(source, source_path)
+        target = destination.joinpath(*relative.parts)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source_path, target, follow_symlinks=False)
+
+
 def create_session_bundle(
     *,
     session_directory: Path,
@@ -139,24 +236,32 @@ def create_session_bundle(
     allow_incomplete: bool = False,
     overwrite: bool = False,
 ) -> tuple[EvidenceBundleManifest, Path]:
-    source = session_directory.resolve()
+    requested_source = session_directory.expanduser()
+    if requested_source.is_symlink():
+        raise BundleError(f"Session directory must not be a symlink: {requested_source}")
+    source = requested_source.resolve()
+    declared_files = _collect_declared_session_files(
+        source,
+        allow_incomplete=allow_incomplete,
+    )
     audit = audit_benchmark_session(source)
     if audit.errors and not allow_incomplete:
         raise BundleError("Session audit failed:\n" + "\n".join(audit.errors))
     if audit.session_id is None:
         raise BundleError("Session id could not be determined")
 
-    destination = output_path.resolve()
+    destination = output_path.expanduser().absolute()
     if destination.suffix.lower() != ".zip":
         destination = destination.with_suffix(".zip")
+    if destination.is_symlink():
+        raise BundleError(f"Bundle destination must not be a symlink: {destination}")
     if destination.exists() and not overwrite:
         raise BundleError(f"Bundle already exists: {destination}")
     destination.parent.mkdir(parents=True, exist_ok=True)
-
     with tempfile.TemporaryDirectory(prefix="raster-upscale-bundle-") as temporary:
         staging_root = Path(temporary)
         staged_session = staging_root / "session"
-        shutil.copytree(source, staged_session)
+        _copy_declared_session_files(source, staged_session, declared_files)
         _remove_model_weights(staged_session)
         if redact_structured_paths:
             _redact_structured_files(staged_session)
@@ -189,7 +294,13 @@ def create_session_bundle(
         manifest_bytes = json.dumps(
             manifest.model_dump(mode="json"), indent=2, ensure_ascii=False
         ).encode("utf-8")
-        temporary_archive = destination.with_name(destination.name + ".part")
+        descriptor, temporary_name = tempfile.mkstemp(
+            dir=destination.parent,
+            prefix=f".{destination.name}.",
+            suffix=".part",
+        )
+        os.close(descriptor)
+        temporary_archive = Path(temporary_name)
         try:
             with zipfile.ZipFile(
                 temporary_archive,
@@ -201,12 +312,11 @@ def create_session_bundle(
                 for record in file_records:
                     archive.write(staging_root / record.path, arcname=record.path)
             verify_session_bundle(temporary_archive)
-            if destination.exists():
-                destination.unlink()
-            temporary_archive.replace(destination)
+            if destination.exists() and not overwrite:
+                raise BundleError(f"Bundle already exists: {destination}")
+            publish_file_atomic(temporary_archive, destination)
         finally:
-            if temporary_archive.exists():
-                temporary_archive.unlink()
+            temporary_archive.unlink(missing_ok=True)
     return manifest, destination
 
 
@@ -222,15 +332,17 @@ def verify_session_bundle(
         raise BundleError(f"Bundle does not exist: {archive_path}")
     try:
         with zipfile.ZipFile(archive_path, "r") as archive:
-            names = archive.namelist()
+            members = archive.infolist()
+            names = [member.filename for member in members]
             if len(names) > max_member_count:
                 raise BundleError(
                     f"Bundle has too many members ({len(names)} > {max_member_count})"
                 )
             if len(names) != len(set(names)):
                 raise BundleError("Bundle contains duplicate archive member names")
-            for name in names:
-                _validate_archive_name(name)
+            for member in members:
+                _validate_archive_name(member.filename)
+                _validate_archive_member_type(member)
             if "bundle-manifest.json" not in names:
                 raise BundleError("Bundle is missing bundle-manifest.json")
             _assert_member_size_limits(
@@ -319,29 +431,29 @@ def extract_session_bundle(
         max_total_uncompressed_bytes=max_total_uncompressed_bytes,
         max_member_count=max_member_count,
     )
-    destination = output_directory.resolve()
+    destination = output_directory.expanduser().absolute()
+    if destination.is_symlink():
+        raise BundleError(f"Extraction destination must not be a symlink: {destination}")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    _recover_directory_swap(destination)
+    if destination.exists() and not destination.is_dir():
+        raise BundleError(f"Extraction destination is not a directory: {destination}")
     if destination.exists() and any(destination.iterdir()) and not overwrite:
         raise BundleError(f"Extraction directory is not empty: {destination}")
-    destination.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(bundle_path.resolve(), "r") as archive:
-        written = 0
-        for member in archive.infolist():
-            if member.is_dir():
-                continue
-            target = _safe_child(destination, member.filename)
-            target.parent.mkdir(parents=True, exist_ok=True)
-            size = _extract_member_capped(
+    with tempfile.TemporaryDirectory(
+        prefix=f".{destination.name}.extracting-",
+        dir=destination.parent,
+    ) as temporary:
+        staging = Path(temporary) / "payload"
+        staging.mkdir()
+        with zipfile.ZipFile(bundle_path.resolve(), "r") as archive:
+            _extract_archive_members(
                 archive,
-                member,
-                target,
-                max_bytes=max_member_bytes,
+                staging,
+                max_member_bytes=max_member_bytes,
+                max_total_uncompressed_bytes=max_total_uncompressed_bytes,
             )
-            written += size
-            if written > max_total_uncompressed_bytes:
-                raise BundleError(
-                    f"Extraction exceeded uncompressed size limit "
-                    f"{max_total_uncompressed_bytes}"
-                )
+        _replace_directory_transactionally(staging, destination)
     return manifest, destination
 
 
@@ -355,10 +467,10 @@ def extract_untrusted_zip(
 ) -> Path:
     """Extract an untrusted ZIP into a new directory after a full safety preflight."""
     source = archive_path.resolve()
-    target = destination.resolve()
+    target = destination.expanduser().absolute()
     if not source.is_file():
         raise BundleError(f"Archive does not exist: {source}")
-    if target.exists():
+    if target.exists() or target.is_symlink():
         raise BundleError(f"Extraction destination already exists: {target}")
     target.parent.mkdir(parents=True, exist_ok=True)
 
@@ -376,6 +488,7 @@ def extract_untrusted_zip(
             declared_total = 0
             for member in members:
                 _validate_archive_name(member.filename)
+                _validate_archive_member_type(member)
                 if member.file_size > max_member_bytes:
                     raise BundleError(
                         f"Archive member {member.filename} uncompressed size "
@@ -394,28 +507,83 @@ def extract_untrusted_zip(
             ) as temporary:
                 staging = Path(temporary) / "payload"
                 staging.mkdir()
-                written = 0
-                for member in members:
-                    member_target = _safe_child(staging, member.filename)
-                    if member.is_dir():
-                        member_target.mkdir(parents=True, exist_ok=True)
-                        continue
-                    member_target.parent.mkdir(parents=True, exist_ok=True)
-                    written += _extract_member_capped(
-                        archive,
-                        member,
-                        member_target,
-                        max_bytes=max_member_bytes,
-                    )
-                    if written > max_total_uncompressed_bytes:
-                        raise BundleError(
-                            "Archive extraction exceeded uncompressed size limit "
-                            f"{max_total_uncompressed_bytes}"
-                        )
+                _extract_archive_members(
+                    archive,
+                    staging,
+                    max_member_bytes=max_member_bytes,
+                    max_total_uncompressed_bytes=max_total_uncompressed_bytes,
+                )
                 staging.replace(target)
     except zipfile.BadZipFile as exc:
         raise BundleError(f"Invalid ZIP archive: {exc}") from exc
     return target
+
+
+def _extract_archive_members(
+    archive: zipfile.ZipFile,
+    destination: Path,
+    *,
+    max_member_bytes: int,
+    max_total_uncompressed_bytes: int,
+) -> None:
+    written = 0
+    for member in archive.infolist():
+        _validate_archive_name(member.filename)
+        _validate_archive_member_type(member)
+        target = _safe_child(destination, member.filename)
+        if member.is_dir():
+            target.mkdir(parents=True, exist_ok=True)
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        written += _extract_member_capped(
+            archive,
+            member,
+            target,
+            max_bytes=max_member_bytes,
+        )
+        if written > max_total_uncompressed_bytes:
+            raise BundleError(
+                "Archive extraction exceeded uncompressed size limit "
+                f"{max_total_uncompressed_bytes}"
+            )
+
+
+def _rollback_directory(destination: Path) -> Path:
+    return destination.with_name(f".{destination.name}.rollback")
+
+
+def _recover_directory_swap(destination: Path) -> None:
+    rollback = _rollback_directory(destination)
+    if not rollback.exists() and not rollback.is_symlink():
+        return
+    if rollback.is_symlink():
+        raise BundleError(f"Unsafe extraction rollback path is a symlink: {rollback}")
+    if destination.exists():
+        if rollback.is_dir():
+            shutil.rmtree(rollback)
+        else:
+            rollback.unlink()
+        return
+    rollback.replace(destination)
+
+
+def _replace_directory_transactionally(staging: Path, destination: Path) -> None:
+    rollback = _rollback_directory(destination)
+    if rollback.exists() or rollback.is_symlink():
+        raise BundleError(f"Extraction rollback path already exists: {rollback}")
+    if not destination.exists():
+        staging.replace(destination)
+        return
+    destination.replace(rollback)
+    try:
+        staging.replace(destination)
+    except BaseException:
+        rollback.replace(destination)
+        raise
+    with suppress(OSError):
+        shutil.rmtree(rollback)
+        # The new destination is complete. A later extraction will clean this controlled
+        # rollback directory before attempting another swap.
 
 
 def _verify_recorded_image_hash(
@@ -543,6 +711,17 @@ def _validate_archive_name(name: str) -> None:
     path = PurePosixPath(name)
     if path.is_absolute() or ".." in path.parts or not path.parts:
         raise BundleError(f"Unsafe archive member path: {name}")
+
+
+def _validate_archive_member_type(member: zipfile.ZipInfo) -> None:
+    unix_mode = (member.external_attr >> 16) & 0xFFFF
+    file_type = stat.S_IFMT(unix_mode)
+    if file_type and not (stat.S_ISREG(unix_mode) or stat.S_ISDIR(unix_mode)):
+        raise BundleError(f"Archive member is not a regular file or directory: {member.filename}")
+    if member.is_dir() and file_type not in {0, stat.S_IFDIR}:
+        raise BundleError(f"Archive directory has an invalid type: {member.filename}")
+    if not member.is_dir() and file_type == stat.S_IFDIR:
+        raise BundleError(f"Archive file has an invalid directory type: {member.filename}")
 
 
 def _assert_member_size_limits(

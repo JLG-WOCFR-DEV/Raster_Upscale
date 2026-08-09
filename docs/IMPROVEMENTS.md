@@ -10,7 +10,7 @@ Ce document remplace l’inventaire brut par un backlog fondé sur le code coura
 | Statut `run.json` incohérent après un échec ROI/report | Déjà corrigé par `_mark_run_failed`, avec test de régression. |
 | Chemins de corpus capables de sortir du root | Déjà corrigé par `_resolve_corpus_path`, avec tests relatifs et absolus. |
 | Locks de modèles impossibles à récupérer | Déjà corrigé par PID, timestamp et détection de processus mort. |
-| ZIP bundles sans protection contre les bombes | Faux dans sa formulation générale : limites par membre, taille totale, nombre de membres et lecture streaming existaient déjà. L’extraction directe du bundle reste à rendre transactionnelle. |
+| ZIP bundles sans protection contre les bombes | Faux dans sa formulation générale : limites par membre, taille totale, nombre de membres et lecture streaming existaient déjà. L’extraction et l’overwrite sont désormais transactionnels. |
 | `xfund_forms.py` serait du code mort | Faux : `corpus import-xfund-fr` appelle directement `generate_xfund_fr_corpus`. Le manque de couverture reste réel. |
 
 ## Corrigé dans le lot courant
@@ -27,6 +27,10 @@ Ce document remplace l’inventaire brut par un backlog fondé sur le code coura
   un nouveau chargement explicite.
 - Tous les états JSON canoniques sont publiés par remplacement atomique durable : `fsync`
   du fichier puis du répertoire sur POSIX, avec tests de crash avant et après le replace.
+- Les evidence bundles ne copient que les artefacts déclarés, refusent les sources et
+  membres ZIP symlink/spéciaux, puis publient création et extraction depuis un staging.
+  Un overwrite remplace l’arbre entier, retire les fichiers obsolètes et restaure l’ancienne
+  destination si le swap échoue.
 - Les preuves stdout/stderr persistantes ne contiennent plus les requêtes précédentes.
 - `campaign run --skip-judges` retourne désormais `1` si un benchmark ou un cas échoue.
 - La redaction couvre les chemins absolus inclus dans les messages et tracebacks structurés.
@@ -49,9 +53,7 @@ Ce document remplace l’inventaire brut par un backlog fondé sur le code coura
    OCR sont présents ; la suite locale avec extras passe sans skip et couvre 68,16 %.
 2. Ajouter des tests directs de `campaign/runner.py`, `xfund_forms.py`,
    `judge_readiness.py` et du worker PiSA. Leur faible couverture est réelle.
-3. Rendre l’extraction d’un evidence bundle transactionnelle lorsque `--overwrite` remplace
-   une destination existante.
-4. Enregistrer et vérifier les révisions/hashes de tous les assets résolus par les moteurs de
+3. Enregistrer et vérifier les révisions/hashes de tous les assets résolus par les moteurs de
    recherche avant de qualifier un benchmark de reproductible.
 
 ### Priorité moyenne

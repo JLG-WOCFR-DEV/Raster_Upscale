@@ -35,6 +35,20 @@ def write_text_atomic(path: Path, content: str, *, encoding: str = "utf-8") -> N
         raise
 
 
+def publish_file_atomic(source: Path, destination: Path) -> None:
+    """Durably replace destination with an already-written sibling file."""
+    staged = source.expanduser().absolute()
+    target = destination.expanduser().absolute()
+    if staged.parent != target.parent:
+        raise ValueError("atomic publication requires a sibling staging file")
+    if staged.is_symlink() or not staged.is_file():
+        raise ValueError("atomic publication requires a regular staging file")
+    with staged.open("rb") as stream:
+        os.fsync(stream.fileno())
+    os.replace(staged, target)
+    _fsync_directory(target.parent)
+
+
 def _fsync_directory(directory: Path) -> None:
     # Windows does not expose portable directory handles through os.open. The replace is
     # still atomic there; POSIX additionally persists the directory entry before return.

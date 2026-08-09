@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import os
+import stat
 import zipfile
 from pathlib import Path
 
@@ -125,13 +127,171 @@ def test_bundle_redacts_paths_embedded_in_structured_messages(tmp_path: Path) ->
 
 def test_bundle_redaction_fails_closed_for_invalid_structured_file(tmp_path: Path) -> None:
     session = _make_session(tmp_path)
-    (session / "unparseable.json").write_text("{private: /Users/alice/secret", encoding="utf-8")
+    session_payload = json.loads((session / "session.json").read_text(encoding="utf-8"))
+    summary_path = session / session_payload["artifacts"]["summary"]
+    summary_path.write_text("{private: /Users/alice/secret", encoding="utf-8")
 
-    with pytest.raises(BundleError, match="redact.*unparseable.json"):
+    with pytest.raises(BundleError, match=f"redact.*{summary_path.name}"):
         create_session_bundle(
             session_directory=session,
             output_path=tmp_path / "invalid-structured.zip",
         )
+
+
+def test_bundle_excludes_undeclared_session_files(tmp_path: Path) -> None:
+    session = _make_session(tmp_path)
+    (session / "parasite.txt").write_text("not evidence", encoding="utf-8")
+
+    _, bundle_path = create_session_bundle(
+        session_directory=session,
+        output_path=tmp_path / "declared-only.zip",
+    )
+
+    with zipfile.ZipFile(bundle_path) as archive:
+        assert "session/parasite.txt" not in archive.namelist()
+
+
+def test_bundle_creation_rejects_declared_source_symlink(tmp_path: Path) -> None:
+    session = _make_session(tmp_path)
+    session_payload = json.loads((session / "session.json").read_text(encoding="utf-8"))
+    summary_path = session / session_payload["artifacts"]["summary"]
+    original_path = summary_path.with_name("summary-original.json")
+    summary_path.replace(original_path)
+    try:
+        os.symlink(original_path.name, summary_path)
+    except OSError as exc:
+        pytest.skip(f"symlinks are unavailable: {exc}")
+
+    with pytest.raises(BundleError, match="symlink"):
+        create_session_bundle(
+            session_directory=session,
+            output_path=tmp_path / "symlinked-source.zip",
+        )
+
+
+def test_bundle_creation_failure_preserves_existing_archive(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    session = _make_session(tmp_path)
+    destination = tmp_path / "existing.zip"
+    destination.write_bytes(b"existing bundle")
+
+    def fail_publish(_source: Path, _destination: Path) -> None:
+        raise OSError("synthetic publication failure")
+
+    monkeypatch.setattr("raster_upscale.bundles.archive.publish_file_atomic", fail_publish)
+    with pytest.raises(OSError, match="synthetic publication failure"):
+        create_session_bundle(
+            session_directory=session,
+            output_path=destination,
+            overwrite=True,
+        )
+
+    assert destination.read_bytes() == b"existing bundle"
+
+
+def test_bundle_creation_rejects_symlink_destination(tmp_path: Path) -> None:
+    session = _make_session(tmp_path)
+    actual = tmp_path / "actual.zip"
+    actual.write_bytes(b"do not replace")
+    destination = tmp_path / "destination.zip"
+    try:
+        os.symlink(actual.name, destination)
+    except OSError as exc:
+        pytest.skip(f"symlinks are unavailable: {exc}")
+
+    with pytest.raises(BundleError, match="destination.*symlink"):
+        create_session_bundle(
+            session_directory=session,
+            output_path=destination,
+            overwrite=True,
+        )
+
+    assert actual.read_bytes() == b"do not replace"
+
+
+def test_bundle_overwrite_replaces_directory_without_stale_files(tmp_path: Path) -> None:
+    session = _make_session(tmp_path)
+    _, bundle_path = create_session_bundle(
+        session_directory=session,
+        output_path=tmp_path / "evidence.zip",
+    )
+    destination = tmp_path / "extracted"
+    extract_session_bundle(bundle_path=bundle_path, output_directory=destination)
+    stale = destination / "stale.txt"
+    stale.write_text("stale", encoding="utf-8")
+
+    extract_session_bundle(
+        bundle_path=bundle_path,
+        output_directory=destination,
+        overwrite=True,
+    )
+
+    assert not stale.exists()
+    assert (destination / "bundle-manifest.json").is_file()
+
+
+def test_bundle_extraction_failure_preserves_existing_destination(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    session = _make_session(tmp_path)
+    _, bundle_path = create_session_bundle(
+        session_directory=session,
+        output_path=tmp_path / "evidence.zip",
+    )
+    destination = tmp_path / "extracted"
+    destination.mkdir()
+    sentinel = destination / "sentinel.txt"
+    sentinel.write_text("keep me", encoding="utf-8")
+
+    def fail_extract(*_args: object, **_kwargs: object) -> int:
+        raise BundleError("synthetic extraction failure")
+
+    monkeypatch.setattr("raster_upscale.bundles.archive._extract_member_capped", fail_extract)
+    with pytest.raises(BundleError, match="synthetic extraction failure"):
+        extract_session_bundle(
+            bundle_path=bundle_path,
+            output_directory=destination,
+            overwrite=True,
+        )
+
+    assert sentinel.read_text(encoding="utf-8") == "keep me"
+    assert not (destination / "bundle-manifest.json").exists()
+    assert not destination.with_name(f".{destination.name}.rollback").exists()
+
+
+def test_bundle_swap_failure_restores_existing_destination(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    session = _make_session(tmp_path)
+    _, bundle_path = create_session_bundle(
+        session_directory=session,
+        output_path=tmp_path / "evidence.zip",
+    )
+    destination = tmp_path / "extracted"
+    destination.mkdir()
+    sentinel = destination / "sentinel.txt"
+    sentinel.write_text("keep me", encoding="utf-8")
+    real_replace = Path.replace
+
+    def fail_staging_swap(path: Path, target: Path) -> Path:
+        if path.name == "payload" and Path(target) == destination:
+            raise OSError("synthetic swap failure")
+        return real_replace(path, target)
+
+    monkeypatch.setattr(Path, "replace", fail_staging_swap)
+    with pytest.raises(OSError, match="synthetic swap failure"):
+        extract_session_bundle(
+            bundle_path=bundle_path,
+            output_directory=destination,
+            overwrite=True,
+        )
+
+    assert sentinel.read_text(encoding="utf-8") == "keep me"
+    assert not destination.with_name(f".{destination.name}.rollback").exists()
 
 
 def test_untrusted_zip_extraction_rejects_escape_without_partial_output(tmp_path: Path) -> None:
@@ -146,3 +306,18 @@ def test_untrusted_zip_extraction_rejects_escape_without_partial_output(tmp_path
 
     assert not destination.exists()
     assert not (tmp_path / "escaped.txt").exists()
+
+
+def test_untrusted_zip_extraction_rejects_symlink_member(tmp_path: Path) -> None:
+    archive_path = tmp_path / "symlink.zip"
+    member = zipfile.ZipInfo("link")
+    member.create_system = 3
+    member.external_attr = (stat.S_IFLNK | 0o777) << 16
+    with zipfile.ZipFile(archive_path, "w") as archive:
+        archive.writestr(member, "target")
+
+    destination = tmp_path / "extract"
+    with pytest.raises(BundleError, match="not a regular file or directory"):
+        extract_untrusted_zip(archive_path, destination)
+
+    assert not destination.exists()
