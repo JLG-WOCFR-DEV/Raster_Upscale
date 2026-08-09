@@ -32,6 +32,7 @@ from raster_upscale.evaluation.schema import (
 )
 from raster_upscale.image.io import sha256_file
 from raster_upscale.runs.schema import RunRecord, RunStatus
+from raster_upscale.storage import write_json_atomic
 
 
 class EvaluationError(ValueError):
@@ -539,7 +540,7 @@ def _write_evaluator_package(destination: Path) -> None:
 
 
 def _write_json(path: Path, payload: object) -> None:
-    path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+    write_json_atomic(path, payload)
 
 
 def _safe_child(root: Path, relative: str) -> Path:

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import csv
-import json
 from collections import defaultdict
 from pathlib import Path
 from statistics import fmean, median
@@ -12,6 +11,7 @@ from raster_upscale.benchmark.schema import (
     CaseBenchmarkRecord,
     CaseBenchmarkStatus,
 )
+from raster_upscale.storage import write_json_atomic
 
 _PRIMARY_METRICS = (
     "reference_psnr_db",
@@ -35,10 +35,7 @@ def write_benchmark_exports(
 ) -> dict[str, str]:
     summary_path = session_directory / "summary.json"
     csv_path = session_directory / "results.csv"
-    summary_path.write_text(
-        json.dumps(_build_summary(session), indent=2, ensure_ascii=False),
-        encoding="utf-8",
-    )
+    write_json_atomic(summary_path, _build_summary(session))
     _write_csv(csv_path, session.results)
     return {
         "summary": summary_path.name,

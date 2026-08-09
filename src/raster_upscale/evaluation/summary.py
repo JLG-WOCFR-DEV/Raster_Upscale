@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import csv
 import html
-import json
 from collections import defaultdict
 from datetime import UTC, datetime
 from pathlib import Path
@@ -14,6 +13,7 @@ from raster_upscale.evaluation.schema import (
     EvaluationSubmission,
     VoteChoice,
 )
+from raster_upscale.storage import write_json_atomic
 
 
 class SubmissionError(ValueError):
@@ -49,10 +49,7 @@ def summarize_submissions(
     summary_path = destination / "evaluation-summary.json"
     csv_path = destination / "evaluation-summary.csv"
     html_path = destination / "evaluation-summary.html"
-    summary_path.write_text(
-        json.dumps(summary, indent=2, ensure_ascii=False),
-        encoding="utf-8",
-    )
+    write_json_atomic(summary_path, summary)
     _write_csv(csv_path, rows)
     html_path.write_text(_render_html(summary, rows), encoding="utf-8")
     return summary, destination

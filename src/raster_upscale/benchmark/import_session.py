@@ -5,7 +5,6 @@ Used to put Topaz / Adobe / Upscayl / etc. into the same protocol as lab engines
 
 from __future__ import annotations
 
-import json
 import re
 import shutil
 import uuid
@@ -22,6 +21,7 @@ from raster_upscale.benchmark.summary import write_benchmark_exports
 from raster_upscale.corpus.repository import load_corpus
 from raster_upscale.image.io import sha256_file
 from raster_upscale.runs.importer import ExternalResultImporter
+from raster_upscale.storage import write_json_atomic
 
 _IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".tif", ".tiff"}
 
@@ -193,10 +193,7 @@ def import_external_session(
         },
     )
     session_path = session_dir / "session.json"
-    session_path.write_text(
-        json.dumps(session.model_dump(mode="json"), indent=2, ensure_ascii=False),
-        encoding="utf-8",
-    )
+    write_json_atomic(session_path, session.model_dump(mode="json"))
     artifacts = write_benchmark_exports(session_dir, session)
     session.artifacts.update(artifacts)
     # HTML report stub note
@@ -212,10 +209,7 @@ def import_external_session(
         encoding="utf-8",
     )
     session.artifacts["import_notes"] = "IMPORT_NOTES.txt"
-    session_path.write_text(
-        json.dumps(session.model_dump(mode="json"), indent=2, ensure_ascii=False),
-        encoding="utf-8",
-    )
+    write_json_atomic(session_path, session.model_dump(mode="json"))
     return session, session_dir
 
 
@@ -304,7 +298,5 @@ raster-upscale judge run \\
         "cases": manifest_cases,
         "instructions": "Put upscaled images in outputs/ named {{case_id}}.png",
     }
-    (out / "challenge.json").write_text(
-        json.dumps(challenge, indent=2, ensure_ascii=False), encoding="utf-8"
-    )
+    write_json_atomic(out / "challenge.json", challenge)
     return out

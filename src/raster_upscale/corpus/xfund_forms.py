@@ -24,6 +24,7 @@ from raster_upscale.corpus.schema import (
     RegionOfInterest,
 )
 from raster_upscale.image.io import inspect_image, sha256_file
+from raster_upscale.storage import write_json_atomic
 
 XFUND_FR_VAL_ZIP = (
     "https://github.com/doc-analysis/XFUND/releases/download/v1.0/fr.val.zip"
@@ -115,9 +116,9 @@ def generate_xfund_fr_corpus(
         entities = list(doc.get("document") or [])
         gt_text = _entity_text(entities)
         # store slim annotation for GT OCR
-        (ann_out / f"{doc_id}.json").write_text(
-            json.dumps({"form": entities, "id": doc_id, "lang": "fr"}, ensure_ascii=False),
-            encoding="utf-8",
+        write_json_atomic(
+            ann_out / f"{doc_id}.json",
+            {"form": entities, "id": doc_id, "lang": "fr"},
         )
         safe = "".join(ch if ch.isalnum() or ch == "-" else "-" for ch in doc_id).strip("-")
 
@@ -246,9 +247,7 @@ def generate_xfund_fr_corpus(
         "generator_version": __version__,
         "note": "Reference images capped at long-side 1600px for lab runtime.",
     }
-    (output_directory / "PROVENANCE.json").write_text(
-        json.dumps(provenance, indent=2, ensure_ascii=False), encoding="utf-8"
-    )
+    write_json_atomic(output_directory / "PROVENANCE.json", provenance)
     (output_directory / "LICENSE_NOTE.txt").write_text(
         XFUND_LICENSE_NOTE + "\n", encoding="utf-8"
     )

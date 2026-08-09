@@ -1,8 +1,6 @@
 from __future__ import annotations
 
 import json
-import os
-import tempfile
 
 try:
     from enum import StrEnum
@@ -17,6 +15,8 @@ from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from raster_upscale.storage import write_json_atomic
 
 
 class StrictModel(BaseModel):
@@ -124,30 +124,11 @@ def read_response(path: Path) -> WorkerResponse:
 
 
 def write_request(path: Path, request: WorkerRequest) -> None:
-    _write_json_atomic(path, request.model_dump(mode="json"))
+    write_json_atomic(path, request.model_dump(mode="json"))
 
 
 def write_response(path: Path, response: WorkerResponse) -> None:
-    _write_json_atomic(path, response.model_dump(mode="json"))
-
-
-def _write_json_atomic(path: Path, payload: dict[str, Any]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    descriptor, temporary_name = tempfile.mkstemp(
-        dir=path.parent,
-        prefix=f".{path.name}.",
-        suffix=".tmp",
-    )
-    temporary_path = Path(temporary_name)
-    try:
-        with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
-            json.dump(payload, stream, indent=2, ensure_ascii=False)
-            stream.flush()
-            os.fsync(stream.fileno())
-        os.replace(temporary_path, path)
-    except BaseException:
-        temporary_path.unlink(missing_ok=True)
-        raise
+    write_json_atomic(path, response.model_dump(mode="json"))
 
 
 def encode_persistent_message(message: PersistentCommand | PersistentEvent) -> str:

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Any
 
@@ -12,6 +11,7 @@ from raster_upscale.campaign.io import CampaignError, load_campaign, resolve_cam
 from raster_upscale.campaign.judge_runner import run_judges
 from raster_upscale.campaign.schema import CampaignManifest
 from raster_upscale.runs.orchestrator import RunExecutionError
+from raster_upscale.storage import write_json_atomic
 
 
 def _latest_session(output_root: Path) -> Path | None:
@@ -164,7 +164,7 @@ def run_campaign_judges(
     except Exception as exc:
         results["summary_md_error"] = f"{type(exc).__name__}: {exc}"
     summary_path = output / "campaign-judge-summary.json"
-    summary_path.write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")
+    write_json_atomic(summary_path, results)
     results["summary_path"] = str(summary_path)
     return results
 

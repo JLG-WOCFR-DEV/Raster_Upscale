@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 import os
 import platform
 import shutil
@@ -20,6 +19,7 @@ from raster_upscale import __version__
 from raster_upscale.env import getenv
 from raster_upscale.image.io import sha256_file
 from raster_upscale.manifests.schema import ArtifactSpec, ModelManifest
+from raster_upscale.storage import write_json_atomic
 
 
 class ModelAssetError(RuntimeError):
@@ -364,9 +364,9 @@ class ModelAssetStore:
             "acquisition": acquisition,
             "installed_at": datetime.now(UTC).isoformat(),
         }
-        checkpoint.with_suffix(checkpoint.suffix + ".receipt.json").write_text(
-            json.dumps(receipt, indent=2, ensure_ascii=False),
-            encoding="utf-8",
+        write_json_atomic(
+            checkpoint.with_suffix(checkpoint.suffix + ".receipt.json"),
+            receipt,
         )
 
     # Stale lock files left by a killed process block installs forever without recovery.

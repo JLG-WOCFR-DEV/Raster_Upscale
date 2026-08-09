@@ -1,0 +1,71 @@
+from __future__ import annotations
+
+import json
+import os
+import stat
+from pathlib import Path
+
+import pytest
+
+from raster_upscale.storage import write_json_atomic
+
+
+def test_atomic_json_replace_never_exposes_partial_destination(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    destination = tmp_path / "state.json"
+    original = {"generation": 1}
+    destination.write_text(json.dumps(original), encoding="utf-8")
+
+    def crash_before_replace(source, target) -> None:
+        assert Path(source).is_file()
+        assert Path(target) == destination
+        raise OSError("synthetic crash before replace")
+
+    monkeypatch.setattr("raster_upscale.storage.os.replace", crash_before_replace)
+    with pytest.raises(OSError, match="synthetic crash"):
+        write_json_atomic(destination, {"generation": 2})
+
+    assert json.loads(destination.read_text(encoding="utf-8")) == original
+    assert list(tmp_path.glob(".state.json.*.tmp")) == []
+
+
+def test_atomic_json_fsyncs_file_and_parent_directory(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    destination = tmp_path / "state.json"
+    real_fsync = os.fsync
+    fsynced_modes: list[str] = []
+
+    def observe_fsync(descriptor: int) -> None:
+        mode = os.fstat(descriptor).st_mode
+        fsynced_modes.append("directory" if stat.S_ISDIR(mode) else "file")
+        real_fsync(descriptor)
+
+    monkeypatch.setattr("raster_upscale.storage.os.fsync", observe_fsync)
+    write_json_atomic(destination, {"generation": 2})
+
+    assert json.loads(destination.read_text(encoding="utf-8")) == {"generation": 2}
+    expected = ["file"] if os.name == "nt" else ["file", "directory"]
+    assert fsynced_modes == expected
+
+
+def test_atomic_json_parent_fsync_failure_leaves_complete_new_document(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    destination = tmp_path / "state.json"
+    destination.write_text(json.dumps({"generation": 1}), encoding="utf-8")
+
+    def crash_after_replace(directory: Path) -> None:
+        assert directory == tmp_path
+        raise OSError("synthetic crash after replace")
+
+    monkeypatch.setattr("raster_upscale.storage._fsync_directory", crash_after_replace)
+    with pytest.raises(OSError, match="synthetic crash after replace"):
+        write_json_atomic(destination, {"generation": 2})
+
+    assert json.loads(destination.read_text(encoding="utf-8")) == {"generation": 2}
+    assert list(tmp_path.glob(".state.json.*.tmp")) == []

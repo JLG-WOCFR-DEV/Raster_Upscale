@@ -47,6 +47,7 @@ from raster_upscale.reporting.html import build_report
 from raster_upscale.runs.importer import ExternalResultImporter
 from raster_upscale.runs.orchestrator import RunExecutionError, RunOrchestrator
 from raster_upscale.runs.schema import RunRecord
+from raster_upscale.storage import write_json_atomic
 
 app = typer.Typer(no_args_is_help=True, pretty_exceptions_show_locals=False)
 models_app = typer.Typer(no_args_is_help=True)
@@ -1057,10 +1058,7 @@ def regenerate_report(
         raise typer.Exit(2)
     report_path = build_report(run_directory, record)
     record.artifacts["report"] = str(report_path.relative_to(run_directory))
-    record_path.write_text(
-        json.dumps(record.model_dump(mode="json"), indent=2, ensure_ascii=False),
-        encoding="utf-8",
-    )
+    write_json_atomic(record_path, record.model_dump(mode="json"))
     typer.echo(str(report_path))
 
 
@@ -1335,7 +1333,7 @@ def session_inspect(
     if output is not None:
         output = output.expanduser().resolve()
         output.parent.mkdir(parents=True, exist_ok=True)
-        output.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+        write_json_atomic(output, report)
         typer.echo(f"Wrote {output}", err=True)
     if as_json:
         typer.echo(json.dumps(report, indent=2, ensure_ascii=False))
@@ -1368,7 +1366,7 @@ def session_compare(
     if output is not None:
         output = output.expanduser().resolve()
         output.parent.mkdir(parents=True, exist_ok=True)
-        output.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+        write_json_atomic(output, report)
         typer.echo(f"Wrote {output}", err=True)
     if as_json:
         typer.echo(json.dumps(report, indent=2, ensure_ascii=False))

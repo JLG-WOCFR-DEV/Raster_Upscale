@@ -29,7 +29,7 @@ def test_write_response_publishes_with_atomic_replace(
         observed.append((source_path, target_path))
         real_replace(source, target)
 
-    monkeypatch.setattr("raster_upscale.workers.protocol.os.replace", observe_replace)
+    monkeypatch.setattr("raster_upscale.storage.os.replace", observe_replace)
 
     write_response(
         destination,

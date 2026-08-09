@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 import os
 import queue
 import re
@@ -24,6 +23,7 @@ from raster_upscale.adapters.base import (
     RuntimeContext,
 )
 from raster_upscale.manifests.schema import ExternalWorkerSpec, ModelManifest
+from raster_upscale.storage import write_json_atomic
 from raster_upscale.workers.protocol import (
     PersistentCommand,
     PersistentEvent,
@@ -241,9 +241,9 @@ class ExternalProcessAdapter(ModelAdapter):
             model_path=str(request.model_path.resolve()) if request.model_path else None,
             manifest=manifest.model_dump(mode="json"),
         )
-        (worker_directory / "load-command.json").write_text(
-            json.dumps(load_command.model_dump(mode="json"), indent=2, ensure_ascii=False),
-            encoding="utf-8",
+        write_json_atomic(
+            worker_directory / "load-command.json",
+            load_command.model_dump(mode="json"),
         )
         try:
             _send_command(process, load_command)

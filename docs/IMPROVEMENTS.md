@@ -22,7 +22,11 @@ Ce document remplace l’inventaire brut par un backlog fondé sur le code coura
   rejouées avant une comparaison où la précision est une variable contrôlée.
 - Une requête persistante malformée produit une réponse `failed` associée à la commande,
   sans tuer le modèle chargé. Le même comportement couvre reference, MFLUX et PiSA.
-- Les fichiers `request.json` et `response.json` sont publiés par remplacement atomique.
+- Les sessions persistantes ont des états `healthy`, `poisoned`, `closed`. Timeout, mort du
+  process ou mismatch protocole terminent et empoisonnent la session ; son redémarrage exige
+  un nouveau chargement explicite.
+- Tous les états JSON canoniques sont publiés par remplacement atomique durable : `fsync`
+  du fichier puis du répertoire sur POSIX, avec tests de crash avant et après le replace.
 - Les preuves stdout/stderr persistantes ne contiennent plus les requêtes précédentes.
 - `campaign run --skip-judges` retourne désormais `1` si un benchmark ou un cas échoue.
 - La redaction couvre les chemins absolus inclus dans les messages et tracebacks structurés.

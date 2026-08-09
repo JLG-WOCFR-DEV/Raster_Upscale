@@ -24,6 +24,7 @@ from raster_upscale.corpus.schema import (
     RegionOfInterest,
 )
 from raster_upscale.image.io import inspect_image, sha256_file
+from raster_upscale.storage import write_json_atomic
 
 FUNSD_DEFAULT_URL = "https://guillaumejaume.github.io/FUNSD/dataset.zip"
 FUNSD_LICENSE_NOTE = (
@@ -269,9 +270,7 @@ def generate_scanned_forms_corpus(
         "generated_at": datetime.now(UTC).isoformat(),
         "generator_version": __version__,
     }
-    (output_directory / "PROVENANCE.json").write_text(
-        json.dumps(provenance, indent=2, ensure_ascii=False), encoding="utf-8"
-    )
+    write_json_atomic(output_directory / "PROVENANCE.json", provenance)
     (output_directory / "LICENSE_NOTE.txt").write_text(
         FUNSD_LICENSE_NOTE + "\n", encoding="utf-8"
     )

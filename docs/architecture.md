@@ -124,6 +124,12 @@ benchmarks/<session-id>/
 
 Managed checkpoints live outside run archives in the platform model cache. Runs record the resolved path and SHA-256; model weights are never copied into every run.
 
+Canonical JSON state is published through one durable writer: a sibling temporary file is
+fully written and `fsync`ed, atomically replaced, then the parent directory is `fsync`ed on
+POSIX. This covers run/session records, corpus manifests, worker requests/responses and load
+commands, model receipts, campaign state and evaluation proof JSON. A crash before replace
+keeps the previous document; a crash after replace leaves the complete new document.
+
 ## Security boundary
 
 Worker outputs and declared artifacts must stay inside the run directory. Request ids match, JSON documents are strict, timeouts are enforced, checkpoint hashes are verified where pinned, and stdout/stderr are retained.

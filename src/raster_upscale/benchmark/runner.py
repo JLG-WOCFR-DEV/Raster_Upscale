@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 import re
 import time
 import uuid
@@ -22,6 +21,7 @@ from raster_upscale.reporting.html import build_report
 from raster_upscale.runs.orchestrator import RunExecutionError, RunOrchestrator
 from raster_upscale.runs.schema import ErrorRecord, RunRecord, RunStatus
 from raster_upscale.runs.session import ModelSession
+from raster_upscale.storage import write_json_atomic
 
 
 class BenchmarkRunner:
@@ -226,10 +226,7 @@ class BenchmarkRunner:
 
 
 def _write_run(directory: Path, record: RunRecord) -> None:
-    (directory / "run.json").write_text(
-        json.dumps(record.model_dump(mode="json"), indent=2, ensure_ascii=False),
-        encoding="utf-8",
-    )
+    write_json_atomic(directory / "run.json", record.model_dump(mode="json"))
 
 
 def _mark_run_failed(directory: Path, record: RunRecord, exc: BaseException) -> None:
@@ -248,10 +245,7 @@ def _mark_run_failed(directory: Path, record: RunRecord, exc: BaseException) -> 
 
 
 def _write_session(directory: Path, session: BenchmarkSessionRecord) -> None:
-    (directory / "session.json").write_text(
-        json.dumps(session.model_dump(mode="json"), indent=2, ensure_ascii=False),
-        encoding="utf-8",
-    )
+    write_json_atomic(directory / "session.json", session.model_dump(mode="json"))
 
 
 def _make_session_id(model_id: str) -> str:

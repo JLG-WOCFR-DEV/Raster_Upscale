@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 import re
 import time
 import uuid
@@ -20,6 +19,7 @@ from raster_upscale.runs.schema import (
     RunStatus,
     TimingRecord,
 )
+from raster_upscale.storage import write_json_atomic
 
 
 class ExternalResultImporter:
@@ -138,10 +138,7 @@ class ExternalResultImporter:
         record.artifacts["report"] = "report.html"
         build_report(run_directory, record)
         record.timings.total_seconds = time.perf_counter() - started
-        (run_directory / "run.json").write_text(
-            json.dumps(record.model_dump(mode="json"), indent=2, ensure_ascii=False),
-            encoding="utf-8",
-        )
+        write_json_atomic(run_directory / "run.json", record.model_dump(mode="json"))
         return record, run_directory
 
 

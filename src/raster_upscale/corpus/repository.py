@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 from PIL import Image
 
 from raster_upscale.corpus.schema import CorpusManifest, CorpusPathError
 from raster_upscale.image.io import sha256_file
+from raster_upscale.storage import write_json_atomic
 
 
 class CorpusError(RuntimeError):
@@ -21,11 +21,7 @@ def load_corpus(path: Path) -> CorpusManifest:
 
 
 def save_corpus(path: Path, manifest: CorpusManifest) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(
-        json.dumps(manifest.model_dump(mode="json"), indent=2, ensure_ascii=False),
-        encoding="utf-8",
-    )
+    write_json_atomic(path, manifest.model_dump(mode="json"))
 
 
 def validate_corpus_files(path: Path, manifest: CorpusManifest) -> list[str]:

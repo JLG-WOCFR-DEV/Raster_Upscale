@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 import re
 import time
 import traceback
@@ -35,6 +34,7 @@ from raster_upscale.runs.schema import (
     TimingRecord,
 )
 from raster_upscale.runs.session import ModelSession
+from raster_upscale.storage import write_json_atomic, write_text_atomic
 
 
 class RunExecutionError(RuntimeError):
@@ -177,9 +177,9 @@ class RunOrchestrator:
             context=record_context,
         )
         _write_record(run_directory, record)
-        (run_directory / "model-manifest.yaml").write_text(
+        write_text_atomic(
+            run_directory / "model-manifest.yaml",
             yaml.safe_dump(manifest.model_dump(mode="json"), sort_keys=False),
-            encoding="utf-8",
         )
 
         total_start = time.perf_counter()
@@ -442,10 +442,7 @@ def _resolve_model_path(
 
 
 def _write_record(run_directory: Path, record: RunRecord) -> None:
-    (run_directory / "run.json").write_text(
-        json.dumps(record.model_dump(mode="json"), indent=2, ensure_ascii=False),
-        encoding="utf-8",
-    )
+    write_json_atomic(run_directory / "run.json", record.model_dump(mode="json"))
 
 
 def _make_run_id(model_id: str, source_stem: str) -> str:
