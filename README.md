@@ -184,6 +184,7 @@ Juges auto : [docs/lab-auto-judges.md](docs/lab-auto-judges.md)
 | [docs/benchmark-v0.md](docs/benchmark-v0.md) | Protocole benchmark |
 | [docs/worker-protocol.md](docs/worker-protocol.md) | Workers isolés |
 | [docs/evidence-bundles.md](docs/evidence-bundles.md) | Evidence ZIP |
+| [docs/schema-versioning.md](docs/schema-versioning.md) | Schémas JSON et migrations |
 | [docs/blind-evaluation.md](docs/blind-evaluation.md) | A/B à l’aveugle |
 | [docs/nvidia-export.md](docs/nvidia-export.md) | Pack RTX |
 | [docs/mflux-setup.md](docs/mflux-setup.md) | SeedVR2 sur Apple Silicon |

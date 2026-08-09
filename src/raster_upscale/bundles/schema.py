@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from raster_upscale.contracts.migrations import DocumentKind, migrate_evidence_document
 
 
 class StrictModel(BaseModel):
@@ -27,7 +29,8 @@ class SessionAuditRecord(StrictModel):
 
 
 class EvidenceBundleManifest(StrictModel):
-    schema_version: Literal[1] = 1
+    schema_version: Literal[2] = 2
+    document_type: Literal["evidence-bundle"] = "evidence-bundle"
     bundle_id: str
     created_at: datetime
     source_type: Literal["benchmark-session"] = "benchmark-session"
@@ -38,3 +41,8 @@ class EvidenceBundleManifest(StrictModel):
     redaction_scope: str
     audit: SessionAuditRecord
     files: list[BundleFileRecord]
+
+    @model_validator(mode="before")
+    @classmethod
+    def migrate_legacy_schema(cls, value: Any) -> Any:
+        return migrate_evidence_document(value, kind=DocumentKind.EVIDENCE_BUNDLE)

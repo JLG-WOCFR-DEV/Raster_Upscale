@@ -1,0 +1,563 @@
+{
+  "$defs": {
+    "EnvironmentRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "executable": {
+          "title": "Executable",
+          "type": "string"
+        },
+        "machine": {
+          "title": "Machine",
+          "type": "string"
+        },
+        "os": {
+          "title": "Os",
+          "type": "string"
+        },
+        "os_release": {
+          "title": "Os Release",
+          "type": "string"
+        },
+        "packages": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Packages",
+          "type": "object"
+        },
+        "processor": {
+          "title": "Processor",
+          "type": "string"
+        },
+        "python": {
+          "title": "Python",
+          "type": "string"
+        }
+      },
+      "required": [
+        "os",
+        "os_release",
+        "machine",
+        "processor",
+        "python",
+        "executable"
+      ],
+      "title": "EnvironmentRecord",
+      "type": "object"
+    },
+    "ErrorRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "traceback_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Traceback Path"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "message"
+      ],
+      "title": "ErrorRecord",
+      "type": "object"
+    },
+    "GeometryRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "effective_scale_x": {
+          "title": "Effective Scale X",
+          "type": "number"
+        },
+        "effective_scale_y": {
+          "title": "Effective Scale Y",
+          "type": "number"
+        },
+        "source_height": {
+          "title": "Source Height",
+          "type": "integer"
+        },
+        "source_width": {
+          "title": "Source Width",
+          "type": "integer"
+        },
+        "target_height": {
+          "title": "Target Height",
+          "type": "integer"
+        },
+        "target_width": {
+          "title": "Target Width",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "source_width",
+        "source_height",
+        "target_width",
+        "target_height",
+        "effective_scale_x",
+        "effective_scale_y"
+      ],
+      "title": "GeometryRecord",
+      "type": "object"
+    },
+    "MemoryRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "gpu_peak_memory_mb": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gpu Peak Memory Mb"
+        },
+        "rss_end_mb": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rss End Mb"
+        },
+        "rss_peak_mb": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rss Peak Mb"
+        },
+        "rss_start_mb": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rss Start Mb"
+        }
+      },
+      "title": "MemoryRecord",
+      "type": "object"
+    },
+    "RunRequestRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "actual_dtype": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Actual Dtype"
+        },
+        "device": {
+          "title": "Device",
+          "type": "string"
+        },
+        "dtype": {
+          "title": "Dtype",
+          "type": "string"
+        },
+        "model_id": {
+          "title": "Model Id",
+          "type": "string"
+        },
+        "model_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Path"
+        },
+        "model_path_sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Path Sha256"
+        },
+        "model_security": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Security"
+        },
+        "parameters": {
+          "additionalProperties": true,
+          "title": "Parameters",
+          "type": "object"
+        },
+        "reference_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reference Path"
+        },
+        "reference_path_sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reference Path Sha256"
+        },
+        "requested_dtype": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Requested Dtype"
+        },
+        "scale": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Scale"
+        },
+        "seed": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Seed"
+        },
+        "source_path": {
+          "title": "Source Path",
+          "type": "string"
+        },
+        "target_height": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target Height"
+        },
+        "target_width": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target Width"
+        }
+      },
+      "required": [
+        "model_id",
+        "source_path",
+        "device",
+        "dtype",
+        "seed"
+      ],
+      "title": "RunRequestRecord",
+      "type": "object"
+    },
+    "RunStatus": {
+      "enum": [
+        "running",
+        "succeeded",
+        "failed"
+      ],
+      "title": "RunStatus",
+      "type": "string"
+    },
+    "TimingRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "infer_seconds": {
+          "default": 0.0,
+          "title": "Infer Seconds",
+          "type": "number"
+        },
+        "load_seconds": {
+          "default": 0.0,
+          "title": "Load Seconds",
+          "type": "number"
+        },
+        "prepare_seconds": {
+          "default": 0.0,
+          "title": "Prepare Seconds",
+          "type": "number"
+        },
+        "report_seconds": {
+          "default": 0.0,
+          "title": "Report Seconds",
+          "type": "number"
+        },
+        "total_seconds": {
+          "default": 0.0,
+          "title": "Total Seconds",
+          "type": "number"
+        },
+        "unload_seconds": {
+          "default": 0.0,
+          "title": "Unload Seconds",
+          "type": "number"
+        }
+      },
+      "title": "TimingRecord",
+      "type": "object"
+    }
+  },
+  "$id": "https://raster-upscale.local/schemas/run-record-v2.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "adapter_metrics": {
+      "additionalProperties": true,
+      "title": "Adapter Metrics",
+      "type": "object"
+    },
+    "artifacts": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Artifacts",
+      "type": "object"
+    },
+    "completed_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Completed At"
+    },
+    "context": {
+      "additionalProperties": true,
+      "title": "Context",
+      "type": "object"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "document_type": {
+      "const": "run",
+      "default": "run",
+      "title": "Document Type",
+      "type": "string"
+    },
+    "environment": {
+      "$ref": "#/$defs/EnvironmentRecord"
+    },
+    "error": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ErrorRecord"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "geometry": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/GeometryRecord"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "input": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Input"
+    },
+    "memory": {
+      "$ref": "#/$defs/MemoryRecord"
+    },
+    "model_manifest": {
+      "additionalProperties": true,
+      "title": "Model Manifest",
+      "type": "object"
+    },
+    "output": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Output"
+    },
+    "precision_status": {
+      "default": "unverified",
+      "enum": [
+        "verified",
+        "unverified"
+      ],
+      "title": "Precision Status",
+      "type": "string"
+    },
+    "quality_metrics": {
+      "additionalProperties": true,
+      "title": "Quality Metrics",
+      "type": "object"
+    },
+    "reference": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reference"
+    },
+    "request": {
+      "$ref": "#/$defs/RunRequestRecord"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 2,
+      "default": 2,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "status": {
+      "$ref": "#/$defs/RunStatus"
+    },
+    "timings": {
+      "$ref": "#/$defs/TimingRecord"
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    }
+  },
+  "required": [
+    "run_id",
+    "created_at",
+    "status",
+    "request",
+    "model_manifest",
+    "environment"
+  ],
+  "title": "RunRecord",
+  "type": "object"
+}

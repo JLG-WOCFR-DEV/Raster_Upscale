@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "run_id": "legacy-run",
+  "created_at": "2026-01-01T00:00:00Z",
+  "completed_at": "2026-01-01T00:00:01Z",
+  "status": "succeeded",
+  "request": {
+    "model_id": "lanczos",
+    "source_path": "/legacy/source.png",
+    "scale": 2.0,
+    "target_width": null,
+    "target_height": null,
+    "device": "cpu",
+    "dtype": "uint8",
+    "seed": 7,
+    "parameters": {}
+  },
+  "model_manifest": {},
+  "environment": {
+    "os": "LegacyOS",
+    "os_release": "1",
+    "machine": "fixture",
+    "processor": "fixture",
+    "python": "3.11.0",
+    "executable": "/legacy/python",
+    "packages": {}
+  },
+  "context": {}
+}

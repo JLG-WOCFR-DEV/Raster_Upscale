@@ -4,7 +4,9 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from raster_upscale.contracts.migrations import DocumentKind, migrate_evidence_document
 
 
 class StrictModel(BaseModel):
@@ -28,7 +30,8 @@ class CaseBenchmarkRecord(StrictModel):
 
 
 class BenchmarkSessionRecord(StrictModel):
-    schema_version: Literal[1] = 1
+    schema_version: Literal[2] = 2
+    document_type: Literal["benchmark-session"] = "benchmark-session"
     session_id: str
     created_at: datetime
     completed_at: datetime | None = None
@@ -51,3 +54,8 @@ class BenchmarkSessionRecord(StrictModel):
     selected_cases: list[str] = Field(default_factory=list)
     results: list[CaseBenchmarkRecord] = Field(default_factory=list)
     artifacts: dict[str, str] = Field(default_factory=dict)
+
+    @model_validator(mode="before")
+    @classmethod
+    def migrate_legacy_schema(cls, value: Any) -> Any:
+        return migrate_evidence_document(value, kind=DocumentKind.BENCHMARK_SESSION)

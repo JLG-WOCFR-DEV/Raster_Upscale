@@ -1,0 +1,57 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+from pydantic import ValidationError
+
+from raster_upscale.benchmark.schema import BenchmarkSessionRecord
+from raster_upscale.bundles.schema import EvidenceBundleManifest
+from raster_upscale.contracts.json_schema import exported_json_schemas
+from raster_upscale.runs.schema import RunRecord
+
+_FIXTURES = Path(__file__).parent / "fixtures" / "schema-v1"
+
+
+def test_v1_golden_evidence_migrates_to_v2_without_mutating_source() -> None:
+    run_text = (_FIXTURES / "run.json").read_text(encoding="utf-8")
+    session_text = (_FIXTURES / "session.json").read_text(encoding="utf-8")
+    bundle_text = (_FIXTURES / "evidence-bundle.json").read_text(encoding="utf-8")
+
+    run = RunRecord.model_validate_json(run_text)
+    session = BenchmarkSessionRecord.model_validate_json(session_text)
+    bundle = EvidenceBundleManifest.model_validate_json(bundle_text)
+
+    assert (run.schema_version, run.document_type) == (2, "run")
+    assert run.request.requested_dtype == "uint8"
+    assert run.request.actual_dtype is None
+    assert run.precision_status == "unverified"
+    assert (session.schema_version, session.document_type) == (2, "benchmark-session")
+    assert session.requested_dtype == "uint8"
+    assert session.model_security is None
+    assert (bundle.schema_version, bundle.document_type) == (2, "evidence-bundle")
+    assert json.loads(run_text)["schema_version"] == 1
+
+
+@pytest.mark.parametrize(
+    ("model", "fixture"),
+    [
+        (RunRecord, "run.json"),
+        (BenchmarkSessionRecord, "session.json"),
+        (EvidenceBundleManifest, "evidence-bundle.json"),
+    ],
+)
+def test_future_evidence_versions_fail_closed(model, fixture: str) -> None:
+    payload = json.loads((_FIXTURES / fixture).read_text(encoding="utf-8"))
+    payload["schema_version"] = 999
+
+    with pytest.raises(ValidationError, match="newer than supported"):
+        model.model_validate(payload)
+
+
+def test_checked_in_json_schemas_match_models() -> None:
+    root = Path(__file__).parents[1] / "schemas"
+    for filename, expected in exported_json_schemas().items():
+        actual = json.loads((root / filename).read_text(encoding="utf-8"))
+        assert actual == expected

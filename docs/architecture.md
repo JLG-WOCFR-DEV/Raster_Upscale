@@ -130,6 +130,11 @@ POSIX. This covers run/session records, corpus manifests, worker requests/respon
 commands, model receipts, campaign state and evaluation proof JSON. A crash before replace
 keeps the previous document; a crash after replace leaves the complete new document.
 
+Canonical run, benchmark-session and evidence-bundle documents are written as schema v2 with
+an explicit `document_type`. Version-aware readers migrate v1 evidence in memory and reject
+unknown future versions. Checked-in JSON Schemas and golden legacy fixtures prevent contract
+drift; see [schema-versioning.md](schema-versioning.md).
+
 ## Security boundary
 
 Worker outputs and declared artifacts must stay inside the run directory. Request ids match,

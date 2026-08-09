@@ -1,0 +1,290 @@
+{
+  "$defs": {
+    "CaseBenchmarkRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "case_id": {
+          "title": "Case Id",
+          "type": "string"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        },
+        "family": {
+          "title": "Family",
+          "type": "string"
+        },
+        "quality_metrics": {
+          "additionalProperties": true,
+          "title": "Quality Metrics",
+          "type": "object"
+        },
+        "run_directory": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Run Directory"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Run Id"
+        },
+        "status": {
+          "$ref": "#/$defs/CaseBenchmarkStatus"
+        },
+        "total_seconds": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Total Seconds"
+        }
+      },
+      "required": [
+        "case_id",
+        "family",
+        "status"
+      ],
+      "title": "CaseBenchmarkRecord",
+      "type": "object"
+    },
+    "CaseBenchmarkStatus": {
+      "enum": [
+        "succeeded",
+        "failed"
+      ],
+      "title": "CaseBenchmarkStatus",
+      "type": "string"
+    }
+  },
+  "$id": "https://raster-upscale.local/schemas/benchmark-session-v2.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "actual_dtype": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Actual Dtype"
+    },
+    "artifacts": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Artifacts",
+      "type": "object"
+    },
+    "completed_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Completed At"
+    },
+    "corpus_manifest": {
+      "title": "Corpus Manifest",
+      "type": "string"
+    },
+    "corpus_sha256": {
+      "title": "Corpus Sha256",
+      "type": "string"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "device": {
+      "title": "Device",
+      "type": "string"
+    },
+    "document_type": {
+      "const": "benchmark-session",
+      "default": "benchmark-session",
+      "title": "Document Type",
+      "type": "string"
+    },
+    "dtype": {
+      "title": "Dtype",
+      "type": "string"
+    },
+    "error": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Error"
+    },
+    "model_id": {
+      "title": "Model Id",
+      "type": "string"
+    },
+    "model_path": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Model Path"
+    },
+    "model_path_sha256": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Model Path Sha256"
+    },
+    "model_security": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Model Security"
+    },
+    "model_session": {
+      "additionalProperties": true,
+      "title": "Model Session",
+      "type": "object"
+    },
+    "parameters": {
+      "additionalProperties": true,
+      "title": "Parameters",
+      "type": "object"
+    },
+    "precision_status": {
+      "default": "unverified",
+      "enum": [
+        "verified",
+        "unverified"
+      ],
+      "title": "Precision Status",
+      "type": "string"
+    },
+    "requested_dtype": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Requested Dtype"
+    },
+    "results": {
+      "items": {
+        "$ref": "#/$defs/CaseBenchmarkRecord"
+      },
+      "title": "Results",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": 2,
+      "default": 2,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "seed": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Seed"
+    },
+    "selected_cases": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Selected Cases",
+      "type": "array"
+    },
+    "selected_families": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Selected Families",
+      "type": "array"
+    },
+    "session_id": {
+      "title": "Session Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "session_id",
+    "created_at",
+    "model_id",
+    "corpus_manifest",
+    "corpus_sha256",
+    "device",
+    "dtype",
+    "seed"
+  ],
+  "title": "BenchmarkSessionRecord",
+  "type": "object"
+}
