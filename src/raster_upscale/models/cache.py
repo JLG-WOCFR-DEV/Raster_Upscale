@@ -8,15 +8,16 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from contextlib import contextmanager
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import StrEnum
 from pathlib import Path
-from typing import BinaryIO, Callable, Iterator
-from raster_upscale.env import getenv
+from typing import BinaryIO
 
 from raster_upscale import __version__
+from raster_upscale.env import getenv
 from raster_upscale.image.io import sha256_file
 from raster_upscale.manifests.schema import ArtifactSpec, ModelManifest
 
@@ -49,6 +50,7 @@ class AssetStatus:
 
 
 ProgressCallback = Callable[[int, int | None], None]
+DEFAULT_MAX_DOWNLOAD_BYTES = 32 * 1024 * 1024 * 1024
 
 
 def default_model_cache() -> Path:
@@ -68,8 +70,16 @@ def default_model_cache() -> Path:
 
 
 class ModelAssetStore:
-    def __init__(self, root: Path | None = None) -> None:
+    def __init__(
+        self,
+        root: Path | None = None,
+        *,
+        max_download_bytes: int = DEFAULT_MAX_DOWNLOAD_BYTES,
+    ) -> None:
+        if max_download_bytes < 1:
+            raise ValueError("max_download_bytes must be positive")
         self.root = (root or default_model_cache()).expanduser().resolve()
+        self.max_download_bytes = max_download_bytes
 
     def managed_artifact(self, manifest: ModelManifest) -> ArtifactSpec | None:
         artifact = manifest.checkpoint
@@ -233,6 +243,16 @@ class ModelAssetStore:
                         raw_total = response.headers.get("Content-Length")
                         total = int(raw_total) if raw_total and raw_total.isdigit() else None
                         max_bytes = artifact.size_bytes
+                        if max_bytes is not None and max_bytes > self.max_download_bytes:
+                            raise ModelAssetError(
+                                f"Declared checkpoint size {max_bytes} exceeds download limit "
+                                f"{self.max_download_bytes} for '{manifest.id}'"
+                            )
+                        if total is not None and total > self.max_download_bytes:
+                            raise ModelAssetError(
+                                f"Download Content-Length {total} exceeds download limit "
+                                f"{self.max_download_bytes} for '{manifest.id}'"
+                            )
                         if max_bytes is not None and total is not None and total != max_bytes:
                             raise ModelAssetError(
                                 f"Download Content-Length {total} does not match declared "
@@ -243,6 +263,7 @@ class ModelAssetStore:
                             temporary,
                             total=total if total is not None else max_bytes,
                             max_bytes=max_bytes,
+                            hard_max_bytes=self.max_download_bytes,
                             progress=progress,
                         )
                 except ModelAssetError:
@@ -263,10 +284,8 @@ class ModelAssetStore:
         existed = path.exists()
         path.unlink(missing_ok=True)
         path.with_suffix(path.suffix + ".receipt.json").unlink(missing_ok=True)
-        try:
+        with suppress(OSError):
             path.parent.rmdir()
-        except OSError:
-            pass
         return existed
 
     def _accepted_artifact(
@@ -304,6 +323,7 @@ class ModelAssetStore:
         *,
         total: int | None,
         max_bytes: int | None,
+        hard_max_bytes: int = DEFAULT_MAX_DOWNLOAD_BYTES,
         progress: ProgressCallback | None,
     ) -> None:
         downloaded = 0
@@ -313,6 +333,11 @@ class ModelAssetStore:
                 if max_bytes is not None and downloaded > max_bytes:
                     raise ModelAssetError(
                         f"Download exceeded declared size of {max_bytes} bytes "
+                        f"(received at least {downloaded})"
+                    )
+                if downloaded > hard_max_bytes:
+                    raise ModelAssetError(
+                        f"Download exceeded hard download limit of {hard_max_bytes} bytes "
                         f"(received at least {downloaded})"
                     )
                 output.write(chunk)
@@ -390,9 +415,7 @@ class ModelAssetStore:
                     pid = int(raw)
 
         stale = False
-        if pid is not None and not self._pid_is_alive(pid):
-            stale = True
-        elif age_seconds > self._LOCK_STALE_SECONDS:
+        if pid is not None and not self._pid_is_alive(pid) or age_seconds > self._LOCK_STALE_SECONDS:
             stale = True
 
         if not stale:

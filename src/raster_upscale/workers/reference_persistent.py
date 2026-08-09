@@ -25,9 +25,16 @@ def _emit(event: PersistentEvent) -> None:
     print(encode_persistent_message(event), flush=True)
 
 
-def _run_request(request_path: Path, response_path: Path, request_index: int) -> WorkerStatus:
-    request = read_request(request_path)
+def _run_request(
+    request_path: Path,
+    response_path: Path,
+    request_id: str,
+    request_index: int,
+) -> WorkerStatus:
     try:
+        request = read_request(request_path)
+        if request.request_id != request_id:
+            raise ValueError("worker request_id does not match persistent command")
         input_path = Path(request.input_path)
         output_path = Path(request.output_path)
         with Image.open(input_path) as source:
@@ -41,7 +48,7 @@ def _run_request(request_path: Path, response_path: Path, request_index: int) ->
             response_path,
             WorkerResponse(
                 protocol_version=2,
-                request_id=request.request_id,
+                request_id=request_id,
                 status=WorkerStatus.SUCCEEDED,
                 output_path=str(output_path),
                 warnings=["Persistent protocol fixture only; not a learned SR engine."],
@@ -60,7 +67,7 @@ def _run_request(request_path: Path, response_path: Path, request_index: int) ->
             response_path,
             WorkerResponse(
                 protocol_version=2,
-                request_id=request.request_id,
+                request_id=request_id,
                 status=WorkerStatus.FAILED,
                 error=WorkerError(
                     type=type(exc).__name__,
@@ -130,6 +137,7 @@ def main() -> None:
                 status = _run_request(
                     Path(command.request_path or ""),
                     Path(command.response_path or ""),
+                    command.request_id or "",
                     request_index,
                 )
                 _emit(

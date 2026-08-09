@@ -3,17 +3,17 @@
 from __future__ import annotations
 
 import json
+import shutil
 from pathlib import Path
 
 import yaml
+from PIL import Image, ImageDraw
 from typer.testing import CliRunner
 
 from raster_upscale.campaign.io import load_campaign
 from raster_upscale.campaign.judge_runner import run_judges
 from raster_upscale.cli import app
 from raster_upscale.runs.orchestrator import RunOrchestrator
-from PIL import Image, ImageDraw
-import shutil
 
 
 def _tiny_session(root: Path, *, model: str, psnr: float) -> Path:
@@ -129,3 +129,28 @@ def test_cli_judge_help() -> None:
     result = runner.invoke(app, ["judge", "run", "--help"])
     assert result.exit_code == 0
     assert "lpips" in result.stdout.lower() or "session" in result.stdout.lower()
+
+
+def test_campaign_run_skip_judges_exits_nonzero_when_a_benchmark_fails(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    campaign_path = tmp_path / "campaign.yaml"
+    campaign_path.write_text("schema_version: 1\n", encoding="utf-8")
+
+    monkeypatch.setattr(
+        "raster_upscale.campaign.runner.run_campaign_benchmarks",
+        lambda *args, **kwargs: {
+            "benchmarks": {
+                "broken": {"ok": False, "error": "benchmark boom"},
+            }
+        },
+    )
+
+    result = CliRunner().invoke(
+        app,
+        ["campaign", "run", str(campaign_path), "--skip-judges"],
+    )
+
+    assert result.exit_code == 1
+    assert "benchmark boom" in result.stderr

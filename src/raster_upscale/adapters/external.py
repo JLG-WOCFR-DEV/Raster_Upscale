@@ -60,6 +60,8 @@ class PersistentWorkerSession:
     worker_id: str | None = None
     ready_metrics: dict[str, object] = field(default_factory=dict)
     request_count: int = 0
+    stdout_offset: int = 0
+    stderr_offset: int = 0
     closed: bool = False
 
 
@@ -225,6 +227,8 @@ class ExternalProcessAdapter(ModelAdapter):
             raise
         session.worker_id = ready.worker_id
         session.ready_metrics = dict(ready.metrics)
+        session.stdout_offset = _file_size(stdout_path)
+        session.stderr_offset = _file_size(stderr_path)
         return session
 
     def _infer_one_shot(
@@ -324,8 +328,16 @@ class ExternalProcessAdapter(ModelAdapter):
             timeout_seconds=loaded_model.spec.timeout_seconds,
         )
         loaded_model.request_count += 1
-        _snapshot_file(loaded_model.stdout_path, paths.stdout)
-        _snapshot_file(loaded_model.stderr_path, paths.stderr)
+        loaded_model.stdout_offset = _snapshot_file(
+            loaded_model.stdout_path,
+            paths.stdout,
+            offset=loaded_model.stdout_offset,
+        )
+        loaded_model.stderr_offset = _snapshot_file(
+            loaded_model.stderr_path,
+            paths.stderr,
+            offset=loaded_model.stderr_offset,
+        )
         response = _read_and_validate_response(
             paths.response,
             request_id=request_id,
@@ -508,7 +520,7 @@ def _wait_for_event(
                     raise RuntimeError(
                         f"persistent worker exited with code {session.process.returncode}; "
                         f"see {session.stderr_path}"
-                    )
+                    ) from None
                 continue
             if isinstance(item, BaseException):
                 raise RuntimeError(f"persistent worker protocol reader failed: {item}") from item
@@ -561,11 +573,24 @@ def _copy_stream(stream: TextIO, log_path: Path) -> None:
             log.flush()
 
 
-def _snapshot_file(source: Path, destination: Path) -> None:
-    destination.write_text(
-        source.read_text(encoding="utf-8", errors="replace") if source.exists() else "",
-        encoding="utf-8",
-    )
+def _file_size(path: Path) -> int:
+    try:
+        return path.stat().st_size
+    except OSError:
+        return 0
+
+
+def _snapshot_file(source: Path, destination: Path, *, offset: int = 0) -> int:
+    if not source.exists():
+        destination.write_text("", encoding="utf-8")
+        return 0
+    with source.open("rb") as stream:
+        size = _file_size(source)
+        stream.seek(min(offset, size))
+        payload = stream.read()
+        end_offset = stream.tell()
+    destination.write_text(payload.decode("utf-8", errors="replace"), encoding="utf-8")
+    return end_offset
 
 
 def _worker_environment(spec: ExternalWorkerSpec) -> dict[str, str]:

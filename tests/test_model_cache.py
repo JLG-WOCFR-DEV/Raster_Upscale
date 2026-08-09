@@ -122,6 +122,23 @@ def test_copy_download_rejects_short_payload(tmp_path: Path) -> None:
         )
 
 
+def test_copy_download_caps_payload_when_declared_size_is_unknown(tmp_path: Path) -> None:
+    destination = tmp_path / "unknown-size.part"
+    source = io.BytesIO(b"0123456789abcdef")
+
+    with pytest.raises(ModelAssetError, match="download limit"):
+        ModelAssetStore._copy_download(
+            source,
+            destination,
+            total=None,
+            max_bytes=None,
+            hard_max_bytes=8,
+            progress=None,
+        )
+
+    assert destination.stat().st_size <= 8
+
+
 def test_stale_lock_is_cleared_for_dead_pid(tmp_path: Path) -> None:
     store = ModelAssetStore(tmp_path / "cache")
     destination = tmp_path / "cache" / "fixture-model" / "model.safetensors"

@@ -73,6 +73,12 @@ class MFluxSeedVR2Engine:
             ) from exc
 
         self.mx = mx
+        self.dtype_name = _resolve_precision(command.dtype)
+        ModelConfig.precision = {
+            "fp16": mx.float16,
+            "fp32": mx.float32,
+            "bf16": mx.bfloat16,
+        }[self.dtype_name]
         self.model_path = _model_path(command)
         self.quantize_bits = _quantize_bits(self.parameters)
         self.cache_limit_gb = _cache_limit_gb(self.parameters)
@@ -108,6 +114,7 @@ class MFluxSeedVR2Engine:
             "model_path": str(self.model_path) if self.model_path else None,
             "model_source": "local" if self.model_path else "mflux-managed",
             "quantize_bits": self.quantize_bits,
+            "dtype": self.dtype_name,
             "mlx_cache_limit_gb": self.cache_limit_gb or None,
             "model_load_seconds": round(self.load_seconds, 6),
             "platform": platform.platform(),
@@ -231,15 +238,18 @@ def _run_request(
     engine: MFluxSeedVR2Engine,
     request_path: Path,
     response_path: Path,
+    request_id: str,
 ) -> WorkerStatus:
-    request = read_request(request_path)
     try:
+        request = read_request(request_path)
+        if request.request_id != request_id:
+            raise ValueError("worker request_id does not match persistent command")
         output_path, metrics, warnings = engine.infer(request)
         write_response(
             response_path,
             WorkerResponse(
                 protocol_version=2,
-                request_id=request.request_id,
+                request_id=request_id,
                 status=WorkerStatus.SUCCEEDED,
                 output_path=str(output_path),
                 warnings=warnings,
@@ -252,7 +262,7 @@ def _run_request(
             response_path,
             WorkerResponse(
                 protocol_version=2,
-                request_id=request.request_id,
+                request_id=request_id,
                 status=WorkerStatus.FAILED,
                 error=WorkerError(
                     type=type(exc).__name__,
@@ -327,6 +337,7 @@ def main() -> None:
                 engine,
                 Path(command.request_path or ""),
                 Path(command.response_path or ""),
+                command.request_id or "",
             )
             _emit(
                 PersistentEvent(
@@ -359,6 +370,16 @@ def _installed_mflux_version() -> str:
         return package_metadata.version("mflux")
     except package_metadata.PackageNotFoundError as exc:
         raise MFluxConfigurationError("mflux is not installed in the worker environment") from exc
+
+
+def _resolve_precision(dtype: str | None) -> str:
+    if dtype in {None, "auto"}:
+        return "bf16"
+    if dtype == "fp16":
+        return "fp16"
+    if dtype in {"fp32", "bf16"}:
+        return dtype
+    raise MFluxConfigurationError(f"unsupported MFLUX SeedVR2 dtype: {dtype}")
 
 
 def _require_apple_silicon() -> None:

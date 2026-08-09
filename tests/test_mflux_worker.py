@@ -11,6 +11,7 @@ from raster_upscale.workers.mflux_seedvr2_persistent import (
     EXPECTED_MFLUX_VERSION,
     MFluxConfigurationError,
     MFluxSeedVR2Engine,
+    _resolve_precision,
 )
 from raster_upscale.workers.protocol import PersistentCommand, WorkerGeometry, WorkerRequest
 
@@ -29,6 +30,9 @@ class _FakeSeedVR2:
 
 def _install_fake_mflux(monkeypatch: pytest.MonkeyPatch) -> types.ModuleType:
     mx = types.ModuleType("mlx.core")
+    mx.float16 = "mlx.float16"
+    mx.float32 = "mlx.float32"
+    mx.bfloat16 = "mlx.bfloat16"
     mx.cache_limit = None
     mx.reset_count = 0
     mx.clear_count = 0
@@ -68,6 +72,7 @@ def _install_fake_mflux(monkeypatch: pytest.MonkeyPatch) -> types.ModuleType:
             return "seedvr2-3b-config"
 
     config.ModelConfig = FakeModelConfig
+    mx.model_config_class = FakeModelConfig
     seedvr2.SeedVR2 = _FakeSeedVR2
 
     modules = {
@@ -84,13 +89,17 @@ def _install_fake_mflux(monkeypatch: pytest.MonkeyPatch) -> types.ModuleType:
     return mx
 
 
-def _load_command(parameters: dict[str, object] | None = None) -> PersistentCommand:
+def _load_command(
+    parameters: dict[str, object] | None = None,
+    *,
+    dtype: str = "fp16",
+) -> PersistentCommand:
     return PersistentCommand(
         event="load",
         model_id="mflux-seedvr2-3b",
         session_directory="/tmp/mflux-test-session",
         device="mlx",
-        dtype="fp16",
+        dtype=dtype,
         seed=17,
         parameters=parameters or {},
         manifest={"implementation": {"revision": EXPECTED_MFLUX_VERSION}},
@@ -184,6 +193,24 @@ def test_mflux_engine_rejects_unpinned_runtime(monkeypatch: pytest.MonkeyPatch) 
 
     with pytest.raises(MFluxConfigurationError, match="version mismatch"):
         MFluxSeedVR2Engine(_load_command())
+
+
+def test_mflux_engine_applies_requested_precision(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("RASTER_UPSCALE_ALLOW_NON_APPLE_MFLUX", "1")
+    monkeypatch.setattr(
+        "raster_upscale.workers.mflux_seedvr2_persistent.package_metadata.version",
+        lambda name: EXPECTED_MFLUX_VERSION,
+    )
+    mx = _install_fake_mflux(monkeypatch)
+
+    engine = MFluxSeedVR2Engine(_load_command(dtype="fp32"))
+
+    assert mx.model_config_class.precision == mx.float32
+    assert engine.metrics()["dtype"] == "fp32"
+
+
+def test_mflux_auto_preserves_upstream_bfloat16_default() -> None:
+    assert _resolve_precision("auto") == "bf16"
 
 
 def test_mflux_engine_requires_apple_silicon_by_default(

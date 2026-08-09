@@ -29,6 +29,12 @@ class BundleError(ValueError):
 
 
 _WINDOWS_ABSOLUTE = re.compile(r"^[A-Za-z]:[\\/]")
+_QUOTED_ABSOLUTE_PATH = re.compile(
+    r"(?P<quote>[\"'])(?P<path>(?:[A-Za-z]:[\\/]|/)[^\"'\r\n]+)(?P=quote)"
+)
+_UNQUOTED_ABSOLUTE_PATH = re.compile(
+    r"(?<![A-Za-z0-9:/\\])(?P<path>(?:[A-Za-z]:[\\/]|/)[^\s\"'<>]+)"
+)
 
 # Hard limits for untrusted evidence ZIPs (zip-bomb / memory-exhaustion mitigation).
 DEFAULT_MAX_MEMBER_BYTES = 512 * 1024 * 1024  # 512 MiB per file
@@ -339,6 +345,79 @@ def extract_session_bundle(
     return manifest, destination
 
 
+def extract_untrusted_zip(
+    archive_path: Path,
+    destination: Path,
+    *,
+    max_member_bytes: int = DEFAULT_MAX_MEMBER_BYTES,
+    max_total_uncompressed_bytes: int = DEFAULT_MAX_TOTAL_UNCOMPRESSED_BYTES,
+    max_member_count: int = DEFAULT_MAX_MEMBER_COUNT,
+) -> Path:
+    """Extract an untrusted ZIP into a new directory after a full safety preflight."""
+    source = archive_path.resolve()
+    target = destination.resolve()
+    if not source.is_file():
+        raise BundleError(f"Archive does not exist: {source}")
+    if target.exists():
+        raise BundleError(f"Extraction destination already exists: {target}")
+    target.parent.mkdir(parents=True, exist_ok=True)
+
+    try:
+        with zipfile.ZipFile(source, "r") as archive:
+            members = archive.infolist()
+            names = [member.filename for member in members]
+            if len(members) > max_member_count:
+                raise BundleError(
+                    f"Archive has too many members ({len(members)} > {max_member_count})"
+                )
+            if len(names) != len(set(names)):
+                raise BundleError("Archive contains duplicate member names")
+
+            declared_total = 0
+            for member in members:
+                _validate_archive_name(member.filename)
+                if member.file_size > max_member_bytes:
+                    raise BundleError(
+                        f"Archive member {member.filename} uncompressed size "
+                        f"{member.file_size} exceeds limit {max_member_bytes}"
+                    )
+                declared_total += member.file_size
+                if declared_total > max_total_uncompressed_bytes:
+                    raise BundleError(
+                        "Archive declared uncompressed size exceeds limit "
+                        f"{max_total_uncompressed_bytes}"
+                    )
+
+            with tempfile.TemporaryDirectory(
+                prefix=f".{target.name}.extracting-",
+                dir=target.parent,
+            ) as temporary:
+                staging = Path(temporary) / "payload"
+                staging.mkdir()
+                written = 0
+                for member in members:
+                    member_target = _safe_child(staging, member.filename)
+                    if member.is_dir():
+                        member_target.mkdir(parents=True, exist_ok=True)
+                        continue
+                    member_target.parent.mkdir(parents=True, exist_ok=True)
+                    written += _extract_member_capped(
+                        archive,
+                        member,
+                        member_target,
+                        max_bytes=max_member_bytes,
+                    )
+                    if written > max_total_uncompressed_bytes:
+                        raise BundleError(
+                            "Archive extraction exceeded uncompressed size limit "
+                            f"{max_total_uncompressed_bytes}"
+                        )
+                staging.replace(target)
+    except zipfile.BadZipFile as exc:
+        raise BundleError(f"Invalid ZIP archive: {exc}") from exc
+    return target
+
+
 def _verify_recorded_image_hash(
     audit: SessionAuditRecord,
     run_directory: Path,
@@ -396,9 +475,9 @@ def _redact_structured_files(root: Path) -> None:
                     yaml.safe_dump(_redact_value(payload), sort_keys=False, allow_unicode=True),
                     encoding="utf-8",
                 )
-        except (OSError, ValueError, yaml.YAMLError):
-            # Evidence collection must not silently destroy an unfamiliar structured file.
-            continue
+        except (OSError, ValueError, yaml.YAMLError) as exc:
+            relative = path.relative_to(root).as_posix()
+            raise BundleError(f"Could not redact structured file {relative}: {exc}") from exc
 
 
 def _redact_value(value: Any) -> Any:
@@ -406,11 +485,32 @@ def _redact_value(value: Any) -> Any:
         return {key: _redact_value(item) for key, item in value.items()}
     if isinstance(value, list):
         return [_redact_value(item) for item in value]
-    if isinstance(value, str) and _looks_like_absolute_path(value):
-        normalized = value.replace("\\", "/").rstrip("/")
-        basename = normalized.rsplit("/", 1)[-1] or "root"
-        return f"redacted://local/{basename}"
+    if isinstance(value, str):
+        if _looks_like_absolute_path(value):
+            return _redacted_path(value)
+        return _redact_embedded_paths(value)
     return value
+
+
+def _redacted_path(value: str) -> str:
+    normalized = value.replace("\\", "/").rstrip("/")
+    basename = normalized.rsplit("/", 1)[-1] or "root"
+    return f"redacted://local/{basename}"
+
+
+def _redact_embedded_paths(value: str) -> str:
+    def replace_quoted(match: re.Match[str]) -> str:
+        quote = match.group("quote")
+        return f"{quote}{_redacted_path(match.group('path'))}{quote}"
+
+    def replace_unquoted(match: re.Match[str]) -> str:
+        raw = match.group("path")
+        path = raw.rstrip(".,;:)]}")
+        trailing = raw[len(path) :]
+        return _redacted_path(path) + trailing
+
+    redacted = _QUOTED_ABSOLUTE_PATH.sub(replace_quoted, value)
+    return _UNQUOTED_ABSOLUTE_PATH.sub(replace_unquoted, redacted)
 
 
 def _looks_like_absolute_path(value: str) -> bool:
@@ -462,11 +562,10 @@ def _assert_member_size_limits(
     if expected_size is not None and info.file_size not in {0, expected_size}:
         # Some writers leave file_size as 0 with data descriptors; allow that path
         # and rely on streaming verification below.
-        if info.file_size != 0:
-            raise BundleError(
-                f"Archive header size for {name} ({info.file_size}) does not match "
-                f"declared size {expected_size}"
-            )
+        raise BundleError(
+            f"Archive header size for {name} ({info.file_size}) does not match "
+            f"declared size {expected_size}"
+        )
 
 
 def _hash_member_streaming(

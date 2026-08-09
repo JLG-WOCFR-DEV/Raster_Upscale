@@ -42,7 +42,7 @@ capabilities:
   scales: [2, 3, 4]
   arbitrary_target_size: true
   devices: [mlx]
-  dtypes: [fp16, quantized]
+  dtypes: [fp16, fp32, bf16]
   deterministic_seed: true
   alpha: passthrough
   tiling:

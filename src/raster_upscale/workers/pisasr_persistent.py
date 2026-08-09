@@ -70,10 +70,9 @@ class PiSAEngine:
         try:
             import torch
             import torchvision.transforms.functional as tv_functional
-            from torchvision import transforms
-
             from pisasr import PiSASR_eval
             from src.my_utils.wavelet_color_fix import adain_color_fix, wavelet_color_fix
+            from torchvision import transforms
         except Exception as exc:
             raise PiSAConfigurationError(
                 "Could not import the pinned PiSA-SR environment. Run the setup script and "
@@ -222,15 +221,18 @@ def _run_request(
     engine: PiSAEngine,
     request_path: Path,
     response_path: Path,
+    request_id: str,
 ) -> WorkerStatus:
-    request = read_request(request_path)
     try:
+        request = read_request(request_path)
+        if request.request_id != request_id:
+            raise ValueError("worker request_id does not match persistent command")
         output_path, metrics, warnings = engine.infer(request)
         write_response(
             response_path,
             WorkerResponse(
                 protocol_version=2,
-                request_id=request.request_id,
+                request_id=request_id,
                 status=WorkerStatus.SUCCEEDED,
                 output_path=str(output_path),
                 warnings=warnings,
@@ -243,7 +245,7 @@ def _run_request(
             response_path,
             WorkerResponse(
                 protocol_version=2,
-                request_id=request.request_id,
+                request_id=request_id,
                 status=WorkerStatus.FAILED,
                 error=WorkerError(
                     type=type(exc).__name__,
@@ -318,6 +320,7 @@ def main() -> None:
                 engine,
                 Path(command.request_path or ""),
                 Path(command.response_path or ""),
+                command.request_id or "",
             )
             _emit(
                 PersistentEvent(

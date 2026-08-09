@@ -612,6 +612,7 @@ def import_funsd(
     download: bool = typer.Option(True, "--download/--no-download"),
 ) -> None:
     """Import FUNSD scanned forms into a lab corpus (research / non-commercial)."""
+    from raster_upscale.bundles.archive import extract_untrusted_zip
     from raster_upscale.corpus.scanned_forms import (
         FUNSD_DEFAULT_URL,
         generate_scanned_forms_corpus,
@@ -630,8 +631,6 @@ def import_funsd(
                 typer.echo(f"Downloading FUNSD from {FUNSD_DEFAULT_URL}")
                 urllib.request.urlretrieve(FUNSD_DEFAULT_URL, zip_path)  # noqa: S310
             if not extract_root.exists() or not any(extract_root.rglob("*.png")):
-                import zipfile
-
                 if not zip_path.is_file():
                     typer.echo(f"Missing {zip_path}; use --download", err=True)
                     raise typer.Exit(2)
@@ -639,9 +638,7 @@ def import_funsd(
                     import shutil
 
                     shutil.rmtree(extract_root)
-                extract_root.mkdir(parents=True, exist_ok=True)
-                with zipfile.ZipFile(zip_path) as zf:
-                    zf.extractall(extract_root)
+                extract_untrusted_zip(zip_path, extract_root)
             root = extract_root
         manifest, manifest_path, provenance = generate_scanned_forms_corpus(
             output,
@@ -1167,7 +1164,13 @@ def campaign_run(
             )
         else:
             typer.echo(f"[{bench_id}] FAILED: {info.get('error')}", err=True)
+    benchmarks_failed = any(
+        not info.get("ok") or bool(info.get("failed"))
+        for info in (bench_report.get("benchmarks") or {}).values()
+    )
     if skip_judges:
+        if benchmarks_failed:
+            raise typer.Exit(1)
         return
     overrides = {
         bench_id: Path(info["session_path"])
@@ -1186,7 +1189,7 @@ def campaign_run(
         status = "ok" if info.get("ok") else "FAIL"
         typer.echo(f"judge {name}: {status} → {info.get('output_dir')}")
     typer.echo(f"Summary: {judge_report.get('summary_path')}")
-    if not judge_report.get("all_ok"):
+    if benchmarks_failed or not judge_report.get("all_ok"):
         raise typer.Exit(1)
 
 

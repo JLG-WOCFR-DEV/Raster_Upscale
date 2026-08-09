@@ -12,6 +12,7 @@ from raster_upscale.bundles.archive import (
     audit_benchmark_session,
     create_session_bundle,
     extract_session_bundle,
+    extract_untrusted_zip,
     verify_session_bundle,
 )
 from raster_upscale.corpus.generate import generate_smoke_corpus
@@ -93,3 +94,55 @@ def test_bundle_rejects_declared_size_over_limit(tmp_path: Path) -> None:
             bundle_path,
             max_total_uncompressed_bytes=64,
         )
+
+
+def test_bundle_redacts_paths_embedded_in_structured_messages(tmp_path: Path) -> None:
+    session = _make_session(tmp_path)
+    session_payload = json.loads((session / "session.json").read_text(encoding="utf-8"))
+    run_path = session / session_payload["results"][0]["run_directory"] / "run.json"
+    run_payload = json.loads(run_path.read_text(encoding="utf-8"))
+    run_payload["warnings"].append(
+        'File "/Users/alice/project/worker.py", line 260; model: /Users/alice/models/a.safetensors'
+    )
+    run_path.write_text(json.dumps(run_payload), encoding="utf-8")
+
+    _, bundle_path = create_session_bundle(
+        session_directory=session,
+        output_path=tmp_path / "redacted.zip",
+    )
+    _, extracted = extract_session_bundle(
+        bundle_path=bundle_path,
+        output_directory=tmp_path / "redacted",
+    )
+    extracted_run = json.loads(
+        (extracted / "session" / run_path.relative_to(session)).read_text(encoding="utf-8")
+    )
+    warning = extracted_run["warnings"][-1]
+    assert "/Users/alice" not in warning
+    assert "redacted://local/worker.py" in warning
+    assert "redacted://local/a.safetensors" in warning
+
+
+def test_bundle_redaction_fails_closed_for_invalid_structured_file(tmp_path: Path) -> None:
+    session = _make_session(tmp_path)
+    (session / "unparseable.json").write_text("{private: /Users/alice/secret", encoding="utf-8")
+
+    with pytest.raises(BundleError, match="redact.*unparseable.json"):
+        create_session_bundle(
+            session_directory=session,
+            output_path=tmp_path / "invalid-structured.zip",
+        )
+
+
+def test_untrusted_zip_extraction_rejects_escape_without_partial_output(tmp_path: Path) -> None:
+    archive_path = tmp_path / "hostile.zip"
+    with zipfile.ZipFile(archive_path, "w") as archive:
+        archive.writestr("safe/page.png", b"png")
+        archive.writestr("../escaped.txt", b"secret")
+
+    destination = tmp_path / "extract"
+    with pytest.raises(BundleError, match="Unsafe archive member path"):
+        extract_untrusted_zip(archive_path, destination)
+
+    assert not destination.exists()
+    assert not (tmp_path / "escaped.txt").exists()
