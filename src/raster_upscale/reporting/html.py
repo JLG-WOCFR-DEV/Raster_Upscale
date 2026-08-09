@@ -10,7 +10,6 @@ from PIL import Image, ImageChops, ImageEnhance, ImageOps
 
 from raster_upscale.runs.schema import RunRecord
 
-
 PREVIEW_MAX_SIZE = (1400, 1000)
 _TEMPLATE_ENV = Environment(
     autoescape=select_autoescape(

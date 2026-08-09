@@ -23,7 +23,6 @@ from raster_upscale.corpus.repository import load_corpus
 from raster_upscale.image.io import sha256_file
 from raster_upscale.runs.importer import ExternalResultImporter
 
-
 _IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".tif", ".tiff"}
 
 

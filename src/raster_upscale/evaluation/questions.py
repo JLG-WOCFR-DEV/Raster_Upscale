@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from raster_upscale.evaluation.schema import EvaluationQuestion
 
-
 _QUESTIONS: dict[str, dict[str, tuple[str, str]]] = {
     "fr": {
         "fidelity": (

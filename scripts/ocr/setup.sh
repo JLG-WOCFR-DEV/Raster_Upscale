@@ -21,11 +21,11 @@ PYTHON="$ENV_ROOT/bin/python"
 
 # CPU wheels first (macOS arm64 / Linux). GPU users can reinstall paddlepaddle-gpu separately.
 if [[ "$(uname -s)" == "Darwin" ]]; then
-  "$PYTHON" -m pip install "paddlepaddle>=3.0.0,<3.3"
+  "$PYTHON" -m pip install "paddlepaddle>=3.3.1,<3.4"
 else
-  "$PYTHON" -m pip install "paddlepaddle>=3.0.0,<3.3"
+  "$PYTHON" -m pip install "paddlepaddle>=3.3.1,<3.4"
 fi
-"$PYTHON" -m pip install "paddleocr>=2.7,<3.8" "numpy>=1.26,<3" "Pillow>=11,<13"
+"$PYTHON" -m pip install "paddleocr>=3.7,<3.8" "numpy>=2.0.1,<3" "Pillow>=12.1.1,<13"
 "$PYTHON" -m pip install -e "$PROJECT_ROOT"
 
 cat <<EOF

@@ -8,12 +8,12 @@ import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
-from raster_upscale.env import getenv
 
 import yaml
 
 from raster_upscale.adapters.base import InferenceRequest, ModelLoadRequest, RuntimeContext
 from raster_upscale.adapters.registry import AdapterRegistry
+from raster_upscale.env import getenv
 from raster_upscale.image.geometry import resolve_target_geometry
 from raster_upscale.image.io import inspect_image, prepare_input, sha256_file
 from raster_upscale.manifests.parameters import resolve_parameters
@@ -387,7 +387,7 @@ class RunOrchestrator:
 
         except Exception as exc:
             if owns_loaded_model and loaded_model is not None and adapter is not None:
-                try:
+                try:  # noqa: SIM105 - unload failures must not hide the original exception
                     adapter.unload(loaded_model)
                 except Exception:
                     pass

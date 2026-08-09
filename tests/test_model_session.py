@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from PIL import Image
+
 from raster_upscale.adapters.base import (
     AdapterResult,
     InferenceRequest,
@@ -17,7 +19,6 @@ from raster_upscale.corpus.generate import generate_smoke_corpus
 from raster_upscale.image.io import save_with_source_metadata
 from raster_upscale.manifests.schema import AdapterKind, ModelManifest
 from raster_upscale.runs.orchestrator import RunOrchestrator
-from PIL import Image
 
 
 class CountingAdapter(ModelAdapter):

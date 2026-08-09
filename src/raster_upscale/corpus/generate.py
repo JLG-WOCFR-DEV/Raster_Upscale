@@ -22,7 +22,6 @@ from raster_upscale.corpus.schema import (
 )
 from raster_upscale.image.io import inspect_image, sha256_file
 
-
 CANVAS_SIZE = (640, 480)
 DEFAULT_SCALE = 4.0
 FAMILIES = (

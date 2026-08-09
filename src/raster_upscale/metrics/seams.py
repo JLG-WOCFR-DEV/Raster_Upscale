@@ -1,12 +1,12 @@
 from __future__ import annotations
 
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterable, Literal, Sequence
+from typing import Any, Literal
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageOps
-
 
 Orientation = Literal["vertical", "horizontal"]
 _PREVIEW_MAX_SIZE = (1400, 1000)
@@ -191,7 +191,7 @@ def _analyse_boundary(
         local = _parallel_gradients(gradients, boundary_index, axis=0, window=window)
 
     boundary = np.abs(signed)
-    if local.size:
+    if local.size:  # noqa: SIM108 - array fallback is clearer expanded
         local_baseline = np.median(local, axis=0)
     else:
         local_baseline = np.zeros_like(boundary)

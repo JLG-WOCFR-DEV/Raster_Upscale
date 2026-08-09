@@ -95,14 +95,16 @@ def slice_rank(
     cells: dict[str, dict[str, dict[str, float]]] = defaultdict(lambda: defaultdict(dict))
     skipped = 0
     for row in rows:
-        if full_view_only and row.get("view") not in (None, "full"):
+        if full_view_only and str(row.get("view", "full")) != "full":
             # ocr rank uses view=full or roi:*
-            if str(row.get("view", "full")) != "full":
-                continue
-        if row.get("ocr_cer") is not None and row.get("ocr_reference_chars") is not None:
-            if int(row["ocr_reference_chars"]) < 8:
-                skipped += 1
-                continue
+            continue
+        if (
+            row.get("ocr_cer") is not None
+            and row.get("ocr_reference_chars") is not None
+            and int(row["ocr_reference_chars"]) < 8
+        ):
+            skipped += 1
+            continue
         parsed = _parse_case(str(row.get("case_id") or ""))
         if not parsed:
             skipped += 1

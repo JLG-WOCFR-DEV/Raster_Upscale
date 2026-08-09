@@ -13,7 +13,6 @@ from raster_upscale.benchmark.schema import (
     CaseBenchmarkStatus,
 )
 
-
 _PRIMARY_METRICS = (
     "reference_psnr_db",
     "reference_mae_rgb",

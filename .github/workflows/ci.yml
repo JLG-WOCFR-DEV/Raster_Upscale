@@ -4,6 +4,9 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -14,25 +17,29 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
-        python-version: ["3.11", "3.12"]
+        python-version: ["3.11", "3.12", "3.13"]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
+          cache-dependency-path: pyproject.toml
       - name: Install package (dev)
         run: |
-          python -m pip install --upgrade pip
-          pip install -e ".[dev]"
-      - name: Ruff (core E/F)
-        # Full style suite still noisy; gate CI on correctness lint (E/F, no E501).
-        # Expand select= once broader clean-up lands.
-        if: matrix.python-version == '3.12'
-        run: ruff check src tests scripts/metrics --select E,F --ignore E501
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install -e ".[dev]"
+          python -m pip check
+      - name: Ruff
+        if: matrix.python-version == '3.13' && matrix.os == 'ubuntu-latest'
+        run: ruff check src tests scripts/metrics
+      - name: Pytest with coverage gate
+        if: matrix.python-version == '3.12' && matrix.os == 'ubuntu-latest'
+        run: pytest -ra --cov=raster_upscale --cov-report=term --cov-fail-under=67
       - name: Pytest
-        run: pytest
+        if: matrix.python-version != '3.12' || matrix.os != 'ubuntu-latest'
+        run: pytest -ra
       - name: Scoreboard smoke (synthetic reports)
         if: matrix.python-version == '3.12' && matrix.os == 'ubuntu-latest'
         shell: bash
@@ -63,3 +70,31 @@ jobs:
             --output "$tmp/board"
           test -f "$tmp/board/scoreboard.md"
           test -f "$tmp/board/scoreboard.json"
+
+  optional-dependencies:
+    name: extras (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: torch
+            extras: dev,spandrel,metrics,face
+            tests: tests/test_spandrel_tiled_inference.py tests/test_face_metrics.py tests/test_face_artifacts.py
+          - name: ocr
+            extras: dev,ocr
+            tests: tests/test_ocr_metrics.py
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install optional dependencies
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install -e ".[${{ matrix.extras }}]"
+          python -m pip check
+      - name: Focused optional-dependency tests
+        run: python -m pytest -ra ${{ matrix.tests }}

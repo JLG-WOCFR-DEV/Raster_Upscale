@@ -103,8 +103,8 @@ def compute_lpips_metrics(output_path: Path, reference_path: Path) -> dict[str, 
     """Optional LPIPS (AlexNet). Returns {} when torch/lpips are unavailable."""
     global _LPIPS_MODEL
     try:
-        import torch
         import lpips  # type: ignore[import-untyped]
+        import torch
     except Exception:
         return {}
 

@@ -11,7 +11,6 @@ from typing import Any
 from raster_upscale.benchmark.schema import BenchmarkSessionRecord, CaseBenchmarkStatus
 from raster_upscale.runs.schema import RunRecord
 
-
 _METRIC_COLUMNS = (
     ("reference_psnr_db", "PSNR ↑", 3),
     ("reference_mae_rgb", "MAE RGB ↓", 3),

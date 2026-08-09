@@ -81,7 +81,7 @@ def compute_face_artifact_metrics(
 
     lap_out = _laplacian_var(out_l)
     lap_ref = _laplacian_var(ref_l)
-    if lap_ref > 1e-6:
+    if lap_ref > 1e-6:  # noqa: SIM108 - nested fallback is clearer expanded
         lap_ratio = lap_out / lap_ref
     else:
         lap_ratio = 1.0 if lap_out < 1e-6 else float("inf")

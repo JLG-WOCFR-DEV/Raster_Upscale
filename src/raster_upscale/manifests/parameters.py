@@ -15,7 +15,7 @@ def resolve_parameters(manifest: ModelManifest, overrides: dict[str, Any]) -> di
 
     resolved: dict[str, Any] = {}
     for name, spec in manifest.parameters.items():
-        value = overrides[name] if name in overrides else spec.default
+        value = overrides.get(name, spec.default)
         resolved[name] = _validate_value(name, value, spec)
     return resolved
 
@@ -34,14 +34,12 @@ def _validate_value(name: str, value: Any, spec: ParameterSpec) -> Any:
     elif spec.type == "string":
         if not isinstance(value, str):
             raise ValueError(f"Parameter '{name}' must be a string")
-    elif spec.type == "enum":
-        if value not in (spec.choices or []):
-            allowed = ", ".join(map(str, spec.choices or []))
-            raise ValueError(f"Parameter '{name}' must be one of: {allowed}")
+    elif spec.type == "enum" and value not in (spec.choices or []):
+        allowed = ", ".join(map(str, spec.choices or []))
+        raise ValueError(f"Parameter '{name}' must be one of: {allowed}")
 
-    if spec.type in {"integer", "number"}:
-        if spec.minimum is not None and value < spec.minimum:
-            raise ValueError(f"Parameter '{name}' must be >= {spec.minimum}")
-        if spec.maximum is not None and value > spec.maximum:
-            raise ValueError(f"Parameter '{name}' must be <= {spec.maximum}")
+    if spec.type in {"integer", "number"} and spec.minimum is not None and value < spec.minimum:
+        raise ValueError(f"Parameter '{name}' must be >= {spec.minimum}")
+    if spec.type in {"integer", "number"} and spec.maximum is not None and value > spec.maximum:
+        raise ValueError(f"Parameter '{name}' must be <= {spec.maximum}")
     return value

@@ -13,7 +13,6 @@ from raster_upscale.adapters.base import (
 from raster_upscale.manifests.schema import ModelManifest
 from raster_upscale.runs.orchestrator import RunOrchestrator
 
-
 _MANIFEST = ModelManifest.model_validate(
     {
         "schema_version": 1,

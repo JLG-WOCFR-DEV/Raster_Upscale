@@ -67,5 +67,5 @@ class ModelAdapter(ABC):
     ) -> AdapterResult:
         """Run one inference request."""
 
-    def unload(self, loaded_model: Any) -> None:
+    def unload(self, loaded_model: Any) -> None:  # noqa: B027 - optional lifecycle hook
         """Release model state. Adapters may override."""

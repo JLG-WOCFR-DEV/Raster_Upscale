@@ -9,7 +9,6 @@ from PIL import Image, ImageEnhance, ImageFilter, ImageOps
 
 from raster_upscale.corpus.schema import DegradationStep
 
-
 _RESAMPLERS = {
     "nearest": Image.Resampling.NEAREST,
     "box": Image.Resampling.BOX,

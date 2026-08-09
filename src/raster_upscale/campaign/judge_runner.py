@@ -6,6 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 from typing import Any
+
 from raster_upscale.env import getenv
 
 KNOWN_JUDGES = (

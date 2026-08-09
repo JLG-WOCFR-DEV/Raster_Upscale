@@ -6,7 +6,6 @@ import sys
 
 from raster_upscale.runs.schema import EnvironmentRecord
 
-
 TRACKED_PACKAGES = (
     "raster-upscale",
     "Pillow",
