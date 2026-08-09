@@ -10,7 +10,9 @@ import sys
 import threading
 import time
 import uuid
+from contextlib import suppress
 from dataclasses import dataclass, field
+from enum import StrEnum
 from pathlib import Path
 from typing import TextIO
 
@@ -47,6 +49,20 @@ class _StreamClosed:
     stream_name: str
 
 
+class PersistentWorkerState(StrEnum):
+    HEALTHY = "healthy"
+    POISONED = "poisoned"
+    CLOSED = "closed"
+
+
+class WorkerProtocolError(RuntimeError):
+    """The worker transport or response violated the protocol contract."""
+
+
+class WorkerExecutionError(RuntimeError):
+    """One request failed while the persistent worker remains reusable."""
+
+
 @dataclass
 class PersistentWorkerSession:
     spec: ExternalWorkerSpec
@@ -62,7 +78,12 @@ class PersistentWorkerSession:
     request_count: int = 0
     stdout_offset: int = 0
     stderr_offset: int = 0
-    closed: bool = False
+    state: PersistentWorkerState = PersistentWorkerState.HEALTHY
+    poison_reason: str | None = None
+
+    @property
+    def closed(self) -> bool:
+        return self.state is PersistentWorkerState.CLOSED
 
 
 WorkerSession = OneShotWorkerSession | PersistentWorkerSession
@@ -116,9 +137,15 @@ class ExternalProcessAdapter(ModelAdapter):
     def unload(self, loaded_model: WorkerSession) -> None:
         if not isinstance(loaded_model, PersistentWorkerSession) or loaded_model.closed:
             return
-        loaded_model.closed = True
+        if loaded_model.state is PersistentWorkerState.POISONED:
+            _terminate_process(
+                loaded_model,
+                timeout_seconds=loaded_model.spec.shutdown_timeout_seconds,
+                final_state=PersistentWorkerState.CLOSED,
+            )
+            return
         process = loaded_model.process
-        if process.poll() is None:
+        try:
             try:
                 _send_command(process, PersistentCommand(event="shutdown"))
                 _wait_for_event(
@@ -127,16 +154,19 @@ class ExternalProcessAdapter(ModelAdapter):
                     timeout_seconds=loaded_model.spec.shutdown_timeout_seconds,
                 )
             except (RuntimeError, TimeoutError, BrokenPipeError):
-                process.terminate()
+                if process.poll() is None:
+                    process.terminate()
             try:
                 process.wait(timeout=loaded_model.spec.shutdown_timeout_seconds)
             except subprocess.TimeoutExpired:
                 process.kill()
                 process.wait(timeout=5)
-        if process.stdin is not None:
-            process.stdin.close()
-        loaded_model.stdout_thread.join(timeout=2)
-        loaded_model.stderr_thread.join(timeout=2)
+        finally:
+            _terminate_process(
+                loaded_model,
+                timeout_seconds=loaded_model.spec.shutdown_timeout_seconds,
+                final_state=PersistentWorkerState.CLOSED,
+            )
 
     def _start_persistent_worker(
         self,
@@ -223,7 +253,11 @@ class ExternalProcessAdapter(ModelAdapter):
                 timeout_seconds=spec.startup_timeout_seconds,
             )
         except Exception:
-            _terminate_process(session, timeout_seconds=5)
+            _terminate_process(
+                session,
+                timeout_seconds=5,
+                final_state=PersistentWorkerState.CLOSED,
+            )
             raise
         session.worker_id = ready.worker_id
         session.ready_metrics = dict(ready.metrics)
@@ -274,9 +308,11 @@ class ExternalProcessAdapter(ModelAdapter):
         response = _read_and_validate_response(
             paths.response,
             request_id=request_id,
+            protocol_version=1,
             return_code=completed.returncode,
             stderr_path=paths.stderr,
         )
+        _raise_for_worker_failure(response)
         return _adapter_result_from_response(
             response=response,
             request=request,
@@ -298,8 +334,7 @@ class ExternalProcessAdapter(ModelAdapter):
         runtime: RuntimeContext,
         request: InferenceRequest,
     ) -> AdapterResult:
-        if loaded_model.closed or loaded_model.process.poll() is not None:
-            raise RuntimeError("persistent worker is not running")
+        _assert_persistent_worker_healthy(loaded_model)
         paths = _worker_paths(runtime.run_directory)
         request_id = uuid.uuid4().hex
         write_request(
@@ -312,40 +347,49 @@ class ExternalProcessAdapter(ModelAdapter):
                 request=request,
             ),
         )
-        _send_command(
-            loaded_model.process,
-            PersistentCommand(
-                event="run",
+        try:
+            _send_command(
+                loaded_model.process,
+                PersistentCommand(
+                    event="run",
+                    request_id=request_id,
+                    request_path=str(paths.request.resolve()),
+                    response_path=str(paths.response.resolve()),
+                ),
+            )
+            event = _wait_for_event(
+                loaded_model,
+                expected={"completed"},
                 request_id=request_id,
-                request_path=str(paths.request.resolve()),
-                response_path=str(paths.response.resolve()),
-            ),
-        )
-        event = _wait_for_event(
-            loaded_model,
-            expected={"completed"},
-            request_id=request_id,
-            timeout_seconds=loaded_model.spec.timeout_seconds,
-        )
-        loaded_model.request_count += 1
-        loaded_model.stdout_offset = _snapshot_file(
-            loaded_model.stdout_path,
-            paths.stdout,
-            offset=loaded_model.stdout_offset,
-        )
-        loaded_model.stderr_offset = _snapshot_file(
-            loaded_model.stderr_path,
-            paths.stderr,
-            offset=loaded_model.stderr_offset,
-        )
-        response = _read_and_validate_response(
-            paths.response,
-            request_id=request_id,
-            return_code=None,
-            stderr_path=paths.stderr,
-        )
-        if event.status != response.status:
-            raise RuntimeError("persistent worker event and response status disagree")
+                timeout_seconds=loaded_model.spec.timeout_seconds,
+            )
+            loaded_model.request_count += 1
+            loaded_model.stdout_offset = _snapshot_file(
+                loaded_model.stdout_path,
+                paths.stdout,
+                offset=loaded_model.stdout_offset,
+            )
+            loaded_model.stderr_offset = _snapshot_file(
+                loaded_model.stderr_path,
+                paths.stderr,
+                offset=loaded_model.stderr_offset,
+            )
+            response = _read_and_validate_response(
+                paths.response,
+                request_id=request_id,
+                protocol_version=2,
+                return_code=None,
+                stderr_path=paths.stderr,
+            )
+            if event.status != response.status:
+                raise WorkerProtocolError(
+                    "persistent worker event and response status disagree"
+                )
+        except Exception as exc:
+            _poison_session(loaded_model, exc, paths=paths)
+            raise
+
+        _raise_for_worker_failure(response)
         metrics: dict[str, object] = {
             "worker_environment": loaded_model.spec.environment,
             "worker_protocol_version": loaded_model.spec.protocol_version,
@@ -355,15 +399,20 @@ class ExternalProcessAdapter(ModelAdapter):
             "worker_id": loaded_model.worker_id,
             "worker_request_index": loaded_model.request_count,
             "worker_ready_metrics": loaded_model.ready_metrics,
+            "worker_session_state": loaded_model.state.value,
         }
         metrics.update(event.metrics)
-        return _adapter_result_from_response(
-            response=response,
-            request=request,
-            runtime=runtime,
-            paths=paths,
-            metrics=metrics,
-        )
+        try:
+            return _adapter_result_from_response(
+                response=response,
+                request=request,
+                runtime=runtime,
+                paths=paths,
+                metrics=metrics,
+            )
+        except Exception as exc:
+            _poison_session(loaded_model, exc, paths=paths)
+            raise
 
 
 @dataclass(frozen=True)
@@ -414,23 +463,40 @@ def _read_and_validate_response(
     response_path: Path,
     *,
     request_id: str,
+    protocol_version: int,
     return_code: int | None,
     stderr_path: Path,
 ) -> WorkerResponse:
     if not response_path.is_file():
         exit_description = f" returned {return_code}" if return_code is not None else ""
-        raise RuntimeError(
+        raise WorkerProtocolError(
             f"External worker{exit_description} without response.json; see {stderr_path}"
         )
-    response = read_response(response_path)
+    try:
+        response = read_response(response_path)
+    except Exception as exc:
+        raise WorkerProtocolError(
+            f"External worker wrote an invalid response.json; see {stderr_path}: {exc}"
+        ) from exc
+    if response.protocol_version != protocol_version:
+        raise WorkerProtocolError(
+            "External worker response protocol_version does not match the request"
+        )
     if response.request_id != request_id:
-        raise RuntimeError("External worker response request_id does not match the request")
+        raise WorkerProtocolError(
+            "External worker response request_id does not match the request"
+        )
+    if return_code not in {None, 0} and response.status is WorkerStatus.SUCCEEDED:
+        raise WorkerProtocolError(
+            f"External worker reported success but exited with code {return_code}"
+        )
+    return response
+
+
+def _raise_for_worker_failure(response: WorkerResponse) -> None:
     if response.status is WorkerStatus.FAILED:
         message = response.error.message if response.error else "worker reported failure"
-        raise RuntimeError(f"External worker failed: {message}")
-    if return_code not in {None, 0}:
-        raise RuntimeError(f"External worker reported success but exited with code {return_code}")
-    return response
+        raise WorkerExecutionError(f"External worker failed: {message}")
 
 
 def _adapter_result_from_response(
@@ -473,8 +539,8 @@ def _terminate_process(
     session: PersistentWorkerSession,
     *,
     timeout_seconds: int,
+    final_state: PersistentWorkerState,
 ) -> None:
-    session.closed = True
     process = session.process
     if process.poll() is None:
         process.terminate()
@@ -484,9 +550,56 @@ def _terminate_process(
             process.kill()
             process.wait(timeout=5)
     if process.stdin is not None:
-        process.stdin.close()
+        with suppress(BrokenPipeError, OSError):
+            process.stdin.close()
     session.stdout_thread.join(timeout=2)
     session.stderr_thread.join(timeout=2)
+    session.state = final_state
+
+
+def _assert_persistent_worker_healthy(session: PersistentWorkerSession) -> None:
+    if session.state is PersistentWorkerState.CLOSED:
+        raise RuntimeError("persistent worker session is closed")
+    if session.state is PersistentWorkerState.POISONED:
+        detail = f": {session.poison_reason}" if session.poison_reason else ""
+        raise RuntimeError(f"persistent worker session is poisoned{detail}")
+    if session.process.poll() is not None:
+        error = WorkerProtocolError(
+            f"persistent worker exited with code {session.process.returncode}; "
+            f"see {session.stderr_path}"
+        )
+        _poison_session(session, error)
+        raise error
+
+
+def _poison_session(
+    session: PersistentWorkerSession,
+    error: BaseException,
+    *,
+    paths: _WorkerPaths | None = None,
+) -> None:
+    if session.state is not PersistentWorkerState.HEALTHY:
+        return
+    session.state = PersistentWorkerState.POISONED
+    session.poison_reason = f"{type(error).__name__}: {error}"
+    _terminate_process(
+        session,
+        timeout_seconds=min(session.spec.shutdown_timeout_seconds, 5),
+        final_state=PersistentWorkerState.POISONED,
+    )
+    if paths is not None:
+        with suppress(OSError):
+            session.stdout_offset = _snapshot_file(
+                session.stdout_path,
+                paths.stdout,
+                offset=session.stdout_offset,
+            )
+        with suppress(OSError):
+            session.stderr_offset = _snapshot_file(
+                session.stderr_path,
+                paths.stderr,
+                offset=session.stderr_offset,
+            )
 
 
 def _send_command(process: subprocess.Popen[str], command: PersistentCommand) -> None:

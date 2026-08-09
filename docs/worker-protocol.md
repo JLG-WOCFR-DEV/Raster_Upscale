@@ -92,7 +92,17 @@ Each manifest independently declares:
 - persistent startup/model-load timeout;
 - graceful shutdown timeout.
 
-Version 1 stores per-run stdout/stderr. Version 2 stores session-wide streams under `model-session/worker-session/` and snapshots them into each run after its request.
+Version 1 stores per-run stdout/stderr. Version 2 stores session-wide streams under
+`model-session/worker-session/` and snapshots only the current request into its run.
+
+A persistent session has an explicit lifecycle: `healthy`, `poisoned`, then `closed`.
+A structured request failure leaves it `healthy`; a timeout, process exit, unreadable or
+mismatched response, control-channel failure, or invalid output contract makes it
+`poisoned`. Poisoning captures the available per-request logs, terminates the process and
+rejects every later inference attempt.
+
+There is no implicit restart: callers must close the poisoned session and open a new model
+session. This keeps process identity, load cost and request ordering explicit in the proof.
 
 ## Path policy
 
