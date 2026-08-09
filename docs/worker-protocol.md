@@ -83,6 +83,28 @@ Manifest commands may contain:
 - `{env:VARIABLE_NAME}` — required machine-specific value, such as an isolated Python executable.
 
 An unresolved environment placeholder makes the model unavailable with an explicit diagnostic.
+Resolving `{env:NAME}` for a command does not automatically expose `NAME` inside the child.
+
+## Worker environment
+
+Workers receive a minimal environment rather than a copy of the core process environment.
+The default allow-list covers process discovery and temporary directories, locale, public
+cache locations, certificate bundles, CUDA/HIP device selection and allocator settings,
+common thread controls, and the stable MLX Metal cache/prewarm controls. `PYTHONPATH`,
+dynamic-loader paths, proxy URLs and credentials are intentionally not inherited.
+
+A worker that genuinely needs another host value declares its name in
+`external_worker.environment_passthrough`. PiSA and MFLUX manifests do this for their
+project-specific repository, model-path and explicit unsafe-development overrides.
+`environment_variables` remains available for non-secret literal values owned by the
+manifest. Both mechanisms are recorded in the manifest snapshot.
+
+Credential variables such as `AWS_*`, `GITHUB_TOKEN`, `GH_TOKEN`, `HF_TOKEN` and
+`HUGGING_FACE_HUB_TOKEN` stay absent unless a manifest deliberately names them. Proxy and
+loader variables that may contain credentials or inject code are also opt-in. CUDA/MLX
+installations that require `LD_LIBRARY_PATH`, `DYLD_LIBRARY_PATH`, an HTTP proxy or a
+runtime-specific `MLX_*` switch must add that exact name to the manifest instead of widening
+the global policy.
 
 ## Timeouts and diagnostics
 
@@ -115,4 +137,7 @@ session. This keeps process identity, load cost and request ordering explicit in
 
 The output and every worker-declared artifact must resolve inside the current run directory. Request ids and response schemas are validated. This prevents accidental outside paths from being accepted as benchmark artifacts and keeps run archives self-contained.
 
-This is a provenance and containment boundary, not a sandbox against malicious model code. Model repositories and checkpoints remain executable third-party inputs and must be revision-pinned and reviewed.
+This is a provenance and containment boundary, not a sandbox against malicious model code.
+The child can still access files and the network allowed to the user account, including
+credentials stored in files. Model repositories and checkpoints remain executable
+third-party inputs and must be revision-pinned and reviewed.

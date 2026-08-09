@@ -75,6 +75,10 @@ external_worker:
     - -m
     - raster_upscale.workers.mflux_seedvr2_persistent
   environment: env-mflux-seedvr2
+  environment_passthrough:
+    - RASTER_UPSCALE_ALLOW_NON_APPLE_MFLUX
+    - RASTER_UPSCALE_ALLOW_UNPINNED_MFLUX
+    - RASTER_UPSCALE_MFLUX_MODEL_PATH
   timeout_seconds: 7200
   startup_timeout_seconds: 3600
   shutdown_timeout_seconds: 60

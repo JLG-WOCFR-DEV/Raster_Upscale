@@ -40,6 +40,78 @@ from raster_upscale.workers.protocol import (
 _LOG_CHUNK_BYTES = 64 * 1024
 _MAX_PROTOCOL_LINE_BYTES = 1024 * 1024
 _MAX_PENDING_EVENTS = 64
+_DEFAULT_WORKER_ENVIRONMENT = frozenset(
+    {
+        # Process discovery, locale, temporary files and platform user directories.
+        "APPDATA",
+        "COMSPEC",
+        "CURL_CA_BUNDLE",
+        "HOME",
+        "HOMEDRIVE",
+        "HOMEPATH",
+        "LANG",
+        "LC_ALL",
+        "LC_CTYPE",
+        "LOCALAPPDATA",
+        "NO_COLOR",
+        "PATH",
+        "PATHEXT",
+        "REQUESTS_CA_BUNDLE",
+        "SSL_CERT_DIR",
+        "SSL_CERT_FILE",
+        "SYSTEMROOT",
+        "TEMP",
+        "TMP",
+        "TMPDIR",
+        "TZ",
+        "USERPROFILE",
+        "WINDIR",
+        # Public cache placement and explicit offline/telemetry policy; credentials are
+        # deliberately absent and require manifest passthrough.
+        "HF_HOME",
+        "HF_HUB_CACHE",
+        "HF_HUB_DISABLE_TELEMETRY",
+        "HF_HUB_ENABLE_HF_TRANSFER",
+        "HF_HUB_OFFLINE",
+        "HUGGINGFACE_HUB_CACHE",
+        "TORCH_HOME",
+        "TRANSFORMERS_CACHE",
+        "TRANSFORMERS_OFFLINE",
+        "XDG_CACHE_HOME",
+        "SAFETENSORS_FAST_GPU",
+        # Device selection, allocator and deterministic thread controls.
+        "CUDA_CACHE_MAXSIZE",
+        "CUDA_CACHE_PATH",
+        "CUDA_DEVICE_ORDER",
+        "CUDA_HOME",
+        "CUDA_MODULE_LOADING",
+        "CUDA_PATH",
+        "CUDA_VISIBLE_DEVICES",
+        "HIP_VISIBLE_DEVICES",
+        "NVIDIA_DRIVER_CAPABILITIES",
+        "NVIDIA_VISIBLE_DEVICES",
+        "MLX_METAL_CACHE",
+        "MLX_METAL_PREWARM",
+        "PYTORCH_CUDA_ALLOC_CONF",
+        "PYTORCH_ENABLE_MPS_FALLBACK",
+        "ROCR_VISIBLE_DEVICES",
+        "TOKENIZERS_PARALLELISM",
+        "MKL_NUM_THREADS",
+        "NUMEXPR_NUM_THREADS",
+        "OMP_NUM_THREADS",
+        "OPENBLAS_NUM_THREADS",
+        "VECLIB_MAXIMUM_THREADS",
+        # Python stream and determinism controls. PYTHONPATH is intentionally opt-in.
+        "PYTHONDONTWRITEBYTECODE",
+        "PYTHONHASHSEED",
+        "PYTHONIOENCODING",
+        "PYTHONNOUSERSITE",
+        "PYTHONSAFEPATH",
+        "PYTHONUNBUFFERED",
+        "PYTHONUTF8",
+        "PYTHONWARNINGS",
+    }
+)
 
 
 @dataclass(frozen=True)
@@ -913,7 +985,8 @@ def _log_metrics(stdout: _LogStats, stderr: _LogStats) -> dict[str, object]:
 
 
 def _worker_environment(spec: ExternalWorkerSpec) -> dict[str, str]:
-    environment = os.environ.copy()
+    inherited = _DEFAULT_WORKER_ENVIRONMENT.union(spec.environment_passthrough)
+    environment = {name: os.environ[name] for name in inherited if name in os.environ}
     _normalise_pythonpath(environment)
     environment.update(spec.environment_variables)
     if spec.environment:

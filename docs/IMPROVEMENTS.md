@@ -34,6 +34,10 @@ Ce document remplace l’inventaire brut par un backlog fondé sur le code coura
 - Les workers one-shot et persistants drainent leurs deux pipes par blocs bornés. Les logs
   one-shot sont plafonnés, les logs de session tournent sur deux segments et les snapshots
   par requête sont plafonnés ; les métriques publient troncature, octets retenus et perdus.
+- Les workers n’héritent plus de `os.environ` en entier : une allow-list runtime minimale
+  préserve caches, certificats, sélection CUDA/HIP et contrôles MLX, tandis que tout ajout
+  passe par `environment_passthrough` dans le manifeste. Les tokens AWS/GitHub/HF restent
+  absents par défaut ; cette réduction de privilèges n’est explicitement pas un sandbox.
 - Les preuves stdout/stderr persistantes ne contiennent plus les requêtes précédentes.
 - `campaign run --skip-judges` retourne désormais `1` si un benchmark ou un cas échoue.
 - La redaction couvre les chemins absolus inclus dans les messages et tracebacks structurés.

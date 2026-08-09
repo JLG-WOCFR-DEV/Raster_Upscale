@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 import traceback
 from pathlib import Path
@@ -52,7 +53,14 @@ def run(request_path: Path, response_path: Path) -> int:
                 status=WorkerStatus.SUCCEEDED,
                 output_path=str(output_path),
                 warnings=["Protocol fixture only; not a learned SR engine."],
-                metrics={"worker": "pillow-reference", "protocol_fixture": True},
+                metrics={
+                    "worker": "pillow-reference",
+                    "protocol_fixture": True,
+                    "reported_environment": {
+                        name: os.environ.get(name)
+                        for name in request.parameters.get("_report_environment", [])
+                    },
+                },
             ),
         )
         return 0

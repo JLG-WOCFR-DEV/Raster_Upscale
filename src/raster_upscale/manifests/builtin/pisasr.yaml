@@ -89,6 +89,11 @@ external_worker:
   mode: persistent
   command: ["{env:RASTER_UPSCALE_PISASR_PYTHON}", "-m", "raster_upscale.workers.pisasr_persistent"]
   environment: env-pisasr
+  environment_passthrough:
+    - RASTER_UPSCALE_ALLOW_UNPINNED_PISASR
+    - RASTER_UPSCALE_PISASR_CHECKPOINT
+    - RASTER_UPSCALE_PISASR_REPO
+    - RASTER_UPSCALE_PISASR_SD21
   timeout_seconds: 3600
   startup_timeout_seconds: 1200
   shutdown_timeout_seconds: 60

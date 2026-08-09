@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -79,6 +79,9 @@ class ParameterSpec(StrictModel):
         return self
 
 
+EnvironmentVariableName = Annotated[str, Field(pattern=r"^[A-Za-z_][A-Za-z0-9_]*$")]
+
+
 class ExternalWorkerSpec(StrictModel):
     protocol_version: Literal[1, 2] = 1
     mode: Literal["one-shot", "persistent"] = "one-shot"
@@ -90,7 +93,8 @@ class ExternalWorkerSpec(StrictModel):
     max_stdout_bytes: int = Field(default=8 * 1024 * 1024, ge=1024)
     max_stderr_bytes: int = Field(default=8 * 1024 * 1024, ge=1024)
     working_directory: str | None = None
-    environment_variables: dict[str, str] = Field(default_factory=dict)
+    environment_passthrough: list[EnvironmentVariableName] = Field(default_factory=list)
+    environment_variables: dict[EnvironmentVariableName, str] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def validate_transport(self) -> ExternalWorkerSpec:

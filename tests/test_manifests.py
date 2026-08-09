@@ -15,3 +15,13 @@ def test_all_builtin_manifests_validate() -> None:
     assert manifests["lanczos"].status is ModelStatus.READY
     assert manifests["lanczos"].adapter is AdapterKind.LANCZOS
     assert manifests["pisasr"].parameters["lambda_pix"].default == 1.0
+    assert manifests["pisasr"].external_worker is not None
+    assert {
+        "RASTER_UPSCALE_PISASR_CHECKPOINT",
+        "RASTER_UPSCALE_PISASR_REPO",
+        "RASTER_UPSCALE_PISASR_SD21",
+    } <= set(manifests["pisasr"].external_worker.environment_passthrough)
+    assert manifests["mflux-seedvr2-3b"].external_worker is not None
+    assert "RASTER_UPSCALE_MFLUX_MODEL_PATH" in (
+        manifests["mflux-seedvr2-3b"].external_worker.environment_passthrough
+    )
