@@ -18,8 +18,10 @@ Ce document remplace l’inventaire brut par un backlog fondé sur le code coura
 - Le worker MFLUX applique réellement `fp16`, `fp32` ou `bf16` via
   `ModelConfig.precision`. La quantification reste un paramètre séparé.
 - Les sessions MFLUX historiques qui annoncent `dtype=fp16` mais précèdent ce correctif ont
-  utilisé la précision MFLUX par défaut (`bfloat16`). Elles doivent être requalifiées ou
-  rejouées avant une comparaison où la précision est une variable contrôlée.
+  utilisé la précision MFLUX par défaut (`bfloat16`). L’audit sidecar conserve leurs preuves
+  brutes immuables et classe les 13 sessions locales `precision_unverified` ; les nouveaux
+  runs distinguent `requested_dtype` et `actual_dtype`. Un replay reste obligatoire avant
+  toute comparaison où la précision est une variable contrôlée.
 - Une requête persistante malformée produit une réponse `failed` associée à la commande,
   sans tuer le modèle chargé. Le même comportement couvre reference, MFLUX et PiSA.
 - Les sessions persistantes ont des états `healthy`, `poisoned`, `closed`. Timeout, mort du
@@ -54,7 +56,7 @@ Ce document remplace l’inventaire brut par un backlog fondé sur le code coura
 - Pytest échoue sur tout skip non déclaré. La matrice core n’autorise que FaceNet, Torch et
   les deux tests symlink dépendants de la plateforme ; les jobs Spandrel, Face et OCR ne
   tolèrent aucun skip. Des tests directs portent campagne à 81 %, XFUND à 100 %, readiness
-  à 94 % et PiSA à 67 % ; la couverture totale atteint 73,97 %.
+  à 94 % et PiSA à 67 % ; la couverture totale atteint 74,13 %.
 
 ## Backlog restant, par valeur
 

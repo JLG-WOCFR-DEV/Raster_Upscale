@@ -19,6 +19,7 @@ class ModelSession:
     loaded_model: Any
     device: str
     dtype: str
+    actual_dtype: str | None
     seed: int | None
     parameters: dict[str, Any]
     model_path: Path | None

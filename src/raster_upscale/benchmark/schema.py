@@ -37,6 +37,9 @@ class BenchmarkSessionRecord(StrictModel):
     corpus_sha256: str
     device: str
     dtype: str
+    requested_dtype: str | None = None
+    actual_dtype: str | None = None
+    precision_status: Literal["verified", "unverified"] = "unverified"
     seed: int | None
     parameters: dict[str, Any] = Field(default_factory=dict)
     model_path: str | None = None

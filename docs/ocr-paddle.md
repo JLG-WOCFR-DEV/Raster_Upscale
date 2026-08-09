@@ -86,13 +86,14 @@ Reports: `evaluations/ocr-auto-rank-mac/`, `evaluations/ocr-auto-rank-mac-text/`
 
 ### First Mac measurements (PaddleOCR 3.7, en, CPU)
 
-| Case | SeedVR2 fp16 CER | SeedVR2 q8 CER | Lanczos CER |
-|------|-----------------:|---------------:|------------:|
+| Case | SeedVR2 unquantized legacy CER | SeedVR2 q8 CER | Lanczos CER |
+|------|--------------------------------:|---------------:|------------:|
 | text-ui-document-01 | **0.109** | **0.109** | 0.198 |
 | technical-orientation | **0.127** | **0.127** | 0.186 |
 
 - SeedVR2 **beats Lanczos** on text CER (also **4–0** pairwise with ties on expanded q8 vs Lanczos).
-- **fp16 ≡ q8** CER on these text cases (4 ties) → prefer q8 for Mac lab speed/memory.
+- **Legacy unquantized ≡ q8** CER on these text cases (4 ties). This does not establish
+  fp16/q8 parity; q8 remains the historical Mac lab default for measured speed/memory.
 - Cases without readable text (many sentinels) are excluded from aggregates (&lt;8 OCR reference chars).
 
 Caveats:

@@ -50,5 +50,8 @@ def test_lanczos_run_is_self_contained(tmp_path: Path) -> None:
     assert stored["input"]["source"]["path"] != stored["input"]["normalized"]["path"]
     assert stored["output"]["sha256"]
     assert stored["request"]["parameters"]["reducing_gap"] == 3.0
+    assert stored["request"]["requested_dtype"] == "uint8"
+    assert stored["request"]["actual_dtype"] == "uint8"
+    assert stored["precision_status"] == "verified"
     assert stored["timings"]["infer_seconds"] >= 0
     assert stored["memory"]["rss_peak_mb"] > 0

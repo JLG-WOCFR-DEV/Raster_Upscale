@@ -1,7 +1,7 @@
 # Mac M4 · SeedVR2 smoke comparison (no human ranking yet)
 
-> Correction historique (9 août 2026) : les identifiants `seedvr2-fp16` ci-dessous sont
-> conservés pour retrouver les artefacts, mais ce run antérieur au correctif dtype a utilisé
+> Correction historique (9 août 2026) : les chemins `seedvr2-fp16` cités ci-dessous sont
+> des noms legacy conservés pour retrouver les artefacts, mais ce run antérieur au correctif dtype a utilisé
 > le défaut MFLUX `bfloat16`. Lire la comparaison comme « unquantized vs q8 », pas comme un
 > test fp16/q8 contrôlé ; le replay fp16/bf16/q8 est planifié.
 
@@ -12,7 +12,7 @@ Same corpus cases: `clean-photo-01`, `technical-seams`.
 
 | Id | Session | Parameters |
 |----|---------|------------|
-| seedvr2-fp16 | `benchmarks/mflux-seedvr2-smoke/20260803T235046Z_mflux-seedvr2-3b_5031b49f` | `quantize_bits=0` |
+| seedvr2-unquantized-legacy | `benchmarks/mflux-seedvr2-smoke/20260803T235046Z_mflux-seedvr2-3b_5031b49f` | `quantize_bits=0`, `precision_unverified`, bf16 inféré |
 | seedvr2-q8 | `benchmarks/mflux-seedvr2-smoke-q8/20260804T000251Z_mflux-seedvr2-3b_4ea4cce7` | `quantize_bits=8` |
 | lanczos | `benchmarks/lanczos-smoke-mac/20260804T000543Z_lanczos_1d7230a6` | deterministic baseline |
 
@@ -20,14 +20,14 @@ Same corpus cases: `clean-photo-01`, `technical-seams`.
 
 | Config | Case | PSNR (dB) | MAE | Infer (s) | MLX peak (MB) | Load (s) |
 |--------|------|----------:|----:|----------:|--------------:|---------:|
-| seedvr2-fp16 | clean-photo-01 | 30.681 | 2.133 | 54.0 | 10440 | ~65 |
+| seedvr2-unquantized-legacy | clean-photo-01 | 30.681 | 2.133 | 54.0 | 10440 | ~65 |
 | seedvr2-q8 | clean-photo-01 | 30.685 | 2.132 | 16.9 | 8240 | ~1.4* |
 | lanczos | clean-photo-01 | 27.590 | 3.405 | ~0.01 | — | ~0 |
-| seedvr2-fp16 | technical-seams | 10.050 | 47.147 | 158.8 | 10683 | ~65 |
+| seedvr2-unquantized-legacy | technical-seams | 10.050 | 47.147 | 158.8 | 10683 | ~65 |
 | seedvr2-q8 | technical-seams | 10.036 | 47.222 | 137.0 | 8243 | ~1.4* |
 | lanczos | technical-seams | 12.703 | 41.339 | ~0.01 | — | ~0 |
 
-\* Q8 load time is much lower than the first unquantized session; assets were already warm in the MFLUX/HF cache after the fp16 run. Treat load timing as non-comparable across the two SeedVR2 sessions.
+\* Q8 load time is much lower than the first unquantized session; assets were already warm in the MFLUX/HF cache after the legacy run. Treat load timing as non-comparable across the two SeedVR2 sessions.
 
 ## Observations (instrumentation only)
 
@@ -40,8 +40,8 @@ Same corpus cases: `clean-photo-01`, `technical-seams`.
 
 | Package | Path | Purpose |
 |---------|------|---------|
-| fp16 vs q8 | `evaluations/seedvr2-fp16-vs-q8/` | Quantization quality trade-off |
-| fp16 vs Lanczos | `evaluations/seedvr2-fp16-vs-lanczos/` | Neural vs deterministic baseline |
+| Legacy unquantized vs q8 | `evaluations/seedvr2-fp16-vs-q8/` | Legacy directory; descriptive only, not a controlled precision comparison |
+| Legacy unquantized vs Lanczos | `evaluations/seedvr2-fp16-vs-lanczos/` | Legacy directory; neural vs deterministic baseline |
 
 Open `index.html` or distribute `evaluator-package.zip` only.  
 **Do not open `answer-key.json` before voting.**
@@ -64,4 +64,4 @@ raster-upscale evaluation summarize \
 
 - RTX Real-PLKSR / PiSA (user: much later)
 - Cross-engine CUDA vs MLX ranking
-- Immutable SeedVR2 weight hashes
+- Controlled fp16/bf16/q8 replay with `actual_dtype` recorded

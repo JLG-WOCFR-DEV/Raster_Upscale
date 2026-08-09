@@ -161,6 +161,8 @@ def test_mflux_engine_persists_model_and_normalises_exact_geometry(
         assert result.mode == "RGBA"
         assert result.getchannel("A").getextrema()[0] < result.getchannel("A").getextrema()[1]
     assert metrics["persistent_request_index"] == 1
+    assert metrics["requested_dtype"] == "fp16"
+    assert metrics["actual_dtype"] == "fp16"
     assert metrics["requested_shortest_side"] == 48
     assert metrics["raw_output_width"] == 61
     assert metrics["raw_output_height"] == 45

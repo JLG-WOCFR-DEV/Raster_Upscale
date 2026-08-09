@@ -73,6 +73,7 @@ class MFluxSeedVR2Engine:
             ) from exc
 
         self.mx = mx
+        self.requested_dtype = command.dtype or "auto"
         self.dtype_name = _resolve_precision(command.dtype)
         ModelConfig.precision = {
             "fp16": mx.float16,
@@ -115,6 +116,8 @@ class MFluxSeedVR2Engine:
             "model_source": "local" if self.model_path else "mflux-managed",
             "quantize_bits": self.quantize_bits,
             "dtype": self.dtype_name,
+            "requested_dtype": self.requested_dtype,
+            "actual_dtype": self.dtype_name,
             "mlx_cache_limit_gb": self.cache_limit_gb or None,
             "model_load_seconds": round(self.load_seconds, 6),
             "platform": platform.platform(),
@@ -197,6 +200,8 @@ class MFluxSeedVR2Engine:
             "exact_target_resize_applied": exact_resize_applied,
             "alpha_passthrough": alpha is not None,
             "quantize_bits": self.quantize_bits,
+            "requested_dtype": self.requested_dtype,
+            "actual_dtype": self.dtype_name,
         }
         metrics.update(_mlx_memory_metrics(self.mx, prefix="mlx"))
         warnings = [

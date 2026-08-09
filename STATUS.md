@@ -102,9 +102,11 @@ Lanczos baseline on the same cases: `benchmarks/lanczos-smoke-mac/20260804T00054
 Blind packages (answer keys present locally; evaluator packages exclude them):
 
 - `evaluations/seedvr2-fp16-vs-q8/` — legacy directory name; unquantized
-  (`actual_dtype=bfloat16`, precision historically mislabeled) vs q8 (2 cases)
+  (bf16 historique inféré, `precision_unverified`) vs q8 (2 cases)
 - `evaluations/seedvr2-fp16-vs-lanczos/` — legacy directory name; unquantized
-  (`actual_dtype=bfloat16`, precision historically mislabeled) vs deterministic (2 cases)
+  (bf16 historique inféré, `precision_unverified`) vs deterministic (2 cases)
+- `docs/mflux-precision-audit.json` — sidecar machine-readable : 13/13 sessions MFLUX
+  historiques locales sont `precision_unverified`; aucune preuve brute n’a été réécrite.
 - `evaluations/seedvr2-expanded-q8-vs-lanczos/` — **11-case** multi-family A/B
 
 ### Expanded q8 multi-family session (executed)

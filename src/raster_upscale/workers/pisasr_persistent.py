@@ -88,6 +88,7 @@ class PiSAEngine:
         self.adain_color_fix = adain_color_fix
         self.wavelet_color_fix = wavelet_color_fix
         self.device_name = torch.cuda.get_device_name(0)
+        self.requested_dtype = command.dtype or "auto"
         self.dtype_name = _resolve_precision(command.dtype)
         self.args = _build_upstream_args(
             self.sd21,
@@ -113,6 +114,8 @@ class PiSAEngine:
             "sd21": str(self.sd21),
             "device": self.device_name,
             "precision": self.dtype_name,
+            "requested_dtype": self.requested_dtype,
+            "actual_dtype": self.dtype_name,
             "model_load_seconds": round(self.load_seconds, 6),
             "adjustment_mode": "default" if self.args.default else "adjustable",
             "lambda_pix": float(self.args.lambda_pix),
@@ -194,6 +197,8 @@ class PiSAEngine:
             "persistent_request_index": self.request_count,
             "input_was_pre_enlarged": resize_flag,
             "color_fix": color_fix,
+            "requested_dtype": self.requested_dtype,
+            "actual_dtype": self.dtype_name,
             "process_size": process_size,
             "latent_tiled_size": int(self.args.latent_tiled_size),
             "latent_tiled_overlap": int(self.args.latent_tiled_overlap),

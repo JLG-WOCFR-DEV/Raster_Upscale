@@ -79,6 +79,7 @@ class BenchmarkRunner:
             corpus_sha256=sha256_file(manifest_path),
             device=device,
             dtype=dtype,
+            requested_dtype=dtype,
             seed=seed,
             parameters=parameters,
             model_path=str(model_path.resolve()) if model_path else None,
@@ -103,11 +104,18 @@ class BenchmarkRunner:
                 str(model_session.model_path.resolve()) if model_session.model_path else None
             )
             session.model_path_sha256 = model_session.model_path_sha256
+            session.actual_dtype = model_session.actual_dtype
+            session.precision_status = (
+                "verified" if model_session.actual_dtype is not None else "unverified"
+            )
             session.model_session = {
                 "session_id": model_session.session_id,
                 "load_seconds": model_session.load_seconds,
                 "reuse_count": 0,
                 "unload_seconds": 0.0,
+                "requested_dtype": dtype,
+                "actual_dtype": model_session.actual_dtype,
+                "precision_status": session.precision_status,
             }
             _write_session(session_directory, session)
 

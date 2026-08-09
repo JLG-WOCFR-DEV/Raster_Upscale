@@ -60,6 +60,21 @@ Equivalent manual command:
   --param mlx_cache_limit_gb=0
 ```
 
+## Precision evidence
+
+New `run.json` and `session.json` records keep `requested_dtype`, `actual_dtype` and
+`precision_status` separately. A MFLUX result can enter a controlled precision comparison
+only when `actual_dtype` is present and consistent across every run. Audit existing sessions
+without modifying their immutable evidence:
+
+```bash
+python scripts/mflux/audit-precision.py \
+  --benchmarks benchmarks \
+  --output docs/mflux-precision-audit.json
+```
+
+The command exits non-zero while any session remains `precision_unverified`.
+
 ## Memory controls
 
 The persistent bridge exposes:

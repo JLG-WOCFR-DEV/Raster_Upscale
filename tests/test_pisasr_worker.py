@@ -212,6 +212,8 @@ def test_pisasr_infer_contract_with_mocked_torch_runtime(tmp_path: Path) -> None
     )
     engine.model = FakeModel()
     engine.parameters = dict(request.parameters)
+    engine.requested_dtype = "fp16"
+    engine.dtype_name = "fp16"
     engine.seed = 7
     engine.request_count = 0
 

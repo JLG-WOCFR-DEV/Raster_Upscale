@@ -30,6 +30,9 @@ def test_batch_benchmark_creates_aggregate_report(tmp_path: Path) -> None:
 
     assert len(session.results) == 2
     assert all(result.status is CaseBenchmarkStatus.SUCCEEDED for result in session.results)
+    assert session.requested_dtype == "uint8"
+    assert session.actual_dtype == "uint8"
+    assert session.precision_status == "verified"
     assert (session_directory / "session.json").is_file()
     assert (session_directory / "summary.json").is_file()
     assert (session_directory / "results.csv").is_file()

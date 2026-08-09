@@ -17,7 +17,7 @@ from raster_upscale.image.geometry import resolve_target_geometry
 from raster_upscale.image.io import inspect_image, prepare_input, sha256_file
 from raster_upscale.manifests.parameters import resolve_parameters
 from raster_upscale.manifests.repository import ManifestRepository
-from raster_upscale.manifests.schema import ModelManifest
+from raster_upscale.manifests.schema import AdapterKind, ModelManifest
 from raster_upscale.metrics.reference import compute_reference_metrics
 from raster_upscale.metrics.seams import compute_seam_metrics
 from raster_upscale.models.cache import AssetState, ModelAssetError, ModelAssetStore
@@ -86,12 +86,14 @@ class RunOrchestrator:
         started = time.perf_counter()
         loaded_model = adapter.load(manifest, runtime, load_request)
         load_seconds = time.perf_counter() - started
+        actual_dtype = _loaded_model_actual_dtype(manifest, loaded_model, requested=dtype)
         return ModelSession(
             manifest=manifest,
             adapter=adapter,
             loaded_model=loaded_model,
             device=device,
             dtype=dtype,
+            actual_dtype=actual_dtype,
             seed=seed,
             parameters=effective_parameters,
             model_path=model_path,
@@ -160,6 +162,8 @@ class RunOrchestrator:
             target_height=target_height,
             device=device,
             dtype=dtype,
+            requested_dtype=dtype,
+            actual_dtype=model_session.actual_dtype if model_session is not None else None,
             seed=seed,
             parameters=effective_parameters,
             model_path=str(model_path.resolve()) if model_path else None,
@@ -171,6 +175,9 @@ class RunOrchestrator:
             run_id=run_id,
             created_at=datetime.now(UTC),
             status=RunStatus.RUNNING,
+            precision_status=(
+                "verified" if request_record.actual_dtype is not None else "unverified"
+            ),
             request=request_record,
             model_manifest=manifest.model_dump(mode="json"),
             environment=collect_environment(),
@@ -271,6 +278,13 @@ class RunOrchestrator:
                     load_start = time.perf_counter()
                     loaded_model = adapter.load(manifest, runtime, load_request)
                     timings.load_seconds = time.perf_counter() - load_start
+                    record.request.actual_dtype = _loaded_model_actual_dtype(
+                        manifest,
+                        loaded_model,
+                        requested=dtype,
+                    )
+                    if record.request.actual_dtype is not None:
+                        record.precision_status = "verified"
                     record.adapter_metrics["model_session_reused"] = False
 
                 infer_start = time.perf_counter()
@@ -297,6 +311,12 @@ class RunOrchestrator:
                 record.artifacts["output"] = str(result.output_path.relative_to(run_directory))
                 record.warnings.extend(result.warnings)
                 record.adapter_metrics.update(result.metrics)
+                resolved_dtype = result.metrics.get("actual_dtype")
+                if not isinstance(resolved_dtype, str) or not resolved_dtype:
+                    resolved_dtype = record.request.actual_dtype
+                if isinstance(resolved_dtype, str) and resolved_dtype:
+                    record.request.actual_dtype = resolved_dtype
+                    record.precision_status = "verified"
                 alpha_preserved = not prepared.metadata.has_alpha or output_metadata.has_alpha
                 icc_preserved = (
                     prepared.metadata.icc_profile_sha256 == output_metadata.icc_profile_sha256
@@ -439,6 +459,38 @@ def _resolve_model_path(
             f"expected {artifact.sha256}, got {actual_hash}"
         )
     return resolved, actual_hash
+
+
+def _loaded_model_actual_dtype(
+    manifest: ModelManifest,
+    loaded_model: Any,
+    *,
+    requested: str,
+) -> str | None:
+    ready_metrics = getattr(loaded_model, "ready_metrics", None)
+    if isinstance(ready_metrics, dict):
+        for key in ("actual_dtype", "dtype", "precision"):
+            resolved = ready_metrics.get(key)
+            if isinstance(resolved, str) and resolved:
+                return _normalise_dtype_name(resolved)
+    if isinstance(loaded_model, dict):
+        resolved = loaded_model.get("model_dtype")
+        if resolved is not None:
+            return _normalise_dtype_name(str(resolved))
+    if manifest.adapter is AdapterKind.LANCZOS:
+        return "uint8" if requested == "auto" else requested
+    return None
+
+
+def _normalise_dtype_name(value: str) -> str:
+    lowered = value.lower()
+    if "bfloat16" in lowered or lowered == "bf16":
+        return "bf16"
+    if "float16" in lowered or lowered == "fp16":
+        return "fp16"
+    if "float32" in lowered or lowered == "fp32":
+        return "fp32"
+    return value
 
 
 def _write_record(run_directory: Path, record: RunRecord) -> None:

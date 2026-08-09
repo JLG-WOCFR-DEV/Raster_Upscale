@@ -60,6 +60,8 @@ class RunRequestRecord(StrictModel):
     target_height: int | None = None
     device: str
     dtype: str
+    requested_dtype: str | None = None
+    actual_dtype: str | None = None
     seed: int | None
     parameters: dict[str, Any] = Field(default_factory=dict)
     model_path: str | None = None
@@ -80,6 +82,7 @@ class RunRecord(StrictModel):
     created_at: datetime
     completed_at: datetime | None = None
     status: RunStatus
+    precision_status: Literal["verified", "unverified"] = "unverified"
     request: RunRequestRecord
     model_manifest: dict[str, Any]
     environment: EnvironmentRecord
