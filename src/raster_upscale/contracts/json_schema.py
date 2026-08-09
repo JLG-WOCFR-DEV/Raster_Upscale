@@ -14,8 +14,8 @@ _SCHEMA_BASE = "https://raster-upscale.local/schemas"
 
 def exported_json_schemas() -> dict[str, dict[str, Any]]:
     models = {
-        "run-record-v2.schema.json": RunRecord,
-        "benchmark-session-v2.schema.json": BenchmarkSessionRecord,
+        "run-record-v3.schema.json": RunRecord,
+        "benchmark-session-v3.schema.json": BenchmarkSessionRecord,
         "evidence-bundle-v2.schema.json": EvidenceBundleManifest,
     }
     schemas: dict[str, dict[str, Any]] = {}

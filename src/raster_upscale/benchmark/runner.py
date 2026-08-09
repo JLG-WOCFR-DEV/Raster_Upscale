@@ -44,6 +44,7 @@ class BenchmarkRunner:
         limit: int | None = None,
         continue_on_error: bool = True,
         preflight_plan_hash: str | None = None,
+        require_qualified: bool = False,
     ) -> tuple[BenchmarkSessionRecord, Path]:
         manifest_path = corpus_manifest.resolve()
         corpus = load_corpus(manifest_path)
@@ -110,6 +111,8 @@ class BenchmarkRunner:
             session.precision_status = (
                 "verified" if model_session.actual_dtype is not None else "unverified"
             )
+            session.reproducibility_status = model_session.reproducibility_status
+            session.provenance = model_session.provenance
             session.model_session = {
                 "session_id": model_session.session_id,
                 "load_seconds": model_session.load_seconds,
@@ -119,9 +122,16 @@ class BenchmarkRunner:
                 "actual_dtype": model_session.actual_dtype,
                 "precision_status": session.precision_status,
                 "model_security": model_session.model_security,
+                "reproducibility_status": model_session.reproducibility_status,
+                "provenance": model_session.provenance.model_dump(mode="json"),
                 "preflight_plan_hash": preflight_plan_hash,
             }
             _write_session(session_directory, session)
+            if require_qualified and session.reproducibility_status != "qualified":
+                reasons = "; ".join(session.provenance.reasons) or "unknown reason"
+                raise ValueError(
+                    "benchmark requires qualified reproducibility: " + reasons
+                )
 
             for case in selected:
                 run_directory: Path | None = None

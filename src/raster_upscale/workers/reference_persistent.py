@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib.metadata
 import os
 import sys
 import traceback
@@ -9,6 +10,8 @@ from pathlib import Path
 from PIL import Image
 
 from raster_upscale.image.io import save_with_source_metadata
+from raster_upscale.manifests.schema import ModelAssetRole
+from raster_upscale.models.provenance import fingerprint_path, runtime_provenance_payload
 from raster_upscale.workers.protocol import (
     PersistentEvent,
     WorkerError,
@@ -126,6 +129,22 @@ def main() -> None:
                     )
                     return
                 loaded = True
+                runtime_provenance = runtime_provenance_payload(
+                    assets=[
+                        fingerprint_path(
+                            Path(__file__).resolve().parents[1],
+                            asset_id="implementation-code",
+                            role=ModelAssetRole.CODE,
+                            source="raster-upscale-package",
+                            revision=(
+                                "raster-upscale-"
+                                + importlib.metadata.version("raster-upscale")
+                            ),
+                        )
+                    ],
+                    packages=("raster-upscale", "Pillow"),
+                    extra_environment={"engine": "persistent-reference-fixture"},
+                )
                 _emit(
                     PersistentEvent(
                         event="ready",
@@ -134,6 +153,7 @@ def main() -> None:
                             "worker_pid": os.getpid(),
                             "model_load_count": 1,
                             "protocol_fixture": True,
+                            "runtime_provenance": runtime_provenance,
                         },
                     )
                 )

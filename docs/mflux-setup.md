@@ -87,4 +87,8 @@ MFLUX also offers a CLI `--low-ram` mode, but it intentionally unloads model com
 
 ## Reproducibility boundary
 
-The package version and all Upscale Lab parameters are pinned and recorded. The actual SeedVR2 files currently remain MFLUX-managed rather than Upscale-Lab-managed. A result is therefore not considered fully distributable or fully reproducible until those assets have a resolved licence, immutable revision and archived hashes.
+The package version and all Upscale Lab parameters are pinned and recorded. The actual SeedVR2
+files remain MFLUX-managed rather than Upscale-Lab-managed, but their immutable HF snapshot,
+per-file hashes, MFLUX code tree and worker environment are resolved after load. Only a matching
+v3 receipt receives `reproducibility_status: qualified`; this qualification does not by itself
+grant redistribution rights.

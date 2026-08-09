@@ -491,12 +491,14 @@ def run_model(
             "quality_metrics": record.quality_metrics,
             "schema_version": record.schema_version,
             "plan_hash": plan.plan_hash,
+            "reproducibility_status": record.reproducibility_status,
         }
         _emit_machine_result("run", result)
         return
     typer.echo(f"Run:    {record.run_id}")
     typer.echo(f"Plan:   {plan.plan_hash}")
     typer.echo(f"Output: {output_path}")
+    typer.echo(f"Provenance: {record.reproducibility_status}")
     if record.quality_metrics:
         typer.echo(
             "Metrics: "
@@ -929,6 +931,11 @@ def run_benchmark(
     ),
     as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
     dry_run: bool = typer.Option(False, "--dry-run", help="Validate and hash without mutation."),
+    require_qualified: bool = typer.Option(
+        False,
+        "--require-qualified",
+        help="Fail after model load unless resolved provenance is reproducibility-qualified.",
+    ),
 ) -> None:
     """Run one model over a validated corpus and create an aggregate report."""
     try:
@@ -946,6 +953,7 @@ def run_benchmark(
             case_ids=case or None,
             limit=limit,
             continue_on_error=continue_on_error,
+            require_qualified=require_qualified,
         )
         if _handle_preflight(plan, as_json=as_json, dry_run=dry_run):
             return
@@ -963,6 +971,7 @@ def run_benchmark(
             limit=limit,
             continue_on_error=continue_on_error,
             preflight_plan_hash=plan.plan_hash,
+            require_qualified=require_qualified,
         )
     except (CorpusError, ManifestError, OSError, ValueError) as exc:
         _exit_with_error(
@@ -1001,6 +1010,7 @@ def run_benchmark(
                 },
                 "schema_version": session.schema_version,
                 "plan_hash": plan.plan_hash,
+                "reproducibility_status": session.reproducibility_status,
             },
             status=(
                 MachineResultStatus.PARTIAL
@@ -1013,6 +1023,7 @@ def run_benchmark(
     typer.echo(f"Plan:      {plan.plan_hash}")
     typer.echo(f"Succeeded: {succeeded}")
     typer.echo(f"Failed:    {failed}")
+    typer.echo(f"Provenance: {session.reproducibility_status}")
     typer.echo(f"Report:    {session_directory / session.artifacts['report']}")
     typer.echo(f"Summary:   {session_directory / session.artifacts['summary']}")
     typer.echo(f"CSV:       {session_directory / session.artifacts['results_csv']}")

@@ -12,9 +12,10 @@ from raster_upscale.contracts.json_schema import exported_json_schemas
 from raster_upscale.runs.schema import RunRecord
 
 _FIXTURES = Path(__file__).parent / "fixtures" / "schema-v1"
+_V2_FIXTURES = Path(__file__).parent / "fixtures" / "schema-v2"
 
 
-def test_v1_golden_evidence_migrates_to_v2_without_mutating_source() -> None:
+def test_v1_golden_evidence_migrates_to_current_without_mutating_source() -> None:
     run_text = (_FIXTURES / "run.json").read_text(encoding="utf-8")
     session_text = (_FIXTURES / "session.json").read_text(encoding="utf-8")
     bundle_text = (_FIXTURES / "evidence-bundle.json").read_text(encoding="utf-8")
@@ -23,15 +24,32 @@ def test_v1_golden_evidence_migrates_to_v2_without_mutating_source() -> None:
     session = BenchmarkSessionRecord.model_validate_json(session_text)
     bundle = EvidenceBundleManifest.model_validate_json(bundle_text)
 
-    assert (run.schema_version, run.document_type) == (2, "run")
+    assert (run.schema_version, run.document_type) == (3, "run")
     assert run.request.requested_dtype == "uint8"
     assert run.request.actual_dtype is None
     assert run.precision_status == "unverified"
-    assert (session.schema_version, session.document_type) == (2, "benchmark-session")
+    assert run.reproducibility_status == "unqualified"
+    assert "predates" in run.provenance.reasons[0]
+    assert (session.schema_version, session.document_type) == (3, "benchmark-session")
     assert session.requested_dtype == "uint8"
     assert session.model_security is None
     assert (bundle.schema_version, bundle.document_type) == (2, "evidence-bundle")
     assert json.loads(run_text)["schema_version"] == 1
+
+
+def test_v2_runs_and_sessions_migrate_to_v3_as_unqualified() -> None:
+    run = RunRecord.model_validate_json(
+        (_V2_FIXTURES / "run.json").read_text(encoding="utf-8")
+    )
+    session = BenchmarkSessionRecord.model_validate_json(
+        (_V2_FIXTURES / "session.json").read_text(encoding="utf-8")
+    )
+
+    assert run.schema_version == 3
+    assert session.schema_version == 3
+    assert run.precision_status == session.precision_status == "verified"
+    assert run.reproducibility_status == session.reproducibility_status == "unqualified"
+    assert run.provenance.reasons == session.provenance.reasons
 
 
 @pytest.mark.parametrize(

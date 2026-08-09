@@ -23,6 +23,15 @@ class AdapterKind(StrEnum):
     EXTERNAL = "external"
 
 
+class ModelAssetRole(StrEnum):
+    CHECKPOINT = "checkpoint"
+    BASE_MODEL = "base-model"
+    VAE = "vae"
+    TOKENIZER = "tokenizer"
+    CODE = "code"
+    OTHER = "other"
+
+
 class ImplementationSpec(StrictModel):
     repository: str | None = None
     revision: str | None = None
@@ -44,6 +53,11 @@ class ArtifactSpec(StrictModel):
     commercial_use: bool | None = None
     required: bool = True
     serialization: Literal["safetensors", "pickle", "directory", "other"] | None = None
+
+
+class ModelAssetSpec(ArtifactSpec):
+    id: str = Field(pattern=r"^[a-z0-9][a-z0-9-]*$")
+    role: ModelAssetRole
 
 
 class TilingCapabilities(StrictModel):
@@ -119,6 +133,7 @@ class ModelManifest(StrictModel):
     implementation: ImplementationSpec
     checkpoint: ArtifactSpec | None = None
     base_models: list[ArtifactSpec] = Field(default_factory=list)
+    assets: list[ModelAssetSpec] = Field(default_factory=list)
     capabilities: CapabilitiesSpec
     parameters: dict[str, ParameterSpec] = Field(default_factory=dict)
     external_worker: ExternalWorkerSpec | None = None
@@ -128,9 +143,17 @@ class ModelManifest(StrictModel):
     def validate_adapter_configuration(self) -> ModelManifest:
         if self.adapter == AdapterKind.EXTERNAL and self.external_worker is None:
             raise ValueError("external adapters require external_worker configuration")
-        if self.checkpoint and self.checkpoint.serialization == "pickle":
+        pickle_assets = [
+            artifact
+            for artifact in ([self.checkpoint] if self.checkpoint else []) + self.assets
+            if artifact.serialization == "pickle"
+        ]
+        if pickle_assets:
             if self.adapter != AdapterKind.EXTERNAL or self.external_worker is None:
                 raise ValueError("pickle checkpoints require an external worker")
             if self.external_worker.network_access != "deny":
                 raise ValueError("pickle checkpoints require network_access: deny")
+        asset_ids = [asset.id for asset in self.assets]
+        if len(asset_ids) != len(set(asset_ids)):
+            raise ValueError("model asset ids must be unique")
         return self

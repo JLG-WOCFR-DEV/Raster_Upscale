@@ -92,6 +92,7 @@ p{{color:var(--muted)}}code,pre{{font-family:ui-monospace,SFMono-Regular,Consola
 <div class="fact"><b class="bad">{failed}</b><span>failed</span></div>
 <div class="fact"><b>{html.escape(session.device)}</b><span>device</span></div>
 <div class="fact"><b>{html.escape(session.dtype)}</b><span>dtype</span></div>
+<div class="fact"><b>{html.escape(session.reproducibility_status)}</b><span>reproducibility</span></div>
 <div class="fact"><b>{shared_load_label}</b><span>shared model load</span></div>
 <div class="fact"><b>{reuse_count}</b><span>model uses</span></div>
 </section>

@@ -15,11 +15,15 @@ class DocumentKind(StrEnum):
     EVIDENCE_BUNDLE = "evidence-bundle"
 
 
-CURRENT_EVIDENCE_SCHEMA_VERSION = 2
+CURRENT_EVIDENCE_SCHEMA_VERSIONS = {
+    DocumentKind.RUN: 3,
+    DocumentKind.BENCHMARK_SESSION: 3,
+    DocumentKind.EVIDENCE_BUNDLE: 2,
+}
 
 
 def migrate_evidence_document(value: Any, *, kind: DocumentKind) -> Any:
-    """Return a v2 copy of a canonical evidence document.
+    """Return a copy upgraded to the current version for its document kind.
 
     Pydantic also calls validators for already-instantiated models. Those are returned as-is;
     mappings are copied so reading old evidence never mutates the caller or source archive.
@@ -28,23 +32,28 @@ def migrate_evidence_document(value: Any, *, kind: DocumentKind) -> Any:
     if not isinstance(value, dict):
         return value
     payload = deepcopy(value)
-    version = payload.get("schema_version", CURRENT_EVIDENCE_SCHEMA_VERSION)
+    current_version = CURRENT_EVIDENCE_SCHEMA_VERSIONS[kind]
+    version = payload.get("schema_version", current_version)
     if isinstance(version, bool) or not isinstance(version, int):
         raise SchemaMigrationError(
             f"{kind.value} schema_version must be an integer, got {version!r}"
         )
-    if version > CURRENT_EVIDENCE_SCHEMA_VERSION:
+    if version > current_version:
         raise SchemaMigrationError(
             f"{kind.value} schema_version {version} is newer than supported version "
-            f"{CURRENT_EVIDENCE_SCHEMA_VERSION}"
+            f"{current_version}"
         )
     if version < 1:
         raise SchemaMigrationError(f"unsupported {kind.value} schema_version {version}")
 
-    while version < CURRENT_EVIDENCE_SCHEMA_VERSION:
+    while version < current_version:
         if version == 1:
             payload = _migrate_v1_to_v2(payload, kind=kind)
             version = 2
+            continue
+        if version == 2 and kind in {DocumentKind.RUN, DocumentKind.BENCHMARK_SESSION}:
+            payload = _migrate_v2_to_v3(payload, kind=kind)
+            version = 3
             continue
         raise SchemaMigrationError(
             f"no migration from {kind.value} schema_version {version}"
@@ -81,4 +90,20 @@ def _migrate_v1_to_v2(payload: dict[str, Any], *, kind: DocumentKind) -> dict[st
             "precision_status",
             "verified" if migrated.get("actual_dtype") else "unverified",
         )
+    return migrated
+
+
+def _migrate_v2_to_v3(payload: dict[str, Any], *, kind: DocumentKind) -> dict[str, Any]:
+    migrated = dict(payload)
+    migrated["schema_version"] = 3
+    migrated.setdefault("reproducibility_status", "unqualified")
+    migrated.setdefault(
+        "provenance",
+        {
+            "reasons": ["evidence predates resolved multi-asset provenance"],
+            "assets": [],
+            "environment": None,
+            "worker_environment": None,
+        },
+    )
     return migrated

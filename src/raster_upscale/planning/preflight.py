@@ -132,6 +132,7 @@ def build_benchmark_plan(
     case_ids: list[str] | None,
     limit: int | None,
     continue_on_error: bool,
+    require_qualified: bool = False,
 ) -> PreflightPlan:
     manifest_path = corpus_manifest.expanduser().resolve()
     corpus = load_corpus(manifest_path)
@@ -200,6 +201,7 @@ def build_benchmark_plan(
         "case_ids": [case.id for case in selected],
         "limit": limit,
         "continue_on_error": continue_on_error,
+        "require_qualified": require_qualified,
     }
     return _plan("benchmark.run", intent, checks, estimated)
 
@@ -237,6 +239,7 @@ def build_campaign_plan(
             case_ids=benchmark.case_ids or None,
             limit=benchmark.limit,
             continue_on_error=not fail_fast,
+            require_qualified=False,
         )
         benchmark_hashes[benchmark.id] = plan.plan_hash
         estimated += plan.estimated_output_bytes

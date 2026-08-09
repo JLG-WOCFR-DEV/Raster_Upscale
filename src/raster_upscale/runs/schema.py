@@ -7,6 +7,10 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from raster_upscale.contracts.migrations import DocumentKind, migrate_evidence_document
+from raster_upscale.models.provenance import (
+    ReproducibilityRecord,
+    unqualified_reproducibility,
+)
 
 
 class StrictModel(BaseModel):
@@ -80,13 +84,19 @@ class ErrorRecord(StrictModel):
 
 
 class RunRecord(StrictModel):
-    schema_version: Literal[2] = 2
+    schema_version: Literal[3] = 3
     document_type: Literal["run"] = "run"
     run_id: str
     created_at: datetime
     completed_at: datetime | None = None
     status: RunStatus
     precision_status: Literal["verified", "unverified"] = "unverified"
+    reproducibility_status: Literal["qualified", "unqualified"] = "unqualified"
+    provenance: ReproducibilityRecord = Field(
+        default_factory=lambda: unqualified_reproducibility(
+            "model assets have not been resolved"
+        )
+    )
     request: RunRequestRecord
     model_manifest: dict[str, Any]
     environment: EnvironmentRecord
@@ -107,3 +117,11 @@ class RunRecord(StrictModel):
     @classmethod
     def migrate_legacy_schema(cls, value: Any) -> Any:
         return migrate_evidence_document(value, kind=DocumentKind.RUN)
+
+    @model_validator(mode="after")
+    def validate_reproducibility_status(self) -> RunRecord:
+        if self.reproducibility_status == "qualified" and self.provenance.reasons:
+            raise ValueError("qualified reproducibility cannot contain failure reasons")
+        if self.reproducibility_status == "unqualified" and not self.provenance.reasons:
+            raise ValueError("unqualified reproducibility requires at least one reason")
+        return self

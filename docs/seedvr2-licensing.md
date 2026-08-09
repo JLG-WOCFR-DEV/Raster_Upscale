@@ -32,7 +32,10 @@ Blob names in the HF cache equal content SHA-256 (standard hub layout).
 
 Upscale Lab **does not** install these weights through `raster-upscale models fetch`. The MFLUX worker downloads them into the Hugging Face cache. Therefore the built-in manifest **must not** set managed `filename`+`sha256` on the checkpoint slot (that would force the core asset store to require a local managed install).
 
-Hashes are recorded in the provenance receipt and in documentation for reproducibility audits.
+Hashes are recorded in the provenance receipt, the manifest's non-managed `assets` declarations,
+and each v3 run/session provenance record. After model load, the worker hashes the resolved HF
+snapshot and its MFLUX code tree and fingerprints the isolated Python environment. A missing or
+mismatched file leaves the benchmark explicitly `unqualified`.
 
 ## Distribution checklist
 

@@ -14,6 +14,12 @@ from typing import Any
 from PIL import Image, ImageOps
 
 from raster_upscale.image.io import save_with_source_metadata
+from raster_upscale.manifests.schema import ModelAssetRole
+from raster_upscale.models.provenance import (
+    fingerprint_environment,
+    fingerprint_path,
+    runtime_provenance_payload,
+)
 from raster_upscale.workers.protocol import (
     PersistentCommand,
     PersistentEvent,
@@ -106,6 +112,20 @@ class MFluxSeedVR2Engine:
             ) from exc
         self.load_seconds = time.perf_counter() - started
         self.request_count = 0
+        try:
+            self.runtime_provenance = _runtime_provenance(
+                model_path=self.model_path,
+                revision=str(command.manifest.get("checkpoint", {}).get("revision") or ""),
+                mflux_version=self.mflux_version,
+            )
+        except (OSError, ValueError, AttributeError) as exc:
+            self.runtime_provenance = {
+                "assets": [],
+                "environment": fingerprint_environment(
+                    packages=("mflux", "mlx", "Pillow", "numpy")
+                ).model_dump(mode="json"),
+                "error": f"{type(exc).__name__}: {exc}",
+            }
 
     def metrics(self) -> dict[str, Any]:
         metrics: dict[str, Any] = {
@@ -122,6 +142,7 @@ class MFluxSeedVR2Engine:
             "model_load_seconds": round(self.load_seconds, 6),
             "platform": platform.platform(),
             "machine": platform.machine(),
+            "runtime_provenance": self.runtime_provenance,
         }
         metrics.update(_mlx_memory_metrics(self.mx, prefix="mlx_ready"))
         return metrics
@@ -407,6 +428,78 @@ def _model_path(command: PersistentCommand) -> Path | None:
     if not path.exists():
         raise MFluxConfigurationError(f"MFLUX model path does not exist: {path}")
     return path
+
+
+def _runtime_provenance(
+    *, model_path: Path | None, revision: str, mflux_version: str
+) -> dict[str, Any]:
+    assets: list[dict[str, Any]] = []
+    package = __import__("mflux")
+    package_path = Path(package.__file__).resolve().parent
+    assets.append(
+        fingerprint_path(
+            package_path,
+            asset_id="implementation-code",
+            role=ModelAssetRole.CODE,
+            source="https://github.com/filipstrand/mflux",
+            revision=mflux_version,
+        )
+    )
+    asset_root = model_path if model_path and model_path.is_dir() else _mflux_snapshot(revision)
+    if asset_root is not None:
+        expected = (
+            ("seedvr2-transformer", ModelAssetRole.CHECKPOINT, "seedvr2_ema_3b_fp16.safetensors"),
+            ("seedvr2-vae", ModelAssetRole.VAE, "ema_vae_fp16.safetensors"),
+        )
+        for asset_id, role, filename in expected:
+            path = asset_root / filename
+            if path.is_file():
+                assets.append(
+                    fingerprint_path(
+                        path,
+                        asset_id=asset_id,
+                        role=role,
+                        source="https://huggingface.co/numz/SeedVR2_comfyUI",
+                        revision=revision or None,
+                    )
+                )
+    elif model_path is not None and model_path.is_file():
+        assets.append(
+            fingerprint_path(
+                model_path,
+                asset_id="seedvr2-transformer",
+                role=ModelAssetRole.CHECKPOINT,
+                source="user-supplied",
+                revision=revision or None,
+            )
+        )
+    return runtime_provenance_payload(
+        assets=assets,
+        packages=("mflux", "mlx", "Pillow", "numpy"),
+        extra_environment={"engine": "mflux-seedvr2-3b"},
+    )
+
+
+def _mflux_snapshot(revision: str) -> Path | None:
+    candidates: list[Path] = []
+    if raw := os.environ.get("HF_HUB_CACHE"):
+        candidates.append(Path(raw))
+    if raw := os.environ.get("HUGGINGFACE_HUB_CACHE"):
+        candidates.append(Path(raw))
+    if raw := os.environ.get("HF_HOME"):
+        candidates.append(Path(raw) / "hub")
+    candidates.append(Path.home() / ".cache" / "huggingface" / "hub")
+    for hub in candidates:
+        repository = hub.expanduser() / "models--numz--SeedVR2_comfyUI"
+        resolved_revision = revision
+        if not resolved_revision:
+            ref = repository / "refs" / "main"
+            if ref.is_file():
+                resolved_revision = ref.read_text(encoding="utf-8").strip()
+        snapshot = repository / "snapshots" / resolved_revision
+        if resolved_revision and snapshot.is_dir():
+            return snapshot
+    return None
 
 
 def _quantize_bits(parameters: dict[str, Any]) -> int | None:

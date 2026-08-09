@@ -1,5 +1,117 @@
 {
   "$defs": {
+    "AssetProvenanceRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "declared_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Declared Sha256"
+        },
+        "digest_kind": {
+          "anyOf": [
+            {
+              "enum": [
+                "file",
+                "tree"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Digest Kind"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "immutable": {
+          "default": false,
+          "title": "Immutable",
+          "type": "boolean"
+        },
+        "resolved_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resolved Path"
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Revision"
+        },
+        "role": {
+          "$ref": "#/$defs/ModelAssetRole"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sha256"
+        },
+        "size_bytes": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Size Bytes"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "verified": {
+          "default": false,
+          "title": "Verified",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "role",
+        "source"
+      ],
+      "title": "AssetProvenanceRecord",
+      "type": "object"
+    },
     "CaseBenchmarkRecord": {
       "additionalProperties": false,
       "properties": {
@@ -83,9 +195,85 @@
       ],
       "title": "CaseBenchmarkStatus",
       "type": "string"
+    },
+    "EnvironmentProvenanceRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "details": {
+          "additionalProperties": true,
+          "title": "Details",
+          "type": "object"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sha256",
+        "details"
+      ],
+      "title": "EnvironmentProvenanceRecord",
+      "type": "object"
+    },
+    "ModelAssetRole": {
+      "enum": [
+        "checkpoint",
+        "base-model",
+        "vae",
+        "tokenizer",
+        "code",
+        "other"
+      ],
+      "title": "ModelAssetRole",
+      "type": "string"
+    },
+    "ReproducibilityRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "assets": {
+          "items": {
+            "$ref": "#/$defs/AssetProvenanceRecord"
+          },
+          "title": "Assets",
+          "type": "array"
+        },
+        "environment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EnvironmentProvenanceRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "reasons": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Reasons",
+          "type": "array"
+        },
+        "worker_environment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EnvironmentProvenanceRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "ReproducibilityRecord",
+      "type": "object"
     }
   },
-  "$id": "https://raster-upscale.local/schemas/benchmark-session-v2.schema.json",
+  "$id": "https://raster-upscale.local/schemas/benchmark-session-v3.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "properties": {
@@ -220,6 +408,18 @@
       "title": "Precision Status",
       "type": "string"
     },
+    "provenance": {
+      "$ref": "#/$defs/ReproducibilityRecord"
+    },
+    "reproducibility_status": {
+      "default": "unqualified",
+      "enum": [
+        "qualified",
+        "unqualified"
+      ],
+      "title": "Reproducibility Status",
+      "type": "string"
+    },
     "requested_dtype": {
       "anyOf": [
         {
@@ -240,8 +440,8 @@
       "type": "array"
     },
     "schema_version": {
-      "const": 2,
-      "default": 2,
+      "const": 3,
+      "default": 3,
       "title": "Schema Version",
       "type": "integer"
     },

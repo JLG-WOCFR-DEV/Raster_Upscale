@@ -21,6 +21,10 @@ from raster_upscale.manifests.schema import AdapterKind, ModelManifest
 from raster_upscale.metrics.reference import compute_reference_metrics
 from raster_upscale.metrics.seams import compute_seam_metrics
 from raster_upscale.models.cache import AssetState, ModelAssetError, ModelAssetStore
+from raster_upscale.models.provenance import (
+    build_reproducibility_record,
+    unqualified_reproducibility,
+)
 from raster_upscale.models.security import ModelSecurityError, assess_model_artifact
 from raster_upscale.reporting.html import build_report
 from raster_upscale.runs.environment import collect_environment
@@ -89,6 +93,20 @@ class RunOrchestrator:
         loaded_model = adapter.load(manifest, runtime, load_request)
         load_seconds = time.perf_counter() - started
         actual_dtype = _loaded_model_actual_dtype(manifest, loaded_model, requested=dtype)
+        environment = collect_environment()
+        try:
+            provenance = build_reproducibility_record(
+                manifest=manifest,
+                parent_environment=environment.model_dump(mode="json"),
+                model_path=model_path,
+                model_path_sha256=model_path_hash,
+                loaded_model=loaded_model,
+            )
+        except (OSError, ValueError) as exc:
+            provenance = unqualified_reproducibility(
+                f"provenance collection failed: {type(exc).__name__}: {exc}"
+            )
+        reproducibility_status = "qualified" if not provenance.reasons else "unqualified"
         return ModelSession(
             manifest=manifest,
             adapter=adapter,
@@ -101,6 +119,8 @@ class RunOrchestrator:
             model_path=model_path,
             model_path_sha256=model_path_hash,
             model_security=model_security,
+            reproducibility_status=reproducibility_status,
+            provenance=provenance,
             directory=session_directory,
             load_seconds=load_seconds,
         )
@@ -178,6 +198,7 @@ class RunOrchestrator:
             reference_path=str(reference_path.resolve()) if reference_path else None,
             reference_path_sha256=reference_path_hash,
         )
+        environment = collect_environment()
         record = RunRecord(
             run_id=run_id,
             created_at=datetime.now(UTC),
@@ -187,7 +208,17 @@ class RunOrchestrator:
             ),
             request=request_record,
             model_manifest=manifest.model_dump(mode="json"),
-            environment=collect_environment(),
+            reproducibility_status=(
+                model_session.reproducibility_status
+                if model_session is not None
+                else "unqualified"
+            ),
+            provenance=(
+                model_session.provenance
+                if model_session is not None
+                else unqualified_reproducibility("model assets have not been resolved")
+            ),
+            environment=environment,
             context=record_context,
         )
         _write_record(run_directory, record)
@@ -292,6 +323,22 @@ class RunOrchestrator:
                     )
                     if record.request.actual_dtype is not None:
                         record.precision_status = "verified"
+                    try:
+                        record.provenance = build_reproducibility_record(
+                            manifest=manifest,
+                            parent_environment=environment.model_dump(mode="json"),
+                            model_path=model_path,
+                            model_path_sha256=model_path_hash,
+                            loaded_model=loaded_model,
+                        )
+                    except (OSError, ValueError) as provenance_exc:
+                        record.provenance = unqualified_reproducibility(
+                            "provenance collection failed: "
+                            f"{type(provenance_exc).__name__}: {provenance_exc}"
+                        )
+                    record.reproducibility_status = (
+                        "qualified" if not record.provenance.reasons else "unqualified"
+                    )
                     record.adapter_metrics["model_session_reused"] = False
 
                 infer_start = time.perf_counter()

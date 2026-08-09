@@ -7,6 +7,10 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from raster_upscale.contracts.migrations import DocumentKind, migrate_evidence_document
+from raster_upscale.models.provenance import (
+    ReproducibilityRecord,
+    unqualified_reproducibility,
+)
 
 
 class StrictModel(BaseModel):
@@ -30,7 +34,7 @@ class CaseBenchmarkRecord(StrictModel):
 
 
 class BenchmarkSessionRecord(StrictModel):
-    schema_version: Literal[2] = 2
+    schema_version: Literal[3] = 3
     document_type: Literal["benchmark-session"] = "benchmark-session"
     session_id: str
     created_at: datetime
@@ -43,6 +47,12 @@ class BenchmarkSessionRecord(StrictModel):
     requested_dtype: str | None = None
     actual_dtype: str | None = None
     precision_status: Literal["verified", "unverified"] = "unverified"
+    reproducibility_status: Literal["qualified", "unqualified"] = "unqualified"
+    provenance: ReproducibilityRecord = Field(
+        default_factory=lambda: unqualified_reproducibility(
+            "model assets have not been resolved"
+        )
+    )
     seed: int | None
     parameters: dict[str, Any] = Field(default_factory=dict)
     model_path: str | None = None
@@ -59,3 +69,11 @@ class BenchmarkSessionRecord(StrictModel):
     @classmethod
     def migrate_legacy_schema(cls, value: Any) -> Any:
         return migrate_evidence_document(value, kind=DocumentKind.BENCHMARK_SESSION)
+
+    @model_validator(mode="after")
+    def validate_reproducibility_status(self) -> BenchmarkSessionRecord:
+        if self.reproducibility_status == "qualified" and self.provenance.reasons:
+            raise ValueError("qualified reproducibility cannot contain failure reasons")
+        if self.reproducibility_status == "unqualified" and not self.provenance.reasons:
+            raise ValueError("unqualified reproducibility requires at least one reason")
+        return self

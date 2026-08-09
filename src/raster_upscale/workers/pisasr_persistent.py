@@ -15,6 +15,12 @@ import numpy as np
 from PIL import Image
 
 from raster_upscale.image.io import save_with_source_metadata
+from raster_upscale.manifests.schema import ModelAssetRole
+from raster_upscale.models.provenance import (
+    fingerprint_environment,
+    fingerprint_path,
+    runtime_provenance_payload,
+)
 from raster_upscale.workers.protocol import (
     PersistentCommand,
     PersistentEvent,
@@ -105,6 +111,52 @@ class PiSAEngine:
         torch.cuda.synchronize()
         self.load_seconds = time.perf_counter() - started
         self.request_count = 0
+        try:
+            self.runtime_provenance = runtime_provenance_payload(
+                assets=[
+                    fingerprint_path(
+                        self.repo,
+                        asset_id="implementation-code",
+                        role=ModelAssetRole.CODE,
+                        source="https://github.com/csslc/PiSA-SR",
+                        revision=self.actual_revision,
+                    ),
+                    fingerprint_path(
+                        self.checkpoint,
+                        asset_id="checkpoint",
+                        role=ModelAssetRole.CHECKPOINT,
+                        source="official-project-links",
+                    ),
+                    fingerprint_path(
+                        self.sd21,
+                        asset_id="base-model-1",
+                        role=ModelAssetRole.BASE_MODEL,
+                        source="stabilityai/stable-diffusion-2-1-base",
+                        revision=_resolved_model_revision(self.sd21),
+                    ),
+                ],
+                packages=(
+                    "torch",
+                    "torchvision",
+                    "diffusers",
+                    "transformers",
+                    "numpy",
+                    "Pillow",
+                ),
+                extra_environment={
+                    "engine": "pisasr",
+                    "cuda": str(torch.version.cuda),
+                    "device": self.device_name,
+                },
+            )
+        except (OSError, ValueError, AttributeError) as exc:
+            self.runtime_provenance = {
+                "assets": [],
+                "environment": fingerprint_environment(
+                    packages=("torch", "torchvision", "diffusers", "transformers")
+                ).model_dump(mode="json"),
+                "error": f"{type(exc).__name__}: {exc}",
+            }
 
     def metrics(self) -> dict[str, Any]:
         return {
@@ -120,6 +172,7 @@ class PiSAEngine:
             "adjustment_mode": "default" if self.args.default else "adjustable",
             "lambda_pix": float(self.args.lambda_pix),
             "lambda_sem": float(self.args.lambda_sem),
+            "runtime_provenance": self.runtime_provenance,
         }
 
     def infer(self, request: WorkerRequest) -> tuple[Path, dict[str, Any], list[str]]:
@@ -426,6 +479,19 @@ def _git_revision(repository: Path) -> str | None:
     except (OSError, subprocess.SubprocessError):
         return None
     return completed.stdout.strip() or None
+
+
+def _resolved_model_revision(directory: Path) -> str | None:
+    revision = _git_revision(directory)
+    if revision:
+        return revision
+    for filename in ("revision.txt", ".revision"):
+        candidate = directory / filename
+        if candidate.is_file():
+            value = candidate.read_text(encoding="utf-8").strip()
+            if value:
+                return value
+    return None
 
 
 def _seed_everything(torch: Any, seed: int) -> None:

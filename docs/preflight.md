@@ -39,3 +39,9 @@ deux appels, le hash change ou le préflight échoue.
 
 Le dry-run ne crée pas l'output root, ne télécharge rien, n'accepte aucune licence et ne charge
 aucun moteur. L'estimation disque est prudente, pas une promesse de taille finale.
+
+La qualification complète dépend de ce que le worker a réellement chargé et ne peut donc pas
+être affirmée au préflight. `benchmark run --require-qualified` effectue le préflight, charge le
+moteur, écrit son reçu, puis refuse de lancer les cases si code, assets ou fingerprint du worker
+restent incomplets. Sans cette option, le benchmark de recherche continue mais porte
+`reproducibility_status: unqualified` dans `session.json`, ses runs et la sortie `--json`.
