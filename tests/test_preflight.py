@@ -5,8 +5,15 @@ from pathlib import Path
 import yaml
 from PIL import Image
 
+from raster_upscale.benchmark.runner import BenchmarkRunner
 from raster_upscale.corpus.generate import generate_smoke_corpus
-from raster_upscale.planning import build_benchmark_plan, build_campaign_plan, build_run_plan
+from raster_upscale.planning import (
+    build_benchmark_plan,
+    build_campaign_judge_plan,
+    build_campaign_plan,
+    build_judge_plan,
+    build_run_plan,
+)
 
 
 def test_run_plan_is_deterministic_and_reports_configuration_failures(tmp_path: Path) -> None:
@@ -135,3 +142,63 @@ def test_campaign_plan_composes_benchmarks_and_validates_judges(
         check.code == "judge.lpips" and check.status == "failed"
         for check in with_judges.checks
     )
+
+
+def test_judge_plans_pin_exact_sessions_and_protocols(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    _, corpus_path = generate_smoke_corpus(
+        tmp_path / "judge-corpus", seed=11, cases_per_family=1
+    )
+    _, session = BenchmarkRunner().run(
+        corpus_manifest=corpus_path,
+        model_id="lanczos",
+        output_root=tmp_path / "judge-benchmarks",
+        device="cpu",
+        dtype="uint8",
+        seed=42,
+        parameters={},
+        limit=1,
+    )
+    monkeypatch.setattr(
+        "raster_upscale.planning.preflight.probe_judge_readiness",
+        lambda: {"judges": {"lpips": {"ready": True, "detail": "fixture"}}},
+    )
+
+    direct = build_judge_plan(
+        session_directories=[session],
+        output_root=tmp_path / "judge-output",
+        judges=["lpips", "summary"],
+    )
+    assert direct.can_execute is True
+    assert direct.intent["sessions"][0]["session_id"]
+    assert direct.intent["protocol_versions"]["job_journal"] == 1
+    assert not (tmp_path / "judge-output").exists()
+
+    campaign_path = tmp_path / "judge-campaign.yaml"
+    campaign_path.write_text(
+        yaml.safe_dump(
+            {
+                "schema_version": 1,
+                "id": "judge-campaign",
+                "title": "Judge campaign",
+                "corpus": str(corpus_path),
+                "judges": ["lpips"],
+                "evaluation_output": str(tmp_path / "campaign-evaluation"),
+                "benchmarks": [
+                    {
+                        "id": "baseline",
+                        "model": "lanczos",
+                        "output_root": str(session.parent),
+                        "session_path": str(session),
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    campaign = build_campaign_judge_plan(campaign_path, judges=None)
+    assert campaign.can_execute is True
+    assert campaign.intent["session_map"] == {"baseline": str(session)}
+    assert campaign.intent["judges"] == ["lpips", "matrix_slice", "summary"]

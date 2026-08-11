@@ -20,6 +20,10 @@ from raster_upscale.bundles.archive import (
     verify_session_bundle,
 )
 from raster_upscale.corpus.generate import generate_smoke_corpus
+from raster_upscale.jobs.fingerprint import build_job_fingerprint
+from raster_upscale.jobs.journal import load_job_journal
+from raster_upscale.jobs.schema import JobState
+from raster_upscale.planning import build_benchmark_plan
 
 
 def _make_session(tmp_path: Path) -> Path:
@@ -83,6 +87,49 @@ def test_bundle_audit_create_verify_and_extract(tmp_path: Path) -> None:
     )
     assert extracted_session["corpus_manifest"].startswith("redacted://local/")
     assert (extracted / "bundle-manifest.json").is_file()
+
+
+def test_bundle_includes_and_validates_declared_benchmark_job(tmp_path: Path) -> None:
+    _, corpus_path = generate_smoke_corpus(
+        tmp_path / "corpus-job",
+        cases_per_family=1,
+        include_technical=False,
+    )
+    arguments = {
+        "corpus_manifest": corpus_path,
+        "model_id": "lanczos",
+        "output_root": tmp_path / "benchmarks-job",
+        "device": "cpu",
+        "dtype": "uint8",
+        "seed": 9,
+        "parameters": {},
+        "model_path": None,
+        "families": None,
+        "case_ids": None,
+        "limit": 1,
+        "continue_on_error": True,
+    }
+    plan = build_benchmark_plan(**arguments)
+    _, session = BenchmarkRunner().run(
+        **arguments,
+        preflight_plan_hash=plan.plan_hash,
+        job_fingerprint=build_job_fingerprint(plan),
+    )
+
+    _, bundle = create_session_bundle(
+        session_directory=session,
+        output_path=tmp_path / "job-evidence.zip",
+        privacy="strict",
+    )
+    verify_session_bundle(bundle)
+    with zipfile.ZipFile(bundle) as archive:
+        assert "session/job.json" in archive.namelist()
+    _, extracted = extract_session_bundle(
+        bundle_path=bundle,
+        output_directory=tmp_path / "job-extracted",
+    )
+    journal = load_job_journal(extracted / "session" / "job.json")
+    assert journal.state is JobState.SUCCEEDED
 
 
 def test_bundle_detects_tampering(tmp_path: Path) -> None:

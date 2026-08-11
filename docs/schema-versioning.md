@@ -8,9 +8,14 @@ Les preuves canoniques ont chacune leur propre contrat :
 | `session.json` | `document_type: benchmark-session` | `schemas/benchmark-session-v4.schema.json` |
 | `evidence-manifest.json` | `document_type: evidence-bundle` | `schemas/evidence-bundle-v3.schema.json` |
 | manifeste modèle | — | `schemas/model-manifest-v2.schema.json` |
+| `job.json` | `document_type: job-journal` | `schemas/job-journal-v1.schema.json` |
 
 Les enveloppes et événements de la CLI utilisent un contrat indépendant v1, documenté dans
 [machine-contract.md](machine-contract.md), avec leurs propres JSON Schemas.
+
+Le journal de job v1 possède son propre lecteur fermé aux versions futures et son historique
+de transitions validé. Son contrat et ses règles de reprise sont documentés dans
+[job-journals.md](job-journals.md).
 
 Les writers publient uniquement la version courante. Les readers acceptent les fixtures v1,
 les migrent en mémoire par étapes déterministes, puis appliquent le modèle strict courant. Ils ne

@@ -5,6 +5,7 @@ import importlib.util
 import json
 import platform
 import sys
+from contextlib import suppress
 from pathlib import Path
 from typing import Any
 
@@ -48,6 +49,9 @@ from raster_upscale.evaluation.builder import (
     validate_evaluation_directory,
 )
 from raster_upscale.evaluation.summary import SubmissionError, summarize_submissions
+from raster_upscale.jobs.fingerprint import build_job_fingerprint
+from raster_upscale.jobs.journal import JobJournal, JobJournalError
+from raster_upscale.jobs.schema import JobState
 from raster_upscale.manifests.repository import ManifestError, ManifestRepository
 from raster_upscale.models.cache import (
     AssetState,
@@ -58,7 +62,9 @@ from raster_upscale.models.cache import (
 from raster_upscale.planning.preflight import (
     PreflightPlan,
     build_benchmark_plan,
+    build_campaign_judge_plan,
     build_campaign_plan,
+    build_judge_plan,
     build_run_plan,
 )
 from raster_upscale.reporting.html import build_report
@@ -468,6 +474,7 @@ def run_model(
             reference_path=reference,
             context={"preflight_plan_hash": plan.plan_hash},
             generate_report=report,
+            job_fingerprint=build_job_fingerprint(plan),
         )
     except (ManifestError, ValueError) as exc:
         _exit_with_error(
@@ -502,6 +509,7 @@ def run_model(
             "quality_metrics": record.quality_metrics,
             "schema_version": record.schema_version,
             "plan_hash": plan.plan_hash,
+            "job_journal": str(run_directory / "job.json"),
             "reproducibility_status": record.reproducibility_status,
             "runtime": record.runtime.model_dump(mode="json"),
         }
@@ -993,6 +1001,7 @@ def run_benchmark(
             continue_on_error=continue_on_error,
             preflight_plan_hash=plan.plan_hash,
             require_qualified=require_qualified,
+            job_fingerprint=build_job_fingerprint(plan),
         )
     except (CorpusError, ManifestError, OSError, ValueError) as exc:
         _exit_with_error(
@@ -1031,6 +1040,7 @@ def run_benchmark(
                 },
                 "schema_version": session.schema_version,
                 "plan_hash": plan.plan_hash,
+                "job_journal": str(session_directory / "job.json"),
                 "reproducibility_status": session.reproducibility_status,
                 "runtime": session.runtime.model_dump(mode="json"),
             },
@@ -1435,6 +1445,7 @@ def campaign_run(
     from raster_upscale.campaign.io import CampaignError
     from raster_upscale.campaign.runner import run_campaign_benchmarks, run_campaign_judges
 
+    job_journal: JobJournal | None = None
     try:
         plan = build_campaign_plan(
             campaign,
@@ -1444,13 +1455,24 @@ def campaign_run(
         )
         if _handle_preflight(plan, as_json=as_json, dry_run=dry_run):
             return
+        job_root = Path(
+            plan.intent.get("job_root")
+            or campaign.parent / ".raster-upscale" / "jobs"
+        )
+        job_journal = JobJournal.create_in(job_root, build_job_fingerprint(plan))
+        job_journal.start()
         bench_report = run_campaign_benchmarks(
             campaign,
             only=only or None,
             continue_on_error=not fail_fast,
             benchmark_plan_hashes=dict(plan.intent["benchmark_plans"]),
         )
-    except (CampaignError, ManifestError, OSError, ValueError) as exc:
+    except (CampaignError, JobJournalError, ManifestError, OSError, ValueError) as exc:
+        _fail_running_job(
+            job_journal,
+            exc,
+            code="campaign.configuration",
+        )
         _exit_with_error(
             as_json=as_json,
             command="campaign.run",
@@ -1474,10 +1496,16 @@ def campaign_run(
     )
     if skip_judges:
         bench_report["preflight_plan_hash"] = plan.plan_hash
+        bench_report["job_journal"] = str(job_journal.path)
+        campaign_result = {"benchmarks": bench_report, "judges": None}
+        if benchmarks_failed:
+            job_journal.partial(campaign_result)
+        else:
+            job_journal.succeed(campaign_result)
         if as_json:
             _emit_machine_result(
                 "campaign.run",
-                {"benchmarks": bench_report, "judges": None},
+                campaign_result,
                 status=(
                     MachineResultStatus.PARTIAL
                     if benchmarks_failed
@@ -1493,6 +1521,10 @@ def campaign_run(
         if info.get("ok") and info.get("session_path")
     }
     if not overrides:
+        job_journal.partial(
+            {"benchmarks": bench_report, "judges": None},
+            reason="no successful sessions were available for judges",
+        )
         _exit_with_error(
             as_json=as_json,
             command="campaign.run",
@@ -1504,6 +1536,11 @@ def campaign_run(
     try:
         judge_report = run_campaign_judges(campaign, session_overrides=overrides)
     except CampaignError as exc:
+        if job_journal.record.state is JobState.RUNNING:
+            job_journal.partial(
+                {"benchmarks": bench_report, "judges": None},
+                reason=f"judge configuration failed: {exc}",
+            )
         _exit_with_error(
             as_json=as_json,
             command="campaign.run",
@@ -1511,17 +1548,36 @@ def campaign_run(
             message=str(exc),
             exit_code=2,
         )
+    except (OSError, RuntimeError, ValueError) as exc:
+        if job_journal.record.state is JobState.RUNNING:
+            job_journal.partial(
+                {"benchmarks": bench_report, "judges": None},
+                reason=f"judge execution failed: {type(exc).__name__}: {exc}",
+            )
+        _exit_with_error(
+            as_json=as_json,
+            command="campaign.run",
+            code="campaign.judge-execution",
+            message=str(exc),
+            exit_code=1,
+        )
     for name, info in (judge_report.get("judges") or {}).items():
         if as_json:
             continue
         status = "ok" if info.get("ok") else "FAIL"
         typer.echo(f"judge {name}: {status} → {info.get('output_dir')}")
     overall_failed = benchmarks_failed or not judge_report.get("all_ok")
+    bench_report["job_journal"] = str(job_journal.path)
+    campaign_result = {"benchmarks": bench_report, "judges": judge_report}
+    if overall_failed:
+        job_journal.partial(campaign_result)
+    else:
+        job_journal.succeed(campaign_result)
     if as_json:
         bench_report["preflight_plan_hash"] = plan.plan_hash
         _emit_machine_result(
             "campaign.run",
-            {"benchmarks": bench_report, "judges": judge_report},
+            campaign_result,
             status=(
                 MachineResultStatus.PARTIAL
                 if overall_failed
@@ -1535,26 +1591,91 @@ def campaign_run(
         raise typer.Exit(1)
 
 
+def _fail_running_job(
+    journal: JobJournal | None,
+    error: BaseException,
+    *,
+    code: str,
+) -> None:
+    if journal is None or journal.record.state is not JobState.RUNNING:
+        return
+    with suppress(Exception):
+        journal.fail(error, code=code)
+
+
 @campaign_app.command("judge")
 def campaign_judge(
     campaign: Path = typer.Argument(..., exists=True, file_okay=True, dir_okay=False),
     judge: list[str] | None = typer.Option(
         None, "--judge", help="Subset of judges (default: campaign list)"
     ),
+    as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Validate and hash without mutation."),
 ) -> None:
     """Run automatic judges on latest sessions for a campaign."""
     from raster_upscale.campaign.io import CampaignError
     from raster_upscale.campaign.runner import run_campaign_judges
 
+    job_journal: JobJournal | None = None
     try:
-        report = run_campaign_judges(campaign, judges=judge or None)
-    except CampaignError as exc:
-        typer.echo(f"Campaign judge failed: {exc}", err=True)
-        raise typer.Exit(2) from exc
+        plan = build_campaign_judge_plan(campaign, judges=judge or None)
+        if _handle_preflight(plan, as_json=as_json, dry_run=dry_run):
+            return
+        job_journal = JobJournal.create_in(
+            Path(plan.intent["job_root"]), build_job_fingerprint(plan)
+        )
+        job_journal.start()
+        report = run_campaign_judges(
+            campaign,
+            session_overrides={
+                key: Path(value)
+                for key, value in dict(plan.intent["session_map"]).items()
+            },
+            judges=list(plan.intent["judges"]),
+        )
+    except (CampaignError, JobJournalError, ManifestError, OSError, ValueError) as exc:
+        _fail_running_job(job_journal, exc, code="campaign.judge-configuration")
+        _exit_with_error(
+            as_json=as_json,
+            command="campaign.judge",
+            code="campaign.judge-configuration",
+            message=str(exc),
+            exit_code=2,
+        )
+    except RuntimeError as exc:
+        _fail_running_job(job_journal, exc, code="campaign.judge-execution")
+        _exit_with_error(
+            as_json=as_json,
+            command="campaign.judge",
+            code="campaign.judge-execution",
+            message=str(exc),
+            exit_code=1,
+        )
+    report["preflight_plan_hash"] = plan.plan_hash
+    report["job_journal"] = str(job_journal.path)
+    if report.get("all_ok"):
+        job_journal.succeed(report)
+    else:
+        job_journal.partial(report)
     for name, info in (report.get("judges") or {}).items():
+        if as_json:
+            continue
         status = "ok" if info.get("ok") else "FAIL"
         typer.echo(f"judge {name}: {status} → {info.get('output_dir')}")
-    typer.echo(f"Summary: {report.get('summary_path')}")
+    if as_json:
+        _emit_machine_result(
+            "campaign.judge",
+            report,
+            status=(
+                MachineResultStatus.SUCCEEDED
+                if report.get("all_ok")
+                else MachineResultStatus.PARTIAL
+            ),
+        )
+    else:
+        typer.echo(f"Plan:    {plan.plan_hash}")
+        typer.echo(f"Job:     {job_journal.path}")
+        typer.echo(f"Summary: {report.get('summary_path')}")
     if not report.get("all_ok"):
         raise typer.Exit(1)
 
@@ -1585,6 +1706,7 @@ def judge_run(
     summary: bool = typer.Option(True, "--summary/--no-summary", help="Write SUMMARY.md"),
     all_judges: bool = typer.Option(False, "--all", help="Enable all automatic judges"),
     as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Validate and hash without mutation."),
 ) -> None:
     """Unified automatic judge runner over completed sessions."""
     from raster_upscale.campaign.judge_runner import run_judges
@@ -1637,7 +1759,48 @@ def judge_run(
             message="Select at least one metric judge flag (--lpips, --ocr, …) or --all",
             exit_code=2,
         )
-    report = run_judges(sessions=session, output_directory=output, judges=selected)
+    job_journal: JobJournal | None = None
+    try:
+        plan = build_judge_plan(
+            session_directories=session,
+            output_root=output,
+            judges=selected,
+        )
+        if _handle_preflight(plan, as_json=as_json, dry_run=dry_run):
+            return
+        job_journal = JobJournal.create_in(
+            output / "jobs", build_job_fingerprint(plan)
+        )
+        job_journal.start()
+        report = run_judges(
+            sessions=session,
+            output_directory=output,
+            judges=selected,
+        )
+    except (JobJournalError, OSError, ValueError) as exc:
+        _fail_running_job(job_journal, exc, code="judge.configuration")
+        _exit_with_error(
+            as_json=as_json,
+            command="judge.run",
+            code="judge.configuration",
+            message=str(exc),
+            exit_code=2,
+        )
+    except RuntimeError as exc:
+        _fail_running_job(job_journal, exc, code="judge.execution")
+        _exit_with_error(
+            as_json=as_json,
+            command="judge.run",
+            code="judge.execution",
+            message=str(exc),
+            exit_code=1,
+        )
+    report["preflight_plan_hash"] = plan.plan_hash
+    report["job_journal"] = str(job_journal.path)
+    if report.get("all_ok"):
+        job_journal.succeed(report)
+    else:
+        job_journal.partial(report)
     for name, info in (report.get("judges") or {}).items():
         if as_json:
             continue
@@ -1656,6 +1819,9 @@ def judge_run(
                 else MachineResultStatus.PARTIAL
             ),
         )
+    else:
+        typer.echo(f"Plan: {plan.plan_hash}")
+        typer.echo(f"Job:  {job_journal.path}")
     if not all_ok:
         raise typer.Exit(1)
 

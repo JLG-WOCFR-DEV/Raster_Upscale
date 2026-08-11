@@ -1,12 +1,14 @@
 # Préflight et dry-run
 
-`run`, `benchmark run` et `campaign run` exécutent le même préflight avant toute création de
-dossier ou chargement de modèle. `--dry-run` s'arrête après cette phase :
+`run`, `benchmark run`, `campaign run`, `campaign judge` et `judge run` exécutent le même
+préflight avant toute création de dossier ou chargement de modèle. `--dry-run` s'arrête après
+cette phase :
 
 ```bash
 raster-upscale run --model lanczos --input image.png --scale 4 --dry-run
 raster-upscale benchmark run --corpus corpus.json --model lanczos --dry-run --json
 raster-upscale campaign run campaign.yaml --skip-judges --dry-run
+raster-upscale judge run --session benchmarks/example --lpips --dry-run
 ```
 
 Le plan vérifie notamment :
@@ -27,7 +29,8 @@ provenance/licence ultérieurs.
 
 `plan_hash` est le SHA-256 du JSON canonique de l'intention : entrées et corpus hashés,
 manifeste modèle, checkpoint résolu, géométrie/sélection, paramètres, seed, device/dtype,
-destination et politique d'erreur. `--dry-run` n'entre pas dans l'identité. Les observations
+destination, politique d'erreur et versions de protocole. `--dry-run` n'entre pas dans
+l'identité. Les observations
 volatiles (octets libres, texte de disponibilité) sont attachées comme checks mais exclues du
 hash.
 
@@ -45,3 +48,7 @@ La qualification complète dépend de ce que le worker a réellement chargé et 
 moteur, écrit son reçu, puis refuse de lancer les cases si code, assets ou fingerprint du worker
 restent incomplets. Sans cette option, le benchmark de recherche continue mais porte
 `reproducibility_status: unqualified` dans `session.json`, ses runs et la sortie `--json`.
+
+Après acceptation du préflight, l'exécution dérive un fingerprint de job vérifiable depuis
+ce plan et publie son journal atomique. Voir [job-journals.md](job-journals.md). Un dry-run
+ne crée jamais ce journal.

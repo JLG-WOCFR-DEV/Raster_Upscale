@@ -4,6 +4,7 @@ import re
 import time
 import traceback
 import uuid
+from contextlib import suppress
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -15,6 +16,8 @@ from raster_upscale.adapters.registry import AdapterRegistry
 from raster_upscale.env import getenv
 from raster_upscale.image.geometry import resolve_target_geometry
 from raster_upscale.image.io import inspect_image, prepare_input, sha256_file
+from raster_upscale.jobs.journal import JobJournal
+from raster_upscale.jobs.schema import JobFingerprint, JobState
 from raster_upscale.manifests.parameters import resolve_parameters
 from raster_upscale.manifests.repository import ManifestRepository
 from raster_upscale.manifests.schema import AdapterKind, ModelManifest
@@ -162,6 +165,7 @@ class RunOrchestrator:
         context: dict[str, Any] | None = None,
         generate_report: bool = True,
         model_session: ModelSession | None = None,
+        job_fingerprint: JobFingerprint | None = None,
     ) -> tuple[RunRecord, Path]:
         manifest = self.manifests.get(model_id)
         effective_parameters = resolve_parameters(manifest, parameters)
@@ -193,12 +197,30 @@ class RunOrchestrator:
                 model_path_sha256=model_path_hash,
             )
 
+        if job_fingerprint is not None:
+            if job_fingerprint.command != "run":
+                raise ValueError("run execution requires a run job fingerprint")
+            context_plan_hash = (context or {}).get("preflight_plan_hash")
+            if context_plan_hash != job_fingerprint.plan_hash:
+                raise ValueError("run job fingerprint does not match preflight_plan_hash")
+
         run_id = _make_run_id(model_id, source_path.stem)
         run_directory = output_root.resolve() / run_id
         artifacts_directory = run_directory / "artifacts"
         artifacts_directory.mkdir(parents=True, exist_ok=False)
 
+        job_journal: JobJournal | None = None
+        if job_fingerprint is not None:
+            job_journal = JobJournal.create(run_directory / "job.json", job_fingerprint)
+            job_journal.start()
+
         record_context = dict(context or {})
+        if job_journal is not None:
+            record_context["job"] = {
+                "job_id": job_journal.record.job_id,
+                "journal": "job.json",
+                "fingerprint": job_fingerprint.value,
+            }
         request_record = RunRequestRecord(
             model_id=model_id,
             source_path=str(source_path.resolve()),
@@ -526,6 +548,16 @@ class RunOrchestrator:
             timings.total_seconds = time.perf_counter() - total_start
             record.timings = timings
             _write_record(run_directory, record)
+            if job_journal is not None:
+                job_journal.succeed(
+                    {
+                        "run_id": record.run_id,
+                        "run_record": "run.json",
+                        "run_record_sha256": sha256_file(run_directory / "run.json"),
+                        "output": record.artifacts["output"],
+                        "reproducibility_status": record.reproducibility_status,
+                    }
+                )
             return record, run_directory
 
         except Exception as exc:
@@ -553,6 +585,15 @@ class RunOrchestrator:
             )
             record.artifacts["traceback"] = traceback_path.name
             _write_record(run_directory, record)
+            if job_journal is not None and job_journal.record.state is JobState.RUNNING:
+                # The run record and original exception remain the primary evidence;
+                # a journal persistence failure must not replace them.
+                with suppress(Exception):
+                    job_journal.fail(
+                        exc,
+                        code="run.execution",
+                        details={"run_id": record.run_id},
+                    )
             raise RunExecutionError(str(exc), run_directory) from exc
 
 

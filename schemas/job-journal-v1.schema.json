@@ -1,0 +1,334 @@
+{
+  "$defs": {
+    "JobAttemptRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "completed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Completed At"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/JobErrorRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "number": {
+          "minimum": 1,
+          "title": "Number",
+          "type": "integer"
+        },
+        "result": {
+          "additionalProperties": true,
+          "title": "Result",
+          "type": "object"
+        },
+        "started_at": {
+          "format": "date-time",
+          "title": "Started At",
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/$defs/JobState"
+        }
+      },
+      "required": [
+        "number",
+        "state",
+        "started_at"
+      ],
+      "title": "JobAttemptRecord",
+      "type": "object"
+    },
+    "JobErrorRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_.-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Code"
+        },
+        "details": {
+          "additionalProperties": true,
+          "title": "Details",
+          "type": "object"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "retryable": {
+          "default": false,
+          "title": "Retryable",
+          "type": "boolean"
+        },
+        "type": {
+          "minLength": 1,
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "message"
+      ],
+      "title": "JobErrorRecord",
+      "type": "object"
+    },
+    "JobFingerprint": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "sha256",
+          "default": "sha256",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "application_version": {
+          "minLength": 1,
+          "title": "Application Version",
+          "type": "string"
+        },
+        "command": {
+          "enum": [
+            "run",
+            "benchmark.run",
+            "campaign.run",
+            "campaign.judge",
+            "judge.run"
+          ],
+          "title": "Command",
+          "type": "string"
+        },
+        "identity": {
+          "additionalProperties": true,
+          "title": "Identity",
+          "type": "object"
+        },
+        "plan_hash": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Plan Hash",
+          "type": "string"
+        },
+        "plan_schema_version": {
+          "minimum": 1,
+          "title": "Plan Schema Version",
+          "type": "integer"
+        },
+        "protocol_versions": {
+          "additionalProperties": true,
+          "title": "Protocol Versions",
+          "type": "object"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "value": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "value",
+        "application_version",
+        "command",
+        "plan_schema_version",
+        "plan_hash",
+        "identity",
+        "protocol_versions"
+      ],
+      "title": "JobFingerprint",
+      "type": "object"
+    },
+    "JobState": {
+      "enum": [
+        "planned",
+        "running",
+        "interrupted",
+        "partial",
+        "succeeded",
+        "failed",
+        "cancelled"
+      ],
+      "title": "JobState",
+      "type": "string"
+    },
+    "JobTransitionRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "attempt": {
+          "minimum": 0,
+          "title": "Attempt",
+          "type": "integer"
+        },
+        "details": {
+          "additionalProperties": true,
+          "title": "Details",
+          "type": "object"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/JobErrorRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "from_state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/JobState"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        },
+        "sequence": {
+          "minimum": 0,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "to_state": {
+          "$ref": "#/$defs/JobState"
+        }
+      },
+      "required": [
+        "sequence",
+        "from_state",
+        "to_state",
+        "at",
+        "attempt"
+      ],
+      "title": "JobTransitionRecord",
+      "type": "object"
+    }
+  },
+  "$id": "https://raster-upscale.local/schemas/job-journal-v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "attempts": {
+      "items": {
+        "$ref": "#/$defs/JobAttemptRecord"
+      },
+      "title": "Attempts",
+      "type": "array"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "document_type": {
+      "const": "job-journal",
+      "default": "job-journal",
+      "title": "Document Type",
+      "type": "string"
+    },
+    "fingerprint": {
+      "$ref": "#/$defs/JobFingerprint"
+    },
+    "job_id": {
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "title": "Job Id",
+      "type": "string"
+    },
+    "result": {
+      "additionalProperties": true,
+      "title": "Result",
+      "type": "object"
+    },
+    "revision": {
+      "minimum": 0,
+      "title": "Revision",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "state": {
+      "$ref": "#/$defs/JobState"
+    },
+    "transitions": {
+      "items": {
+        "$ref": "#/$defs/JobTransitionRecord"
+      },
+      "minItems": 1,
+      "title": "Transitions",
+      "type": "array"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "title": "Updated At",
+      "type": "string"
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    }
+  },
+  "required": [
+    "job_id",
+    "fingerprint",
+    "state",
+    "created_at",
+    "updated_at",
+    "revision",
+    "transitions"
+  ],
+  "title": "JobJournalRecord",
+  "type": "object"
+}

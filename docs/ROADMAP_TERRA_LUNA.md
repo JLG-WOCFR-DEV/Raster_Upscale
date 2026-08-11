@@ -6,6 +6,11 @@ de durcissement présent dans le worktree.
 Cette roadmap ne traite pas chaque idée comme une obligation. Elle ordonne uniquement les
 options et améliorations qui renforcent le produit sans affaiblir sa reproductibilité.
 
+État d'exécution local au 11 août 2026 : `G0` et `G1` sont intégrés et validés ; `J1` est
+implémenté. L'option GitHub « immutable releases » reste volontairement différée à la demande
+du propriétaire et ne remet pas en cause l'immuabilité des artefacts construits localement.
+La prochaine ligne d'exécution est `J2`.
+
 Elle s'appuie sur l'[état de l'art open source et commercial au 9 août
 2026](STATE_OF_THE_ART_2026.md). Une capacité décrite par un fournisseur ou un papier reste
 un fait documentaire, pas une performance acquise par Raster_Upscale tant qu'elle n'a pas
@@ -264,5 +269,5 @@ workflows essentiels sont accessibles au clavier.
 - Content Credentials C2PA 2.4 signés ; conserver d'abord le sidecar de preuve, puis évaluer
   signature, identité et interopérabilité après stabilisation des exports.
 
-La prochaine action recommandée est I1 : intégrer proprement le lot courant et corriger les
-documents/release historiques avant de démarrer I3, I5, I6 et I7 en parallèle.
+La prochaine action recommandée est J2 : connecter progression et ETA prudente au journal
+durable J1 et aux événements machine A2, sans introduire encore de reprise automatique.

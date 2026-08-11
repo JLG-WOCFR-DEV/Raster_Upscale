@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 import time
 import uuid
+from contextlib import suppress
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -17,6 +18,8 @@ from raster_upscale.benchmark.schema import (
 from raster_upscale.benchmark.summary import write_benchmark_exports
 from raster_upscale.corpus.repository import load_corpus, validate_corpus_files
 from raster_upscale.image.io import sha256_file
+from raster_upscale.jobs.journal import JobJournal
+from raster_upscale.jobs.schema import JobFingerprint, JobState
 from raster_upscale.reporting.html import build_report
 from raster_upscale.runs.orchestrator import RunExecutionError, RunOrchestrator
 from raster_upscale.runs.schema import ErrorRecord, RunRecord, RunStatus
@@ -45,6 +48,7 @@ class BenchmarkRunner:
         continue_on_error: bool = True,
         preflight_plan_hash: str | None = None,
         require_qualified: bool = False,
+        job_fingerprint: JobFingerprint | None = None,
     ) -> tuple[BenchmarkSessionRecord, Path]:
         manifest_path = corpus_manifest.resolve()
         corpus = load_corpus(manifest_path)
@@ -69,6 +73,15 @@ class BenchmarkRunner:
             selected = selected[:limit]
         if not selected:
             raise ValueError("No corpus cases match the selected filters")
+        if job_fingerprint is not None and job_fingerprint.command != "benchmark.run":
+            raise ValueError("benchmark execution requires a benchmark.run job fingerprint")
+        if (
+            job_fingerprint is not None
+            and preflight_plan_hash != job_fingerprint.plan_hash
+        ):
+            raise ValueError(
+                "benchmark job fingerprint does not match preflight_plan_hash"
+            )
 
         session_id = _make_session_id(model_id)
         session_directory = output_root.resolve() / session_id
@@ -89,6 +102,17 @@ class BenchmarkRunner:
             selected_cases=case_ids or [],
         )
         _write_session(session_directory, session)
+
+        job_journal: JobJournal | None = None
+        if job_fingerprint is not None:
+            job_journal = JobJournal.create(session_directory / "job.json", job_fingerprint)
+            job_journal.start()
+            session.model_session["job"] = {
+                "job_id": job_journal.record.job_id,
+                "journal": "job.json",
+                "fingerprint": job_fingerprint.value,
+            }
+            _write_session(session_directory, session)
 
         model_session: ModelSession | None = None
         try:
@@ -127,6 +151,7 @@ class BenchmarkRunner:
                 "provenance": model_session.provenance.model_dump(mode="json"),
                 "runtime": model_session.runtime.model_dump(mode="json"),
                 "preflight_plan_hash": preflight_plan_hash,
+                "job": session.model_session.get("job"),
             }
             _write_session(session_directory, session)
             if require_qualified and session.reproducibility_status != "qualified":
@@ -232,21 +257,72 @@ class BenchmarkRunner:
         except Exception as exc:
             session.error = f"{type(exc).__name__}: {exc}"
             _write_session(session_directory, session)
+            if job_journal is not None and job_journal.record.state is JobState.RUNNING:
+                with suppress(Exception):
+                    job_journal.fail(
+                        exc,
+                        code="benchmark.execution",
+                        details={"session_id": session.session_id},
+                    )
             raise
         finally:
             if model_session is not None:
                 try:
                     model_session.close()
+                except Exception as exc:
+                    session.error = f"{type(exc).__name__}: {exc}"
+                    if (
+                        job_journal is not None
+                        and job_journal.record.state is JobState.RUNNING
+                    ):
+                        with suppress(Exception):
+                            job_journal.fail(
+                                exc,
+                                code="benchmark.worker-close",
+                                details={"session_id": session.session_id},
+                            )
+                    raise
                 finally:
                     session.model_session["reuse_count"] = model_session.reuse_count
                     session.model_session["unload_seconds"] = model_session.unload_seconds
                     _write_session(session_directory, session)
 
-        session.completed_at = datetime.now(UTC)
-        session.artifacts.update(write_benchmark_exports(session_directory, session))
-        session.artifacts["report"] = "report.html"
-        build_benchmark_report(session_directory, session)
-        _write_session(session_directory, session)
+        try:
+            session.completed_at = datetime.now(UTC)
+            session.artifacts.update(write_benchmark_exports(session_directory, session))
+            session.artifacts["report"] = "report.html"
+            build_benchmark_report(session_directory, session)
+            _write_session(session_directory, session)
+            if job_journal is not None:
+                succeeded = sum(
+                    result.status is CaseBenchmarkStatus.SUCCEEDED
+                    for result in session.results
+                )
+                outcome = {
+                    "session_id": session.session_id,
+                    "session_record": "session.json",
+                    "session_record_sha256": sha256_file(
+                        session_directory / "session.json"
+                    ),
+                    "succeeded": succeeded,
+                    "failed": len(session.results) - succeeded,
+                    "reproducibility_status": session.reproducibility_status,
+                }
+                if succeeded == len(session.results):
+                    job_journal.succeed(outcome)
+                else:
+                    job_journal.partial(outcome)
+        except Exception as exc:
+            session.error = f"{type(exc).__name__}: {exc}"
+            _write_session(session_directory, session)
+            if job_journal is not None and job_journal.record.state is JobState.RUNNING:
+                with suppress(Exception):
+                    job_journal.fail(
+                        exc,
+                        code="benchmark.postprocess",
+                        details={"session_id": session.session_id},
+                    )
+            raise
         return session, session_directory
 
 

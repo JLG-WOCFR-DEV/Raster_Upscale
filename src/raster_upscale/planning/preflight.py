@@ -11,7 +11,9 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from raster_upscale.adapters.base import RuntimeContext
 from raster_upscale.adapters.registry import AdapterRegistry
+from raster_upscale.benchmark.schema import BenchmarkSessionRecord
 from raster_upscale.campaign.io import load_campaign, resolve_campaign_path
+from raster_upscale.campaign.judge_runner import KNOWN_JUDGES
 from raster_upscale.corpus.repository import load_corpus, validate_corpus_files
 from raster_upscale.debug.judge_readiness import probe_judge_readiness
 from raster_upscale.image.geometry import resolve_target_geometry
@@ -41,7 +43,13 @@ class PreflightCheck(StrictModel):
 
 class PreflightPlan(StrictModel):
     schema_version: Literal[1] = 1
-    command: Literal["run", "benchmark.run", "campaign.run"]
+    command: Literal[
+        "run",
+        "benchmark.run",
+        "campaign.run",
+        "campaign.judge",
+        "judge.run",
+    ]
     plan_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
     intent: dict[str, Any]
     checks: list[PreflightCheck]
@@ -114,6 +122,7 @@ def build_run_plan(
         "seed": seed,
         "parameters": resolved_parameters,
         "model_path": str(model_path.expanduser().resolve()) if model_path else None,
+        "protocol_versions": _protocol_versions(manifest),
     }
     return _plan("run", intent, checks, estimated)
 
@@ -202,6 +211,7 @@ def build_benchmark_plan(
         "limit": limit,
         "continue_on_error": continue_on_error,
         "require_qualified": require_qualified,
+        "protocol_versions": _protocol_versions(manifest),
     }
     return _plan("benchmark.run", intent, checks, estimated)
 
@@ -224,6 +234,7 @@ def build_campaign_plan(
             raise ValueError("Unknown benchmark ids: " + ", ".join(missing))
     checks: list[PreflightCheck] = []
     benchmark_hashes: dict[str, str] = {}
+    benchmark_protocols: dict[str, dict[str, Any]] = {}
     estimated = 0
     for benchmark in selected:
         plan = build_benchmark_plan(
@@ -242,6 +253,7 @@ def build_campaign_plan(
             require_qualified=False,
         )
         benchmark_hashes[benchmark.id] = plan.plan_hash
+        benchmark_protocols[benchmark.id] = dict(plan.intent["protocol_versions"])
         estimated += plan.estimated_output_bytes
         checks.extend(
             check.model_copy(update={"code": f"benchmark.{benchmark.id}.{check.code}"})
@@ -257,8 +269,111 @@ def build_campaign_plan(
         "fail_fast": fail_fast,
         "benchmark_plans": benchmark_hashes,
         "judges": [] if skip_judges else list(campaign.judges),
+        "job_root": str(
+            (
+                resolve_campaign_path(path, campaign.evaluation_output)
+                / campaign.id
+                / "jobs"
+            ).resolve()
+        ),
+        "protocol_versions": {
+            "preflight_plan": 1,
+            "job_journal": 1,
+            "campaign_manifest": campaign.schema_version,
+            "benchmarks": benchmark_protocols,
+        },
     }
     return _plan("campaign.run", intent, checks, estimated)
+
+
+def build_judge_plan(
+    *,
+    session_directories: list[Path],
+    output_root: Path,
+    judges: list[str],
+) -> PreflightPlan:
+    if not session_directories:
+        raise ValueError("At least one session is required")
+    if not judges:
+        raise ValueError("At least one judge is required")
+    _validate_judge_names(judges)
+    sessions, checks = _session_identities(session_directories)
+    checks.extend(_judge_checks(judges))
+    estimated = max(16 * 1024 * 1024, len(sessions) * len(judges) * 1024 * 1024)
+    checks.append(_disk_check(output_root, estimated))
+    checks.append(_output_root_check(output_root))
+    intent = {
+        "command": "judge.run",
+        "sessions": sessions,
+        "output_root": str(output_root.expanduser().resolve()),
+        "judges": list(judges),
+        "protocol_versions": {
+            "preflight_plan": 1,
+            "job_journal": 1,
+            "benchmark_session": 4,
+            "judge_runner": 1,
+        },
+    }
+    return _plan("judge.run", intent, checks, estimated)
+
+
+def build_campaign_judge_plan(
+    campaign_path: Path,
+    *,
+    judges: list[str] | None,
+) -> PreflightPlan:
+    path = campaign_path.expanduser().resolve()
+    campaign = load_campaign(path)
+    selected_judges = list(judges) if judges is not None else list(campaign.judges)
+    for extra in ("matrix_slice", "summary"):
+        if extra not in selected_judges:
+            selected_judges.append(extra)
+    _validate_judge_names(selected_judges)
+
+    session_map: dict[str, str] = {}
+    directories: list[Path] = []
+    for benchmark in campaign.benchmarks:
+        if benchmark.session_path:
+            session = resolve_campaign_path(path, benchmark.session_path)
+        else:
+            root = resolve_campaign_path(path, benchmark.output_root)
+            session = _latest_benchmark_session(root)
+            if session is None:
+                raise ValueError(
+                    f"No session for benchmark {benchmark.id!r} under {root}"
+                )
+        session_map[benchmark.id] = str(session.resolve())
+        directories.append(session)
+
+    if not directories:
+        raise ValueError("Campaign has no benchmarks/sessions to judge")
+
+    sessions, checks = _session_identities(directories)
+    checks.extend(_judge_checks(selected_judges))
+    output_root = resolve_campaign_path(path, campaign.evaluation_output) / campaign.id
+    estimated = max(
+        16 * 1024 * 1024,
+        len(sessions) * len(selected_judges) * 1024 * 1024,
+    )
+    checks.append(_disk_check(output_root, estimated))
+    checks.append(_output_root_check(output_root))
+    intent = {
+        "command": "campaign.judge",
+        "campaign": {"path": str(path), "sha256": sha256_file(path)},
+        "sessions": sessions,
+        "session_map": session_map,
+        "output_root": str(output_root.resolve()),
+        "job_root": str((output_root / "jobs").resolve()),
+        "judges": selected_judges,
+        "protocol_versions": {
+            "preflight_plan": 1,
+            "job_journal": 1,
+            "campaign_manifest": campaign.schema_version,
+            "benchmark_session": 4,
+            "judge_runner": 1,
+        },
+    }
+    return _plan("campaign.judge", intent, checks, estimated)
 
 
 def _model_checks(*, manifest, model_path: Path | None, output_root: Path, device: str, dtype: str):
@@ -380,6 +495,57 @@ def _judge_checks(judges: list[str]) -> list[PreflightCheck]:
     return checks
 
 
+def _validate_judge_names(judges: list[str]) -> None:
+    unknown = sorted(set(judges) - set(KNOWN_JUDGES))
+    if unknown:
+        raise ValueError("Unknown judges: " + ", ".join(unknown))
+
+
+def _session_identities(
+    session_directories: list[Path],
+) -> tuple[list[dict[str, Any]], list[PreflightCheck]]:
+    identities: list[dict[str, Any]] = []
+    checks: list[PreflightCheck] = []
+    for requested in session_directories:
+        root = requested.expanduser().resolve()
+        record_path = root / "session.json"
+        if not record_path.is_file():
+            raise ValueError(f"Benchmark session record does not exist: {record_path}")
+        try:
+            session = BenchmarkSessionRecord.model_validate_json(
+                record_path.read_text(encoding="utf-8")
+            )
+        except (OSError, ValueError) as exc:
+            raise ValueError(f"Invalid benchmark session {record_path}: {exc}") from exc
+        identities.append(
+            {
+                "path": str(root),
+                "session_id": session.session_id,
+                "session_record_sha256": sha256_file(record_path),
+                "schema_version": session.schema_version,
+            }
+        )
+        checks.append(
+            PreflightCheck(
+                code=f"session.{session.session_id}.integrity",
+                status=CheckStatus.PASSED,
+                detail=str(record_path),
+            )
+        )
+    return identities, checks
+
+
+def _latest_benchmark_session(output_root: Path) -> Path | None:
+    if not output_root.is_dir():
+        return None
+    candidates = [
+        path
+        for path in output_root.iterdir()
+        if path.is_dir() and (path / "session.json").is_file()
+    ]
+    return sorted(candidates, key=lambda path: path.name)[-1] if candidates else None
+
+
 def _disk_check(output_root: Path, estimated: int) -> PreflightCheck:
     existing = output_root.expanduser().resolve()
     while not existing.exists() and existing != existing.parent:
@@ -440,3 +606,15 @@ def _manifest_fingerprint(manifest) -> str:
         allow_nan=False,
     ).encode("utf-8")
     return hashlib.sha256(canonical).hexdigest()
+
+
+def _protocol_versions(manifest) -> dict[str, Any]:
+    worker = manifest.runtime.external_worker
+    return {
+        "preflight_plan": 1,
+        "job_journal": 1,
+        "model_manifest": manifest.schema_version,
+        "run_record": 4,
+        "benchmark_session": 4,
+        "worker_protocol": worker.protocol_version if worker is not None else None,
+    }

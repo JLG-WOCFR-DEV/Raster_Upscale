@@ -9,6 +9,8 @@ from typer.testing import CliRunner
 from raster_upscale import __version__
 from raster_upscale.cli import app
 from raster_upscale.corpus.generate import generate_smoke_corpus
+from raster_upscale.jobs.journal import load_job_journal
+from raster_upscale.jobs.schema import JobState
 from raster_upscale.planning.preflight import PreflightPlan
 
 
@@ -17,6 +19,17 @@ def _campaign_plan() -> PreflightPlan:
         command="campaign.run",
         plan_hash="a" * 64,
         intent={"benchmark_plans": {}},
+        checks=[],
+        can_execute=True,
+        estimated_output_bytes=0,
+    )
+
+
+def _judge_plan() -> PreflightPlan:
+    return PreflightPlan(
+        command="judge.run",
+        plan_hash="c" * 64,
+        intent={"protocol_versions": {"job_journal": 1}},
         checks=[],
         can_execute=True,
         estimated_output_bytes=0,
@@ -110,6 +123,9 @@ def test_run_and_benchmark_json_do_not_mix_human_output(tmp_path: Path) -> None:
         Path(run["result"]["run_directory"], "run.json").read_text(encoding="utf-8")
     )
     assert run_record["context"]["preflight_plan_hash"] == run["result"]["plan_hash"]
+    run_job = load_job_journal(Path(run["result"]["job_journal"]))
+    assert run_job.state is JobState.SUCCEEDED
+    assert run_record["context"]["job"]["fingerprint"] == run_job.fingerprint.value
 
     _, corpus_path = generate_smoke_corpus(
         tmp_path / "corpus", seed=3, cases_per_family=1
@@ -148,6 +164,11 @@ def test_run_and_benchmark_json_do_not_mix_human_output(tmp_path: Path) -> None:
     assert (
         session_record["model_session"]["preflight_plan_hash"]
         == benchmark["result"]["plan_hash"]
+    )
+    benchmark_job = load_job_journal(Path(benchmark["result"]["job_journal"]))
+    assert benchmark_job.state is JobState.SUCCEEDED
+    assert session_record["model_session"]["job"]["fingerprint"] == (
+        benchmark_job.fingerprint.value
     )
 
 
@@ -217,6 +238,45 @@ def test_evaluation_campaign_and_judge_json_envelopes(
     )
     assert campaign["command"] == "campaign.run"
     assert campaign["result"] == {"benchmarks": bench_report, "judges": None}
+    campaign_job = load_job_journal(
+        Path(campaign["result"]["benchmarks"]["job_journal"])
+    )
+    assert campaign_job.state is JobState.SUCCEEDED
+
+    campaign_judge_report = {
+        "all_ok": True,
+        "judges": {"lpips": {"ok": True, "output_dir": str(tmp_path / "rank")}},
+        "summary_path": str(tmp_path / "SUMMARY.md"),
+    }
+    monkeypatch.setattr(
+        campaign_module,
+        "run_campaign_judges",
+        lambda *_args, **_kwargs: campaign_judge_report,
+    )
+    monkeypatch.setattr(
+        cli_module,
+        "build_campaign_judge_plan",
+        lambda *_args, **_kwargs: PreflightPlan(
+            command="campaign.judge",
+            plan_hash="d" * 64,
+            intent={
+                "job_root": str(tmp_path / "campaign-judge-jobs"),
+                "session_map": {"baseline": str(tmp_path / "session")},
+                "judges": ["lpips"],
+                "protocol_versions": {"job_journal": 1},
+            },
+            checks=[],
+            can_execute=True,
+            estimated_output_bytes=0,
+        ),
+    )
+    campaign_judged = _payload(
+        runner.invoke(app, ["campaign", "judge", str(campaign_path), "--json"])
+    )
+    assert campaign_judged["command"] == "campaign.judge"
+    assert load_job_journal(
+        Path(campaign_judged["result"]["job_journal"])
+    ).state is JobState.SUCCEEDED
 
     session = tmp_path / "session"
     session.mkdir()
@@ -228,6 +288,9 @@ def test_evaluation_campaign_and_judge_json_envelopes(
         judge_module,
         "run_judges",
         lambda **_kwargs: judge_report,
+    )
+    monkeypatch.setattr(
+        cli_module, "build_judge_plan", lambda **_kwargs: _judge_plan()
     )
     judged = _payload(
         runner.invoke(
@@ -375,6 +438,9 @@ def test_partial_machine_results_exit_one_without_failed_envelope(
     )
     assert campaign["status"] == "partial"
     assert campaign["error"] is None
+    assert load_job_journal(
+        Path(campaign["result"]["benchmarks"]["job_journal"])
+    ).state is JobState.PARTIAL
 
     session = tmp_path / "session"
     session.mkdir()
@@ -385,6 +451,9 @@ def test_partial_machine_results_exit_one_without_failed_envelope(
             "all_ok": False,
             "judges": {"lpips": {"ok": False, "output_dir": None}},
         },
+    )
+    monkeypatch.setattr(
+        cli_module, "build_judge_plan", lambda **_kwargs: _judge_plan()
     )
     judged = _failure_payload(
         runner.invoke(

@@ -28,6 +28,8 @@ from raster_upscale.bundles.schema import (
     SessionAuditRecord,
 )
 from raster_upscale.image.io import sha256_file
+from raster_upscale.jobs.journal import JobJournalError, load_job_journal
+from raster_upscale.jobs.schema import JobJournalRecord, JobState
 from raster_upscale.runs.schema import RunRecord, RunStatus
 from raster_upscale.storage import publish_file_atomic
 
@@ -87,6 +89,17 @@ def audit_benchmark_session(session_directory: Path) -> SessionAuditRecord:
     audit.session_id = session.session_id
     if not session.completed_at:
         audit.errors.append("Benchmark session has no completed_at timestamp")
+    job_info = session.model_session.get("job")
+    if isinstance(job_info, dict) and job_info.get("journal"):
+        try:
+            job_path = _safe_child(root, str(job_info["journal"]))
+            job = load_job_journal(job_path)
+            if job.fingerprint.value != job_info.get("fingerprint"):
+                audit.errors.append("Benchmark job fingerprint does not match session.json")
+            if job.state not in {JobState.SUCCEEDED, JobState.PARTIAL}:
+                audit.errors.append(f"Benchmark job is not complete: {job.state.value}")
+        except (BundleError, JobJournalError) as exc:
+            audit.errors.append(f"Invalid benchmark job journal: {exc}")
 
     for result in session.results:
         if result.status is CaseBenchmarkStatus.FAILED:
@@ -187,6 +200,9 @@ def _collect_declared_session_files(
         return candidate
 
     include("session.json")
+    job_info = session.model_session.get("job")
+    if isinstance(job_info, dict) and job_info.get("journal"):
+        include(str(job_info["journal"]))
     for relative in session.artifacts.values():
         include(relative)
 
@@ -451,6 +467,14 @@ def verify_session_bundle(
                 max_bytes=max_member_bytes,
             )
             BenchmarkSessionRecord.model_validate_json(session_payload)
+            job_member = "session/job.json"
+            if job_member in actual:
+                job_payload, _ = _read_member_capped(
+                    archive,
+                    job_member,
+                    max_bytes=max_member_bytes,
+                )
+                JobJournalRecord.model_validate_json(job_payload)
             return manifest
     except zipfile.BadZipFile as exc:
         raise BundleError(f"Invalid ZIP bundle: {exc}") from exc
@@ -1012,6 +1036,8 @@ def _classify_file(path: Path) -> str:
         return "session-record"
     if name == "run.json":
         return "run-record"
+    if name == "job.json":
+        return "job-journal"
     if name == "model-manifest.yaml":
         return "model-manifest"
     if suffix in {".png", ".jpg", ".jpeg", ".tif", ".tiff", ".webp"}:
