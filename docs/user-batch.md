@@ -28,13 +28,14 @@ produit un run autonome sous `<batch>/runs/` ; son livrable dérivé est publié
 sous `--output-dir`. La politique de conflit porte uniquement sur ce livrable et ne modifie
 jamais le PNG canonique.
 
-`batch.json` version 3 conserve le plan, le dtype demandé et réel, l'identité runtime, le
+`batch.json` version 4 conserve le plan, le dtype demandé et réel, l'identité runtime, le
 statut et l'historique de chaque item, ainsi que les chemins et SHA-256 du PNG canonique et du
 livrable. Format, qualité, profondeur, mode, profil ICC, politique EXIF, paramètres d'encodeur
 et transformations sont enregistrés. La demande géométrique et sa résolution par image sont
 figées séparément. `job.json` conserve les transitions du job. Les schémas publics sont
 `schemas/user-batch-v1.schema.json` et `schemas/user-batch-v2.schema.json` (historiques), puis
-`schemas/user-batch-v3.schema.json` (courant).
+`schemas/user-batch-v3.schema.json` (historique), puis
+`schemas/user-batch-v4.schema.json` (courant).
 
 ## Cibles géométriques
 
@@ -68,6 +69,10 @@ La livraison actuelle reste volontairement 8 bits. Elle ne réalise aucune conve
 colorimétrique, conserve le profil ICC du PNG canonique et supprime l'EXIF applicatif. Une
 demande 16 bits est refusée jusqu'à validation du pipeline couleur S5 ; le programme n'étend
 pas artificiellement des valeurs 8 bits pour afficher un badge 16 bits.
+Les dimensions encodées et visuelles après orientation, l'ICC, l'EXIF, le GPS et le thumbnail
+de chaque entrée sont figés séparément. Le livrable sûr exige des pixels déjà normalisés, retire
+orientation/EXIF/GPS/thumbnail, et enregistre les faits avant/après plutôt qu'un simple libellé
+« metadata stripped ». Voir [delivery-metadata.md](delivery-metadata.md).
 
 ## Conflits et reprise
 

@@ -192,7 +192,7 @@ def test_user_batch_v2_migrates_to_frozen_v3_geometry(tmp_path: Path) -> None:
 
     migrated = BatchRecord.model_validate_json(json.dumps(payload))
 
-    assert migrated.schema_version == 3
+    assert migrated.schema_version == 4
     assert migrated.geometry_request == BatchGeometryRequest(mode="scale", scale=2)
     assert migrated.items[0].input.geometry.target_width == 16
     assert migrated.items[0].input.geometry.target_height == 12

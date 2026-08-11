@@ -20,6 +20,7 @@ CLI / future Tauri desktop shell
           |                         +---- bounded sequential pipeline
           |                         +---- one ModelSession + one run per image
           |                         +---- batch.json + atomic delivery copies
+          |                         +---- explicit alpha / depth / ICC / EXIF / GPS policy
           |
           +---------------- recipe resolver
           |                         +---- explicit intent + content domain
@@ -81,6 +82,11 @@ fingerprint, resume, cancellation, progress, and result rendering together while
 in their runners. Campaign and judge commands use the same rule. Their generic durable-job CLI
 operations live in `cli_job_support`, while campaign planning and evaluation stay in their domain
 modules.
+
+The delivery boundary is versioned independently from model inference. `batch.json` v4 freezes
+encoded and orientation-normalized input geometry, records metadata presence, and verifies the
+derived artifact after encoding. The optional Pillow/libvips benchmark runs out of process and
+can produce evidence without making libvips a runtime dependency or selecting a winner.
 
 The backend-schema, machine-contract, migration, worker-protocol, and application-service boundary is
 checked with strict mypy settings on Python 3.12. This deliberately narrow scope is a ratchet: new

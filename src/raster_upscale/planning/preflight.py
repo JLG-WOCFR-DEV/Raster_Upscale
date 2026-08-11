@@ -245,6 +245,14 @@ def build_batch_plan(
             if (
                 frozen.get("source_sha256") != item.source_sha256
                 or frozen.get("source_has_alpha") != item.has_alpha
+                or frozen.get("source_encoded_width") != item.encoded_width
+                or frozen.get("source_encoded_height") != item.encoded_height
+                or frozen.get("source_bit_depth") != item.bit_depth
+                or frozen.get("source_exif_present") != item.exif_present
+                or frozen.get("source_orientation") != item.exif_orientation
+                or frozen.get("source_gps_present") != item.gps_present
+                or frozen.get("source_thumbnail_present") != item.thumbnail_present
+                or frozen.get("source_icc_profile_sha256") != item.icc_profile_sha256
                 or frozen.get("relative_output") != relative_output.as_posix()
                 or frozen.get("target_width") != target_width
                 or frozen.get("target_height") != target_height
@@ -279,7 +287,15 @@ def build_batch_plan(
                 "source_sha256": item.source_sha256,
                 "source_width": item.width,
                 "source_height": item.height,
+                "source_encoded_width": item.encoded_width,
+                "source_encoded_height": item.encoded_height,
                 "source_has_alpha": item.has_alpha,
+                "source_bit_depth": item.bit_depth,
+                "source_exif_present": item.exif_present,
+                "source_orientation": item.exif_orientation,
+                "source_gps_present": item.gps_present,
+                "source_thumbnail_present": item.thumbnail_present,
+                "source_icc_profile_sha256": item.icc_profile_sha256,
                 "target_width": target_width,
                 "target_height": target_height,
                 "geometry": geometry.model_dump(mode="json"),
@@ -324,7 +340,7 @@ def build_batch_plan(
         },
         "protocol_versions": {
             **_protocol_versions(manifest),
-            "batch_record": 3,
+            "batch_record": 4,
             "upscale_recipe": 1,
         },
     }

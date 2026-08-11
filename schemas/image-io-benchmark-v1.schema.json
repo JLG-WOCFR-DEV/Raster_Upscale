@@ -1,0 +1,366 @@
+{
+  "$defs": {
+    "ImageIoBackendProbe": {
+      "additionalProperties": false,
+      "properties": {
+        "backend": {
+          "enum": [
+            "pillow",
+            "libvips"
+          ],
+          "title": "Backend",
+          "type": "string"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        },
+        "status": {
+          "enum": [
+            "available",
+            "unavailable"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version"
+        }
+      },
+      "required": [
+        "backend",
+        "status"
+      ],
+      "title": "ImageIoBackendProbe",
+      "type": "object"
+    },
+    "ImageIoCaseResult": {
+      "additionalProperties": false,
+      "properties": {
+        "alpha_preserved": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Alpha Preserved"
+        },
+        "backend": {
+          "enum": [
+            "pillow",
+            "libvips"
+          ],
+          "title": "Backend",
+          "type": "string"
+        },
+        "bit_depth": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bit Depth"
+        },
+        "bit_depth_preserved": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bit Depth Preserved"
+        },
+        "case_id": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "title": "Case Id",
+          "type": "string"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        },
+        "geometry_preserved": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Geometry Preserved"
+        },
+        "has_alpha": {
+          "title": "Has Alpha",
+          "type": "boolean"
+        },
+        "height": {
+          "minimum": 1,
+          "title": "Height",
+          "type": "integer"
+        },
+        "icc_preserved": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Icc Preserved"
+        },
+        "icc_profile_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Icc Profile Sha256"
+        },
+        "input_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Input Sha256",
+          "type": "string"
+        },
+        "max_peak_rss_bytes": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Peak Rss Bytes"
+        },
+        "median_seconds": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Median Seconds"
+        },
+        "mode": {
+          "title": "Mode",
+          "type": "string"
+        },
+        "samples": {
+          "items": {
+            "$ref": "#/$defs/ImageIoSample"
+          },
+          "title": "Samples",
+          "type": "array"
+        },
+        "status": {
+          "enum": [
+            "succeeded",
+            "failed",
+            "unavailable"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "width": {
+          "minimum": 1,
+          "title": "Width",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "case_id",
+        "input_sha256",
+        "width",
+        "height",
+        "mode",
+        "has_alpha",
+        "backend",
+        "status"
+      ],
+      "title": "ImageIoCaseResult",
+      "type": "object"
+    },
+    "ImageIoSample": {
+      "additionalProperties": false,
+      "properties": {
+        "output_bytes": {
+          "minimum": 0,
+          "title": "Output Bytes",
+          "type": "integer"
+        },
+        "output_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Output Sha256",
+          "type": "string"
+        },
+        "peak_rss_bytes": {
+          "minimum": 0,
+          "title": "Peak Rss Bytes",
+          "type": "integer"
+        },
+        "seconds": {
+          "minimum": 0,
+          "title": "Seconds",
+          "type": "number"
+        }
+      },
+      "required": [
+        "seconds",
+        "peak_rss_bytes",
+        "output_bytes",
+        "output_sha256"
+      ],
+      "title": "ImageIoSample",
+      "type": "object"
+    }
+  },
+  "$id": "https://raster-upscale.local/schemas/image-io-benchmark-v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "backends": {
+      "items": {
+        "$ref": "#/$defs/ImageIoBackendProbe"
+      },
+      "title": "Backends",
+      "type": "array"
+    },
+    "cases": {
+      "items": {
+        "$ref": "#/$defs/ImageIoCaseResult"
+      },
+      "title": "Cases",
+      "type": "array"
+    },
+    "coverage": {
+      "additionalProperties": {
+        "type": "boolean"
+      },
+      "title": "Coverage",
+      "type": "object"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "decision_status": {
+      "enum": [
+        "incomplete",
+        "ready-for-human-review"
+      ],
+      "title": "Decision Status",
+      "type": "string"
+    },
+    "document_type": {
+      "const": "image-io-benchmark",
+      "default": "image-io-benchmark",
+      "title": "Document Type",
+      "type": "string"
+    },
+    "environment": {
+      "additionalProperties": true,
+      "title": "Environment",
+      "type": "object"
+    },
+    "limitations": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Limitations",
+      "type": "array"
+    },
+    "minimum_large_image_pixels": {
+      "minimum": 1,
+      "title": "Minimum Large Image Pixels",
+      "type": "integer"
+    },
+    "protocol": {
+      "const": "large-image-transport-v1",
+      "default": "large-image-transport-v1",
+      "title": "Protocol",
+      "type": "string"
+    },
+    "repeat_count": {
+      "minimum": 1,
+      "title": "Repeat Count",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "selected_backend": {
+      "default": null,
+      "title": "Selected Backend",
+      "type": "null"
+    }
+  },
+  "required": [
+    "created_at",
+    "repeat_count",
+    "minimum_large_image_pixels",
+    "environment",
+    "backends",
+    "cases",
+    "coverage",
+    "decision_status",
+    "limitations"
+  ],
+  "title": "ImageIoBenchmarkRecord",
+  "type": "object"
+}

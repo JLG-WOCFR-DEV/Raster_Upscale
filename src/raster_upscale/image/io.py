@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from PIL import Image, ImageOps
+from PIL import ExifTags, Image, ImageOps
 
 
 @dataclass(frozen=True)
@@ -16,12 +16,18 @@ class ImageMetadata:
     format: str | None
     width: int
     height: int
+    display_width: int
+    display_height: int
     mode: str
+    bit_depth: int | None
     bands: tuple[str, ...]
     has_alpha: bool
     icc_profile_sha256: str | None
     icc_profile_bytes: int
     exif_present: bool
+    exif_orientation: int | None
+    gps_present: bool
+    thumbnail_present: bool
     orientation_applied: bool
 
     def to_dict(self) -> dict[str, Any]:
@@ -31,12 +37,18 @@ class ImageMetadata:
             "format": self.format,
             "width": self.width,
             "height": self.height,
+            "display_width": self.display_width,
+            "display_height": self.display_height,
             "mode": self.mode,
+            "bit_depth": self.bit_depth,
             "bands": list(self.bands),
             "has_alpha": self.has_alpha,
             "icc_profile_sha256": self.icc_profile_sha256,
             "icc_profile_bytes": self.icc_profile_bytes,
             "exif_present": self.exif_present,
+            "exif_orientation": self.exif_orientation,
+            "gps_present": self.gps_present,
+            "thumbnail_present": self.thumbnail_present,
             "orientation_applied": self.orientation_applied,
         }
 
@@ -59,20 +71,57 @@ def inspect_image(path: Path, *, orientation_applied: bool = False) -> ImageMeta
     with Image.open(path) as image:
         icc = image.info.get("icc_profile") or b""
         exif = image.getexif()
+        raw_orientation = exif.get(ExifTags.Base.Orientation)
+        orientation = (
+            raw_orientation
+            if isinstance(raw_orientation, int) and 1 <= raw_orientation <= 8
+            else None
+        )
+        display_width, display_height = (
+            (image.height, image.width)
+            if orientation in {5, 6, 7, 8}
+            else (image.width, image.height)
+        )
         return ImageMetadata(
             path=str(path.resolve()),
             sha256=sha256_file(path),
             format=image.format,
             width=image.width,
             height=image.height,
+            display_width=display_width,
+            display_height=display_height,
             mode=image.mode,
+            bit_depth=_mode_bit_depth(image.mode),
             bands=tuple(image.getbands()),
             has_alpha="A" in image.getbands(),
             icc_profile_sha256=hashlib.sha256(icc).hexdigest() if icc else None,
             icc_profile_bytes=len(icc),
             exif_present=bool(exif),
+            exif_orientation=orientation,
+            gps_present=_ifd_present(exif, ExifTags.IFD.GPSInfo),
+            thumbnail_present=_ifd_present(exif, ExifTags.IFD.IFD1),
             orientation_applied=orientation_applied,
         )
+
+
+def _ifd_present(exif: Image.Exif, ifd: ExifTags.IFD) -> bool:
+    try:
+        return bool(exif.get_ifd(ifd))
+    except (KeyError, TypeError, ValueError, SyntaxError):
+        # Malformed optional metadata must not make otherwise decodable pixels unreadable.
+        return False
+
+
+def _mode_bit_depth(mode: str) -> int | None:
+    if mode == "1":
+        return 1
+    if mode.startswith("I;16"):
+        return 16
+    if mode in {"I", "F"}:
+        return 32
+    if mode in {"L", "LA", "P", "PA", "RGB", "RGBA", "RGBX", "CMYK", "YCbCr"}:
+        return 8
+    return None
 
 
 def prepare_input(source: Path, destination: Path) -> PreparedImage:

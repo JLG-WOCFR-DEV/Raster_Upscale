@@ -43,6 +43,15 @@ class DeliverySpec(StrictModel):
     color_transform: Literal["none"] = "none"
     icc_profile_policy: Literal["preserve"] = "preserve"
     metadata_policy: Literal["safe", "copy-legacy"] = "safe"
+    orientation_policy: Literal[
+        "require-normalized-strip-tag", "legacy-unverified"
+    ] = "require-normalized-strip-tag"
+    exif_policy: Literal["strip", "legacy-unverified"] = "strip"
+    gps_policy: Literal["strip", "legacy-unverified"] = "strip"
+    thumbnail_policy: Literal["strip", "legacy-unverified"] = "strip"
+    resolution_policy: Literal[
+        "set-requested-only", "legacy-unverified"
+    ] = "set-requested-only"
     alpha_policy: Literal["preserve", "reject"] = "preserve"
     encoding_parameters: dict[str, Any] = Field(
         default_factory=lambda: {"compress_level": 9, "optimize": False}
@@ -66,6 +75,14 @@ class DeliverySpec(StrictModel):
         if self.metadata_policy == "copy-legacy" and self.format is not DeliveryFormat.PNG:
             raise ValueError("legacy copied delivery can only describe PNG")
         if self.metadata_policy == "safe":
+            if (
+                self.orientation_policy != "require-normalized-strip-tag"
+                or self.exif_policy != "strip"
+                or self.gps_policy != "strip"
+                or self.thumbnail_policy != "strip"
+                or self.resolution_policy != "set-requested-only"
+            ):
+                raise ValueError("safe delivery metadata policies must use the verified contract")
             encoding = {
                 DeliveryFormat.PNG: {"compress_level": 9, "optimize": False},
                 DeliveryFormat.JPEG: {
@@ -84,6 +101,17 @@ class DeliverySpec(StrictModel):
             }[self.format]
             if self.encoding_parameters != encoding:
                 raise ValueError("delivery encoding parameters do not match the delivery contract")
+        elif any(
+            policy != "legacy-unverified"
+            for policy in (
+                self.orientation_policy,
+                self.exif_policy,
+                self.gps_policy,
+                self.thumbnail_policy,
+                self.resolution_policy,
+            )
+        ):
+            raise ValueError("legacy delivery metadata policies must remain unverified")
         return self
 
 
@@ -113,10 +141,28 @@ class DeliveryArtifact(StrictModel):
     output_resolution_ppi: float | None = Field(default=None, gt=0)
     metadata_policy: Literal["safe", "copy-legacy"]
     exif_present: bool | None
+    orientation_policy: Literal[
+        "require-normalized-strip-tag", "legacy-unverified"
+    ]
+    exif_policy: Literal["strip", "legacy-unverified"]
+    gps_policy: Literal["strip", "legacy-unverified"]
+    thumbnail_policy: Literal["strip", "legacy-unverified"]
+    resolution_policy: Literal["set-requested-only", "legacy-unverified"]
+    source_bit_depth: int | None = Field(default=None, ge=1)
+    source_exif_present: bool | None = None
+    source_orientation: int | None = Field(default=None, ge=1, le=8)
+    source_gps_present: bool | None = None
+    source_thumbnail_present: bool | None = None
+    output_orientation: int | None = Field(default=None, ge=1, le=8)
+    output_gps_present: bool | None = None
+    output_thumbnail_present: bool | None = None
+    metadata_detail_status: Literal["complete", "legacy-unverified"]
     alpha_policy: Literal["preserve", "reject"]
     transformations: list[dict[str, Any]] = Field(default_factory=list)
     encoding_parameters: dict[str, Any] = Field(default_factory=dict)
-    verification_status: Literal["verified", "legacy-unverified"] = "verified"
+    verification_status: Literal[
+        "verified", "legacy-partial", "legacy-unverified"
+    ] = "verified"
 
     @model_validator(mode="after")
     def validate_verified_artifact(self) -> DeliveryArtifact:
@@ -133,6 +179,24 @@ class DeliveryArtifact(StrictModel):
                 raise ValueError("verified delivery requires mode, alpha, and bit depth")
             if self.exif_present is None or self.metadata_policy != "safe":
                 raise ValueError("verified delivery requires a checked safe metadata policy")
+            if self.metadata_detail_status != "complete":
+                raise ValueError("verified delivery requires complete metadata evidence")
+            if (
+                self.source_bit_depth is None
+                or self.source_exif_present is None
+                or self.source_gps_present is None
+                or self.source_thumbnail_present is None
+                or self.output_gps_present is None
+                or self.output_thumbnail_present is None
+            ):
+                raise ValueError("verified delivery metadata evidence cannot be unknown")
+            if (
+                self.exif_present
+                or self.output_orientation is not None
+                or self.output_gps_present
+                or self.output_thumbnail_present
+            ):
+                raise ValueError("verified safe delivery must strip application EXIF metadata")
             if self.source_icc_profile_sha256 != self.output_icc_profile_sha256:
                 raise ValueError("verified delivery must preserve the canonical ICC identity")
             if (self.requested_resolution_ppi is None) != (
@@ -148,7 +212,18 @@ class BatchInputRecord(StrictModel):
     source_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     source_width: int = Field(ge=1)
     source_height: int = Field(ge=1)
+    source_encoded_width: int | None = Field(default=None, ge=1)
+    source_encoded_height: int | None = Field(default=None, ge=1)
     source_has_alpha: bool | None = None
+    source_bit_depth: int | None = Field(default=None, ge=1)
+    source_exif_present: bool | None = None
+    source_orientation: int | None = Field(default=None, ge=1, le=8)
+    source_gps_present: bool | None = None
+    source_thumbnail_present: bool | None = None
+    source_icc_profile_sha256: str | None = Field(
+        default=None,
+        pattern=r"^[0-9a-f]{64}$",
+    )
     target_width: int = Field(ge=1)
     target_height: int = Field(ge=1)
     geometry: ResolvedBatchGeometry
@@ -213,7 +288,7 @@ class BatchItemRecord(StrictModel):
 
 
 class BatchRecord(StrictModel):
-    schema_version: Literal[3] = 3
+    schema_version: Literal[4] = 4
     document_type: Literal["user-batch"] = "user-batch"
     batch_id: str = Field(pattern=r"^[a-z0-9][a-z0-9_-]*$")
     created_at: datetime
@@ -250,14 +325,14 @@ class BatchRecord(StrictModel):
     def migrate_legacy_schema(cls, value: Any) -> Any:
         if not isinstance(value, dict):
             return value
-        version = value.get("schema_version", 3)
+        version = value.get("schema_version", 4)
         if isinstance(version, bool) or not isinstance(version, int):
             raise ValueError("user-batch schema_version must be an integer")
-        if version > 3:
-            raise ValueError(f"user-batch schema version {version} is newer than supported 3")
+        if version > 4:
+            raise ValueError(f"user-batch schema version {version} is newer than supported 4")
         if version < 1:
             raise ValueError(f"unsupported user-batch schema_version {version}")
-        if version == 3:
+        if version == 4:
             return value
         migrated = deepcopy(value)
         if version == 1:
@@ -325,6 +400,59 @@ class BatchRecord(StrictModel):
                     raise ValueError("legacy batch geometry does not match its recorded scale")
                 source["geometry"] = geometry.model_dump(mode="json")
             migrated["schema_version"] = 3
+            version = 3
+        if version == 3:
+            delivery_spec = migrated.get("delivery_spec")
+            metadata_policies = {
+                "orientation_policy": "legacy-unverified",
+                "exif_policy": "legacy-unverified",
+                "gps_policy": "legacy-unverified",
+                "thumbnail_policy": "legacy-unverified",
+                "resolution_policy": "legacy-unverified",
+            }
+            if isinstance(delivery_spec, dict):
+                policy = delivery_spec.get("metadata_policy")
+                metadata_policies = (
+                    {
+                        "orientation_policy": "require-normalized-strip-tag",
+                        "exif_policy": "strip",
+                        "gps_policy": "strip",
+                        "thumbnail_policy": "strip",
+                        "resolution_policy": "set-requested-only",
+                    }
+                    if policy == "safe"
+                    else metadata_policies
+                )
+                for key, policy_value in metadata_policies.items():
+                    delivery_spec.setdefault(key, policy_value)
+            for item in migrated.get("items", []):
+                source = item.get("input")
+                if isinstance(source, dict):
+                    source.setdefault("source_bit_depth", None)
+                    source.setdefault("source_encoded_width", None)
+                    source.setdefault("source_encoded_height", None)
+                    source.setdefault("source_exif_present", None)
+                    source.setdefault("source_orientation", None)
+                    source.setdefault("source_gps_present", None)
+                    source.setdefault("source_thumbnail_present", None)
+                    source.setdefault("source_icc_profile_sha256", None)
+                artifact = item.get("delivery")
+                if not isinstance(artifact, dict):
+                    continue
+                for key, policy_value in metadata_policies.items():
+                    artifact.setdefault(key, policy_value)
+                artifact.setdefault("source_bit_depth", None)
+                artifact.setdefault("source_exif_present", None)
+                artifact.setdefault("source_orientation", None)
+                artifact.setdefault("source_gps_present", None)
+                artifact.setdefault("source_thumbnail_present", None)
+                artifact.setdefault("output_orientation", None)
+                artifact.setdefault("output_gps_present", None)
+                artifact.setdefault("output_thumbnail_present", None)
+                artifact.setdefault("metadata_detail_status", "legacy-unverified")
+                if artifact.get("verification_status") == "verified":
+                    artifact["verification_status"] = "legacy-partial"
+            migrated["schema_version"] = 4
         return migrated
 
     @model_validator(mode="after")

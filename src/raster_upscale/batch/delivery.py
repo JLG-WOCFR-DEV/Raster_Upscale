@@ -74,6 +74,11 @@ def resolve_delivery_spec(
         color_transform="none",
         icc_profile_policy="preserve",
         metadata_policy="safe",
+        orientation_policy="require-normalized-strip-tag",
+        exif_policy="strip",
+        gps_policy="strip",
+        thumbnail_policy="strip",
+        resolution_policy="set-requested-only",
         alpha_policy=alpha_policy,
         encoding_parameters=_encoding_parameters(output_format, resolved_quality),
     )
@@ -148,6 +153,10 @@ def _encode_delivery(
 ) -> DeliveryArtifact:
     transformations: list[dict[str, Any]] = []
     canonical_metadata = inspect_image(canonical)
+    if canonical_metadata.exif_orientation not in {None, 1}:
+        raise ValueError(
+            "delivery requires pixels normalized upstream and refuses a non-neutral EXIF orientation"
+        )
     with Image.open(canonical) as source:
         source.load()
         source_icc = source.info.get("icc_profile") or b""
@@ -195,6 +204,12 @@ def _encode_delivery(
         raise RuntimeError("delivery encoder did not preserve the canonical alpha channel")
     if spec.metadata_policy == "safe" and application_exif_present:
         raise RuntimeError("safe delivery unexpectedly retained EXIF metadata")
+    if output.exif_orientation is not None:
+        raise RuntimeError("safe delivery unexpectedly retained an EXIF orientation tag")
+    if output.gps_present:
+        raise RuntimeError("safe delivery unexpectedly retained GPS metadata")
+    if output.thumbnail_present:
+        raise RuntimeError("safe delivery unexpectedly retained an embedded thumbnail")
     if resolution_ppi is not None and (
         output_resolution_ppi is None
         or not math.isclose(
@@ -220,8 +235,12 @@ def _encode_delivery(
                 "operation": "metadata",
                 "parameters": {
                     "policy": spec.metadata_policy,
-                    "exif": "strip",
+                    "orientation": spec.orientation_policy,
+                    "exif": spec.exif_policy,
+                    "gps": spec.gps_policy,
+                    "thumbnail": spec.thumbnail_policy,
                     "icc_profile": spec.icc_profile_policy,
+                    "resolution": spec.resolution_policy,
                     "resolution_ppi": resolution_ppi,
                 },
             },
@@ -247,6 +266,20 @@ def _encode_delivery(
         output_resolution_ppi=output_resolution_ppi,
         metadata_policy=spec.metadata_policy,
         exif_present=application_exif_present,
+        orientation_policy=spec.orientation_policy,
+        exif_policy=spec.exif_policy,
+        gps_policy=spec.gps_policy,
+        thumbnail_policy=spec.thumbnail_policy,
+        resolution_policy=spec.resolution_policy,
+        source_bit_depth=canonical_metadata.bit_depth,
+        source_exif_present=canonical_metadata.exif_present,
+        source_orientation=canonical_metadata.exif_orientation,
+        source_gps_present=canonical_metadata.gps_present,
+        source_thumbnail_present=canonical_metadata.thumbnail_present,
+        output_orientation=output.exif_orientation,
+        output_gps_present=output.gps_present,
+        output_thumbnail_present=output.thumbnail_present,
+        metadata_detail_status="complete",
         alpha_policy=spec.alpha_policy,
         transformations=transformations,
         encoding_parameters=spec.encoding_parameters,

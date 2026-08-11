@@ -107,7 +107,9 @@ modèle qu'une fois. Les PNG canoniques restent dans le store de preuves ; `--ou
 reçoit des livrables PNG/JPEG/WebP/TIFF dérivés, décrits et hashés. La cible exclusive peut
 être un facteur, une largeur/hauteur, un côté long, des mégapixels, une taille physique avec
 PPI vérifiée, ou une restauration `--restore-1x`. Détails :
-[docs/user-batch.md](docs/user-batch.md).
+[docs/user-batch.md](docs/user-batch.md). La politique explicite alpha/profondeur/ICC/EXIF/GPS
+et son gate Pillow/libvips sont documentés dans
+[docs/delivery-metadata.md](docs/delivery-metadata.md).
 
 Une recette explicite peut être exportée, auditée puis réimportée sans sélection silencieuse
 du moteur :

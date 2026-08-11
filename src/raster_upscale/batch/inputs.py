@@ -15,7 +15,15 @@ class ResolvedBatchInput:
     source_sha256: str
     width: int
     height: int
+    encoded_width: int
+    encoded_height: int
     has_alpha: bool
+    bit_depth: int | None
+    exif_present: bool
+    exif_orientation: int | None
+    gps_present: bool
+    thumbnail_present: bool
+    icc_profile_sha256: str | None
     relative_source: PurePosixPath
 
 
@@ -60,9 +68,17 @@ def resolve_batch_inputs(
             ResolvedBatchInput(
                 source=source,
                 source_sha256=sha256_file(source),
-                width=metadata.width,
-                height=metadata.height,
+                width=metadata.display_width,
+                height=metadata.display_height,
+                encoded_width=metadata.width,
+                encoded_height=metadata.height,
                 has_alpha=metadata.has_alpha,
+                bit_depth=metadata.bit_depth,
+                exif_present=metadata.exif_present,
+                exif_orientation=metadata.exif_orientation,
+                gps_present=metadata.gps_present,
+                thumbnail_present=metadata.thumbnail_present,
+                icc_profile_sha256=metadata.icc_profile_sha256,
                 relative_source=relative,
             )
         )

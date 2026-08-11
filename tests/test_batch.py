@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from PIL import Image, ImageCms
+from PIL import ExifTags, Image, ImageCms
 
 from raster_upscale.batch.delivery import encode_delivery_atomic, resolve_delivery_spec
 from raster_upscale.batch.geometry import build_geometry_request
@@ -58,6 +58,50 @@ def test_batch_inputs_expand_directories_globs_and_deduplicate_deterministically
         "a/first-4x.png",
         "b/second-4x.png",
     }
+
+
+def test_batch_input_freezes_encoded_and_orientation_normalized_geometry(
+    tmp_path: Path,
+) -> None:
+    source = tmp_path / "oriented.jpg"
+    exif = Image.Exif()
+    exif[ExifTags.Base.Orientation] = 6
+    exif[ExifTags.Base.GPSInfo] = {1: "N", 2: (48.0, 51.0, 0.0)}
+    Image.new("RGB", (8, 6), (10, 20, 30)).save(source, exif=exif)
+
+    [item] = resolve_batch_inputs([str(source)], preserve_tree=False)
+
+    assert (item.encoded_width, item.encoded_height) == (8, 6)
+    assert (item.width, item.height) == (6, 8)
+    assert item.bit_depth == 8
+    assert item.exif_present is True
+    assert item.exif_orientation == 6
+    assert item.gps_present is True
+    assert item.thumbnail_present is False
+
+
+def test_oriented_batch_uses_visual_geometry_end_to_end(tmp_path: Path) -> None:
+    source = tmp_path / "inputs" / "oriented.jpg"
+    source.parent.mkdir(parents=True)
+    exif = Image.Exif()
+    exif[ExifTags.Base.Orientation] = 6
+    Image.new("RGB", (8, 6), (10, 20, 30)).save(source, exif=exif)
+    plan = _batch_plan(tmp_path)
+
+    planned = plan.intent["inputs"][0]
+    assert (planned["source_encoded_width"], planned["source_encoded_height"]) == (8, 6)
+    assert (planned["source_width"], planned["source_height"]) == (6, 8)
+    assert (planned["target_width"], planned["target_height"]) == (12, 16)
+
+    record, _ = BatchRunner().run(
+        plan=plan,
+        job_fingerprint=build_job_fingerprint(plan),
+    )
+
+    assert record.items[0].status is BatchItemStatus.SUCCEEDED
+    with Image.open(tmp_path / "outputs" / "oriented-upscaled.png") as delivered:
+        assert delivered.size == (12, 16)
+        assert delivered.getexif().get(ExifTags.Base.Orientation) is None
 
 
 def test_flat_batch_rejects_ambiguous_input_names(tmp_path: Path) -> None:
@@ -314,6 +358,8 @@ def test_delivery_encoder_records_format_color_metadata_and_transformations(
     icc = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
     exif = Image.Exif()
     exif[315] = "private author"
+    exif[ExifTags.Base.Orientation] = 1
+    exif[ExifTags.Base.GPSInfo] = {1: "N", 2: (48.0, 51.0, 0.0)}
     Image.new("RGB", (9, 7), (20, 30, 40)).save(
         canonical,
         format="PNG",
@@ -340,10 +386,42 @@ def test_delivery_encoder_records_format_color_metadata_and_transformations(
     assert artifact.source_icc_profile_sha256 == artifact.output_icc_profile_sha256
     assert artifact.metadata_policy == "safe"
     assert artifact.exif_present is False
+    assert artifact.orientation_policy == "require-normalized-strip-tag"
+    assert artifact.exif_policy == "strip"
+    assert artifact.gps_policy == "strip"
+    assert artifact.thumbnail_policy == "strip"
+    assert artifact.resolution_policy == "set-requested-only"
+    assert artifact.source_bit_depth == 8
+    assert artifact.source_exif_present is True
+    assert artifact.source_orientation == 1
+    assert artifact.source_gps_present is True
+    assert artifact.source_thumbnail_present is False
+    assert artifact.output_orientation is None
+    assert artifact.output_gps_present is False
+    assert artifact.output_thumbnail_present is False
+    assert artifact.metadata_detail_status == "complete"
     assert [step["operation"] for step in artifact.transformations][-2:] == [
         "encode",
         "metadata",
     ]
+
+
+def test_delivery_rejects_non_normalized_orientation(tmp_path: Path) -> None:
+    canonical = tmp_path / "canonical.png"
+    exif = Image.Exif()
+    exif[ExifTags.Base.Orientation] = 6
+    Image.new("RGB", (9, 7), (20, 30, 40)).save(canonical, exif=exif)
+
+    with pytest.raises(ValueError, match="normalized upstream"):
+        encode_delivery_atomic(
+            canonical,
+            tmp_path / "delivery.png",
+            resolve_delivery_spec(
+                output_format=DeliveryFormat.PNG,
+                quality=None,
+                bit_depth=8,
+            ),
+        )
 
 
 def test_jpeg_delivery_is_derived_while_canonical_png_remains_unchanged(
@@ -440,11 +518,68 @@ def test_user_batch_v1_migrates_without_claiming_delivery_verification(
 
     migrated = BatchRecord.model_validate(legacy)
 
-    assert migrated.schema_version == 3
+    assert migrated.schema_version == 4
     assert migrated.geometry_request.mode.value == "scale"
     assert migrated.delivery_spec.metadata_policy == "copy-legacy"
     assert migrated.items[0].delivery is not None
     assert migrated.items[0].delivery.verification_status == "legacy-unverified"
+    assert migrated.items[0].delivery.metadata_detail_status == "legacy-unverified"
+
+
+def test_user_batch_v3_migrates_metadata_detail_without_fabricating_evidence(
+    tmp_path: Path,
+) -> None:
+    _image(tmp_path / "inputs" / "a.png", (10, 20, 30))
+    plan = _batch_plan(tmp_path)
+    record, _ = BatchRunner().run(
+        plan=plan,
+        job_fingerprint=build_job_fingerprint(plan),
+    )
+    legacy = record.model_dump(mode="json")
+    legacy["schema_version"] = 3
+    policy_keys = {
+        "orientation_policy",
+        "exif_policy",
+        "gps_policy",
+        "thumbnail_policy",
+        "resolution_policy",
+    }
+    for key in policy_keys:
+        legacy["delivery_spec"].pop(key)
+    for item in legacy["items"]:
+        for key in {
+            "source_encoded_width",
+            "source_encoded_height",
+            "source_bit_depth",
+            "source_exif_present",
+            "source_orientation",
+            "source_gps_present",
+            "source_thumbnail_present",
+            "source_icc_profile_sha256",
+        }:
+            item["input"].pop(key)
+        assert item["delivery"] is not None
+        for key in policy_keys | {
+            "source_bit_depth",
+            "source_exif_present",
+            "source_orientation",
+            "source_gps_present",
+            "source_thumbnail_present",
+            "output_orientation",
+            "output_gps_present",
+            "output_thumbnail_present",
+            "metadata_detail_status",
+        }:
+            item["delivery"].pop(key)
+
+    migrated = BatchRecord.model_validate(legacy)
+
+    assert migrated.schema_version == 4
+    assert migrated.delivery_spec.gps_policy == "strip"
+    assert migrated.items[0].input.source_gps_present is None
+    assert migrated.items[0].delivery is not None
+    assert migrated.items[0].delivery.verification_status == "legacy-partial"
+    assert migrated.items[0].delivery.metadata_detail_status == "legacy-unverified"
 
 
 def test_creative_faithful_intermediate_exists_before_selected_inference(

@@ -56,6 +56,13 @@ géométrie, l'alpha, l'ICC, le clipping RGB encodé, la redégradation et les r
 signaux gardent protocole, disponibilité, calibration et limite d'interprétation ; aucun verdict,
 badge pass/fail ni agrégat n'existe dans le schéma. Le rapport et le workspace v2 les présentent par
 catégorie, et les bundles contrôlent le hash du sidecar.
+La tranche locale de `P3` est intégrée : le batch v4 distingue dimensions encodées et orientées,
+fige profondeur/alpha/ICC/EXIF/GPS/thumbnail, applique une politique de livraison sûre vérifiée
+après encodage et migre l'historique en `legacy-partial` sans fabriquer d'observations. Le protocole
+`large-image-transport-v1` compare Pillow et libvips dans des processus séparés sur RGB+ICC, RGBA
+et 16 bits, sans champ de gagnant ni ajout automatique de dépendance. Le smoke Pillow est vert ;
+`P3` reste ouvert car pyvips/libvips n'est pas disponible localement et parce que S5 bloque encore
+l'activation du 16 bits.
 
 Elle s'appuie sur l'[état de l'art open source et commercial au 9 août
 2026](STATE_OF_THE_ART_2026.md). Une capacité décrite par un fournisseur ou un papier reste
@@ -315,7 +322,7 @@ workflows essentiels sont accessibles au clavier.
 - Content Credentials C2PA 2.4 signés ; conserver d'abord le sidecar de preuve, puis évaluer
   signature, identité et interopérabilité après stabilisation des exports.
 
-La prochaine action locale recommandée est P3 : définir les formats et métadonnées de livraison,
-puis mesurer Pillow face à libvips sur les grandes images avant toute nouvelle dépendance. Les
-mesures matérielles M7 et les validations externes M8 restent ouvertes et ne doivent pas être
-simulées.
+La prochaine action P3 est d'exécuter le protocole gelé avec libvips disponible sur les plateformes
+de packaging, sans ajouter la dépendance au runtime avant revue des résultats. En parallèle, S5
+peut avancer sur le contrat couleur/16 bits. Les mesures matérielles M7 et les validations externes
+M8 restent ouvertes et ne doivent pas être simulées.

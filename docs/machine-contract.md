@@ -53,7 +53,7 @@ version qu'il accepte. Les schémas publics sont :
 - `schemas/job-journal-v1.schema.json` ;
 - `schemas/user-batch-v1.schema.json` (historique) ;
 - `schemas/user-batch-v2.schema.json` (historique) ;
-- `schemas/user-batch-v3.schema.json` (courant) ;
+- `schemas/user-batch-v4.schema.json` (courant) ;
 - `schemas/upscale-recipe-v1.schema.json`.
 
 Ils sont régénérés avec `scripts/export_json_schemas.py` et contrôlés en CI. Le câblage des
