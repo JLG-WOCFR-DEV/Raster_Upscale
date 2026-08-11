@@ -11,6 +11,7 @@ Les preuves canoniques ont chacune leur propre contrat :
 | `job.json` | `document_type: job-journal` | `schemas/job-journal-v1.schema.json` |
 | `batch.json` | `document_type: user-batch` | `schemas/user-batch-v4.schema.json` |
 | benchmark I/O | `document_type: image-io-benchmark` | `schemas/image-io-benchmark-v1.schema.json` |
+| évaluation couleur | `document_type: color-reference-evaluation` | `schemas/color-reference-evaluation-v1.schema.json` |
 | recette | `document_type: upscale-recipe` | `schemas/upscale-recipe-v1.schema.json` |
 | catalogue de métriques | — | `schemas/metric-catalog-v1.schema.json` |
 | catalogue d'évaluateurs | — | `schemas/evaluator-catalog-v1.schema.json` |
@@ -94,6 +95,10 @@ La migration du batch v3 → v4 rend séparément explicites profondeur, dimensi
 orientées, ICC, EXIF, GPS, thumbnail et résolution. Les anciens artefacts auparavant `verified`
 deviennent `legacy-partial` pour cette extension du contrat ; les observations absentes restent
 `null`. Les garanties déjà vérifiées par v3 ne sont pas inventées ni supprimées.
+
+`color-reference-evaluation-v1` est une preuve dérivée exploratoire. Elle lie images, profils ICC,
+moteur de transformation, intent, précision et limites du protocole. Son schéma ne contient ni
+seuil d'acceptation, ni verdict, ni conversion implicite d'une image non profilée.
 
 ## Export et contrôle de dérive
 

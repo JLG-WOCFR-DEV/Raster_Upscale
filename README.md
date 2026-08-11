@@ -110,6 +110,8 @@ PPI vérifiée, ou une restauration `--restore-1x`. Détails :
 [docs/user-batch.md](docs/user-batch.md). La politique explicite alpha/profondeur/ICC/EXIF/GPS
 et son gate Pillow/libvips sont documentés dans
 [docs/delivery-metadata.md](docs/delivery-metadata.md).
+Le protocole ICC/Delta-E encore exploratoire et ses limites de précision sont documentés dans
+[docs/color-pipeline.md](docs/color-pipeline.md).
 
 Une recette explicite peut être exportée, auditée puis réimportée sans sélection silencieuse
 du moteur :

@@ -63,6 +63,11 @@ après encodage et migre l'historique en `legacy-partial` sans fabriquer d'obser
 et 16 bits, sans champ de gagnant ni ajout automatique de dépendance. Le smoke Pillow est vert ;
 `P3` reste ouvert car pyvips/libvips n'est pas disponible localement et parce que S5 bloque encore
 l'activation du 16 bits.
+La fondation locale de `S5` est amorcée : un rapport versionné refuse les images RGB non profilées,
+transforme chaque profil vers Lab D50, calcule CIEDE2000 contre les paires de référence publiées et
+sépare une comparaison sRGB linéarisée. Il reste explicitement `exploratory`, `uncalibrated` et
+`quantized-8-bit` ; aucune sortie 16 bits, aucun seuil ni claim couleur n'est activé. S5 reste ouvert
+pour le chemin haute précision, les fixtures wide-gamut/16 bits portables et la calibration.
 
 Elle s'appuie sur l'[état de l'art open source et commercial au 9 août
 2026](STATE_OF_THE_ART_2026.md). Une capacité décrite par un fournisseur ou un papier reste
@@ -322,7 +327,8 @@ workflows essentiels sont accessibles au clavier.
 - Content Credentials C2PA 2.4 signés ; conserver d'abord le sidecar de preuve, puis évaluer
   signature, identité et interopérabilité après stabilisation des exports.
 
-La prochaine action P3 est d'exécuter le protocole gelé avec libvips disponible sur les plateformes
-de packaging, sans ajouter la dépendance au runtime avant revue des résultats. En parallèle, S5
-peut avancer sur le contrat couleur/16 bits. Les mesures matérielles M7 et les validations externes
-M8 restent ouvertes et ne doivent pas être simulées.
+Les prochaines actions mesurables sont le protocole P3 avec libvips sur les plateformes de
+packaging, puis un transformeur S5 haute précision et des fixtures wide-gamut/16 bits portables.
+La dépendance libvips, la sortie 16 bits et les options de conversion restent désactivées jusqu'à
+ces résultats. Les mesures matérielles M7 et les validations externes M8 restent ouvertes et ne
+doivent pas être simulées.
