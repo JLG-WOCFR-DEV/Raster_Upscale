@@ -34,7 +34,8 @@ def test_v1_golden_evidence_migrates_to_current_without_mutating_source() -> Non
     assert (session.schema_version, session.document_type) == (4, "benchmark-session")
     assert session.requested_dtype == "uint8"
     assert session.model_security is None
-    assert (bundle.schema_version, bundle.document_type) == (2, "evidence-bundle")
+    assert (bundle.schema_version, bundle.document_type) == (3, "evidence-bundle")
+    assert bundle.privacy_profile == "structured"
     assert json.loads(run_text)["schema_version"] == 1
 
 
@@ -67,6 +68,17 @@ def test_v3_runs_and_sessions_migrate_with_explicit_unverified_runtime() -> None
     assert run.runtime.requested.dtype == session.runtime.requested.dtype == "uint8"
     assert run.runtime.resolved is session.runtime.resolved is None
     assert "predates" in run.runtime.reasons[0]
+
+
+def test_v2_bundle_migrates_with_unverified_per_file_privacy() -> None:
+    bundle = EvidenceBundleManifest.model_validate_json(
+        (_V2_FIXTURES / "evidence-bundle.json").read_text(encoding="utf-8")
+    )
+
+    assert bundle.schema_version == 3
+    assert bundle.privacy_profile == "structured"
+    assert bundle.files[0].privacy.status == "legacy-unverified"
+    assert bundle.files[0].privacy.scan_status == "unverified"
 
 
 @pytest.mark.parametrize(

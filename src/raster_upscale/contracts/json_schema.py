@@ -17,7 +17,7 @@ def exported_json_schemas() -> dict[str, dict[str, Any]]:
     models = {
         "run-record-v4.schema.json": RunRecord,
         "benchmark-session-v4.schema.json": BenchmarkSessionRecord,
-        "evidence-bundle-v2.schema.json": EvidenceBundleManifest,
+        "evidence-bundle-v3.schema.json": EvidenceBundleManifest,
         "model-manifest-v2.schema.json": ModelManifest,
     }
     schemas: dict[str, dict[str, Any]] = {}

@@ -22,6 +22,7 @@ from raster_upscale.bundles.archive import (
     extract_session_bundle,
     verify_session_bundle,
 )
+from raster_upscale.bundles.schema import BundlePrivacyProfile
 from raster_upscale.conflicts import (
     ConflictPolicy,
     normalize_conflict_policy,
@@ -1241,7 +1242,16 @@ def create_bundle(
         readable=True,
     ),
     output: Path = typer.Option(..., "--output", "-o"),
-    redact_paths: bool = typer.Option(True, "--redact-paths/--keep-paths"),
+    privacy: BundlePrivacyProfile = typer.Option(
+        BundlePrivacyProfile.STRUCTURED,
+        "--privacy",
+        help="Privacy profile: strict, structured, or none.",
+    ),
+    legacy_redact_paths: bool | None = typer.Option(
+        None,
+        "--redact-paths/--keep-paths",
+        hidden=True,
+    ),
     allow_incomplete: bool = typer.Option(False, "--allow-incomplete"),
     overwrite: bool = typer.Option(False, "--overwrite"),
     on_conflict: ConflictPolicy = typer.Option(ConflictPolicy.FAIL, "--on-conflict"),
@@ -1258,7 +1268,8 @@ def create_bundle(
         manifest, path = create_session_bundle(
             session_directory=session,
             output_path=resolution.destination,
-            redact_structured_paths=redact_paths,
+            privacy=privacy,
+            redact_structured_paths=legacy_redact_paths,
             allow_incomplete=allow_incomplete,
             overwrite=resolution.overwrites,
         )
@@ -1268,6 +1279,7 @@ def create_bundle(
     typer.echo(f"Bundle:  {path}")
     typer.echo(f"Session: {manifest.session_id}")
     typer.echo(f"Files:   {len(manifest.files)}")
+    typer.echo(f"Privacy: {manifest.privacy_profile.value} v{manifest.privacy_profile_version}")
 
 
 @bundle_app.command("verify")

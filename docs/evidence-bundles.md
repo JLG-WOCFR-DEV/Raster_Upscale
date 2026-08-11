@@ -40,15 +40,28 @@ The command:
 2. copies only the artifacts declared by `session.json` and each `run.json` into isolated
    staging;
 3. removes files with common model-weight extensions;
-4. redacts absolute filesystem paths in structured JSON/JSONL/YAML values by default;
-5. records every file size, role and SHA-256;
+4. applies the selected versioned privacy profile;
+5. records every file size, role, SHA-256 and per-file privacy receipt;
 6. writes `bundle-manifest.json`;
 7. verifies the temporary archive before atomically publishing it.
 
 Declared source paths containing a symlink or special file are rejected. Undeclared files
 left in a session directory are not evidence and are not copied into the archive.
 
-Use `--keep-paths` only when exact local paths are necessary. Structured redaction does not guarantee that arbitrary free-form logs contain no local path; the bundle manifest states this explicitly.
+The default is `--privacy structured`. The profiles are deliberately distinct:
+
+- `strict`: redacts absolute paths and credential-like values in JSON, JSONL, YAML, YML,
+  TXT, LOG, HTML and CSV, then scans those files and fails closed. Binary files are marked
+  `not-applicable`, not silently described as scanned;
+- `structured`: redacts and rescans paths only in JSON, JSONL, YAML and YML. Free-form text
+  and secrets remain explicitly `not-scanned`;
+- `none`: performs no redaction or privacy scan. Use it only when exact local evidence is
+  intentionally required.
+
+`bundle-manifest.json` stores `privacy_profile_version`, the profile, a summary and a receipt
+for every file (`redacted`, `scanned-clean`, `not-scanned` or `not-applicable`). Verification
+recomputes receipt consistency and independently rescans content covered by `strict` or
+`structured`; it does not trust a sender-provided `passed` flag.
 
 A failed session can be bundled for debugging with `--allow-incomplete`, but the audit errors remain embedded in the manifest.
 

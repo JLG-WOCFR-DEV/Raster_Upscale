@@ -6,7 +6,7 @@ Les preuves canoniques ont chacune leur propre contrat :
 | --- | --- | --- |
 | `run.json` | `document_type: run` | `schemas/run-record-v4.schema.json` |
 | `session.json` | `document_type: benchmark-session` | `schemas/benchmark-session-v4.schema.json` |
-| `evidence-manifest.json` | `document_type: evidence-bundle` | `schemas/evidence-bundle-v2.schema.json` |
+| `evidence-manifest.json` | `document_type: evidence-bundle` | `schemas/evidence-bundle-v3.schema.json` |
 | manifeste modèle | — | `schemas/model-manifest-v2.schema.json` |
 
 Les enveloppes et événements de la CLI utilisent un contrat indépendant v1, documenté dans
@@ -37,7 +37,9 @@ des valeurs conservatrices lorsque la preuve historique ne les contient pas.
 La migration v2 → v3 concerne les runs et sessions : elle ajoute `reproducibility_status` et
 la provenance résolue des assets/environnements. Une preuve historique est toujours migrée
 `unqualified` avec une raison explicite ; une migration ne fabrique jamais les hashes absents.
-Le manifeste de bundle reste en v2, son contrat n'ayant pas changé.
+Le manifeste de bundle v2 reste lisible. Sa migration v2 → v3 ajoute le profil de
+confidentialité versionné et les reçus par fichier avec `legacy-unverified` : elle ne prétend
+jamais qu'un ancien contenu a été rescanné.
 
 La migration v3 → v4 concerne les runs et sessions : elle ajoute la demande runtime et les
 valeurs réellement résolues. Une preuve antérieure reste `runtime.status: unverified` ; sa

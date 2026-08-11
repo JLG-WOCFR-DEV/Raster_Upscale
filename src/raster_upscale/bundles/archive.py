@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import codecs
 import hashlib
 import json
 import os
@@ -19,7 +20,10 @@ import yaml
 from raster_upscale import __version__
 from raster_upscale.benchmark.schema import BenchmarkSessionRecord, CaseBenchmarkStatus
 from raster_upscale.bundles.schema import (
+    BundleFilePrivacyRecord,
     BundleFileRecord,
+    BundlePrivacyProfile,
+    BundlePrivacySummary,
     EvidenceBundleManifest,
     SessionAuditRecord,
 )
@@ -38,6 +42,25 @@ _QUOTED_ABSOLUTE_PATH = re.compile(
 )
 _UNQUOTED_ABSOLUTE_PATH = re.compile(
     r"(?<![A-Za-z0-9:/\\])(?P<path>(?:[A-Za-z]:[\\/]|/)[^\s\"'<>]+)"
+)
+_FILE_URI = re.compile(r"file://(?:localhost)?(?P<path>/[^\s\"'<>]+)", re.IGNORECASE)
+_SECRET_FIELD_NAME = re.compile(
+    r"^(?:password|passwd|token|secret|api[_-]?key|apikey|authorization|cookie|credential|"
+    r"access[_-]token|refresh[_-]token|client[_-]secret|aws[_-]secret[_-]access[_-]key|"
+    r"github[_-]token|gh[_-]token|hf[_-]token|hugging[_-]face[_-]hub[_-]token)$",
+    re.IGNORECASE,
+)
+_SECRET_ASSIGNMENT = re.compile(
+    r"(?i)\b(?P<name>(?:aws|github|gh|hf|hugging_face)?[_-]?(?:access[_-]?)?(?:api[_-]?)?(?:token|password|passwd|secret|key))\b"
+    r"(?P<separator>\s*[:=]\s*)(?P<quote>[\"']?)(?P<value>[^\s,;\"'<>}{]+)(?P=quote)"
+)
+_BEARER_SECRET = re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]{8,}")
+_PREFIXED_SECRET = re.compile(
+    r"\b(?:gh[pousr]_[A-Za-z0-9_]{8,}|hf_[A-Za-z0-9]{8,}|sk-[A-Za-z0-9_-]{8,})\b"
+)
+_STRUCTURED_SUFFIXES = frozenset({".json", ".jsonl", ".yaml", ".yml"})
+_STRICT_TEXT_SUFFIXES = frozenset(
+    {".json", ".jsonl", ".yaml", ".yml", ".txt", ".log", ".html", ".csv"}
 )
 
 # Hard limits for untrusted evidence ZIPs (zip-bomb / memory-exhaustion mitigation).
@@ -234,10 +257,18 @@ def create_session_bundle(
     *,
     session_directory: Path,
     output_path: Path,
-    redact_structured_paths: bool = True,
+    privacy: BundlePrivacyProfile | str = BundlePrivacyProfile.STRUCTURED,
+    redact_structured_paths: bool | None = None,
     allow_incomplete: bool = False,
     overwrite: bool = False,
 ) -> tuple[EvidenceBundleManifest, Path]:
+    profile = BundlePrivacyProfile(privacy)
+    if redact_structured_paths is not None:
+        profile = (
+            BundlePrivacyProfile.STRUCTURED
+            if redact_structured_paths
+            else BundlePrivacyProfile.NONE
+        )
     requested_source = session_directory.expanduser()
     if requested_source.is_symlink():
         raise BundleError(f"Session directory must not be a symlink: {requested_source}")
@@ -265,8 +296,7 @@ def create_session_bundle(
         staged_session = staging_root / "session"
         _copy_declared_session_files(source, staged_session, declared_files)
         _remove_model_weights(staged_session)
-        if redact_structured_paths:
-            _redact_structured_files(staged_session)
+        privacy_records = _apply_privacy_profile(staged_session, profile)
 
         file_records = [
             BundleFileRecord(
@@ -274,23 +304,22 @@ def create_session_bundle(
                 size_bytes=path.stat().st_size,
                 sha256=sha256_file(path),
                 role=_classify_file(path),
+                privacy=privacy_records[path.relative_to(staged_session).as_posix()],
             )
             for path in sorted(staged_session.rglob("*"))
             if path.is_file()
         ]
+        protected_audit = _protect_audit(audit, profile)
         manifest = EvidenceBundleManifest(
             bundle_id=_make_bundle_id(),
             created_at=datetime.now(UTC),
             raster_upscale_version=__version__,
             session_id=audit.session_id,
-            structured_paths_redacted=redact_structured_paths,
-            redaction_scope=(
-                "Absolute filesystem paths in JSON, JSONL, YAML and YML values were replaced. "
-                "Free-form logs may still contain local paths."
-                if redact_structured_paths
-                else "No path redaction was applied."
-            ),
-            audit=audit,
+            structured_paths_redacted=profile is not BundlePrivacyProfile.NONE,
+            privacy_profile=profile,
+            privacy_summary=_privacy_summary(file_records),
+            redaction_scope=_privacy_scope(profile),
+            audit=protected_audit,
             files=file_records,
         )
         manifest_bytes = json.dumps(
@@ -352,9 +381,12 @@ def verify_session_bundle(
                 "bundle-manifest.json",
                 max_member_bytes=max_member_bytes,
             )
-            manifest = EvidenceBundleManifest.model_validate_json(
-                archive.read("bundle-manifest.json")
-            )
+            raw_manifest = archive.read("bundle-manifest.json")
+            try:
+                source_manifest_version = int(json.loads(raw_manifest)["schema_version"])
+            except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
+                raise BundleError(f"Invalid bundle manifest version: {exc}") from exc
+            manifest = EvidenceBundleManifest.model_validate_json(raw_manifest)
             declared = {record.path: record for record in manifest.files}
             actual = {
                 name
@@ -404,6 +436,12 @@ def verify_session_bundle(
                         f"Bundle uncompressed size exceeds limit "
                         f"{max_total_uncompressed_bytes}"
                     )
+            _verify_privacy_receipts(
+                archive,
+                manifest,
+                enforce_receipts=source_manifest_version >= 3,
+                max_member_bytes=max_member_bytes,
+            )
             session_member = "session/session.json"
             if session_member not in actual:
                 raise BundleError("Bundle is missing session/session.json")
@@ -620,45 +658,146 @@ def _remove_model_weights(root: Path) -> None:
             path.unlink()
 
 
-def _redact_structured_files(root: Path) -> None:
-    for path in root.rglob("*"):
+def _apply_privacy_profile(
+    root: Path,
+    profile: BundlePrivacyProfile,
+) -> dict[str, BundleFilePrivacyRecord]:
+    results: dict[str, BundleFilePrivacyRecord] = {}
+    for path in sorted(root.rglob("*")):
         if not path.is_file():
             continue
+        relative = path.relative_to(root).as_posix()
         suffix = path.suffix.lower()
+        file_format = suffix.lstrip(".") or "unknown"
+        if suffix not in _STRICT_TEXT_SUFFIXES:
+            results[relative] = BundleFilePrivacyRecord(
+                status="not-applicable",
+                format=file_format,
+                redactions=0,
+                scan_status="not-run",
+            )
+            continue
+        if profile is BundlePrivacyProfile.NONE:
+            results[relative] = BundleFilePrivacyRecord(
+                status="not-scanned",
+                format=file_format,
+                redactions=0,
+                scan_status="not-run",
+            )
+            continue
+        if profile is BundlePrivacyProfile.STRUCTURED and suffix not in _STRUCTURED_SUFFIXES:
+            results[relative] = BundleFilePrivacyRecord(
+                status="not-scanned",
+                format=file_format,
+                redactions=0,
+                scan_status="not-run",
+            )
+            continue
         try:
-            if suffix == ".json":
-                payload = json.loads(path.read_text(encoding="utf-8"))
-                path.write_text(
-                    json.dumps(_redact_value(payload), indent=2, ensure_ascii=False),
-                    encoding="utf-8",
+            if suffix in _STRUCTURED_SUFFIXES:
+                redactions = _redact_structured_file(
+                    path,
+                    redact_secrets=profile is BundlePrivacyProfile.STRICT,
                 )
-            elif suffix == ".jsonl":
-                lines = []
-                for line in path.read_text(encoding="utf-8").splitlines():
-                    if not line.strip():
-                        continue
-                    lines.append(json.dumps(_redact_value(json.loads(line)), ensure_ascii=False))
-                path.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
-            elif suffix in {".yaml", ".yml"}:
-                payload = yaml.safe_load(path.read_text(encoding="utf-8"))
-                path.write_text(
-                    yaml.safe_dump(_redact_value(payload), sort_keys=False, allow_unicode=True),
-                    encoding="utf-8",
-                )
-        except (OSError, ValueError, yaml.YAMLError) as exc:
-            relative = path.relative_to(root).as_posix()
-            raise BundleError(f"Could not redact structured file {relative}: {exc}") from exc
+            else:
+                redactions = _redact_text_file(path, redact_secrets=True)
+            _scan_private_content(
+                path.read_text(encoding="utf-8"),
+                relative=relative,
+                scan_secrets=profile is BundlePrivacyProfile.STRICT,
+            )
+        except (OSError, UnicodeError, ValueError, yaml.YAMLError) as exc:
+            raise BundleError(f"Could not redact or scan file {relative}: {exc}") from exc
+        results[relative] = BundleFilePrivacyRecord(
+            status="redacted" if redactions else "scanned-clean",
+            format=file_format,
+            redactions=redactions,
+            scan_status="passed",
+        )
+    return results
 
 
-def _redact_value(value: Any) -> Any:
+def _redact_structured_file(path: Path, *, redact_secrets: bool) -> int:
+    suffix = path.suffix.lower()
+    counter = [0]
+    if suffix == ".json":
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        protected = _redact_value(payload, redact_secrets=redact_secrets, counter=counter)
+        path.write_text(
+            json.dumps(protected, indent=2, ensure_ascii=False),
+            encoding="utf-8",
+        )
+    elif suffix == ".jsonl":
+        lines: list[str] = []
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            payload = json.loads(line)
+            protected = _redact_value(
+                payload,
+                redact_secrets=redact_secrets,
+                counter=counter,
+            )
+            lines.append(json.dumps(protected, ensure_ascii=False))
+        path.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+    elif suffix in {".yaml", ".yml"}:
+        payload = yaml.safe_load(path.read_text(encoding="utf-8"))
+        protected = _redact_value(payload, redact_secrets=redact_secrets, counter=counter)
+        path.write_text(
+            yaml.safe_dump(protected, sort_keys=False, allow_unicode=True),
+            encoding="utf-8",
+        )
+    return counter[0]
+
+
+def _redact_text_file(path: Path, *, redact_secrets: bool) -> int:
+    counter = [0]
+    value = _redact_embedded_paths(path.read_text(encoding="utf-8"), counter=counter)
+    if redact_secrets:
+        value = _redact_embedded_secrets(value, counter=counter)
+    path.write_text(value, encoding="utf-8")
+    return counter[0]
+
+
+def _redact_value(
+    value: Any,
+    *,
+    redact_secrets: bool = False,
+    counter: list[int] | None = None,
+) -> Any:
+    changes = counter if counter is not None else [0]
     if isinstance(value, dict):
-        return {key: _redact_value(item) for key, item in value.items()}
+        protected: dict[Any, Any] = {}
+        for key, item in value.items():
+            if (
+                redact_secrets
+                and _SECRET_FIELD_NAME.fullmatch(str(key))
+                and item is not None
+                and item != ""
+            ):
+                protected[key] = "[REDACTED]"
+                changes[0] += 1
+            else:
+                protected[key] = _redact_value(
+                    item,
+                    redact_secrets=redact_secrets,
+                    counter=changes,
+                )
+        return protected
     if isinstance(value, list):
-        return [_redact_value(item) for item in value]
+        return [
+            _redact_value(item, redact_secrets=redact_secrets, counter=changes)
+            for item in value
+        ]
     if isinstance(value, str):
         if _looks_like_absolute_path(value):
-            return _redacted_path(value)
-        return _redact_embedded_paths(value)
+            changes[0] += 1
+            protected_value = _redacted_path(value)
+        else:
+            protected_value = _redact_embedded_paths(value, counter=changes)
+        if redact_secrets:
+            protected_value = _redact_embedded_secrets(protected_value, counter=changes)
+        return protected_value
     return value
 
 
@@ -668,19 +807,196 @@ def _redacted_path(value: str) -> str:
     return f"redacted://local/{basename}"
 
 
-def _redact_embedded_paths(value: str) -> str:
+def _redact_embedded_paths(value: str, *, counter: list[int] | None = None) -> str:
+    changes = counter if counter is not None else [0]
+
+    def replace_file_uri(match: re.Match[str]) -> str:
+        changes[0] += 1
+        return _redacted_path(match.group("path"))
+
     def replace_quoted(match: re.Match[str]) -> str:
+        changes[0] += 1
         quote = match.group("quote")
         return f"{quote}{_redacted_path(match.group('path'))}{quote}"
 
     def replace_unquoted(match: re.Match[str]) -> str:
+        changes[0] += 1
         raw = match.group("path")
         path = raw.rstrip(".,;:)]}")
         trailing = raw[len(path) :]
         return _redacted_path(path) + trailing
 
-    redacted = _QUOTED_ABSOLUTE_PATH.sub(replace_quoted, value)
+    redacted = _FILE_URI.sub(replace_file_uri, value)
+    redacted = _QUOTED_ABSOLUTE_PATH.sub(replace_quoted, redacted)
     return _UNQUOTED_ABSOLUTE_PATH.sub(replace_unquoted, redacted)
+
+
+def _redact_embedded_secrets(value: str, *, counter: list[int]) -> str:
+    def replace_assignment(match: re.Match[str]) -> str:
+        counter[0] += 1
+        return f"{match.group('name')}{match.group('separator')}[REDACTED]"
+
+    def replace_secret(_match: re.Match[str]) -> str:
+        counter[0] += 1
+        return "[REDACTED]"
+
+    protected = _SECRET_ASSIGNMENT.sub(replace_assignment, value)
+    protected = _BEARER_SECRET.sub(replace_secret, protected)
+    return _PREFIXED_SECRET.sub(replace_secret, protected)
+
+
+def _scan_private_content(value: str, *, relative: str, scan_secrets: bool) -> None:
+    if _FILE_URI.search(value) or _QUOTED_ABSOLUTE_PATH.search(value) or (
+        _UNQUOTED_ABSOLUTE_PATH.search(value)
+    ):
+        raise BundleError(f"privacy scan found an absolute filesystem path in {relative}")
+    unredacted_assignment = any(
+        match.group("value") != "[REDACTED]"
+        for match in _SECRET_ASSIGNMENT.finditer(value)
+    )
+    if scan_secrets and (
+        unredacted_assignment
+        or _BEARER_SECRET.search(value)
+        or _PREFIXED_SECRET.search(value)
+    ):
+        raise BundleError(f"privacy scan found a credential-like value in {relative}")
+
+
+def _verify_privacy_receipts(
+    archive: zipfile.ZipFile,
+    manifest: EvidenceBundleManifest,
+    *,
+    enforce_receipts: bool,
+    max_member_bytes: int,
+) -> None:
+    profile = manifest.privacy_profile
+    if enforce_receipts and profile is BundlePrivacyProfile.NONE:
+        invalid = [
+            record.path
+            for record in manifest.files
+            if record.privacy.scan_status != "not-run"
+            or (record.privacy.redactions or 0) != 0
+        ]
+        if invalid:
+            raise BundleError(
+                "Profile none contains privacy-processing claims: " + ", ".join(invalid)
+            )
+        return
+
+    for record in manifest.files:
+        suffix = Path(record.path).suffix.lower()
+        should_scan = profile is BundlePrivacyProfile.STRICT and (
+            suffix in _STRICT_TEXT_SUFFIXES
+        )
+        should_scan = should_scan or (
+            profile is BundlePrivacyProfile.STRUCTURED and suffix in _STRUCTURED_SUFFIXES
+        )
+        if not should_scan:
+            continue
+        if enforce_receipts and (
+            record.privacy.scan_status != "passed"
+            or record.privacy.status not in {"redacted", "scanned-clean"}
+        ):
+            raise BundleError(f"Missing passed privacy receipt for {record.path}")
+        _scan_archive_text_member(
+            archive,
+            record.path,
+            max_bytes=max_member_bytes,
+            scan_secrets=profile is BundlePrivacyProfile.STRICT,
+        )
+    if profile is BundlePrivacyProfile.STRICT:
+        _scan_archive_text_member(
+            archive,
+            "bundle-manifest.json",
+            max_bytes=max_member_bytes,
+            scan_secrets=True,
+        )
+
+
+def _scan_archive_text_member(
+    archive: zipfile.ZipFile,
+    name: str,
+    *,
+    max_bytes: int,
+    scan_secrets: bool,
+) -> None:
+    decoder = codecs.getincrementaldecoder("utf-8")("strict")
+    total = 0
+    tail = ""
+    try:
+        with archive.open(name, "r") as stream:
+            while True:
+                chunk = stream.read(_HASH_CHUNK_SIZE)
+                if not chunk:
+                    break
+                total += len(chunk)
+                if total > max_bytes:
+                    raise BundleError(
+                        f"Privacy scan for {name} exceeded member limit {max_bytes}"
+                    )
+                value = tail + decoder.decode(chunk)
+                _scan_private_content(
+                    value,
+                    relative=name,
+                    scan_secrets=scan_secrets,
+                )
+                tail = value[-4096:]
+            final = tail + decoder.decode(b"", final=True)
+            if final:
+                _scan_private_content(
+                    final,
+                    relative=name,
+                    scan_secrets=scan_secrets,
+                )
+    except UnicodeDecodeError as exc:
+        raise BundleError(f"Privacy-scanned member {name} is not valid UTF-8: {exc}") from exc
+
+
+def _protect_audit(
+    audit: SessionAuditRecord,
+    profile: BundlePrivacyProfile,
+) -> SessionAuditRecord:
+    if profile is BundlePrivacyProfile.NONE:
+        return audit
+    protected = _redact_value(
+        audit.model_dump(mode="python"),
+        redact_secrets=profile is BundlePrivacyProfile.STRICT,
+    )
+    rendered = json.dumps(protected, ensure_ascii=False)
+    _scan_private_content(
+        rendered,
+        relative="bundle-manifest.json audit",
+        scan_secrets=profile is BundlePrivacyProfile.STRICT,
+    )
+    return SessionAuditRecord.model_validate(protected)
+
+
+def _privacy_summary(files: list[BundleFileRecord]) -> BundlePrivacySummary:
+    return BundlePrivacySummary(
+        redacted_files=sum(record.privacy.status == "redacted" for record in files),
+        scanned_files=sum(record.privacy.scan_status == "passed" for record in files),
+        unscanned_files=sum(
+            record.privacy.status in {"not-scanned", "legacy-unverified"}
+            for record in files
+        ),
+        total_redactions=sum(record.privacy.redactions or 0 for record in files),
+    )
+
+
+def _privacy_scope(profile: BundlePrivacyProfile) -> str:
+    if profile is BundlePrivacyProfile.STRICT:
+        return (
+            "Profile strict v1: JSON, JSONL, YAML, YML, TXT, LOG, HTML and CSV were "
+            "redacted for absolute filesystem paths and credential-like values, then "
+            "scanned fail-closed. Binary files were not content-scanned."
+        )
+    if profile is BundlePrivacyProfile.STRUCTURED:
+        return (
+            "Profile structured v1: absolute filesystem paths in JSON, JSONL, YAML and "
+            "YML values were replaced and rescanned. Free-form text and secrets were not "
+            "scanned."
+        )
+    return "Profile none v1: no content redaction or privacy scan was applied."
 
 
 def _looks_like_absolute_path(value: str) -> bool:

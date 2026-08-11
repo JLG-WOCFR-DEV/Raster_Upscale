@@ -1,0 +1,28 @@
+{
+  "schema_version": 2,
+  "document_type": "evidence-bundle",
+  "bundle_id": "v2-bundle",
+  "created_at": "2026-02-01T00:00:03Z",
+  "source_type": "benchmark-session",
+  "raster_upscale_version": "0.5.0",
+  "session_id": "v2-session",
+  "structured_paths_redacted": true,
+  "includes_model_weights": false,
+  "redaction_scope": "structured",
+  "audit": {
+    "session_id": "v2-session",
+    "successful_runs": 0,
+    "failed_runs": 0,
+    "checked_artifacts": 0,
+    "errors": [],
+    "warnings": []
+  },
+  "files": [
+    {
+      "path": "session/session.json",
+      "size_bytes": 123,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "role": "session-record"
+    }
+  ]
+}

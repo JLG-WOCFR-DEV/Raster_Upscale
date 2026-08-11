@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import stat
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -37,6 +39,23 @@ def _make_session(tmp_path: Path) -> Path:
         limit=1,
     )
     return session_directory
+
+
+def _attach_text_artifacts(
+    session: Path,
+    artifacts: dict[str, tuple[str, str]],
+) -> Path:
+    session_payload = json.loads((session / "session.json").read_text(encoding="utf-8"))
+    run_directory = session / session_payload["results"][0]["run_directory"]
+    run_path = run_directory / "run.json"
+    run_payload = json.loads(run_path.read_text(encoding="utf-8"))
+    for name, (relative, content) in artifacts.items():
+        path = run_directory / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+        run_payload["artifacts"][name] = relative
+    run_path.write_text(json.dumps(run_payload), encoding="utf-8")
+    return run_path
 
 
 def test_bundle_audit_create_verify_and_extract(tmp_path: Path) -> None:
@@ -136,6 +155,179 @@ def test_bundle_redaction_fails_closed_for_invalid_structured_file(tmp_path: Pat
             session_directory=session,
             output_path=tmp_path / "invalid-structured.zip",
         )
+
+
+def test_strict_privacy_redacts_and_scans_every_supported_text_format(
+    tmp_path: Path,
+) -> None:
+    session = _make_session(tmp_path)
+    fake_secret = "fake-secret-value-123456"
+    home_path = str(Path.home() / "private" / "portrait.png")
+    temporary_path = str(Path(tempfile.gettempdir()) / "private" / "worker.log")
+    run_path = _attach_text_artifacts(
+        session,
+        {
+            "privacy_txt": (
+                "artifacts/privacy.txt",
+                f"source={home_path}\nGITHUB_TOKEN={fake_secret}\n",
+            ),
+            "privacy_log": (
+                "artifacts/privacy.log",
+                f'File "{temporary_path}", line 7; Authorization: Bearer abcdefghijklmnop\n',
+            ),
+            "privacy_html": (
+                "artifacts/privacy.html",
+                '<pre>model=/Users/alice/models/a.safetensors; token=html-secret-12345</pre>',
+            ),
+            "privacy_csv": (
+                "artifacts/privacy.csv",
+                "path,credential\n/Users/alice/input.png,hf_123456789abcdef\n",
+            ),
+            "privacy_jsonl": (
+                "artifacts/privacy.jsonl",
+                json.dumps(
+                    {
+                        "path": "/Users/alice/request.json",
+                        "api_key": "jsonl-secret-12345",
+                    }
+                )
+                + "\n",
+            ),
+        },
+    )
+    run_payload = json.loads(run_path.read_text(encoding="utf-8"))
+    run_payload["context"]["api_key"] = "json-secret-12345"
+    run_path.write_text(json.dumps(run_payload), encoding="utf-8")
+
+    manifest, bundle_path = create_session_bundle(
+        session_directory=session,
+        output_path=tmp_path / "strict.zip",
+        privacy="strict",
+    )
+
+    assert manifest.schema_version == 3
+    assert manifest.privacy_profile == "strict"
+    assert manifest.privacy_profile_version == 1
+    assert manifest.privacy_summary.scanned_files > 0
+    assert manifest.privacy_summary.total_redactions >= 8
+    strict_suffixes = {".json", ".jsonl", ".yaml", ".yml", ".txt", ".log", ".html", ".csv"}
+    for record in manifest.files:
+        if Path(record.path).suffix.lower() in strict_suffixes:
+            assert record.privacy.scan_status == "passed"
+            assert record.privacy.status in {"redacted", "scanned-clean"}
+
+    _, extracted = extract_session_bundle(
+        bundle_path=bundle_path,
+        output_directory=tmp_path / "strict-extracted",
+    )
+    text = "\n".join(
+        path.read_text(encoding="utf-8")
+        for path in extracted.rglob("*")
+        if path.is_file() and path.suffix.lower() in strict_suffixes
+    )
+    for private_value in (
+        str(Path.home()),
+        tempfile.gettempdir(),
+        "/Users/alice",
+        fake_secret,
+        "json-secret-12345",
+        "jsonl-secret-12345",
+        "html-secret-12345",
+        "hf_123456789abcdef",
+        "abcdefghijklmnop",
+    ):
+        assert private_value not in text
+
+
+def test_structured_and_none_profiles_expose_their_limited_scope(tmp_path: Path) -> None:
+    session = _make_session(tmp_path)
+    run_path = _attach_text_artifacts(
+        session,
+        {
+            "privacy_log": (
+                "artifacts/privacy.log",
+                "source=/Users/alice/private.png GITHUB_TOKEN=fake-secret-12345\n",
+            )
+        },
+    )
+    run_payload = json.loads(run_path.read_text(encoding="utf-8"))
+    run_payload["warnings"].append("source=/Users/alice/structured.png")
+    run_path.write_text(json.dumps(run_payload), encoding="utf-8")
+
+    structured, structured_path = create_session_bundle(
+        session_directory=session,
+        output_path=tmp_path / "structured.zip",
+        privacy="structured",
+    )
+    assert structured.privacy_profile == "structured"
+    log_record = next(record for record in structured.files if record.path.endswith("privacy.log"))
+    assert log_record.privacy.status == "not-scanned"
+    with zipfile.ZipFile(structured_path) as archive:
+        assert "/Users/alice/private.png" in archive.read(log_record.path).decode()
+
+    none, none_path = create_session_bundle(
+        session_directory=session,
+        output_path=tmp_path / "none.zip",
+        privacy="none",
+    )
+    assert none.privacy_profile == "none"
+    run_record = next(record for record in none.files if record.path.endswith("/run.json"))
+    assert run_record.privacy.status == "not-scanned"
+    with zipfile.ZipFile(none_path) as archive:
+        assert "/Users/alice/structured.png" in archive.read(run_record.path).decode()
+
+
+def test_strict_privacy_fails_closed_when_a_path_survives_redaction(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    session = _make_session(tmp_path)
+    _attach_text_artifacts(
+        session,
+        {"privacy_log": ("artifacts/privacy.log", "source=/Users/alice/private.png\n")},
+    )
+    monkeypatch.setattr(
+        "raster_upscale.bundles.archive._redact_embedded_paths",
+        lambda value, **_kwargs: value,
+    )
+
+    with pytest.raises(BundleError, match="privacy scan.*absolute filesystem path"):
+        create_session_bundle(
+            session_directory=session,
+            output_path=tmp_path / "strict-failure.zip",
+            privacy="strict",
+        )
+
+
+def test_verify_rescans_strict_bundle_instead_of_trusting_its_receipt(
+    tmp_path: Path,
+) -> None:
+    session = _make_session(tmp_path)
+    _attach_text_artifacts(
+        session,
+        {"privacy_log": ("artifacts/privacy.log", "clean diagnostics\n")},
+    )
+    _, bundle_path = create_session_bundle(
+        session_directory=session,
+        output_path=tmp_path / "strict.zip",
+        privacy="strict",
+    )
+    forged = tmp_path / "forged-strict.zip"
+    with zipfile.ZipFile(bundle_path, "r") as source:
+        payloads = {name: source.read(name) for name in source.namelist()}
+    manifest = json.loads(payloads["bundle-manifest.json"])
+    record = next(item for item in manifest["files"] if item["path"].endswith("privacy.log"))
+    forged_payload = b"source=/Users/alice/private.png\n"
+    payloads[record["path"]] = forged_payload
+    record["size_bytes"] = len(forged_payload)
+    record["sha256"] = hashlib.sha256(forged_payload).hexdigest()
+    payloads["bundle-manifest.json"] = json.dumps(manifest).encode()
+    with zipfile.ZipFile(forged, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for name, payload in payloads.items():
+            archive.writestr(name, payload)
+
+    with pytest.raises(BundleError, match="privacy scan.*absolute filesystem path"):
+        verify_session_bundle(forged)
 
 
 def test_bundle_excludes_undeclared_session_files(tmp_path: Path) -> None:

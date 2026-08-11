@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from copy import deepcopy
 from enum import StrEnum
+from pathlib import Path
 from typing import Any
 
 
@@ -18,7 +19,7 @@ class DocumentKind(StrEnum):
 CURRENT_EVIDENCE_SCHEMA_VERSIONS = {
     DocumentKind.RUN: 4,
     DocumentKind.BENCHMARK_SESSION: 4,
-    DocumentKind.EVIDENCE_BUNDLE: 2,
+    DocumentKind.EVIDENCE_BUNDLE: 3,
 }
 
 
@@ -53,6 +54,10 @@ def migrate_evidence_document(value: Any, *, kind: DocumentKind) -> Any:
             continue
         if version == 2 and kind in {DocumentKind.RUN, DocumentKind.BENCHMARK_SESSION}:
             payload = _migrate_v2_to_v3(payload, kind=kind)
+            version = 3
+            continue
+        if version == 2 and kind is DocumentKind.EVIDENCE_BUNDLE:
+            payload = _migrate_bundle_v2_to_v3(payload)
             version = 3
             continue
         if version == 3 and kind in {DocumentKind.RUN, DocumentKind.BENCHMARK_SESSION}:
@@ -131,6 +136,40 @@ def _migrate_v3_to_v4(payload: dict[str, Any], *, kind: DocumentKind) -> dict[st
             "resolved": None,
             "reasons": ["evidence predates resolved model/runtime contracts"],
             "fallbacks": [],
+        },
+    )
+    return migrated
+
+
+def _migrate_bundle_v2_to_v3(payload: dict[str, Any]) -> dict[str, Any]:
+    migrated = dict(payload)
+    migrated["schema_version"] = 3
+    profile = "structured" if migrated.get("structured_paths_redacted") else "none"
+    migrated.setdefault("privacy_profile_version", 1)
+    migrated.setdefault("privacy_profile", profile)
+    files: list[dict[str, Any]] = []
+    for raw_record in migrated.get("files") or []:
+        record = dict(raw_record)
+        path = str(record.get("path") or "")
+        suffix = Path(path).suffix.lower().lstrip(".") or "unknown"
+        record.setdefault(
+            "privacy",
+            {
+                "status": "legacy-unverified",
+                "format": suffix,
+                "redactions": None,
+                "scan_status": "unverified",
+            },
+        )
+        files.append(record)
+    migrated["files"] = files
+    migrated.setdefault(
+        "privacy_summary",
+        {
+            "redacted_files": 0,
+            "scanned_files": 0,
+            "unscanned_files": len(files),
+            "total_redactions": 0,
         },
     )
     return migrated

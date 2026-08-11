@@ -22,7 +22,12 @@ def test_bundle_conflict_skip_and_rename_are_applied_before_service(
 
     def fake_create(**kwargs):
         calls.append(kwargs)
-        return SimpleNamespace(session_id="session", files=[]), kwargs["output_path"]
+        return SimpleNamespace(
+            session_id="session",
+            files=[],
+            privacy_profile=SimpleNamespace(value="structured"),
+            privacy_profile_version=1,
+        ), kwargs["output_path"]
 
     monkeypatch.setattr(cli_module, "create_session_bundle", fake_create)
     runner = CliRunner()
