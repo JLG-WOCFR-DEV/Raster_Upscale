@@ -69,19 +69,18 @@ error rendering remain at the CLI boundary and share the centralized `cli_suppor
 than duplicating protocol logic in commands. Domain and service exceptions cross that boundary
 without being converted into presentation-specific errors inside the service.
 
-Typer sub-apps move progressively under `raster_upscale.cli_commands`. Model management, recipes,
-evidence bundles, blind evaluations, read-only session diagnostics, and portable exports are extracted domains; their
-public help is held by golden snapshots
-while human output, machine envelopes, and exit codes continue to be exercised through the root
-application.
-Corpus generation, controlled degradation, external research-dataset import, and validation now
-follow the same command-module boundary without moving their deterministic generators.
-The user-batch adapter is also isolated as one unit: geometry, delivery, recipe, fingerprint,
-preflight, resume, cancellation, progress, and partial-result rendering stay one public command
-contract while execution remains in `batch.runner`.
-The benchmark adapter follows the same rule: selection, qualification gate, fingerprint, resume,
-cancellation, progress, and aggregate rendering stay together while inference and durable state
-remain owned by `benchmark.runner`.
+All Typer sub-apps live under `raster_upscale.cli_commands`: models, recipes, evidence bundles,
+blind evaluations, session diagnostics, exports, corpus operations, user batches, benchmarks,
+campaigns, and judges. Their public help is held by golden snapshots while human output, machine
+envelopes, and exit codes continue to be exercised through the root application. The root module
+only wires those sub-apps and owns the remaining root-level commands.
+
+Each extracted adapter keeps one coherent public contract. Corpus commands do not move their
+deterministic generators; batch and benchmark commands keep their selection, qualification,
+fingerprint, resume, cancellation, progress, and result rendering together while execution remains
+in their runners. Campaign and judge commands use the same rule. Their generic durable-job CLI
+operations live in `cli_job_support`, while campaign planning and evaluation stay in their domain
+modules.
 
 ## Ownership boundaries
 

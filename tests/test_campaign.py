@@ -272,7 +272,7 @@ def test_campaign_run_skip_judges_exits_nonzero_when_a_benchmark_fails(
     from raster_upscale.planning.preflight import PreflightPlan
 
     monkeypatch.setattr(
-        "raster_upscale.cli.build_campaign_plan",
+        "raster_upscale.cli_commands.campaigns.build_campaign_plan",
         lambda *args, **kwargs: PreflightPlan(
             command="campaign.run",
             plan_hash="a" * 64,

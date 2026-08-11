@@ -28,7 +28,11 @@ challenge commercial et NVIDIA avec leur résolution de conflits inchangée. La 
 cinq commandes `corpus`, y compris l'extraction FUNSD confinée et les valeurs de matrice versionnées.
 La huitième déplace `batch run` comme une unité, avec géométrie, recette, livraison, reprise,
 annulation et résultat partiel inchangés. La neuvième isole `benchmark run` avec le même fingerprint,
-gate de provenance, reprise, annulation et résumé agrégé.
+gate de provenance, reprise, annulation et résumé agrégé. Les dixième et onzième tranches isolent
+enfin `campaign` et `judge`, en partageant les opérations génériques de journal, interruption et
+reprise sans déplacer la planification métier. `M5` est donc terminé : `cli.py` ne conserve que le
+câblage des sous-apps et les commandes racine, et chaque sous-app possède un snapshot golden de son
+aide publique.
 
 Elle s'appuie sur l'[état de l'art open source et commercial au 9 août
 2026](STATE_OF_THE_ART_2026.md). Une capacité décrite par un fournisseur ou un papier reste
@@ -288,5 +292,5 @@ workflows essentiels sont accessibles au clavier.
 - Content Credentials C2PA 2.4 signés ; conserver d'abord le sidecar de preuve, puis évaluer
   signature, identité et interopérabilité après stabilisation des exports.
 
-La prochaine action recommandée reste M5 : extraire ensuite une sous-app bornée dont le cœur métier
-est déjà indépendant de Typer, puis appliquer le même gate `--help`/JSON/codes.
+La prochaine action recommandée est M6 : activer un type-check strict progressif sur les contrats,
+protocoles et services, puis générer la référence CLI et la vérifier en CI.

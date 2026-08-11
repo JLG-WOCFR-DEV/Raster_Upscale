@@ -21,6 +21,10 @@
   safe archive extraction, or conflict semantics;
 - `batch run` is isolated with its complete geometry/delivery/resume/cancellation contract;
 - `benchmark run` is isolated with qualification, resume, progress, and aggregate-result contracts;
+- `campaign` and `judge` complete the sub-app extraction while sharing generic durable-job CLI
+  operations from `cli_job_support`;
+- all eleven sub-apps now have golden public-help snapshots; the root CLI only wires them and owns
+  root-level commands, completing roadmap item M5;
 - `doctor` now emits a stable accelerator shape even when optional runtimes are absent;
 - existing human output and machine envelopes remain CLI concerns and retain their contracts.
 

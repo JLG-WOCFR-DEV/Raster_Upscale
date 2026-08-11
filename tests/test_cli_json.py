@@ -10,7 +10,9 @@ from typer.testing import CliRunner
 from raster_upscale import __version__
 from raster_upscale.benchmark.runner import BenchmarkRunner
 from raster_upscale.cli import app
+from raster_upscale.cli_commands import campaigns as campaign_commands
 from raster_upscale.cli_commands import evaluations as evaluation_commands
+from raster_upscale.cli_commands import judges as judge_commands
 from raster_upscale.corpus.generate import generate_smoke_corpus
 from raster_upscale.jobs.fingerprint import build_job_fingerprint
 from raster_upscale.jobs.journal import load_job_journal
@@ -492,13 +494,12 @@ def test_judge_cli_resumes_partial_job_and_passes_prior_results(
     monkeypatch,
 ) -> None:
     import raster_upscale.campaign.judge_runner as judge_module
-    import raster_upscale.cli as cli_module
 
     session = tmp_path / "judge-resume-session"
     session.mkdir()
     (session / "session.json").write_text("{}", encoding="utf-8")
     output = tmp_path / "judge-resume-output"
-    monkeypatch.setattr(cli_module, "build_judge_plan", lambda **_kwargs: _judge_plan())
+    monkeypatch.setattr(judge_commands, "build_judge_plan", lambda **_kwargs: _judge_plan())
     calls: list[dict] = []
 
     def fake_run_judges(**kwargs):
@@ -598,7 +599,6 @@ def test_evaluation_campaign_and_judge_json_envelopes(
 ) -> None:
     import raster_upscale.campaign.judge_runner as judge_module
     import raster_upscale.campaign.runner as campaign_module
-    import raster_upscale.cli as cli_module
 
     evaluation = tmp_path / "evaluation"
     evaluation.mkdir()
@@ -650,7 +650,7 @@ def test_evaluation_campaign_and_judge_json_envelopes(
         lambda *_args, **_kwargs: bench_report,
     )
     monkeypatch.setattr(
-        cli_module, "build_campaign_plan", lambda *_args, **_kwargs: _campaign_plan()
+        campaign_commands, "build_campaign_plan", lambda *_args, **_kwargs: _campaign_plan()
     )
     campaign = _payload(
         runner.invoke(
@@ -674,8 +674,8 @@ def test_evaluation_campaign_and_judge_json_envelopes(
         lambda *_args, **_kwargs: campaign_judge_report,
     )
     monkeypatch.setattr(
-        cli_module,
-        "build_campaign_judge_plan",
+            campaign_commands,
+            "build_campaign_judge_plan",
         lambda *_args, **_kwargs: PreflightPlan(
             command="campaign.judge",
             plan_hash="d" * 64,
@@ -709,7 +709,7 @@ def test_evaluation_campaign_and_judge_json_envelopes(
         "run_judges",
         lambda **_kwargs: judge_report,
     )
-    monkeypatch.setattr(cli_module, "build_judge_plan", lambda **_kwargs: _judge_plan())
+    monkeypatch.setattr(judge_commands, "build_judge_plan", lambda **_kwargs: _judge_plan())
     judged = _payload(
         runner.invoke(
             app,
@@ -732,7 +732,6 @@ def test_json_failures_use_structured_errors_and_exit_taxonomy(
     monkeypatch,
 ) -> None:
     import raster_upscale.campaign.runner as campaign_module
-    import raster_upscale.cli as cli_module
     from raster_upscale.campaign.io import CampaignError
 
     runner = CliRunner()
@@ -794,7 +793,7 @@ def test_json_failures_use_structured_errors_and_exit_taxonomy(
 
     monkeypatch.setattr(campaign_module, "run_campaign_benchmarks", fail_campaign)
     monkeypatch.setattr(
-        cli_module, "build_campaign_plan", lambda *_args, **_kwargs: _campaign_plan()
+        campaign_commands, "build_campaign_plan", lambda *_args, **_kwargs: _campaign_plan()
     )
     bad_campaign = _failure_payload(
         runner.invoke(app, ["campaign", "run", str(campaign_path), "--json"]),
@@ -829,7 +828,6 @@ def test_partial_machine_results_exit_one_without_failed_envelope(
 ) -> None:
     import raster_upscale.campaign.judge_runner as judge_module
     import raster_upscale.campaign.runner as campaign_module
-    import raster_upscale.cli as cli_module
 
     campaign_path = tmp_path / "campaign.yaml"
     campaign_path.write_text("schema_version: 1\n", encoding="utf-8")
@@ -848,7 +846,7 @@ def test_partial_machine_results_exit_one_without_failed_envelope(
         },
     )
     monkeypatch.setattr(
-        cli_module, "build_campaign_plan", lambda *_args, **_kwargs: _campaign_plan()
+        campaign_commands, "build_campaign_plan", lambda *_args, **_kwargs: _campaign_plan()
     )
     runner = CliRunner()
     campaign = _failure_payload(
@@ -875,7 +873,7 @@ def test_partial_machine_results_exit_one_without_failed_envelope(
             "judges": {"lpips": {"ok": False, "output_dir": None}},
         },
     )
-    monkeypatch.setattr(cli_module, "build_judge_plan", lambda **_kwargs: _judge_plan())
+    monkeypatch.setattr(judge_commands, "build_judge_plan", lambda **_kwargs: _judge_plan())
     judged = _failure_payload(
         runner.invoke(
             app,
