@@ -61,12 +61,8 @@ from raster_upscale.jobs.schema import (
     JobJournalRecord,
     JobState,
 )
-from raster_upscale.manifests.repository import ManifestError, ManifestRepository
-from raster_upscale.models.cache import (
-    AssetState,
-    ModelAssetError,
-    ModelAssetStore,
-)
+from raster_upscale.manifests.repository import ManifestError
+from raster_upscale.models.cache import ModelAssetError
 from raster_upscale.planning.preflight import (
     PreflightPlan,
     build_batch_plan,
@@ -84,7 +80,7 @@ from raster_upscale.runs.importer import ExternalResultImporter
 from raster_upscale.runs.orchestrator import RunExecutionError, RunOrchestrator
 from raster_upscale.runs.schema import RunRecord
 from raster_upscale.services.diagnostics import inspect_environment
-from raster_upscale.services.models import ModelCatalogService
+from raster_upscale.services.models import ModelAssetService, ModelCatalogService
 from raster_upscale.storage import write_json_atomic
 
 app = typer.Typer(no_args_is_help=True, pretty_exceptions_show_locals=False)
@@ -241,22 +237,21 @@ def fetch_model(
 ) -> None:
     """Download one pinned checkpoint and verify its SHA-256 before installation."""
     try:
-        manifest = ManifestRepository().get(model_id)
-        store = ModelAssetStore(cache_dir)
-        typer.echo(f"Source:  {manifest.checkpoint.source if manifest.checkpoint else 'unmanaged'}")
-        typer.echo(f"Cache:   {store.root}")
-        path = store.fetch(
-            manifest,
+        service = ModelAssetService(cache_dir)
+        context = service.fetch_context(model_id)
+        typer.echo(f"Source:  {context.source}")
+        typer.echo(f"Cache:   {context.cache}")
+        result = service.fetch(
+            model_id,
             accepted_license=accept_license,
             force=force,
             resume=resume,
         )
-        status = store.inspect(manifest)
     except (ManifestError, ModelAssetError) as exc:
         typer.echo(f"Model fetch failed: {exc}", err=True)
         raise typer.Exit(2) from exc
-    typer.echo(f"Installed: {path}")
-    typer.echo(f"SHA-256:  {status.actual_sha256}")
+    typer.echo(f"Installed: {result.path}")
+    typer.echo(f"SHA-256:  {result.status.actual_sha256}")
 
 
 @models_app.command("install")
@@ -277,20 +272,17 @@ def install_model(
 ) -> None:
     """Install a local checkpoint only after size and SHA-256 verification."""
     try:
-        manifest = ManifestRepository().get(model_id)
-        store = ModelAssetStore(cache_dir)
-        path = store.install(
-            manifest,
+        result = ModelAssetService(cache_dir).install(
+            model_id,
             file,
             accepted_license=accept_license,
             force=force,
         )
-        status = store.inspect(manifest)
     except (ManifestError, ModelAssetError) as exc:
         typer.echo(f"Model installation failed: {exc}", err=True)
         raise typer.Exit(2) from exc
-    typer.echo(f"Installed: {path}")
-    typer.echo(f"SHA-256:  {status.actual_sha256}")
+    typer.echo(f"Installed: {result.path}")
+    typer.echo(f"SHA-256:  {result.status.actual_sha256}")
 
 
 @models_app.command("install-asset")
@@ -311,21 +303,18 @@ def install_model_asset(
 ) -> None:
     """Install one declared multi-asset file after integrity verification."""
     try:
-        manifest = ManifestRepository().get(model_id)
-        store = ModelAssetStore(cache_dir)
-        path = store.install_asset(
-            manifest,
+        result = ModelAssetService(cache_dir).install_asset(
+            model_id,
             asset_id,
             file,
             accepted_license=accept_license,
             force=force,
         )
-        status = store.inspect_asset(manifest, asset_id)
     except (ManifestError, ModelAssetError) as exc:
         typer.echo(f"Model asset installation failed: {exc}", err=True)
         raise typer.Exit(2) from exc
-    typer.echo(f"Installed: {path}")
-    typer.echo(f"SHA-256:  {status.actual_sha256}")
+    typer.echo(f"Installed: {result.path}")
+    typer.echo(f"SHA-256:  {result.status.actual_sha256}")
 
 
 @models_app.command("verify")
@@ -335,20 +324,18 @@ def verify_model(
 ) -> None:
     """Verify the installed checkpoint size and SHA-256."""
     try:
-        manifest = ManifestRepository().get(model_id)
-        store = ModelAssetStore(cache_dir)
-        statuses = store.verify_assets(manifest) if manifest.assets else [store.verify(manifest)]
+        result = ModelAssetService(cache_dir).verify(model_id)
     except (ManifestError, ModelAssetError) as exc:
         typer.echo(f"Model verification failed: {exc}", err=True)
         raise typer.Exit(2) from exc
-    for status in statuses:
+    for status in result.statuses:
         typer.echo(f"State:    {status.state.value}")
         typer.echo(f"Path:     {status.path or 'unmanaged'}")
         typer.echo(f"Expected: {status.expected_sha256 or 'not pinned'}")
         typer.echo(f"Actual:   {status.actual_sha256 or 'not available'}")
         if status.reason:
             typer.echo(f"Reason:   {status.reason}", err=True)
-    if not statuses or any(status.state is not AssetState.VALID for status in statuses):
+    if not result.valid:
         raise typer.Exit(1)
 
 
@@ -359,11 +346,7 @@ def model_path(
 ) -> None:
     """Print the verified path of an installed managed checkpoint."""
     try:
-        manifest = ManifestRepository().get(model_id)
-        store = ModelAssetStore(cache_dir)
-        path = (
-            store.require_asset_directory(manifest) if manifest.assets else store.require(manifest)
-        )
+        path = ModelAssetService(cache_dir).verified_path(model_id)
     except (ManifestError, ModelAssetError) as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(2) from exc
@@ -381,14 +364,13 @@ def remove_model(
         typer.echo("Refusing to delete without --yes.", err=True)
         raise typer.Exit(2)
     try:
-        manifest = ManifestRepository().get(model_id)
-        store = ModelAssetStore(cache_dir)
-        path = store.root / manifest.id
-        removed = store.remove(manifest)
+        result = ModelAssetService(cache_dir).remove(model_id)
     except (ManifestError, ModelAssetError) as exc:
         typer.echo(f"Model removal failed: {exc}", err=True)
         raise typer.Exit(2) from exc
-    typer.echo(f"Removed: {path}" if removed else f"Already absent: {path}")
+    typer.echo(
+        f"Removed: {result.path}" if result.removed else f"Already absent: {result.path}"
+    )
 
 
 @app.command("run")

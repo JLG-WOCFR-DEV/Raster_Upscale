@@ -59,8 +59,9 @@ CLI / future Tauri desktop shell
 
 Typer is an input/output adapter, not the owner of application state. Reusable orchestration lives
 under `raster_upscale.services` and returns typed records without importing Typer or writing to
-stdout. The first migrated services own environment diagnostics and model catalog/readiness
-queries; both the CLI and the future desktop controller consume the same records.
+stdout. The first migrated services own environment diagnostics, model catalog/readiness queries,
+and every managed-model asset mutation (fetch, install, verify, path resolution, and removal); both
+the CLI and the future desktop controller consume the same records.
 
 CLI handlers retain option declarations and human rendering. Machine envelopes, exit codes and
 error rendering remain at the CLI boundary. Domain and service exceptions cross that boundary

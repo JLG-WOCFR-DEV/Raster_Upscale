@@ -9,7 +9,7 @@ from raster_upscale.adapters.base import RuntimeContext
 from raster_upscale.adapters.registry import AdapterRegistry
 from raster_upscale.manifests.repository import ManifestRepository
 from raster_upscale.manifests.schema import ModelManifest
-from raster_upscale.models.cache import ModelAssetStore
+from raster_upscale.models.cache import AssetState, AssetStatus, ModelAssetStore
 from raster_upscale.models.readiness import (
     ModelReadiness,
     inspect_model_readiness,
@@ -61,6 +61,56 @@ class ModelCatalogSnapshot(StrictModel):
 class ModelDetails(StrictModel):
     model: ModelManifest
     readiness: ModelReadiness
+
+
+class ModelFetchContext(StrictModel):
+    model_id: str
+    source: str
+    cache: Path
+
+
+class ManagedAssetStatus(StrictModel):
+    model_id: str
+    state: AssetState
+    path: Path | None
+    expected_sha256: str | None
+    actual_sha256: str | None
+    expected_size_bytes: int | None
+    actual_size_bytes: int | None
+    reason: str | None
+
+    @classmethod
+    def from_status(cls, status: AssetStatus) -> ManagedAssetStatus:
+        return cls(
+            model_id=status.model_id,
+            state=status.state,
+            path=status.path,
+            expected_sha256=status.expected_sha256,
+            actual_sha256=status.actual_sha256,
+            expected_size_bytes=status.expected_size_bytes,
+            actual_size_bytes=status.actual_size_bytes,
+            reason=status.reason,
+        )
+
+
+class ModelMutationResult(StrictModel):
+    path: Path
+    status: ManagedAssetStatus
+
+
+class ModelVerificationResult(StrictModel):
+    statuses: list[ManagedAssetStatus]
+
+    @property
+    def valid(self) -> bool:
+        return bool(self.statuses) and all(
+            status.state is AssetState.VALID for status in self.statuses
+        )
+
+
+class ModelRemovalResult(StrictModel):
+    path: Path
+    removed: bool
 
 
 class ModelCatalogService:
@@ -141,4 +191,115 @@ class ModelCatalogService:
             runtime_available=readiness.runtime_available,
             runtime_detail=readiness.runtime_detail,
             readiness=readiness,
+        )
+
+
+class ModelAssetService:
+    """Manage pinned model assets without coupling operations to a UI adapter."""
+
+    def __init__(
+        self,
+        cache_dir: Path | None = None,
+        *,
+        repository: ManifestRepository | None = None,
+        store: ModelAssetStore | None = None,
+    ) -> None:
+        self.repository = repository or ManifestRepository()
+        self.store = store or ModelAssetStore(cache_dir)
+
+    def fetch_context(self, model_id: str) -> ModelFetchContext:
+        manifest = self.repository.get(model_id)
+        return ModelFetchContext(
+            model_id=manifest.id,
+            source=manifest.checkpoint.source if manifest.checkpoint else "unmanaged",
+            cache=self.store.root,
+        )
+
+    def fetch(
+        self,
+        model_id: str,
+        *,
+        accepted_license: str | None,
+        force: bool = False,
+        resume: bool = True,
+    ) -> ModelMutationResult:
+        manifest = self.repository.get(model_id)
+        path = self.store.fetch(
+            manifest,
+            accepted_license=accepted_license,
+            force=force,
+            resume=resume,
+        )
+        return ModelMutationResult(
+            path=path,
+            status=ManagedAssetStatus.from_status(self.store.inspect(manifest)),
+        )
+
+    def install(
+        self,
+        model_id: str,
+        source_file: Path,
+        *,
+        accepted_license: str | None,
+        force: bool = False,
+    ) -> ModelMutationResult:
+        manifest = self.repository.get(model_id)
+        path = self.store.install(
+            manifest,
+            source_file,
+            accepted_license=accepted_license,
+            force=force,
+        )
+        return ModelMutationResult(
+            path=path,
+            status=ManagedAssetStatus.from_status(self.store.inspect(manifest)),
+        )
+
+    def install_asset(
+        self,
+        model_id: str,
+        asset_id: str,
+        source_file: Path,
+        *,
+        accepted_license: str | None,
+        force: bool = False,
+    ) -> ModelMutationResult:
+        manifest = self.repository.get(model_id)
+        path = self.store.install_asset(
+            manifest,
+            asset_id,
+            source_file,
+            accepted_license=accepted_license,
+            force=force,
+        )
+        return ModelMutationResult(
+            path=path,
+            status=ManagedAssetStatus.from_status(
+                self.store.inspect_asset(manifest, asset_id)
+            ),
+        )
+
+    def verify(self, model_id: str) -> ModelVerificationResult:
+        manifest = self.repository.get(model_id)
+        statuses = (
+            self.store.verify_assets(manifest)
+            if manifest.assets
+            else [self.store.verify(manifest)]
+        )
+        return ModelVerificationResult(
+            statuses=[ManagedAssetStatus.from_status(status) for status in statuses]
+        )
+
+    def verified_path(self, model_id: str) -> Path:
+        manifest = self.repository.get(model_id)
+        if manifest.assets:
+            return self.store.require_asset_directory(manifest)
+        return self.store.require(manifest)
+
+    def remove(self, model_id: str) -> ModelRemovalResult:
+        manifest = self.repository.get(model_id)
+        path = self.store.root / manifest.id
+        return ModelRemovalResult(
+            path=path,
+            removed=self.store.remove(manifest),
         )

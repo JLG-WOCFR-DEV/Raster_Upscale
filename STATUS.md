@@ -4,7 +4,8 @@
 
 ### Application service boundary
 
-- environment diagnostics and model catalog/readiness queries are typed services with no Typer
+- environment diagnostics, model catalog/readiness queries, and managed model-asset mutations are
+  typed services with no Typer
   dependency and direct unit tests;
 - `doctor` now emits a stable accelerator shape even when optional runtimes are absent;
 - existing human output and machine envelopes remain CLI concerns and retain their contracts.

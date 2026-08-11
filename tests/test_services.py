@@ -1,12 +1,25 @@
 from __future__ import annotations
 
+import hashlib
 import importlib.metadata
 from pathlib import Path
 
 import pytest
 
+from raster_upscale.manifests.repository import ManifestRepository
+from raster_upscale.manifests.schema import ModelManifest
+from raster_upscale.models.cache import AssetState, ModelAssetStore
 from raster_upscale.services import diagnostics
-from raster_upscale.services.models import ModelCatalogService
+from raster_upscale.services.models import ModelAssetService, ModelCatalogService
+
+
+class _FixedManifestRepository(ManifestRepository):
+    def __init__(self, manifest: ModelManifest) -> None:
+        self.manifest = manifest
+
+    def get(self, model_id: str) -> ModelManifest:
+        assert model_id == self.manifest.id
+        return self.manifest
 
 
 def test_diagnostics_service_has_stable_shape_without_optional_packages(
@@ -54,3 +67,45 @@ def test_model_catalog_service_is_cli_independent(tmp_path: Path) -> None:
     assert details.model.id == "lanczos"
     assert details.readiness.runtime_ready is True
     assert service.validate() == snapshot.count
+
+
+def test_model_asset_service_owns_mutations_without_cli(tmp_path: Path) -> None:
+    payload = len(b"{}").to_bytes(8, "little") + b"{}"
+    original = ManifestRepository().get("osediff")
+    checkpoint = original.checkpoint.model_copy(
+        update={
+            "source": "https://example.invalid/model.safetensors",
+            "filename": "model.safetensors",
+            "size_bytes": len(payload),
+            "sha256": hashlib.sha256(payload).hexdigest(),
+            "license": "TEST-LICENCE",
+        }
+    )
+    manifest = original.model_copy(
+        update={"model": original.model.model_copy(update={"checkpoint": checkpoint})}
+    )
+    repository = _FixedManifestRepository(manifest)
+    source = tmp_path / "source.safetensors"
+    source.write_bytes(payload)
+    store = ModelAssetStore(tmp_path / "cache")
+    service = ModelAssetService(repository=repository, store=store)
+
+    context = service.fetch_context(manifest.id)
+    installed = service.install(
+        manifest.id,
+        source,
+        accepted_license="TEST-LICENCE",
+    )
+    verification = service.verify(manifest.id)
+
+    assert context.source == checkpoint.source
+    assert context.cache == store.root
+    assert installed.status.state is AssetState.VALID
+    assert installed.path == service.verified_path(manifest.id)
+    assert verification.valid is True
+    assert verification.statuses[0].actual_sha256 == checkpoint.sha256
+
+    removal = service.remove(manifest.id)
+    assert removal.path == store.root / manifest.id
+    assert removal.removed is True
+    assert service.remove(manifest.id).removed is False
