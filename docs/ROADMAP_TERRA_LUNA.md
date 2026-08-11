@@ -14,7 +14,8 @@ et les sept rankers partagent désormais le même chargement typé, les mêmes j
 mêmes exports atomiques. `run.json` est leur source de vérité ; `session.json` n'est qu'un index
 rétrocompatible. Les axes, profils, IC descriptifs, strates et fronts de Pareto sont versionnés,
 sans score global implicite. La prochaine ligne d'exécution est `M4`, la couche services et le
-split CLI progressif.
+split CLI progressif. Sa première tranche est intégrée pour les diagnostics et les lectures du
+catalogue de modèles ; les mutations modèles puis les autres domaines restent à déplacer.
 
 Elle s'appuie sur l'[état de l'art open source et commercial au 9 août
 2026](STATE_OF_THE_ART_2026.md). Une capacité décrite par un fournisseur ou un papier reste

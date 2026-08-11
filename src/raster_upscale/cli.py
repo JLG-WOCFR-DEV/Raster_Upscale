@@ -1,9 +1,6 @@
 from __future__ import annotations
 
-import importlib.metadata
-import importlib.util
 import json
-import platform
 import sys
 from contextlib import suppress
 from pathlib import Path
@@ -12,8 +9,6 @@ from typing import Any
 import typer
 
 from raster_upscale import __version__
-from raster_upscale.adapters.base import RuntimeContext
-from raster_upscale.adapters.registry import AdapterRegistry
 from raster_upscale.batch.delivery import resolve_delivery_spec
 from raster_upscale.batch.geometry import PhysicalUnit, build_geometry_request
 from raster_upscale.batch.runner import BatchRunner
@@ -71,11 +66,6 @@ from raster_upscale.models.cache import (
     AssetState,
     ModelAssetError,
     ModelAssetStore,
-    default_model_cache,
-)
-from raster_upscale.models.readiness import (
-    inspect_model_readiness,
-    inspect_model_storage,
 )
 from raster_upscale.planning.preflight import (
     PreflightPlan,
@@ -93,6 +83,8 @@ from raster_upscale.reporting.html import build_report
 from raster_upscale.runs.importer import ExternalResultImporter
 from raster_upscale.runs.orchestrator import RunExecutionError, RunOrchestrator
 from raster_upscale.runs.schema import RunRecord
+from raster_upscale.services.diagnostics import inspect_environment
+from raster_upscale.services.models import ModelCatalogService
 from raster_upscale.storage import write_json_atomic
 
 app = typer.Typer(no_args_is_help=True, pretty_exceptions_show_locals=False)
@@ -136,54 +128,8 @@ def doctor(
     as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON."),
 ) -> None:
     """Inspect the local Python, accelerators, and automatic-judge readiness."""
-    from raster_upscale.debug.judge_readiness import probe_judge_readiness
-
-    result: dict[str, Any] = {
-        "raster_upscale": __version__,
-        "python": platform.python_version(),
-        "executable": sys.executable,
-        "os": platform.system(),
-        "os_release": platform.release(),
-        "machine": platform.machine(),
-        "packages": {},
-        "accelerators": {},
-        "model_cache": str(default_model_cache()),
-        "judges": {},
-    }
-    for package in (
-        "Pillow",
-        "numpy",
-        "torch",
-        "spandrel",
-        "mlx",
-        "mflux",
-        "lpips",
-        "facenet-pytorch",
-        "paddleocr",
-    ):
-        try:
-            result["packages"][package] = importlib.metadata.version(package)
-        except importlib.metadata.PackageNotFoundError:
-            result["packages"][package] = None
-
-    if importlib.util.find_spec("torch") is not None:
-        import torch
-
-        result["accelerators"]["cuda_available"] = torch.cuda.is_available()
-        result["accelerators"]["cuda_device_count"] = torch.cuda.device_count()
-        if torch.cuda.is_available():
-            result["accelerators"]["cuda_devices"] = [
-                torch.cuda.get_device_name(index) for index in range(torch.cuda.device_count())
-            ]
-        result["accelerators"]["mps_available"] = bool(
-            hasattr(torch.backends, "mps") and torch.backends.mps.is_available()
-        )
-    else:
-        result["accelerators"]["cuda_available"] = False
-        result["accelerators"]["mps_available"] = False
-
-    result["accelerators"]["mlx_available"] = importlib.util.find_spec("mlx") is not None
-    result["judges"] = probe_judge_readiness()
+    report = inspect_environment()
+    result = report.model_dump(mode="json")
 
     if as_json:
         typer.echo(json.dumps(result, indent=2, ensure_ascii=False))
@@ -212,73 +158,20 @@ def list_models(
     as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
 ) -> None:
     """List built-in model slots, runtime availability, and managed assets."""
-    repository = ManifestRepository()
-    adapters = AdapterRegistry()
-    store = ModelAssetStore(cache_dir)
-    storage_totals = inspect_model_storage(store)
-    runtime = RuntimeContext(device="auto", dtype="auto", run_directory=Path.cwd())
-    rows: list[tuple[str, str, str, str, str]] = []
-    machine_rows: list[dict[str, Any]] = []
-    for model_id, manifest in sorted(repository.all().items()):
-        readiness = inspect_model_readiness(
-            manifest,
-            store=store,
-            adapter=adapters.get(manifest.adapter),
-            runtime=runtime,
-            storage_totals=storage_totals,
+    snapshot = ModelCatalogService(cache_dir).list()
+    rows = [
+        (
+            entry.id,
+            entry.status,
+            str(entry.runtime_contract["framework"]),
+            entry.asset_label,
+            entry.runtime_label,
         )
-        asset = store.inspect(manifest, verify_hash=False)
-        if not readiness.assets:
-            asset_label = "none"
-        elif readiness.verified:
-            asset_label = "verified"
-        elif readiness.installed:
-            asset_label = "installed"
-        else:
-            asset_label = ",".join(
-                dict.fromkeys(item.state.value for item in readiness.assets if item.required)
-            )
-        rows.append(
-            (
-                model_id,
-                manifest.status.value,
-                manifest.runtime.framework,
-                asset_label,
-                (
-                    "ready"
-                    if readiness.runtime_ready
-                    else ",".join(condition.value for condition in readiness.conditions)
-                ),
-            )
-        )
-        machine_rows.append(
-            {
-                "id": model_id,
-                "status": manifest.status.value,
-                "adapter": manifest.adapter.value,
-                "model_contract": {
-                    "family": manifest.model.family,
-                    "domains": [domain.value for domain in manifest.model.domains],
-                    "native_scales": manifest.model.native_scales,
-                    "arbitrary_target_size": manifest.model.arbitrary_target_size,
-                    "channels": manifest.model.channels.model_dump(mode="json"),
-                    "tiling": manifest.model.tiling.model_dump(mode="json"),
-                    "controls": sorted(manifest.model.controls),
-                },
-                "runtime_contract": manifest.runtime.model_dump(mode="json"),
-                "asset_state": asset.state.value,
-                "asset_path": str(asset.path) if asset.path else None,
-                "runtime_available": readiness.runtime_available,
-                "runtime_detail": readiness.runtime_detail,
-                "readiness": readiness.model_dump(mode="json"),
-            }
-        )
+        for entry in snapshot.models
+    ]
 
     if as_json:
-        _emit_machine_result(
-            "models.list",
-            {"models": machine_rows, "count": len(machine_rows), "cache": str(store.root)},
-        )
+        _emit_machine_result("models.list", snapshot.model_dump(mode="json"))
         return
 
     header = ("MODEL", "STATUS", "FRAMEWORK", "ASSET", "RUNTIME")
@@ -293,11 +186,11 @@ def list_models(
 def validate_models() -> None:
     """Validate every built-in model manifest."""
     try:
-        manifests = ManifestRepository().all(refresh=True)
+        count = ModelCatalogService().validate()
     except ManifestError as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(2) from exc
-    typer.echo(f"Validated {len(manifests)} model manifests.")
+    typer.echo(f"Validated {count} model manifests.")
 
 
 @models_app.command("show")
@@ -308,7 +201,7 @@ def show_model(
 ) -> None:
     """Print a model manifest as JSON."""
     try:
-        manifest = ManifestRepository().get(model_id)
+        details = ModelCatalogService(cache_dir).show(model_id)
     except ManifestError as exc:
         _exit_with_error(
             as_json=as_json,
@@ -317,23 +210,13 @@ def show_model(
             message=str(exc),
             exit_code=2,
         )
-    manifest_payload = manifest.model_dump(mode="json")
+    manifest_payload = details.model.model_dump(mode="json")
     if as_json:
-        readiness = inspect_model_readiness(
-            manifest,
-            store=ModelAssetStore(cache_dir),
-            adapter=AdapterRegistry().get(manifest.adapter),
-            runtime=RuntimeContext(
-                device="auto",
-                dtype="auto",
-                run_directory=Path.cwd(),
-            ),
-        )
         _emit_machine_result(
             "models.show",
             {
                 "model": manifest_payload,
-                "readiness": readiness.model_dump(mode="json"),
+                "readiness": details.readiness.model_dump(mode="json"),
             },
         )
         return
