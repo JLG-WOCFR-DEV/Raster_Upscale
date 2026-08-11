@@ -18,6 +18,7 @@ from raster_upscale.benchmark.schema import (
 from raster_upscale.benchmark.summary import write_benchmark_exports
 from raster_upscale.corpus.repository import load_corpus, validate_corpus_files
 from raster_upscale.image.io import sha256_file
+from raster_upscale.jobs.cancellation import CancellationToken, JobInterrupted
 from raster_upscale.jobs.journal import JobJournal
 from raster_upscale.jobs.schema import JobFingerprint, JobState
 from raster_upscale.progress import ProgressCallback, ProgressTracker
@@ -51,6 +52,7 @@ class BenchmarkRunner:
         require_qualified: bool = False,
         job_fingerprint: JobFingerprint | None = None,
         progress: ProgressCallback | None = None,
+        cancellation: CancellationToken | None = None,
     ) -> tuple[BenchmarkSessionRecord, Path]:
         manifest_path = corpus_manifest.resolve()
         corpus = load_corpus(manifest_path)
@@ -122,6 +124,7 @@ class BenchmarkRunner:
 
         model_session: ModelSession | None = None
         try:
+            _check_cancellation(cancellation)
             progress_tracker.begin(
                 "model-load",
                 total=1,
@@ -136,6 +139,7 @@ class BenchmarkRunner:
                 seed=seed,
                 parameters=parameters,
                 model_path=model_path,
+                cancellation=cancellation,
             )
             session.parameters = model_session.parameters
             session.model_path = (
@@ -175,6 +179,7 @@ class BenchmarkRunner:
                     f"{model_session.runtime_cache.status.value}"
                 ),
             )
+            _check_cancellation(cancellation)
             if require_qualified and session.reproducibility_status != "qualified":
                 reasons = "; ".join(session.provenance.reasons) or "unknown reason"
                 raise ValueError(
@@ -188,6 +193,7 @@ class BenchmarkRunner:
                 message=f"Running {len(selected)} benchmark cases",
             )
             for case in selected:
+                _check_cancellation(cancellation)
                 run_directory: Path | None = None
                 record: RunRecord | None = None
                 try:
@@ -215,6 +221,7 @@ class BenchmarkRunner:
                         generate_report=False,
                         model_session=model_session,
                         progress=progress,
+                        cancellation=cancellation,
                     )
                     try:
                         roi_start = time.perf_counter()
@@ -233,6 +240,8 @@ class BenchmarkRunner:
                         record.timings.report_seconds += report_seconds
                         record.timings.total_seconds += report_seconds
                         _write_run(run_directory, record)
+                    except JobInterrupted:
+                        raise
                     except (OSError, ValueError, RuntimeError) as post_exc:
                         # Keep session case status and run.json aligned: post-inference
                         # ROI/report failures are part of the case contract.
@@ -249,6 +258,8 @@ class BenchmarkRunner:
                             total_seconds=record.timings.total_seconds,
                         )
                     )
+                except JobInterrupted:
+                    raise
                 except RunExecutionError as exc:
                     session.results.append(
                         CaseBenchmarkRecord(
@@ -286,6 +297,30 @@ class BenchmarkRunner:
                     len(session.results),
                     message=f"{case.id}: {session.results[-1].status.value}",
                 )
+                _check_cancellation(cancellation)
+        except JobInterrupted as exc:
+            exc.details.setdefault("session_directory", str(session_directory))
+            exc.details.setdefault("session_id", session.session_id)
+            session.error = f"{type(exc).__name__}: {exc}"
+            _write_session(session_directory, session)
+            if job_journal is not None and job_journal.record.state is JobState.RUNNING:
+                with suppress(Exception):
+                    job_journal.interrupt(
+                        reason=str(exc),
+                        details={
+                            "session_id": session.session_id,
+                            "source": exc.source,
+                            "succeeded": sum(
+                                result.status is CaseBenchmarkStatus.SUCCEEDED
+                                for result in session.results
+                            ),
+                            "failed": sum(
+                                result.status is CaseBenchmarkStatus.FAILED
+                                for result in session.results
+                            ),
+                        },
+                    )
+            raise
         except Exception as exc:
             session.error = f"{type(exc).__name__}: {exc}"
             _write_session(session_directory, session)
@@ -320,6 +355,7 @@ class BenchmarkRunner:
                     _write_session(session_directory, session)
 
         try:
+            _check_cancellation(cancellation)
             progress_tracker.begin(
                 "report",
                 total=1,
@@ -332,6 +368,7 @@ class BenchmarkRunner:
             build_benchmark_report(session_directory, session)
             _write_session(session_directory, session)
             progress_tracker.update(1, message="Benchmark report written")
+            _check_cancellation(cancellation)
             if job_journal is not None:
                 succeeded = sum(
                     result.status is CaseBenchmarkStatus.SUCCEEDED
@@ -351,6 +388,23 @@ class BenchmarkRunner:
                     job_journal.succeed(outcome)
                 else:
                     job_journal.partial(outcome)
+        except JobInterrupted as exc:
+            exc.details.setdefault("session_directory", str(session_directory))
+            exc.details.setdefault("session_id", session.session_id)
+            session.completed_at = None
+            session.error = f"{type(exc).__name__}: {exc}"
+            _write_session(session_directory, session)
+            if job_journal is not None and job_journal.record.state is JobState.RUNNING:
+                with suppress(Exception):
+                    job_journal.interrupt(
+                        reason=str(exc),
+                        details={
+                            "session_id": session.session_id,
+                            "source": exc.source,
+                            "phase": "report",
+                        },
+                    )
+            raise
         except Exception as exc:
             session.error = f"{type(exc).__name__}: {exc}"
             _write_session(session_directory, session)
@@ -363,6 +417,11 @@ class BenchmarkRunner:
                     )
             raise
         return session, session_directory
+
+
+def _check_cancellation(cancellation: CancellationToken | None) -> None:
+    if cancellation is not None:
+        cancellation.raise_if_requested()
 
 
 def _write_run(directory: Path, record: RunRecord) -> None:

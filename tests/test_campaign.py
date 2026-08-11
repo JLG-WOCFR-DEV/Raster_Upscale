@@ -4,15 +4,20 @@ from __future__ import annotations
 
 import json
 import shutil
+import subprocess
+import sys
 from pathlib import Path
 
+import pytest
 import yaml
 from PIL import Image, ImageDraw
 from typer.testing import CliRunner
 
+from raster_upscale.campaign import judge_runner
 from raster_upscale.campaign.io import load_campaign
 from raster_upscale.campaign.judge_runner import run_judges
 from raster_upscale.cli import app
+from raster_upscale.jobs.cancellation import CancellationToken, JobInterrupted
 from raster_upscale.runs.orchestrator import RunOrchestrator
 
 
@@ -128,6 +133,34 @@ def test_judge_lpips_and_scoreboard(tmp_path: Path) -> None:
     assert [update.current for update in updates] == [0, 1, 2]
     assert updates[-1].event == "phase-completed"
     assert all(update.operation_id == "judge-fixture" for update in updates)
+
+
+def test_judge_subprocess_is_terminated_on_cancellation(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    processes: list[subprocess.Popen[str]] = []
+    original_popen = subprocess.Popen
+
+    def record_process(*args, **kwargs):
+        process = original_popen(*args, **kwargs)
+        processes.append(process)
+        return process
+
+    monkeypatch.setattr(judge_runner.subprocess, "Popen", record_process)
+    cancellation = CancellationToken()
+    cancellation.cancel("stop judge", source="test")
+
+    with pytest.raises(JobInterrupted, match="stop judge"):
+        judge_runner._run_command(
+            [sys.executable, "-c", "import time; time.sleep(60)"],
+            cwd=tmp_path,
+            output_directory=tmp_path / "judge",
+            cancellation=cancellation,
+        )
+
+    assert len(processes) == 1
+    assert processes[0].poll() is not None
 
 
 def test_cli_judge_help() -> None:

@@ -16,6 +16,7 @@ from raster_upscale.adapters.registry import AdapterRegistry
 from raster_upscale.env import getenv
 from raster_upscale.image.geometry import resolve_target_geometry
 from raster_upscale.image.io import inspect_image, prepare_input, sha256_file
+from raster_upscale.jobs.cancellation import CancellationToken, JobInterrupted
 from raster_upscale.jobs.journal import JobJournal
 from raster_upscale.jobs.schema import JobFingerprint, JobState
 from raster_upscale.manifests.parameters import resolve_parameters
@@ -88,6 +89,7 @@ class RunOrchestrator:
         seed: int | None,
         parameters: dict[str, Any],
         model_path: Path | None = None,
+        cancellation: CancellationToken | None = None,
     ) -> ModelSession:
         """Load one model once so a benchmark can reuse it across many image runs."""
         manifest = self.manifests.get(model_id)
@@ -99,6 +101,7 @@ class RunOrchestrator:
             device=device,
             dtype=dtype,
             run_directory=session_directory,
+            cancellation=cancellation,
         )
         adapter = self.adapters.get(manifest.adapter)
         available, reason = adapter.availability(manifest, runtime)
@@ -110,6 +113,7 @@ class RunOrchestrator:
             dtype=dtype,
             run_directory=session_directory,
             cache_directory=runtime_cache_directory,
+            cancellation=cancellation,
         )
         load_request = ModelLoadRequest(
             seed=seed,
@@ -117,8 +121,10 @@ class RunOrchestrator:
             model_path=model_path,
         )
         try:
+            _check_cancellation(cancellation)
             started = time.perf_counter()
             loaded_model = adapter.load(manifest, runtime, load_request)
+            _check_cancellation(cancellation)
             load_seconds = time.perf_counter() - started
             runtime_resolution = resolve_loaded_runtime(
                 manifest,
@@ -205,6 +211,7 @@ class RunOrchestrator:
         model_session: ModelSession | None = None,
         job_fingerprint: JobFingerprint | None = None,
         progress: ProgressCallback | None = None,
+        cancellation: CancellationToken | None = None,
     ) -> tuple[RunRecord, Path]:
         manifest = self.manifests.get(model_id)
         effective_parameters = resolve_parameters(manifest, parameters)
@@ -334,6 +341,7 @@ class RunOrchestrator:
         runtime_cache_directory: Path | None = None
 
         try:
+            _check_cancellation(cancellation)
             progress_tracker.begin(
                 "prepare",
                 total=1,
@@ -387,6 +395,7 @@ class RunOrchestrator:
                         prepared_reference.path.relative_to(run_directory)
                     )
                 progress_tracker.update(1, message="Input geometry resolved")
+                _check_cancellation(cancellation)
 
                 if model_session is not None:
                     runtime_cache_directory = model_session.runtime_cache_directory
@@ -397,6 +406,7 @@ class RunOrchestrator:
                     dtype=dtype,
                     run_directory=run_directory,
                     cache_directory=runtime_cache_directory,
+                    cancellation=cancellation,
                 )
                 inference_request = InferenceRequest(
                     input_path=prepared.path,
@@ -428,6 +438,7 @@ class RunOrchestrator:
                         1,
                         message=_runtime_cache_message(model_session.runtime_cache),
                     )
+                    _check_cancellation(cancellation)
                 else:
                     adapter = self.adapters.get(manifest.adapter)
                     available, reason = adapter.availability(manifest, runtime)
@@ -446,6 +457,7 @@ class RunOrchestrator:
                     )
                     load_start = time.perf_counter()
                     loaded_model = adapter.load(manifest, runtime, load_request)
+                    _check_cancellation(cancellation)
                     timings.load_seconds = time.perf_counter() - load_start
                     record.runtime = resolve_loaded_runtime(
                         manifest,
@@ -514,6 +526,7 @@ class RunOrchestrator:
                 result = adapter.infer(loaded_model, manifest, runtime, inference_request)
                 timings.infer_seconds = time.perf_counter() - infer_start
                 progress_tracker.update(1, message="Inference completed")
+                _check_cancellation(cancellation)
 
                 if owns_loaded_model:
                     unload_start = time.perf_counter()
@@ -529,6 +542,7 @@ class RunOrchestrator:
                     unit="phase",
                     message="Validating output and computing requested metrics",
                 )
+                _check_cancellation(cancellation)
                 output_metadata = inspect_image(result.output_path)
                 if (
                     output_metadata.width != geometry.target_width
@@ -642,6 +656,7 @@ class RunOrchestrator:
                 if "gpu_peak_memory_mb" in result.metrics:
                     record.memory.gpu_peak_memory_mb = float(result.metrics["gpu_peak_memory_mb"])
                 progress_tracker.update(1, message="Output validation completed")
+                _check_cancellation(cancellation)
 
             memory = memory_sampler.result()
             record.memory.rss_start_mb = round(memory.start_mb, 3)
@@ -654,6 +669,7 @@ class RunOrchestrator:
             record.timings = timings
 
             if generate_report:
+                _check_cancellation(cancellation)
                 progress_tracker.begin(
                     "report",
                     total=1,
@@ -675,6 +691,7 @@ class RunOrchestrator:
                 unit="record",
                 message="Publishing canonical run evidence",
             )
+            _check_cancellation(cancellation)
             _write_record(run_directory, record)
             progress_tracker.update(1, message="Canonical run evidence published")
             if job_journal is not None:
@@ -688,6 +705,58 @@ class RunOrchestrator:
                     }
                 )
             return record, run_directory
+
+        except JobInterrupted as exc:
+            exc.details.setdefault("run_directory", str(run_directory))
+            exc.details.setdefault("run_id", record.run_id)
+            record.adapter_metrics["interruption"] = {
+                "source": exc.source,
+                "reason": str(exc),
+            }
+            worker_state = getattr(loaded_model, "state", None)
+            if worker_state is not None:
+                record.adapter_metrics["worker_session_state_at_interruption"] = str(
+                    getattr(worker_state, "value", worker_state)
+                )
+            worker_directory = run_directory / "worker"
+            for name in ("request.json", "response.json", "stdout.txt", "stderr.txt"):
+                artifact = worker_directory / name
+                if artifact.is_file():
+                    record.artifacts[f"worker_{artifact.stem}"] = str(
+                        artifact.relative_to(run_directory)
+                    )
+            if owns_loaded_model and loaded_model is not None and adapter is not None:
+                with suppress(BaseException):
+                    adapter.unload(loaded_model)
+            timings.total_seconds = time.perf_counter() - total_start
+            record.timings = timings
+            memory = memory_sampler.result()
+            record.memory = MemoryRecord(
+                rss_start_mb=round(memory.start_mb, 3),
+                rss_peak_mb=round(memory.peak_mb, 3),
+                rss_end_mb=round(memory.end_mb, 3),
+            )
+            record.status = RunStatus.FAILED
+            record.completed_at = datetime.now(UTC)
+            record.error = ErrorRecord(
+                type=type(exc).__name__,
+                message=str(exc),
+                traceback_path=None,
+            )
+            record.warnings.append(
+                "Execution was interrupted; job.json is the authoritative resumable state."
+            )
+            _write_record(run_directory, record)
+            if job_journal is not None and job_journal.record.state is JobState.RUNNING:
+                with suppress(Exception):
+                    job_journal.interrupt(
+                        reason=str(exc),
+                        details={
+                            "run_id": record.run_id,
+                            "source": exc.source,
+                        },
+                    )
+            raise
 
         except Exception as exc:
             if owns_loaded_model and loaded_model is not None and adapter is not None:
@@ -728,6 +797,11 @@ class RunOrchestrator:
             if owns_loaded_model:
                 with suppress(Exception):
                     remove_session_cache_directory(runtime_cache_directory)
+
+
+def _check_cancellation(cancellation: CancellationToken | None) -> None:
+    if cancellation is not None:
+        cancellation.raise_if_requested()
 
 
 def _resolve_model_path(

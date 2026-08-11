@@ -37,10 +37,22 @@ démarrer une nouvelle tentative explicite. Chaque transition porte une séquenc
 la date, le numéro de tentative, une raison et des détails structurés. Chaque tentative
 conserve son résultat ou son erreur ; aucune transition précédente n'est réécrite.
 
-Une lecture d'un journal resté `running` après un crash ne le modifie pas silencieusement.
+Une interruption coopérative (premier `SIGINT` ou demande du futur contrôleur UI) mène à
+`interrupted`, pas à `cancelled` : elle reste donc reprenable. Les frontières sûres sont
+contrôlées avant et après chargement, inférence, case, juge et publication. Un worker externe
+dont une requête est en vol est immédiatement terminé et marqué empoisonné ; il n'est jamais
+réutilisé. Les cases déjà publiés comme succès restent dans `session.json`, tandis que le case
+actif conserve un `run.json` d'échec explicite et ses diagnostics disponibles.
+
+Le premier `SIGINT` demande cet arrêt propre ; un second conserve l'échappatoire
+`KeyboardInterrupt` immédiate. La CLI répond alors avec le code POSIX `130`, une erreur machine
+`*.interrupted` marquée `retryable: true` et le chemin de la preuve partielle lorsqu'il existe.
+`cancelled` reste réservé à un abandon définitif explicite.
+
+Une lecture d'un journal resté `running` après un crash ou un second `SIGINT` ne le modifie pas silencieusement.
 Le contrôleur doit appeler la récupération explicite `recover_running_as_interrupted()`
-avant toute future reprise. Les options `--resume`, retry et annulation arrivent dans J3/J4 ;
-J1 définit seulement le contrat fiable qu'elles utiliseront.
+avant toute future reprise. `--resume` et les politiques de retry arrivent dans J4 ; J3
+fournit désormais le signal d'annulation et la fermeture sûre qu'elles utiliseront.
 
 ## Persistance et concurrence
 

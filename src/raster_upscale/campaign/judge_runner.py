@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
 from raster_upscale.env import getenv
+from raster_upscale.jobs.cancellation import CancellationToken
 from raster_upscale.progress import ProgressCallback, ProgressTracker
 
 KNOWN_JUDGES = (
@@ -40,6 +42,7 @@ def run_judges(
     annotations_dir: Path | None = None,
     progress: ProgressCallback | None = None,
     operation_id: str | None = None,
+    cancellation: CancellationToken | None = None,
 ) -> dict[str, Any]:
     """Execute selected rank scripts; return paths and exit codes."""
     if not sessions:
@@ -89,25 +92,17 @@ def run_judges(
             str(out),
             *(extra or []),
         ]
-        completed = subprocess.run(
+        return _run_command(
             cmd,
-            cwd=str(_repo_root()),
-            capture_output=True,
-            text=True,
-            check=False,
+            cwd=_repo_root(),
+            output_directory=out,
+            cancellation=cancellation,
         )
-        return {
-            "command": cmd,
-            "exit_code": completed.returncode,
-            "output_dir": str(out),
-            "stdout_tail": (completed.stdout or "")[-2000:],
-            "stderr_tail": (completed.stderr or "")[-2000:],
-            "ok": completed.returncode == 0,
-        }
 
     post = {"scoreboard", "matrix_slice", "summary"}
     ordered = [j for j in requested_judges if j not in post]
     for judge in ordered:
+        _check_cancellation(cancellation)
         if judge == "lpips":
             results["judges"]["lpips"] = run_script("lpips", "lpips_rank_sessions.py")
         elif judge == "redgradation":
@@ -171,6 +166,7 @@ def run_judges(
                 ["--family", "portrait", "--family", "deg-portrait"],
             )
         mark_judge_complete(judge)
+        _check_cancellation(cancellation)
 
     # Collect rank JSON paths once for scoreboard + matrix slice
     rank_reports: list[Path] = []
@@ -210,22 +206,14 @@ def run_judges(
                 "output_dir": str(score_out),
             }
         else:
-            completed = subprocess.run(
+            results["judges"]["scoreboard"] = _run_command(
                 cmd,
-                cwd=str(_repo_root()),
-                capture_output=True,
-                text=True,
-                check=False,
+                cwd=_repo_root(),
+                output_directory=score_out,
+                cancellation=cancellation,
             )
-            results["judges"]["scoreboard"] = {
-                "command": cmd,
-                "exit_code": completed.returncode,
-                "output_dir": str(score_out),
-                "stdout_tail": (completed.stdout or "")[-2000:],
-                "stderr_tail": (completed.stderr or "")[-2000:],
-                "ok": completed.returncode == 0,
-            }
         mark_judge_complete("scoreboard")
+        _check_cancellation(cancellation)
 
     if "matrix_slice" in requested_judges:
         slice_out = output_directory / "matrix-slice"
@@ -248,24 +236,17 @@ def run_judges(
                 "output_dir": str(slice_out),
             }
         else:
-            completed = subprocess.run(
+            results["judges"]["matrix_slice"] = _run_command(
                 cmd,
-                cwd=str(_repo_root()),
-                capture_output=True,
-                text=True,
-                check=False,
+                cwd=_repo_root(),
+                output_directory=slice_out,
+                cancellation=cancellation,
             )
-            results["judges"]["matrix_slice"] = {
-                "command": cmd,
-                "exit_code": completed.returncode,
-                "output_dir": str(slice_out),
-                "stdout_tail": (completed.stdout or "")[-2000:],
-                "stderr_tail": (completed.stderr or "")[-2000:],
-                "ok": completed.returncode == 0,
-            }
         mark_judge_complete("matrix_slice")
+        _check_cancellation(cancellation)
 
     if "summary" in requested_judges:
+        _check_cancellation(cancellation)
         from raster_upscale.campaign.summary import write_campaign_summary
 
         try:
@@ -286,8 +267,67 @@ def run_judges(
                 "output_dir": str(output_directory / "SUMMARY.md"),
             }
         mark_judge_complete("summary")
+        _check_cancellation(cancellation)
 
     results["all_ok"] = all(
         item.get("ok") for item in results["judges"].values() if item
     )
     return results
+
+
+def _run_command(
+    command: list[str],
+    *,
+    cwd: Path,
+    output_directory: Path,
+    cancellation: CancellationToken | None,
+) -> dict[str, Any]:
+    with (
+        tempfile.TemporaryFile(mode="w+", encoding="utf-8") as stdout,
+        tempfile.TemporaryFile(mode="w+", encoding="utf-8") as stderr,
+    ):
+        process = subprocess.Popen(
+            command,
+            cwd=str(cwd),
+            stdout=stdout,
+            stderr=stderr,
+            text=True,
+        )
+        try:
+            while process.poll() is None:
+                _check_cancellation(cancellation)
+                try:
+                    process.wait(timeout=0.25)
+                except subprocess.TimeoutExpired:
+                    continue
+        except BaseException:
+            _terminate_process(process)
+            raise
+        stdout.seek(0)
+        stderr.seek(0)
+        stdout_tail = stdout.read()[-2000:]
+        stderr_tail = stderr.read()[-2000:]
+    return {
+        "command": command,
+        "exit_code": process.returncode,
+        "output_dir": str(output_directory),
+        "stdout_tail": stdout_tail,
+        "stderr_tail": stderr_tail,
+        "ok": process.returncode == 0,
+    }
+
+
+def _terminate_process(process: subprocess.Popen[str]) -> None:
+    if process.poll() is not None:
+        return
+    process.terminate()
+    try:
+        process.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait(timeout=5)
+
+
+def _check_cancellation(cancellation: CancellationToken | None) -> None:
+    if cancellation is not None:
+        cancellation.raise_if_requested()

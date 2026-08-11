@@ -13,6 +13,7 @@ from raster_upscale.adapters.external import (
     WorkerProtocolError,
 )
 from raster_upscale.image.geometry import resolve_target_geometry
+from raster_upscale.jobs.cancellation import CancellationToken, JobInterrupted
 from raster_upscale.manifests.repository import ManifestRepository
 from raster_upscale.runs.orchestrator import RunOrchestrator
 from raster_upscale.workers.protocol import PersistentEvent, WorkerStatus
@@ -213,6 +214,29 @@ def test_persistent_timeout_poisons_and_terminates_session(
         assert result.output_path.is_file()
     finally:
         adapter.unload(replacement)
+
+
+def test_persistent_cancellation_poisons_in_flight_session(tmp_path: Path) -> None:
+    adapter, loaded, manifest, original_runtime = _open_reference_worker(tmp_path)
+    source = tmp_path / "source-cancel.png"
+    Image.new("RGB", (8, 8), (1, 2, 3)).save(source)
+    cancellation = CancellationToken()
+    cancellation.cancel("fixture cancellation", source="test")
+    runtime = RuntimeContext(
+        device=original_runtime.device,
+        dtype=original_runtime.dtype,
+        run_directory=original_runtime.run_directory,
+        cancellation=cancellation,
+    )
+
+    with pytest.raises(JobInterrupted, match="fixture cancellation"):
+        adapter.infer(loaded, manifest, runtime, _inference_request(runtime, source))
+
+    assert loaded.state is PersistentWorkerState.POISONED
+    assert loaded.process.poll() is not None
+    assert loaded.poison_reason and "fixture cancellation" in loaded.poison_reason
+    adapter.unload(loaded)
+    assert loaded.state is PersistentWorkerState.CLOSED
 
 
 def test_request_failure_keeps_persistent_session_healthy(tmp_path: Path) -> None:

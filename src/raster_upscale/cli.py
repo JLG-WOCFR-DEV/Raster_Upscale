@@ -49,6 +49,11 @@ from raster_upscale.evaluation.builder import (
     validate_evaluation_directory,
 )
 from raster_upscale.evaluation.summary import SubmissionError, summarize_submissions
+from raster_upscale.jobs.cancellation import (
+    CancellationToken,
+    JobInterrupted,
+    capture_sigint,
+)
 from raster_upscale.jobs.fingerprint import build_job_fingerprint
 from raster_upscale.jobs.journal import JobJournal, JobJournalError
 from raster_upscale.jobs.schema import JobState
@@ -560,24 +565,29 @@ def run_model(
             stream=sys.stderr,
             machine_result=as_json,
         )
-        record, run_directory = RunOrchestrator().run(
-            model_id=model,
-            source_path=input_path,
-            output_root=output_root,
-            scale=scale,
-            target_width=target_width,
-            target_height=target_height,
-            device=device,
-            dtype=dtype,
-            seed=seed,
-            parameters=parameters,
-            model_path=model_path,
-            reference_path=reference,
-            context={"preflight_plan_hash": plan.plan_hash},
-            generate_report=report,
-            job_fingerprint=build_job_fingerprint(plan),
-            progress=progress,
-        )
+        cancellation = CancellationToken()
+        with capture_sigint(cancellation):
+            record, run_directory = RunOrchestrator().run(
+                model_id=model,
+                source_path=input_path,
+                output_root=output_root,
+                scale=scale,
+                target_width=target_width,
+                target_height=target_height,
+                device=device,
+                dtype=dtype,
+                seed=seed,
+                parameters=parameters,
+                model_path=model_path,
+                reference_path=reference,
+                context={"preflight_plan_hash": plan.plan_hash},
+                generate_report=report,
+                job_fingerprint=build_job_fingerprint(plan),
+                progress=progress,
+                cancellation=cancellation,
+            )
+    except JobInterrupted as exc:
+        _exit_interrupted(as_json=as_json, command="run", interruption=exc)
     except (ManifestError, ValueError) as exc:
         _exit_with_error(
             as_json=as_json,
@@ -1099,23 +1109,32 @@ def run_benchmark(
             stream=sys.stderr,
             machine_result=as_json,
         )
-        session, session_directory = BenchmarkRunner().run(
-            corpus_manifest=corpus_manifest,
-            model_id=model,
-            output_root=output_root,
-            device=device,
-            dtype=dtype,
-            seed=seed,
-            parameters=parameters,
-            model_path=model_path,
-            families=family or None,
-            case_ids=case or None,
-            limit=limit,
-            continue_on_error=continue_on_error,
-            preflight_plan_hash=plan.plan_hash,
-            require_qualified=require_qualified,
-            job_fingerprint=build_job_fingerprint(plan),
-            progress=progress,
+        cancellation = CancellationToken()
+        with capture_sigint(cancellation):
+            session, session_directory = BenchmarkRunner().run(
+                corpus_manifest=corpus_manifest,
+                model_id=model,
+                output_root=output_root,
+                device=device,
+                dtype=dtype,
+                seed=seed,
+                parameters=parameters,
+                model_path=model_path,
+                families=family or None,
+                case_ids=case or None,
+                limit=limit,
+                continue_on_error=continue_on_error,
+                preflight_plan_hash=plan.plan_hash,
+                require_qualified=require_qualified,
+                job_fingerprint=build_job_fingerprint(plan),
+                progress=progress,
+                cancellation=cancellation,
+            )
+    except JobInterrupted as exc:
+        _exit_interrupted(
+            as_json=as_json,
+            command="benchmark.run",
+            interruption=exc,
         )
     except (CorpusError, ManifestError, OSError, ValueError) as exc:
         _exit_with_error(
@@ -1566,6 +1585,7 @@ def campaign_run(
     from raster_upscale.campaign.runner import run_campaign_benchmarks, run_campaign_judges
 
     job_journal: JobJournal | None = None
+    cancellation = CancellationToken()
     try:
         plan = build_campaign_plan(
             campaign,
@@ -1586,13 +1606,22 @@ def campaign_run(
             stream=sys.stderr,
             machine_result=as_json,
         )
-        bench_report = run_campaign_benchmarks(
-            campaign,
-            only=only or None,
-            continue_on_error=not fail_fast,
-            benchmark_plan_hashes=dict(plan.intent["benchmark_plans"]),
-            progress=progress,
-            operation_id=job_journal.record.job_id,
+        with capture_sigint(cancellation):
+            bench_report = run_campaign_benchmarks(
+                campaign,
+                only=only or None,
+                continue_on_error=not fail_fast,
+                benchmark_plan_hashes=dict(plan.intent["benchmark_plans"]),
+                progress=progress,
+                operation_id=job_journal.record.job_id,
+                cancellation=cancellation,
+            )
+    except JobInterrupted as exc:
+        _interrupt_running_job(job_journal, exc)
+        _exit_interrupted(
+            as_json=as_json,
+            command="campaign.run",
+            interruption=exc,
         )
     except (CampaignError, JobJournalError, ManifestError, OSError, ValueError) as exc:
         _fail_running_job(
@@ -1661,7 +1690,23 @@ def campaign_run(
             exit_code=1,
         )
     try:
-        judge_report = run_campaign_judges(campaign, session_overrides=overrides)
+        with capture_sigint(cancellation):
+            judge_report = run_campaign_judges(
+                campaign,
+                session_overrides=overrides,
+                cancellation=cancellation,
+            )
+    except JobInterrupted as exc:
+        _interrupt_running_job(
+            job_journal,
+            exc,
+            details={"benchmarks": bench_report},
+        )
+        _exit_interrupted(
+            as_json=as_json,
+            command="campaign.run",
+            interruption=exc,
+        )
     except CampaignError as exc:
         if job_journal.record.state is JobState.RUNNING:
             job_journal.partial(
@@ -1730,6 +1775,25 @@ def _fail_running_job(
         journal.fail(error, code=code)
 
 
+def _interrupt_running_job(
+    journal: JobJournal | None,
+    interruption: JobInterrupted,
+    *,
+    details: dict[str, Any] | None = None,
+) -> None:
+    if journal is None or journal.record.state is not JobState.RUNNING:
+        return
+    with suppress(Exception):
+        journal.interrupt(
+            reason=str(interruption),
+            details={
+                "source": interruption.source,
+                **interruption.details,
+                **(details or {}),
+            },
+        )
+
+
 @campaign_app.command("judge")
 def campaign_judge(
     campaign: Path = typer.Argument(..., exists=True, file_okay=True, dir_okay=False),
@@ -1750,6 +1814,7 @@ def campaign_judge(
     from raster_upscale.campaign.runner import run_campaign_judges
 
     job_journal: JobJournal | None = None
+    cancellation = CancellationToken()
     try:
         plan = build_campaign_judge_plan(campaign, judges=judge or None)
         if _handle_preflight(plan, as_json=as_json, dry_run=dry_run):
@@ -1763,15 +1828,24 @@ def campaign_judge(
             stream=sys.stderr,
             machine_result=as_json,
         )
-        report = run_campaign_judges(
-            campaign,
-            session_overrides={
-                key: Path(value)
-                for key, value in dict(plan.intent["session_map"]).items()
-            },
-            judges=list(plan.intent["judges"]),
-            progress=progress,
-            operation_id=job_journal.record.job_id,
+        with capture_sigint(cancellation):
+            report = run_campaign_judges(
+                campaign,
+                session_overrides={
+                    key: Path(value)
+                    for key, value in dict(plan.intent["session_map"]).items()
+                },
+                judges=list(plan.intent["judges"]),
+                progress=progress,
+                operation_id=job_journal.record.job_id,
+                cancellation=cancellation,
+            )
+    except JobInterrupted as exc:
+        _interrupt_running_job(job_journal, exc)
+        _exit_interrupted(
+            as_json=as_json,
+            command="campaign.judge",
+            interruption=exc,
         )
     except (CampaignError, JobJournalError, ManifestError, OSError, ValueError) as exc:
         _fail_running_job(job_journal, exc, code="campaign.judge-configuration")
@@ -1906,6 +1980,7 @@ def judge_run(
             exit_code=2,
         )
     job_journal: JobJournal | None = None
+    cancellation = CancellationToken()
     try:
         plan = build_judge_plan(
             session_directories=session,
@@ -1923,12 +1998,21 @@ def judge_run(
             stream=sys.stderr,
             machine_result=as_json,
         )
-        report = run_judges(
-            sessions=session,
-            output_directory=output,
-            judges=selected,
-            progress=progress,
-            operation_id=job_journal.record.job_id,
+        with capture_sigint(cancellation):
+            report = run_judges(
+                sessions=session,
+                output_directory=output,
+                judges=selected,
+                progress=progress,
+                operation_id=job_journal.record.job_id,
+                cancellation=cancellation,
+            )
+    except JobInterrupted as exc:
+        _interrupt_running_job(job_journal, exc)
+        _exit_interrupted(
+            as_json=as_json,
+            command="judge.run",
+            interruption=exc,
         )
     except (JobJournalError, OSError, ValueError) as exc:
         _fail_running_job(job_journal, exc, code="judge.configuration")
@@ -2094,7 +2178,7 @@ def _exit_with_error(
     details: dict[str, Any] | None = None,
     retryable: bool = False,
 ) -> None:
-    if exit_code not in {1, 2}:
+    if exit_code not in {1, 2, 130}:
         raise ValueError(f"unsupported CLI failure exit code: {exit_code}")
     if as_json:
         write_machine_result(
@@ -2116,6 +2200,23 @@ def _exit_with_error(
             for name, value in details.items():
                 typer.echo(f"  {name}: {value}", err=True)
     raise typer.Exit(exit_code)
+
+
+def _exit_interrupted(
+    *,
+    as_json: bool,
+    command: str,
+    interruption: JobInterrupted,
+) -> None:
+    _exit_with_error(
+        as_json=as_json,
+        command=command,
+        code=f"{command}.interrupted",
+        message=str(interruption),
+        details={"source": interruption.source, **interruption.details},
+        retryable=True,
+        exit_code=130,
+    )
 
 
 def _handle_preflight(

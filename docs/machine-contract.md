@@ -109,6 +109,7 @@ La taxonomie CLI est indépendante du domaine :
 | `0` | succès total | résultat `succeeded` |
 | `1` | exécution échouée ou partielle | worker en échec, preuve invalide, certains cases/juges en échec |
 | `2` | usage ou configuration | option invalide, manifeste/asset manquant, campagne non exécutable |
+| `130` | interruption utilisateur propre | premier SIGINT traité, journal `interrupted`, reprise possible |
 
 Click/Typer produit déjà le code 2 lorsqu'il refuse les arguments avant d'appeler une commande.
 Pour les commandes raccordées à `--json`, une erreur applicative produit une enveloppe `failed`
@@ -120,3 +121,7 @@ Codes structurés initiaux : `models.not-found`, `run.configuration`, `run.execu
 `campaign.configuration`, `campaign.judge-configuration`,
 `campaign.no-successful-sessions` et `judge.selection`. Leur message peut être amélioré ou
 traduit ; le code et la classe de sortie restent stables dans la version 1 du contrat.
+Les commandes longues ajoutent `run.interrupted`, `benchmark.run.interrupted`,
+`campaign.run.interrupted`, `campaign.judge.interrupted` et `judge.run.interrupted` ; ces
+erreurs ont toujours `retryable: true` et peuvent inclure le chemin du run, de la session ou
+les résultats déjà publiés.

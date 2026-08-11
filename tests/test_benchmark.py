@@ -7,6 +7,11 @@ import pytest
 from raster_upscale.benchmark.runner import BenchmarkRunner
 from raster_upscale.benchmark.schema import CaseBenchmarkStatus
 from raster_upscale.corpus.generate import generate_smoke_corpus
+from raster_upscale.jobs.cancellation import CancellationToken, JobInterrupted
+from raster_upscale.jobs.fingerprint import build_job_fingerprint
+from raster_upscale.jobs.journal import load_job_journal
+from raster_upscale.jobs.schema import JobState
+from raster_upscale.planning import build_benchmark_plan
 from raster_upscale.runs.schema import RunStatus
 
 
@@ -81,6 +86,63 @@ def test_batch_benchmark_reports_load_cases_and_report_progress(tmp_path: Path) 
     assert case_updates[0].current == 0
     assert case_updates[-1].current == len(session.results) == 1
     assert case_updates[-1].event == "phase-completed"
+
+
+def test_benchmark_interruption_preserves_verified_case_and_closes_session(
+    tmp_path: Path,
+) -> None:
+    _, manifest_path = generate_smoke_corpus(
+        tmp_path / "corpus-interrupt",
+        seed=552,
+        cases_per_family=1,
+        include_technical=False,
+    )
+    output_root = tmp_path / "benchmarks-interrupt"
+    plan = build_benchmark_plan(
+        corpus_manifest=manifest_path,
+        model_id="lanczos",
+        output_root=output_root,
+        device="cpu",
+        dtype="uint8",
+        seed=42,
+        parameters={},
+        model_path=None,
+        families=None,
+        case_ids=None,
+        limit=2,
+        continue_on_error=True,
+    )
+    cancellation = CancellationToken()
+
+    def cancel_after_first_case(update) -> None:
+        if update.phase == "cases" and update.current == 1:
+            cancellation.cancel("stop after first case", source="test")
+
+    with pytest.raises(JobInterrupted, match="stop after first case") as raised:
+        BenchmarkRunner().run(
+            corpus_manifest=manifest_path,
+            model_id="lanczos",
+            output_root=output_root,
+            device="cpu",
+            dtype="uint8",
+            seed=42,
+            parameters={},
+            limit=2,
+            preflight_plan_hash=plan.plan_hash,
+            job_fingerprint=build_job_fingerprint(plan),
+            progress=cancel_after_first_case,
+            cancellation=cancellation,
+        )
+
+    session_directory = Path(raised.value.details["session_directory"])
+    session = json.loads((session_directory / "session.json").read_text(encoding="utf-8"))
+    journal = load_job_journal(session_directory / "job.json")
+    assert journal.state is JobState.INTERRUPTED
+    assert journal.transitions[-1].details["succeeded"] == 1
+    assert len(session["results"]) == 1
+    assert session["results"][0]["status"] == "succeeded"
+    assert session["completed_at"] is None
+    assert session["model_session"]["unload_seconds"] >= 0
 
 
 def test_batch_benchmark_can_select_exact_case_ids(tmp_path: Path) -> None:

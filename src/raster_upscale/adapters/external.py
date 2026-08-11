@@ -22,6 +22,7 @@ from raster_upscale.adapters.base import (
     ModelLoadRequest,
     RuntimeContext,
 )
+from raster_upscale.jobs.cancellation import CancellationToken
 from raster_upscale.manifests.schema import ExternalWorkerSpec, ModelManifest
 from raster_upscale.storage import write_json_atomic
 from raster_upscale.workers.isolation import isolate_worker_command, network_isolation_backend
@@ -457,6 +458,7 @@ class ExternalProcessAdapter(ModelAdapter):
                 session,
                 expected={"ready"},
                 timeout_seconds=spec.startup_timeout_seconds,
+                cancellation=runtime.cancellation,
             )
         except Exception:
             _terminate_process(
@@ -509,6 +511,7 @@ class ExternalProcessAdapter(ModelAdapter):
             stderr_path=paths.stderr,
             max_stdout_bytes=loaded_model.spec.max_stdout_bytes,
             max_stderr_bytes=loaded_model.spec.max_stderr_bytes,
+            cancellation=runtime.cancellation,
         )
         response = _read_and_validate_response(
             paths.response,
@@ -582,6 +585,7 @@ class ExternalProcessAdapter(ModelAdapter):
                 expected={"completed"},
                 request_id=request_id,
                 timeout_seconds=loaded_model.spec.timeout_seconds,
+                cancellation=runtime.cancellation,
             )
             loaded_model.request_count += 1
             response = _read_and_validate_response(
@@ -595,7 +599,7 @@ class ExternalProcessAdapter(ModelAdapter):
                 raise WorkerProtocolError(
                     "persistent worker event and response status disagree"
                 )
-        except Exception as exc:
+        except BaseException as exc:
             _poison_session(loaded_model, exc)
             raise
         finally:
@@ -824,9 +828,12 @@ def _wait_for_event(
     expected: set[str],
     timeout_seconds: int,
     request_id: str | None = None,
+    cancellation: CancellationToken | None = None,
 ) -> PersistentEvent:
     deadline = time.monotonic() + timeout_seconds
     while True:
+        if cancellation is not None:
+            cancellation.raise_if_requested()
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             raise TimeoutError(
@@ -875,6 +882,7 @@ def _run_one_shot_process(
     stderr_path: Path,
     max_stdout_bytes: int,
     max_stderr_bytes: int,
+    cancellation: CancellationToken | None = None,
 ) -> tuple[int, _LogStats, _LogStats]:
     process = subprocess.Popen(
         command,
@@ -904,7 +912,18 @@ def _run_one_shot_process(
     stdout_thread.start()
     stderr_thread.start()
     try:
-        return_code = process.wait(timeout=timeout)
+        deadline = time.monotonic() + timeout
+        while process.poll() is None:
+            if cancellation is not None:
+                cancellation.raise_if_requested()
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise subprocess.TimeoutExpired(command, timeout)
+            try:
+                process.wait(timeout=min(remaining, 0.25))
+            except subprocess.TimeoutExpired:
+                continue
+        return_code = process.returncode
     except BaseException:
         if process.poll() is None:
             process.kill()

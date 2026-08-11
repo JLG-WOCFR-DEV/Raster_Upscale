@@ -10,6 +10,7 @@ from raster_upscale.benchmark.schema import CaseBenchmarkStatus
 from raster_upscale.campaign.io import CampaignError, load_campaign, resolve_campaign_path
 from raster_upscale.campaign.judge_runner import run_judges
 from raster_upscale.campaign.schema import CampaignManifest
+from raster_upscale.jobs.cancellation import CancellationToken, JobInterrupted
 from raster_upscale.progress import ProgressCallback, ProgressTracker
 from raster_upscale.runs.orchestrator import RunExecutionError
 from raster_upscale.storage import write_json_atomic
@@ -36,6 +37,7 @@ def run_campaign_benchmarks(
     benchmark_plan_hashes: dict[str, str] | None = None,
     progress: ProgressCallback | None = None,
     operation_id: str | None = None,
+    cancellation: CancellationToken | None = None,
 ) -> dict[str, Any]:
     """Run configured benchmarks; return session paths per benchmark id."""
     campaign_path = campaign_path.resolve()
@@ -65,6 +67,7 @@ def run_campaign_benchmarks(
     )
 
     for index, bench in enumerate(selected, start=1):
+        _check_cancellation(cancellation)
         output_root = resolve_campaign_path(campaign_path, bench.output_root)
         try:
             session, session_directory = BenchmarkRunner().run(
@@ -81,7 +84,14 @@ def run_campaign_benchmarks(
                 continue_on_error=continue_on_error,
                 preflight_plan_hash=(benchmark_plan_hashes or {}).get(bench.id),
                 progress=progress,
+                cancellation=cancellation,
             )
+        except JobInterrupted as exc:
+            exc.details.setdefault(
+                "completed_benchmarks",
+                dict(report["benchmarks"]),
+            )
+            raise
         except RunExecutionError as exc:
             report["benchmarks"][bench.id] = {
                 "ok": False,
@@ -91,12 +101,14 @@ def run_campaign_benchmarks(
             if not continue_on_error:
                 raise
             progress_tracker.update(index, message=f"{bench.id}: failed")
+            _check_cancellation(cancellation)
             continue
         except Exception as exc:
             report["benchmarks"][bench.id] = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
             if not continue_on_error:
                 raise
             progress_tracker.update(index, message=f"{bench.id}: failed")
+            _check_cancellation(cancellation)
             continue
 
         succeeded = sum(
@@ -110,6 +122,7 @@ def run_campaign_benchmarks(
             "failed": len(session.results) - succeeded,
         }
         progress_tracker.update(index, message=f"{bench.id}: completed")
+        _check_cancellation(cancellation)
     return report
 
 
@@ -120,6 +133,7 @@ def run_campaign_judges(
     judges: list[str] | None = None,
     progress: ProgressCallback | None = None,
     operation_id: str | None = None,
+    cancellation: CancellationToken | None = None,
 ) -> dict[str, Any]:
     """Judge sessions declared or discovered for a campaign."""
     campaign_path = campaign_path.resolve()
@@ -168,9 +182,11 @@ def run_campaign_judges(
         annotations_dir=annotations_dir,
         progress=progress,
         operation_id=operation_id,
+        cancellation=cancellation,
     )
     results["campaign_id"] = campaign.id
     results["sessions"] = resolved_map
+    _check_cancellation(cancellation)
     # Refresh human SUMMARY with session map
     try:
         from raster_upscale.campaign.summary import write_campaign_summary
@@ -184,10 +200,17 @@ def run_campaign_judges(
         results["summary_md"] = str(human)
     except Exception as exc:
         results["summary_md_error"] = f"{type(exc).__name__}: {exc}"
+    _check_cancellation(cancellation)
     summary_path = output / "campaign-judge-summary.json"
     write_json_atomic(summary_path, results)
+    _check_cancellation(cancellation)
     results["summary_path"] = str(summary_path)
     return results
+
+
+def _check_cancellation(cancellation: CancellationToken | None) -> None:
+    if cancellation is not None:
+        cancellation.raise_if_requested()
 
 
 def validate_campaign_file(campaign_path: Path) -> CampaignManifest:

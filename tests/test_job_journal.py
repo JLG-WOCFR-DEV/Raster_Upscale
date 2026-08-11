@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
+from raster_upscale.jobs.cancellation import CancellationToken, JobInterrupted
 from raster_upscale.jobs.fingerprint import build_job_fingerprint
 from raster_upscale.jobs.journal import JobJournal, JobJournalError, load_job_journal
 from raster_upscale.jobs.schema import JobState
@@ -181,3 +182,55 @@ def test_run_rejects_job_fingerprint_from_a_different_preflight(tmp_path: Path) 
         )
 
     assert not (tmp_path / "runs").exists()
+
+
+def test_run_interruption_publishes_resumable_journal_and_evidence(tmp_path: Path) -> None:
+    source = tmp_path / "cancel-source.png"
+    Image.new("RGB", (5, 4), (1, 2, 3)).save(source)
+    plan = build_run_plan(
+        model_id="lanczos",
+        source_path=source,
+        output_root=tmp_path / "cancel-runs",
+        scale=2.0,
+        target_width=None,
+        target_height=None,
+        device="cpu",
+        dtype="uint8",
+        seed=42,
+        parameters={},
+        model_path=None,
+        reference_path=None,
+    )
+    cancellation = CancellationToken()
+
+    def cancel_after_prepare(update) -> None:
+        if update.phase == "prepare" and update.current == 1:
+            cancellation.cancel("fixture stop", source="test")
+
+    with pytest.raises(JobInterrupted, match="fixture stop") as raised:
+        RunOrchestrator().run(
+            model_id="lanczos",
+            source_path=source,
+            output_root=tmp_path / "cancel-runs",
+            scale=2.0,
+            target_width=None,
+            target_height=None,
+            device="cpu",
+            dtype="uint8",
+            seed=42,
+            parameters={},
+            context={"preflight_plan_hash": plan.plan_hash},
+            generate_report=False,
+            job_fingerprint=build_job_fingerprint(plan),
+            progress=cancel_after_prepare,
+            cancellation=cancellation,
+        )
+
+    run_directory = Path(raised.value.details["run_directory"])
+    journal = load_job_journal(run_directory / "job.json")
+    run = json.loads((run_directory / "run.json").read_text(encoding="utf-8"))
+    assert journal.state is JobState.INTERRUPTED
+    assert journal.transitions[-1].details["source"] == "test"
+    assert run["status"] == "failed"
+    assert run["error"]["type"] == "JobInterrupted"
+    assert run["error"]["traceback_path"] is None

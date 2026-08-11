@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from raster_upscale.image.geometry import TargetGeometry
+from raster_upscale.jobs.cancellation import CancellationToken
 from raster_upscale.manifests.schema import ModelManifest
 
 
@@ -15,6 +16,7 @@ class RuntimeContext:
     dtype: str
     run_directory: Path
     cache_directory: Path | None = None
+    cancellation: CancellationToken | None = None
 
 
 @dataclass(frozen=True)
