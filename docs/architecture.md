@@ -79,6 +79,9 @@ follow the same command-module boundary without moving their deterministic gener
 The user-batch adapter is also isolated as one unit: geometry, delivery, recipe, fingerprint,
 preflight, resume, cancellation, progress, and partial-result rendering stay one public command
 contract while execution remains in `batch.runner`.
+The benchmark adapter follows the same rule: selection, qualification gate, fingerprint, resume,
+cancellation, progress, and aggregate rendering stay together while inference and durable state
+remain owned by `benchmark.runner`.
 
 ## Ownership boundaries
 

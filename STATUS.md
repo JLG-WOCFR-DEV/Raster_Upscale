@@ -20,6 +20,7 @@
 - corpus generation/import/validation commands are isolated without changing deterministic inputs,
   safe archive extraction, or conflict semantics;
 - `batch run` is isolated with its complete geometry/delivery/resume/cancellation contract;
+- `benchmark run` is isolated with qualification, resume, progress, and aggregate-result contracts;
 - `doctor` now emits a stable accelerator shape even when optional runtimes are absent;
 - existing human output and machine envelopes remain CLI concerns and retain their contracts.
 
