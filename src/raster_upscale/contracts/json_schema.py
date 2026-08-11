@@ -7,6 +7,7 @@ from typing import Any
 from raster_upscale.benchmark.schema import BenchmarkSessionRecord
 from raster_upscale.bundles.schema import EvidenceBundleManifest
 from raster_upscale.contracts.machine import MACHINE_EVENT_ADAPTER, MachineResultEnvelope
+from raster_upscale.manifests.schema import ModelManifest
 from raster_upscale.runs.schema import RunRecord
 
 _SCHEMA_BASE = "https://raster-upscale.local/schemas"
@@ -14,9 +15,10 @@ _SCHEMA_BASE = "https://raster-upscale.local/schemas"
 
 def exported_json_schemas() -> dict[str, dict[str, Any]]:
     models = {
-        "run-record-v3.schema.json": RunRecord,
-        "benchmark-session-v3.schema.json": BenchmarkSessionRecord,
+        "run-record-v4.schema.json": RunRecord,
+        "benchmark-session-v4.schema.json": BenchmarkSessionRecord,
         "evidence-bundle-v2.schema.json": EvidenceBundleManifest,
+        "model-manifest-v2.schema.json": ModelManifest,
     }
     schemas: dict[str, dict[str, Any]] = {}
     for filename, model in models.items():

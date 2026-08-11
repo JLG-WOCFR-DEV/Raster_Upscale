@@ -105,7 +105,11 @@ def test_pickle_without_manifest_integrity_is_refused(tmp_path: Path) -> None:
     manifest = _manifest(payload)
     assert manifest.checkpoint is not None
     unpinned = manifest.model_copy(
-        update={"checkpoint": manifest.checkpoint.model_copy(update={"sha256": None})}
+        update={
+            "model": manifest.model.model_copy(
+                update={"checkpoint": manifest.checkpoint.model_copy(update={"sha256": None})}
+            )
+        }
     )
 
     with pytest.raises(ModelSecurityError, match="requires both sha256 and size_bytes"):
@@ -122,12 +126,16 @@ def test_legacy_in_process_pickle_is_refused_from_its_suffix(tmp_path: Path) -> 
     assert safe_manifest.checkpoint is not None
     unmanaged = safe_manifest.model_copy(
         update={
-            "checkpoint": safe_manifest.checkpoint.model_copy(
+            "model": safe_manifest.model.model_copy(
                 update={
-                    "filename": None,
-                    "sha256": None,
-                    "size_bytes": None,
-                    "serialization": None,
+                    "checkpoint": safe_manifest.checkpoint.model_copy(
+                        update={
+                            "filename": None,
+                            "sha256": None,
+                            "size_bytes": None,
+                            "serialization": None,
+                        }
+                    )
                 }
             )
         }
@@ -140,7 +148,7 @@ def test_legacy_in_process_pickle_is_refused_from_its_suffix(tmp_path: Path) -> 
 def test_manifest_cannot_enable_trust_remote_code() -> None:
     payload = _safetensors_payload()
     raw = _manifest(payload, adapter="spandrel", serialization="safetensors").model_dump()
-    raw["implementation"]["trust_remote_code"] = True
+    raw["model"]["implementation"]["trust_remote_code"] = True
 
     with pytest.raises(ValidationError, match="trust_remote_code"):
         ModelManifest.model_validate(raw)

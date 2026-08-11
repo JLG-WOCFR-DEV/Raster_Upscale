@@ -25,6 +25,10 @@ class LanczosAdapter(ModelAdapter):
         runtime: RuntimeContext,
         request: ModelLoadRequest,
     ) -> None:
+        if runtime.device not in {"auto", "cpu"}:
+            raise ValueError("Lanczos requires device='cpu' or 'auto'")
+        if runtime.dtype not in {"auto", "uint8"}:
+            raise ValueError("Lanczos currently supports only uint8 execution")
         return None
 
     def infer(
@@ -37,6 +41,8 @@ class LanczosAdapter(ModelAdapter):
         del loaded_model, manifest, runtime
         with Image.open(request.input_path) as source:
             source.load()
+            if source.mode not in {"L", "LA", "RGB", "RGBA"}:
+                source = source.convert("RGBA" if "A" in source.getbands() else "RGB")
             output = source.resize(
                 (request.geometry.target_width, request.geometry.target_height),
                 resample=Image.Resampling.LANCZOS,

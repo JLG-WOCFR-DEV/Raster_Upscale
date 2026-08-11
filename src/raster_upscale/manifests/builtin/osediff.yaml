@@ -1,60 +1,55 @@
-schema_version: 1
+schema_version: 2
 id: osediff
 display_name: OSEDiff
-family: diffusion-one-step
 status: planned
-adapter: external
-implementation:
-  repository: https://github.com/cswry/OSEDiff
-  revision: main
-  code_license: Apache-2.0
-  python: "3.10"
-checkpoint:
-  source: official-project-links
-  revision: null
-  sha256: null
-  license: review-required
-  redistributable: false
-  commercial_use: null
-base_models:
-  - source: stabilityai/stable-diffusion-2-1-base
-    revision: null
-    sha256: null
-    license: openrail-review-required
-    redistributable: false
-    commercial_use: null
-  - source: RAM
-    revision: null
-    sha256: null
-    license: review-required
-    redistributable: false
-    commercial_use: null
-  - source: DAPE
-    revision: null
-    sha256: null
-    license: review-required
-    redistributable: false
-    commercial_use: null
-capabilities:
-  scales: [4]
+model:
+  family: diffusion-one-step
+  task: image-super-resolution
+  domains: [general, photo]
+  native_scales: [4]
   arbitrary_target_size: false
-  devices: [cuda]
-  dtypes: [fp16, fp32]
+  channels: {input: [rgb], output: [rgb], alpha: unsupported}
   deterministic_seed: true
-  alpha: unsupported
-  tiling:
-    pixel: false
-    latent: true
-    vae: true
-parameters:
-  color_fix:
-    type: enum
-    default: wavelet
-    choices: [wavelet, adain, none]
-external_worker:
-  protocol_version: 1
-  command: null
-  environment: env-osediff
+  tiling: {pixel: false, latent: true, vae: true}
+  controls:
+    color_fix:
+      type: enum
+      default: wavelet
+      choices: [wavelet, adain, none]
+  implementation:
+    repository: https://github.com/cswry/OSEDiff
+    revision: main
+    code_license: Apache-2.0
+    python: "3.10"
+  checkpoint:
+    source: official-project-links
+    revision: null
+    sha256: null
+    license: review-required
+    redistributable: false
+    commercial_use: null
+  base_models:
+    - {source: stabilityai/stable-diffusion-2-1-base, revision: null, sha256: null, license: openrail-review-required, redistributable: false, commercial_use: null}
+    - {source: RAM, revision: null, sha256: null, license: review-required, redistributable: false, commercial_use: null}
+    - {source: DAPE, revision: null, sha256: null, license: review-required, redistributable: false, commercial_use: null}
+runtime:
+  id: osediff-pytorch
+  framework: pytorch-diffusers
+  adapter: external
+  execution: external-one-shot
+  providers:
+    - {id: torch-cuda, device: cuda, dtypes: [fp16, fp32]}
+  conversion: {mode: load-time, format: torch-module, cacheable: true}
+  cache:
+    mode: hybrid
+    scope: global
+    key_fields: [weights, runtime, provider, device, dtype]
+  external_worker:
+    protocol_version: 1
+    mode: one-shot
+    command: null
+    environment: env-osediff
+  contract_status: declared
 notes:
   - Research worker command remains disabled until its isolated environment is pinned.
   - Exact checkpoint and auxiliary-model licences remain unresolved.

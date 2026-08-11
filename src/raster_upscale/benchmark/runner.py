@@ -113,6 +113,7 @@ class BenchmarkRunner:
             )
             session.reproducibility_status = model_session.reproducibility_status
             session.provenance = model_session.provenance
+            session.runtime = model_session.runtime
             session.model_session = {
                 "session_id": model_session.session_id,
                 "load_seconds": model_session.load_seconds,
@@ -124,6 +125,7 @@ class BenchmarkRunner:
                 "model_security": model_session.model_security,
                 "reproducibility_status": model_session.reproducibility_status,
                 "provenance": model_session.provenance.model_dump(mode="json"),
+                "runtime": model_session.runtime.model_dump(mode="json"),
                 "preflight_plan_hash": preflight_plan_hash,
             }
             _write_session(session_directory, session)

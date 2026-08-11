@@ -11,6 +11,7 @@ from raster_upscale.models.provenance import (
     ReproducibilityRecord,
     unqualified_reproducibility,
 )
+from raster_upscale.runs.runtime import RuntimeResolutionRecord, unresolved_runtime
 
 
 class StrictModel(BaseModel):
@@ -34,7 +35,7 @@ class CaseBenchmarkRecord(StrictModel):
 
 
 class BenchmarkSessionRecord(StrictModel):
-    schema_version: Literal[3] = 3
+    schema_version: Literal[4] = 4
     document_type: Literal["benchmark-session"] = "benchmark-session"
     session_id: str
     created_at: datetime
@@ -51,6 +52,13 @@ class BenchmarkSessionRecord(StrictModel):
     provenance: ReproducibilityRecord = Field(
         default_factory=lambda: unqualified_reproducibility(
             "model assets have not been resolved"
+        )
+    )
+    runtime: RuntimeResolutionRecord = Field(
+        default_factory=lambda: unresolved_runtime(
+            device="unknown",
+            dtype="unknown",
+            reason="runtime has not been resolved",
         )
     )
     seed: int | None

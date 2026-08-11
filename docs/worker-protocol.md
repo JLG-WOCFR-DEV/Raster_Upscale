@@ -53,7 +53,7 @@ Control commands:
 
 Worker events:
 
-- `ready` — model loaded, with optional load metrics;
+- `ready` — model loaded, with load metrics and the resolved runtime contract;
 - `completed` — one request finished, with matching id and status;
 - `fatal` — session-level failure;
 - `stopped` — graceful shutdown completed.
@@ -71,7 +71,7 @@ Both protocol versions store:
 - resolved model parameters;
 - optional checkpoint path.
 
-A response contains the matching request id, status, output path, optional warnings, artifacts and model-specific metrics. Failures contain a structured error and traceback.
+A response contains the matching request id, status, output path, optional warnings, artifacts and model-specific metrics. A one-shot worker reports its resolved runtime in these metrics; a persistent worker does so in `ready`. The core validates runtime, framework, provider, device, dtype, conversion and cache against the manifest snapshot. Failures contain a structured error and traceback.
 
 ## Command placeholders
 

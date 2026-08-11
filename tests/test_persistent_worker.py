@@ -5,6 +5,7 @@ from pathlib import Path
 
 from raster_upscale.benchmark.runner import BenchmarkRunner
 from raster_upscale.corpus.generate import generate_smoke_corpus
+from raster_upscale.manifests.repository import ManifestRepository
 from raster_upscale.workers.protocol import (
     PersistentCommand,
     WorkerStatus,
@@ -96,6 +97,9 @@ def test_persistent_worker_survives_malformed_request(tmp_path: Path) -> None:
                 session_directory=str(tmp_path),
                 device="cpu",
                 dtype="uint8",
+                manifest=ManifestRepository()
+                .get("worker-reference-persistent")
+                .model_dump(mode="json"),
             )
         )
         assert decode_persistent_event(process.stdout.readline()).event == "ready"

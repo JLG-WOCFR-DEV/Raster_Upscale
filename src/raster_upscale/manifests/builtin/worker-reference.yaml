@@ -1,32 +1,43 @@
-schema_version: 1
+schema_version: 2
 id: worker-reference
 display_name: External worker protocol reference
-family: protocol-fixture
 status: experimental
-adapter: external
-implementation:
-  repository: null
-  revision: "raster-upscale-0.5.0"
-  code_license: Apache-2.0
-  python: ">=3.11"
-capabilities:
-  scales: []
+model:
+  family: protocol-fixture
+  task: image-super-resolution
+  domains: [protocol-fixture]
+  native_scales: []
   arbitrary_target_size: true
-  devices: [cpu]
-  dtypes: [uint8]
+  channels:
+    input: [gray, rgb, rgba]
+    output: [gray, rgb, rgba]
+    alpha: native
   deterministic_seed: true
-  alpha: native
-  tiling:
-    pixel: false
-    latent: false
-    vae: false
-parameters: {}
-external_worker:
-  protocol_version: 1
-  mode: one-shot
-  command: ["{python}", "-m", "raster_upscale.workers.reference", "--request", "{request}", "--response", "{response}"]
-  environment: core-protocol-fixture
-  timeout_seconds: 120
+  tiling: {pixel: false, latent: false, vae: false}
+  controls: {}
+  implementation:
+    repository: null
+    revision: "raster-upscale-0.5.0"
+    code_license: Apache-2.0
+    python: ">=3.11"
+runtime:
+  id: pillow-worker-reference
+  framework: pillow-subprocess
+  adapter: external
+  execution: external-one-shot
+  providers:
+    - id: pillow-cpu
+      device: cpu
+      dtypes: [uint8]
+  conversion: {mode: none, cacheable: false}
+  cache: {mode: none, scope: request, key_fields: []}
+  external_worker:
+    protocol_version: 1
+    mode: one-shot
+    command: ["{python}", "-m", "raster_upscale.workers.reference", "--request", "{request}", "--response", "{response}"]
+    environment: core-protocol-fixture
+    timeout_seconds: 120
+  contract_status: declared
 notes:
   - Exercises the isolated-worker transport without downloading model weights.
   - Uses Pillow Lanczos and must never be treated as an SR quality candidate.

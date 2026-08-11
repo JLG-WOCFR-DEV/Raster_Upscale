@@ -198,7 +198,7 @@ def list_models(
             (
                 model_id,
                 manifest.status.value,
-                manifest.adapter.value,
+                manifest.runtime.framework,
                 asset_label,
                 "available" if available else reason,
             )
@@ -208,6 +208,16 @@ def list_models(
                 "id": model_id,
                 "status": manifest.status.value,
                 "adapter": manifest.adapter.value,
+                "model_contract": {
+                    "family": manifest.model.family,
+                    "domains": [domain.value for domain in manifest.model.domains],
+                    "native_scales": manifest.model.native_scales,
+                    "arbitrary_target_size": manifest.model.arbitrary_target_size,
+                    "channels": manifest.model.channels.model_dump(mode="json"),
+                    "tiling": manifest.model.tiling.model_dump(mode="json"),
+                    "controls": sorted(manifest.model.controls),
+                },
+                "runtime_contract": manifest.runtime.model_dump(mode="json"),
                 "asset_state": asset.state.value,
                 "asset_path": str(asset.path) if asset.path else None,
                 "runtime_available": available,
@@ -222,7 +232,7 @@ def list_models(
         )
         return
 
-    header = ("MODEL", "STATUS", "ADAPTER", "ASSET", "RUNTIME")
+    header = ("MODEL", "STATUS", "FRAMEWORK", "ASSET", "RUNTIME")
     widths = [
         max(len(row[index]) for row in rows + [header])
         for index in range(len(header))
@@ -492,6 +502,7 @@ def run_model(
             "schema_version": record.schema_version,
             "plan_hash": plan.plan_hash,
             "reproducibility_status": record.reproducibility_status,
+            "runtime": record.runtime.model_dump(mode="json"),
         }
         _emit_machine_result("run", result)
         return
@@ -499,6 +510,15 @@ def run_model(
     typer.echo(f"Plan:   {plan.plan_hash}")
     typer.echo(f"Output: {output_path}")
     typer.echo(f"Provenance: {record.reproducibility_status}")
+    if record.runtime.resolved is not None:
+        resolved_runtime = record.runtime.resolved
+        typer.echo(
+            "Runtime: "
+            f"{resolved_runtime.framework} / {resolved_runtime.provider} / "
+            f"{resolved_runtime.device} / {resolved_runtime.dtype}"
+        )
+    else:
+        typer.echo("Runtime: unverified")
     if record.quality_metrics:
         typer.echo(
             "Metrics: "
@@ -1011,6 +1031,7 @@ def run_benchmark(
                 "schema_version": session.schema_version,
                 "plan_hash": plan.plan_hash,
                 "reproducibility_status": session.reproducibility_status,
+                "runtime": session.runtime.model_dump(mode="json"),
             },
             status=(
                 MachineResultStatus.PARTIAL
@@ -1024,6 +1045,15 @@ def run_benchmark(
     typer.echo(f"Succeeded: {succeeded}")
     typer.echo(f"Failed:    {failed}")
     typer.echo(f"Provenance: {session.reproducibility_status}")
+    if session.runtime.resolved is not None:
+        typer.echo(
+            "Runtime: "
+            f"{session.runtime.resolved.framework} / "
+            f"{session.runtime.resolved.provider} / "
+            f"{session.runtime.resolved.device} / {session.runtime.resolved.dtype}"
+        )
+    else:
+        typer.echo("Runtime: unverified")
     typer.echo(f"Report:    {session_directory / session.artifacts['report']}")
     typer.echo(f"Summary:   {session_directory / session.artifacts['summary']}")
     typer.echo(f"CSV:       {session_directory / session.artifacts['results_csv']}")

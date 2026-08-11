@@ -131,6 +131,34 @@ def write_response(path: Path, response: WorkerResponse) -> None:
     write_json_atomic(path, response.model_dump(mode="json"))
 
 
+def runtime_resolution_payload(
+    manifest: dict[str, Any],
+    *,
+    provider: str,
+    device: str,
+    dtype: str,
+) -> dict[str, Any]:
+    """Report actual load values against the manifest's declared runtime contract."""
+
+    runtime = manifest.get("runtime")
+    if not isinstance(runtime, dict):
+        raise ValueError("manifest does not contain a runtime contract")
+    conversion = runtime.get("conversion")
+    cache = runtime.get("cache")
+    if not isinstance(conversion, dict) or not isinstance(cache, dict):
+        raise ValueError("runtime contract does not declare conversion and cache")
+    return {
+        "runtime_id": runtime.get("id"),
+        "framework": runtime.get("framework"),
+        "execution": runtime.get("execution"),
+        "provider": provider,
+        "device": device,
+        "dtype": dtype,
+        "conversion": conversion,
+        "cache": cache,
+    }
+
+
 def encode_persistent_message(message: PersistentCommand | PersistentEvent) -> str:
     return json.dumps(message.model_dump(mode="json"), ensure_ascii=False, separators=(",", ":"))
 

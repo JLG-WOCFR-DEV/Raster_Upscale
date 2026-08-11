@@ -30,6 +30,7 @@ from raster_upscale.workers.protocol import (
     decode_persistent_command,
     encode_persistent_message,
     read_request,
+    runtime_resolution_payload,
     write_response,
 )
 
@@ -81,6 +82,12 @@ class MFluxSeedVR2Engine:
         self.mx = mx
         self.requested_dtype = command.dtype or "auto"
         self.dtype_name = _resolve_precision(command.dtype)
+        self.runtime_resolution = runtime_resolution_payload(
+            command.manifest,
+            provider="mlx-metal",
+            device="mlx",
+            dtype=self.dtype_name,
+        )
         ModelConfig.precision = {
             "fp16": mx.float16,
             "fp32": mx.float32,
@@ -115,7 +122,12 @@ class MFluxSeedVR2Engine:
         try:
             self.runtime_provenance = _runtime_provenance(
                 model_path=self.model_path,
-                revision=str(command.manifest.get("checkpoint", {}).get("revision") or ""),
+                revision=str(
+                    command.manifest.get("model", {})
+                    .get("checkpoint", {})
+                    .get("revision")
+                    or ""
+                ),
                 mflux_version=self.mflux_version,
             )
         except (OSError, ValueError, AttributeError) as exc:
@@ -143,6 +155,7 @@ class MFluxSeedVR2Engine:
             "platform": platform.platform(),
             "machine": platform.machine(),
             "runtime_provenance": self.runtime_provenance,
+            "runtime_resolution": self.runtime_resolution,
         }
         metrics.update(_mlx_memory_metrics(self.mx, prefix="mlx_ready"))
         return metrics

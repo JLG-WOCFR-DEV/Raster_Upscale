@@ -1,31 +1,50 @@
-schema_version: 1
+schema_version: 2
 id: lanczos
 display_name: Lanczos reference
-family: deterministic-resampler
 status: ready
-adapter: lanczos
-implementation:
-  repository: null
-  revision: "raster-upscale-0.5.0"
-  code_license: Apache-2.0
-  python: ">=3.11"
-capabilities:
-  scales: []
+model:
+  family: deterministic-resampler
+  task: image-super-resolution
+  domains: [general, photo, document-text, illustration-screen, archive]
+  native_scales: []
   arbitrary_target_size: true
-  devices: [cpu]
-  dtypes: [uint8, uint16]
+  channels:
+    input: [gray, rgb, rgba]
+    output: [gray, rgb, rgba]
+    alpha: native
   deterministic_seed: true
-  alpha: native
   tiling:
     pixel: false
     latent: false
     vae: false
-parameters:
-  reducing_gap:
-    type: number
-    default: 3.0
-    minimum: 1.0
-    maximum: 8.0
-    description: Pillow two-stage resize optimisation threshold.
+  controls:
+    reducing_gap:
+      type: number
+      default: 3.0
+      minimum: 1.0
+      maximum: 8.0
+      description: Pillow two-stage resize optimisation threshold.
+  implementation:
+    repository: null
+    revision: "raster-upscale-0.5.0"
+    code_license: Apache-2.0
+    python: ">=3.11"
+runtime:
+  id: pillow-lanczos
+  framework: pillow
+  adapter: lanczos
+  execution: in-process
+  providers:
+    - id: pillow-cpu
+      device: cpu
+      dtypes: [uint8]
+  conversion:
+    mode: none
+    cacheable: false
+  cache:
+    mode: none
+    scope: request
+    key_fields: []
+  contract_status: declared
 notes:
   - Deterministic reference only; it performs no learned restoration.

@@ -31,6 +31,7 @@ from raster_upscale.workers.protocol import (
     decode_persistent_command,
     encode_persistent_message,
     read_request,
+    runtime_resolution_payload,
     write_response,
 )
 
@@ -56,7 +57,12 @@ class PiSAEngine:
         self.checkpoint = _checkpoint_path(command)
         self.parameters = dict(command.parameters)
         self.seed = command.seed if command.seed is not None else 42
-        self.expected_revision = str(command.manifest.get("implementation", {}).get("revision") or "")
+        self.expected_revision = str(
+            command.manifest.get("model", {})
+            .get("implementation", {})
+            .get("revision")
+            or ""
+        )
         self.actual_revision = _git_revision(self.repo)
         if (
             self.expected_revision
@@ -96,6 +102,12 @@ class PiSAEngine:
         self.device_name = torch.cuda.get_device_name(0)
         self.requested_dtype = command.dtype or "auto"
         self.dtype_name = _resolve_precision(command.dtype)
+        self.runtime_resolution = runtime_resolution_payload(
+            command.manifest,
+            provider="torch-cuda",
+            device="cuda",
+            dtype=self.dtype_name,
+        )
         self.args = _build_upstream_args(
             self.sd21,
             self.checkpoint,
@@ -173,6 +185,7 @@ class PiSAEngine:
             "lambda_pix": float(self.args.lambda_pix),
             "lambda_sem": float(self.args.lambda_sem),
             "runtime_provenance": self.runtime_provenance,
+            "runtime_resolution": self.runtime_resolution,
         }
 
     def infer(self, request: WorkerRequest) -> tuple[Path, dict[str, Any], list[str]]:

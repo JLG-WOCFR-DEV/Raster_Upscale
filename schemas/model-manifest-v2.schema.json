@@ -1,0 +1,954 @@
+{
+  "$defs": {
+    "AdapterKind": {
+      "enum": [
+        "lanczos",
+        "spandrel",
+        "external"
+      ],
+      "title": "AdapterKind",
+      "type": "string"
+    },
+    "ArtifactSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "attribution": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Attribution"
+        },
+        "commercial_use": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Commercial Use"
+        },
+        "filename": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Filename"
+        },
+        "license": {
+          "title": "License",
+          "type": "string"
+        },
+        "license_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "License Url"
+        },
+        "redistributable": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Redistributable"
+        },
+        "required": {
+          "default": true,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Revision"
+        },
+        "serialization": {
+          "anyOf": [
+            {
+              "enum": [
+                "safetensors",
+                "pickle",
+                "directory",
+                "other"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Serialization"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sha256"
+        },
+        "size_bytes": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Size Bytes"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "license"
+      ],
+      "title": "ArtifactSpec",
+      "type": "object"
+    },
+    "ChannelContractSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "alpha": {
+          "default": "unsupported",
+          "enum": [
+            "native",
+            "passthrough",
+            "unsupported"
+          ],
+          "title": "Alpha",
+          "type": "string"
+        },
+        "input": {
+          "items": {
+            "enum": [
+              "gray",
+              "rgb",
+              "rgba"
+            ],
+            "type": "string"
+          },
+          "title": "Input",
+          "type": "array"
+        },
+        "output": {
+          "items": {
+            "enum": [
+              "gray",
+              "rgb",
+              "rgba"
+            ],
+            "type": "string"
+          },
+          "title": "Output",
+          "type": "array"
+        }
+      },
+      "title": "ChannelContractSpec",
+      "type": "object"
+    },
+    "ExternalWorkerSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "command": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Command"
+        },
+        "environment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Environment"
+        },
+        "environment_passthrough": {
+          "items": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+            "type": "string"
+          },
+          "title": "Environment Passthrough",
+          "type": "array"
+        },
+        "environment_variables": {
+          "patternProperties": {
+            "^[A-Za-z_][A-Za-z0-9_]*$": {
+              "type": "string"
+            }
+          },
+          "title": "Environment Variables",
+          "type": "object"
+        },
+        "max_stderr_bytes": {
+          "default": 8388608,
+          "minimum": 1024,
+          "title": "Max Stderr Bytes",
+          "type": "integer"
+        },
+        "max_stdout_bytes": {
+          "default": 8388608,
+          "minimum": 1024,
+          "title": "Max Stdout Bytes",
+          "type": "integer"
+        },
+        "mode": {
+          "default": "one-shot",
+          "enum": [
+            "one-shot",
+            "persistent"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "network_access": {
+          "default": "allow",
+          "enum": [
+            "allow",
+            "deny"
+          ],
+          "title": "Network Access",
+          "type": "string"
+        },
+        "protocol_version": {
+          "default": 1,
+          "enum": [
+            1,
+            2
+          ],
+          "title": "Protocol Version",
+          "type": "integer"
+        },
+        "shutdown_timeout_seconds": {
+          "default": 30,
+          "minimum": 1,
+          "title": "Shutdown Timeout Seconds",
+          "type": "integer"
+        },
+        "startup_timeout_seconds": {
+          "default": 900,
+          "minimum": 1,
+          "title": "Startup Timeout Seconds",
+          "type": "integer"
+        },
+        "timeout_seconds": {
+          "default": 3600,
+          "minimum": 1,
+          "title": "Timeout Seconds",
+          "type": "integer"
+        },
+        "working_directory": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Working Directory"
+        }
+      },
+      "title": "ExternalWorkerSpec",
+      "type": "object"
+    },
+    "ImplementationSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "code_license": {
+          "title": "Code License",
+          "type": "string"
+        },
+        "python": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Python"
+        },
+        "repository": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Repository"
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Revision"
+        },
+        "trust_remote_code": {
+          "const": false,
+          "default": false,
+          "title": "Trust Remote Code",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code_license"
+      ],
+      "title": "ImplementationSpec",
+      "type": "object"
+    },
+    "ModelAssetRole": {
+      "enum": [
+        "checkpoint",
+        "base-model",
+        "vae",
+        "tokenizer",
+        "code",
+        "other"
+      ],
+      "title": "ModelAssetRole",
+      "type": "string"
+    },
+    "ModelAssetSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "attribution": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Attribution"
+        },
+        "commercial_use": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Commercial Use"
+        },
+        "filename": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Filename"
+        },
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "license": {
+          "title": "License",
+          "type": "string"
+        },
+        "license_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "License Url"
+        },
+        "redistributable": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Redistributable"
+        },
+        "required": {
+          "default": true,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Revision"
+        },
+        "role": {
+          "$ref": "#/$defs/ModelAssetRole"
+        },
+        "serialization": {
+          "anyOf": [
+            {
+              "enum": [
+                "safetensors",
+                "pickle",
+                "directory",
+                "other"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Serialization"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sha256"
+        },
+        "size_bytes": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Size Bytes"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "license",
+        "id",
+        "role"
+      ],
+      "title": "ModelAssetSpec",
+      "type": "object"
+    },
+    "ModelContractSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "arbitrary_target_size": {
+          "default": false,
+          "title": "Arbitrary Target Size",
+          "type": "boolean"
+        },
+        "assets": {
+          "items": {
+            "$ref": "#/$defs/ModelAssetSpec"
+          },
+          "title": "Assets",
+          "type": "array"
+        },
+        "base_models": {
+          "items": {
+            "$ref": "#/$defs/ArtifactSpec"
+          },
+          "title": "Base Models",
+          "type": "array"
+        },
+        "channels": {
+          "$ref": "#/$defs/ChannelContractSpec"
+        },
+        "checkpoint": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ArtifactSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "controls": {
+          "additionalProperties": {
+            "$ref": "#/$defs/ParameterSpec"
+          },
+          "title": "Controls",
+          "type": "object"
+        },
+        "deterministic_seed": {
+          "default": false,
+          "title": "Deterministic Seed",
+          "type": "boolean"
+        },
+        "domains": {
+          "items": {
+            "$ref": "#/$defs/ModelDomain"
+          },
+          "minItems": 1,
+          "title": "Domains",
+          "type": "array"
+        },
+        "family": {
+          "title": "Family",
+          "type": "string"
+        },
+        "implementation": {
+          "$ref": "#/$defs/ImplementationSpec"
+        },
+        "native_scales": {
+          "items": {
+            "type": "number"
+          },
+          "title": "Native Scales",
+          "type": "array"
+        },
+        "task": {
+          "default": "image-super-resolution",
+          "title": "Task",
+          "type": "string"
+        },
+        "tiling": {
+          "$ref": "#/$defs/TilingCapabilities"
+        }
+      },
+      "required": [
+        "family",
+        "domains",
+        "implementation"
+      ],
+      "title": "ModelContractSpec",
+      "type": "object"
+    },
+    "ModelDomain": {
+      "enum": [
+        "general",
+        "photo",
+        "portrait",
+        "document-text",
+        "illustration-screen",
+        "archive",
+        "protocol-fixture"
+      ],
+      "title": "ModelDomain",
+      "type": "string"
+    },
+    "ModelStatus": {
+      "enum": [
+        "ready",
+        "experimental",
+        "planned",
+        "blocked"
+      ],
+      "title": "ModelStatus",
+      "type": "string"
+    },
+    "ParameterSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "choices": {
+          "anyOf": [
+            {
+              "items": {},
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Choices"
+        },
+        "default": {
+          "default": null,
+          "title": "Default"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "maximum": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Maximum"
+        },
+        "minimum": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Minimum"
+        },
+        "type": {
+          "enum": [
+            "integer",
+            "number",
+            "boolean",
+            "string",
+            "enum"
+          ],
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "ParameterSpec",
+      "type": "object"
+    },
+    "RuntimeCacheSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "key_fields": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Key Fields",
+          "type": "array"
+        },
+        "mode": {
+          "default": "none",
+          "enum": [
+            "none",
+            "memory",
+            "filesystem",
+            "hybrid"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "scope": {
+          "default": "request",
+          "enum": [
+            "request",
+            "session",
+            "global"
+          ],
+          "title": "Scope",
+          "type": "string"
+        }
+      },
+      "title": "RuntimeCacheSpec",
+      "type": "object"
+    },
+    "RuntimeContractSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "adapter": {
+          "$ref": "#/$defs/AdapterKind"
+        },
+        "cache": {
+          "$ref": "#/$defs/RuntimeCacheSpec"
+        },
+        "contract_status": {
+          "$ref": "#/$defs/RuntimeContractStatus",
+          "default": "declared"
+        },
+        "conversion": {
+          "$ref": "#/$defs/RuntimeConversionSpec"
+        },
+        "execution": {
+          "$ref": "#/$defs/RuntimeExecution"
+        },
+        "external_worker": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExternalWorkerSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "framework": {
+          "title": "Framework",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "providers": {
+          "items": {
+            "$ref": "#/$defs/RuntimeProviderSpec"
+          },
+          "minItems": 1,
+          "title": "Providers",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "framework",
+        "adapter",
+        "execution",
+        "providers"
+      ],
+      "title": "RuntimeContractSpec",
+      "type": "object"
+    },
+    "RuntimeContractStatus": {
+      "enum": [
+        "declared",
+        "legacy-unverified"
+      ],
+      "title": "RuntimeContractStatus",
+      "type": "string"
+    },
+    "RuntimeConversionSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "cacheable": {
+          "default": false,
+          "title": "Cacheable",
+          "type": "boolean"
+        },
+        "format": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Format"
+        },
+        "mode": {
+          "default": "none",
+          "enum": [
+            "none",
+            "load-time",
+            "precompiled"
+          ],
+          "title": "Mode",
+          "type": "string"
+        }
+      },
+      "title": "RuntimeConversionSpec",
+      "type": "object"
+    },
+    "RuntimeExecution": {
+      "enum": [
+        "in-process",
+        "external-one-shot",
+        "external-persistent"
+      ],
+      "title": "RuntimeExecution",
+      "type": "string"
+    },
+    "RuntimeProviderSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "device": {
+          "title": "Device",
+          "type": "string"
+        },
+        "dtypes": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Dtypes",
+          "type": "array"
+        },
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "device",
+        "dtypes"
+      ],
+      "title": "RuntimeProviderSpec",
+      "type": "object"
+    },
+    "TilingCapabilities": {
+      "additionalProperties": false,
+      "properties": {
+        "latent": {
+          "default": false,
+          "title": "Latent",
+          "type": "boolean"
+        },
+        "pixel": {
+          "default": false,
+          "title": "Pixel",
+          "type": "boolean"
+        },
+        "vae": {
+          "default": false,
+          "title": "Vae",
+          "type": "boolean"
+        }
+      },
+      "title": "TilingCapabilities",
+      "type": "object"
+    }
+  },
+  "$id": "https://raster-upscale.local/schemas/model-manifest-v2.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "display_name": {
+      "title": "Display Name",
+      "type": "string"
+    },
+    "id": {
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "title": "Id",
+      "type": "string"
+    },
+    "model": {
+      "$ref": "#/$defs/ModelContractSpec"
+    },
+    "notes": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    },
+    "runtime": {
+      "$ref": "#/$defs/RuntimeContractSpec"
+    },
+    "schema_version": {
+      "const": 2,
+      "default": 2,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "status": {
+      "$ref": "#/$defs/ModelStatus"
+    }
+  },
+  "required": [
+    "id",
+    "display_name",
+    "status",
+    "model",
+    "runtime"
+  ],
+  "title": "ModelManifest",
+  "type": "object"
+}

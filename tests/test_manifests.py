@@ -1,5 +1,13 @@
+import pytest
+from pydantic import ValidationError
+
 from raster_upscale.manifests.repository import ManifestRepository
-from raster_upscale.manifests.schema import AdapterKind, ModelStatus
+from raster_upscale.manifests.schema import (
+    AdapterKind,
+    ModelManifest,
+    ModelStatus,
+    RuntimeContractStatus,
+)
 
 
 def test_all_builtin_manifests_validate() -> None:
@@ -14,6 +22,11 @@ def test_all_builtin_manifests_validate() -> None:
     } <= set(manifests)
     assert manifests["lanczos"].status is ModelStatus.READY
     assert manifests["lanczos"].adapter is AdapterKind.LANCZOS
+    assert all(manifest.schema_version == 2 for manifest in manifests.values())
+    assert all(
+        manifest.runtime.contract_status is RuntimeContractStatus.DECLARED
+        for manifest in manifests.values()
+    )
     assert manifests["pisasr"].parameters["lambda_pix"].default == 1.0
     assert manifests["pisasr"].external_worker is not None
     assert manifests["pisasr"].checkpoint is not None
@@ -36,3 +49,28 @@ def test_all_builtin_manifests_validate() -> None:
         manifests["realplksr-nomos-webphoto-4x"].checkpoint.serialization
         == "safetensors"
     )
+
+
+def test_legacy_manifest_migrates_without_claiming_verified_runtime() -> None:
+    manifest = ModelManifest.model_validate(
+        {
+            "schema_version": 1,
+            "id": "legacy-fixture",
+            "display_name": "Legacy fixture",
+            "family": "fixture",
+            "status": "experimental",
+            "adapter": "lanczos",
+            "implementation": {"code_license": "MIT"},
+            "capabilities": {"devices": ["cpu"], "dtypes": ["uint8"]},
+        }
+    )
+
+    assert manifest.schema_version == 2
+    assert manifest.runtime.contract_status is RuntimeContractStatus.LEGACY_UNVERIFIED
+    assert manifest.runtime.providers[0].device == "cpu"
+
+
+def test_future_and_invalid_manifest_versions_fail_closed() -> None:
+    for version in (True, "2", 3):
+        with pytest.raises(ValidationError, match="schema_version"):
+            ModelManifest.model_validate({"schema_version": version})

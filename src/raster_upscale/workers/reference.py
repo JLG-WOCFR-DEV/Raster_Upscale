@@ -14,6 +14,7 @@ from raster_upscale.workers.protocol import (
     WorkerResponse,
     WorkerStatus,
     read_request,
+    runtime_resolution_payload,
     write_response,
 )
 
@@ -60,6 +61,12 @@ def run(request_path: Path, response_path: Path) -> int:
                         name: os.environ.get(name)
                         for name in request.parameters.get("_report_environment", [])
                     },
+                    "runtime_resolution": runtime_resolution_payload(
+                        request.manifest,
+                        provider="pillow-cpu",
+                        device="cpu",
+                        dtype="uint8" if request.dtype == "auto" else request.dtype,
+                    ),
                 },
             ),
         )

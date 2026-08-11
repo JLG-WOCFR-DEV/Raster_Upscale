@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
+from raster_upscale.manifests.repository import ManifestRepository
 from raster_upscale.workers.mflux_seedvr2_persistent import (
     EXPECTED_MFLUX_VERSION,
     MFluxConfigurationError,
@@ -102,7 +103,9 @@ def _load_command(
         dtype=dtype,
         seed=17,
         parameters=parameters or {},
-        manifest={"implementation": {"revision": EXPECTED_MFLUX_VERSION}},
+        manifest=ManifestRepository()
+        .get("mflux-seedvr2-3b")
+        .model_dump(mode="json"),
     )
 
 

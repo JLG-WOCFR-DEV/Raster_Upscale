@@ -1,104 +1,71 @@
-schema_version: 1
+schema_version: 2
 id: pisasr
 display_name: PiSA-SR
-family: diffusion-one-step-dual-lora
 status: experimental
-adapter: external
-implementation:
-  repository: https://github.com/csslc/PiSA-SR
-  revision: 9c76e12e261d1980148738a0cff41e5e27d18c9f
-  code_license: Apache-2.0
-  python: "3.10"
-checkpoint:
-  source: official-project-links
-  revision: null
-  sha256: null
-  size_bytes: null
-  serialization: pickle
-  license: review-required
-  redistributable: false
-  commercial_use: null
-base_models:
-  - source: stabilityai/stable-diffusion-2-1-base
+model:
+  family: diffusion-one-step-dual-lora
+  task: image-super-resolution
+  domains: [general, photo]
+  native_scales: [4]
+  arbitrary_target_size: false
+  channels: {input: [rgb], output: [rgb], alpha: unsupported}
+  deterministic_seed: true
+  tiling: {pixel: false, latent: true, vae: true}
+  controls:
+    mode: {type: enum, default: adjustable, choices: [adjustable, default], description: Adjustable evaluates pixel and semantic branches; default uses the merged upstream path.}
+    lambda_pix: {type: number, default: 1.0, minimum: 0.0, maximum: 2.0, description: Pixel-level restoration strength; excessive values may over-smooth.}
+    lambda_sem: {type: number, default: 1.0, minimum: 0.0, maximum: 2.0, description: Semantic-detail strength; excessive values may create artifacts.}
+    color_fix: {type: enum, default: wavelet, choices: [wavelet, adain, none]}
+    prompt: {type: string, default: ""}
+    process_size: {type: integer, default: 512, minimum: 128, maximum: 2048}
+    vae_decoder_tiled_size: {type: integer, default: 224, minimum: 64, maximum: 1024}
+    vae_encoder_tiled_size: {type: integer, default: 1024, minimum: 128, maximum: 4096}
+    latent_tiled_size: {type: integer, default: 96, minimum: 32, maximum: 512}
+    latent_tiled_overlap: {type: integer, default: 32, minimum: 0, maximum: 256}
+  implementation:
+    repository: https://github.com/csslc/PiSA-SR
+    revision: 9c76e12e261d1980148738a0cff41e5e27d18c9f
+    code_license: Apache-2.0
+    python: "3.10"
+  checkpoint:
+    source: official-project-links
     revision: null
     sha256: null
-    license: openrail-review-required
+    size_bytes: null
+    serialization: pickle
+    license: review-required
     redistributable: false
     commercial_use: null
-capabilities:
-  scales: [4]
-  arbitrary_target_size: false
-  devices: [cuda]
-  dtypes: [fp16, fp32, bf16]
-  deterministic_seed: true
-  alpha: unsupported
-  tiling:
-    pixel: false
-    latent: true
-    vae: true
-parameters:
-  mode:
-    type: enum
-    default: adjustable
-    choices: [adjustable, default]
-    description: Adjustable evaluates pixel and semantic branches; default uses the merged upstream path.
-  lambda_pix:
-    type: number
-    default: 1.0
-    minimum: 0.0
-    maximum: 2.0
-    description: Pixel-level restoration strength; excessive values may over-smooth.
-  lambda_sem:
-    type: number
-    default: 1.0
-    minimum: 0.0
-    maximum: 2.0
-    description: Semantic-detail strength; excessive values may create artifacts.
-  color_fix:
-    type: enum
-    default: wavelet
-    choices: [wavelet, adain, none]
-  prompt:
-    type: string
-    default: ""
-  process_size:
-    type: integer
-    default: 512
-    minimum: 128
-    maximum: 2048
-  vae_decoder_tiled_size:
-    type: integer
-    default: 224
-    minimum: 64
-    maximum: 1024
-  vae_encoder_tiled_size:
-    type: integer
-    default: 1024
-    minimum: 128
-    maximum: 4096
-  latent_tiled_size:
-    type: integer
-    default: 96
-    minimum: 32
-    maximum: 512
-  latent_tiled_overlap:
-    type: integer
-    default: 32
-    minimum: 0
-    maximum: 256
-external_worker:
-  protocol_version: 2
-  mode: persistent
-  network_access: deny
-  command: ["{env:RASTER_UPSCALE_PISASR_PYTHON}", "-m", "raster_upscale.workers.pisasr_persistent"]
-  environment: env-pisasr
-  environment_passthrough:
-    - RASTER_UPSCALE_ALLOW_UNPINNED_PISASR
-    - RASTER_UPSCALE_PISASR_REPO
-    - RASTER_UPSCALE_PISASR_SD21
-  timeout_seconds: 3600
-  startup_timeout_seconds: 1200
-  shutdown_timeout_seconds: 60
+  base_models:
+    - source: stabilityai/stable-diffusion-2-1-base
+      revision: null
+      sha256: null
+      license: openrail-review-required
+      redistributable: false
+      commercial_use: null
+runtime:
+  id: pisasr-pytorch
+  framework: pytorch-diffusers
+  adapter: external
+  execution: external-persistent
+  providers:
+    - {id: torch-cuda, device: cuda, dtypes: [fp16, fp32, bf16]}
+  conversion: {mode: load-time, format: torch-module, cacheable: true}
+  cache:
+    mode: hybrid
+    scope: session
+    key_fields: [weights, runtime, provider, device, dtype, tiling]
+  external_worker:
+    protocol_version: 2
+    mode: persistent
+    network_access: deny
+    command: ["{env:RASTER_UPSCALE_PISASR_PYTHON}", "-m", "raster_upscale.workers.pisasr_persistent"]
+    environment: env-pisasr
+    environment_passthrough: [RASTER_UPSCALE_ALLOW_UNPINNED_PISASR, RASTER_UPSCALE_PISASR_REPO, RASTER_UPSCALE_PISASR_SD21]
+    timeout_seconds: 3600
+    startup_timeout_seconds: 1200
+    shutdown_timeout_seconds: 60
+  contract_status: declared
 notes:
   - The bridge loads PiSA-SR once and reuses the process for every case in a benchmark session.
   - RASTER_UPSCALE_PISASR_PYTHON must point to the Python executable of the isolated PiSA environment.

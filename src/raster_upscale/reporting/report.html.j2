@@ -53,7 +53,8 @@ pre{overflow:auto;padding:16px;border:1px solid color-mix(in srgb,CanvasText 14%
 <dt>Source</dt><dd>{{ run.request.source_path }}</dd>
 {% if run.request.reference_path %}<dt>Reference</dt><dd>{{ run.request.reference_path }}</dd>{% endif %}
 <dt>Geometry</dt><dd>{{ run.geometry.source_width }}×{{ run.geometry.source_height }} → {{ run.geometry.target_width }}×{{ run.geometry.target_height }}</dd>
-<dt>Device / dtype</dt><dd>{{ run.request.device }} / {{ run.request.dtype }}</dd>
+<dt>Requested device / dtype</dt><dd>{{ run.runtime.requested.device }} / {{ run.runtime.requested.dtype }}</dd>
+{% if run.runtime.resolved %}<dt>Resolved runtime</dt><dd>{{ run.runtime.resolved.framework }} / {{ run.runtime.resolved.provider }} / {{ run.runtime.resolved.device }} / {{ run.runtime.resolved.dtype }}</dd>{% else %}<dt>Resolved runtime</dt><dd>unverified — {{ run.runtime.reasons|join('; ') }}</dd>{% endif %}
 <dt>Reproducibility</dt><dd>{{ run.reproducibility_status }}</dd>
 <dt>Total time</dt><dd>{{ "%.4f"|format(run.timings.total_seconds) }} s</dd>
 <dt>Inference time</dt><dd>{{ "%.4f"|format(run.timings.infer_seconds) }} s</dd>

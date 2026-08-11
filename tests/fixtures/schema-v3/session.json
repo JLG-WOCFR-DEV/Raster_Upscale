@@ -1,0 +1,25 @@
+{
+  "schema_version": 3,
+  "document_type": "benchmark-session",
+  "session_id": "v3-session",
+  "created_at": "2026-03-01T00:00:00Z",
+  "completed_at": "2026-03-01T00:00:02Z",
+  "model_id": "lanczos",
+  "corpus_manifest": "/v3/corpus.json",
+  "corpus_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+  "device": "cpu",
+  "dtype": "uint8",
+  "requested_dtype": "uint8",
+  "actual_dtype": "uint8",
+  "precision_status": "verified",
+  "reproducibility_status": "unqualified",
+  "provenance": {
+    "reasons": ["fixture provenance is intentionally incomplete"],
+    "assets": [],
+    "environment": null,
+    "worker_environment": null
+  },
+  "seed": 7,
+  "parameters": {},
+  "results": []
+}

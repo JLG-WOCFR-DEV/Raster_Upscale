@@ -32,6 +32,27 @@ class ModelAssetRole(StrEnum):
     OTHER = "other"
 
 
+class ModelDomain(StrEnum):
+    GENERAL = "general"
+    PHOTO = "photo"
+    PORTRAIT = "portrait"
+    DOCUMENT_TEXT = "document-text"
+    ILLUSTRATION_SCREEN = "illustration-screen"
+    ARCHIVE = "archive"
+    PROTOCOL_FIXTURE = "protocol-fixture"
+
+
+class RuntimeExecution(StrEnum):
+    IN_PROCESS = "in-process"
+    EXTERNAL_ONE_SHOT = "external-one-shot"
+    EXTERNAL_PERSISTENT = "external-persistent"
+
+
+class RuntimeContractStatus(StrEnum):
+    DECLARED = "declared"
+    LEGACY_UNVERIFIED = "legacy-unverified"
+
+
 class ImplementationSpec(StrictModel):
     repository: str | None = None
     revision: str | None = None
@@ -74,6 +95,12 @@ class CapabilitiesSpec(StrictModel):
     deterministic_seed: bool = False
     alpha: Literal["native", "passthrough", "unsupported"] = "unsupported"
     tiling: TilingCapabilities = Field(default_factory=TilingCapabilities)
+
+
+class ChannelContractSpec(StrictModel):
+    input: list[Literal["gray", "rgb", "rgba"]] = Field(default_factory=lambda: ["rgb"])
+    output: list[Literal["gray", "rgb", "rgba"]] = Field(default_factory=lambda: ["rgb"])
+    alpha: Literal["native", "passthrough", "unsupported"] = "unsupported"
 
 
 class ParameterSpec(StrictModel):
@@ -122,22 +149,218 @@ class ExternalWorkerSpec(StrictModel):
         return self
 
 
-class ModelManifest(StrictModel):
-    schema_version: Literal[1]
-    id: str = Field(pattern=r"^[a-z0-9][a-z0-9-]*$")
-    display_name: str
+class ModelContractSpec(StrictModel):
     family: str
     task: str = "image-super-resolution"
-    status: ModelStatus
-    adapter: AdapterKind
+    domains: list[ModelDomain] = Field(min_length=1)
+    native_scales: list[float] = Field(default_factory=list)
+    arbitrary_target_size: bool = False
+    channels: ChannelContractSpec = Field(default_factory=ChannelContractSpec)
+    deterministic_seed: bool = False
+    tiling: TilingCapabilities = Field(default_factory=TilingCapabilities)
+    controls: dict[str, ParameterSpec] = Field(default_factory=dict)
     implementation: ImplementationSpec
     checkpoint: ArtifactSpec | None = None
     base_models: list[ArtifactSpec] = Field(default_factory=list)
     assets: list[ModelAssetSpec] = Field(default_factory=list)
-    capabilities: CapabilitiesSpec
-    parameters: dict[str, ParameterSpec] = Field(default_factory=dict)
+
+
+class RuntimeProviderSpec(StrictModel):
+    id: str = Field(pattern=r"^[a-z0-9][a-z0-9-]*$")
+    device: str
+    dtypes: list[str] = Field(min_length=1)
+
+
+class RuntimeConversionSpec(StrictModel):
+    mode: Literal["none", "load-time", "precompiled"] = "none"
+    format: str | None = None
+    cacheable: bool = False
+
+
+class RuntimeCacheSpec(StrictModel):
+    mode: Literal["none", "memory", "filesystem", "hybrid"] = "none"
+    scope: Literal["request", "session", "global"] = "request"
+    key_fields: list[str] = Field(default_factory=list)
+
+
+class RuntimeContractSpec(StrictModel):
+    id: str = Field(pattern=r"^[a-z0-9][a-z0-9-]*$")
+    framework: str
+    adapter: AdapterKind
+    execution: RuntimeExecution
+    providers: list[RuntimeProviderSpec] = Field(min_length=1)
+    conversion: RuntimeConversionSpec = Field(default_factory=RuntimeConversionSpec)
+    cache: RuntimeCacheSpec = Field(default_factory=RuntimeCacheSpec)
     external_worker: ExternalWorkerSpec | None = None
+    contract_status: RuntimeContractStatus = RuntimeContractStatus.DECLARED
+
+    @model_validator(mode="after")
+    def validate_runtime(self) -> RuntimeContractSpec:
+        provider_ids = [provider.id for provider in self.providers]
+        if len(provider_ids) != len(set(provider_ids)):
+            raise ValueError("runtime provider ids must be unique")
+        external = self.execution in {
+            RuntimeExecution.EXTERNAL_ONE_SHOT,
+            RuntimeExecution.EXTERNAL_PERSISTENT,
+        }
+        if external != (self.adapter == AdapterKind.EXTERNAL):
+            raise ValueError("external execution and adapter declarations must agree")
+        if external and self.external_worker is None:
+            raise ValueError("external runtimes require external_worker configuration")
+        if not external and self.external_worker is not None:
+            raise ValueError("in-process runtimes cannot declare an external worker")
+        if self.external_worker is not None:
+            expected = (
+                RuntimeExecution.EXTERNAL_PERSISTENT
+                if self.external_worker.mode == "persistent"
+                else RuntimeExecution.EXTERNAL_ONE_SHOT
+            )
+            if self.execution != expected:
+                raise ValueError("runtime execution does not match external worker mode")
+        if self.conversion.cacheable and self.cache.mode == "none":
+            raise ValueError("cacheable runtime conversion requires a cache declaration")
+        return self
+
+
+class ModelManifest(StrictModel):
+    schema_version: Literal[2] = 2
+    id: str = Field(pattern=r"^[a-z0-9][a-z0-9-]*$")
+    display_name: str
+    status: ModelStatus
+    model: ModelContractSpec
+    runtime: RuntimeContractSpec
     notes: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="before")
+    @classmethod
+    def migrate_legacy_manifest(cls, value: Any) -> Any:
+        if not isinstance(value, dict):
+            return value
+        version = value.get("schema_version", 1)
+        if isinstance(version, bool) or not isinstance(version, int):
+            raise ValueError(f"model manifest schema_version must be an integer, got {version!r}")
+        if version == 2:
+            return value
+        if version != 1:
+            raise ValueError(f"unsupported model manifest schema_version {version!r}")
+        legacy = dict(value)
+        capabilities = dict(legacy.get("capabilities") or {})
+        adapter = AdapterKind(legacy["adapter"])
+        worker = legacy.get("external_worker")
+        if adapter == AdapterKind.EXTERNAL:
+            worker_mode = (worker or {}).get("mode", "one-shot")
+            execution = (
+                RuntimeExecution.EXTERNAL_PERSISTENT
+                if worker_mode == "persistent"
+                else RuntimeExecution.EXTERNAL_ONE_SHOT
+            )
+        else:
+            execution = RuntimeExecution.IN_PROCESS
+        family = str(legacy.get("family") or "unknown")
+        domains = (
+            [ModelDomain.PROTOCOL_FIXTURE]
+            if family == "protocol-fixture"
+            else [ModelDomain.GENERAL]
+        )
+        devices = list(capabilities.get("devices") or ["cpu"])
+        dtypes = list(capabilities.get("dtypes") or ["auto"])
+        runtime_id = f"legacy-{adapter.value}"
+        return {
+            "schema_version": 2,
+            "id": legacy["id"],
+            "display_name": legacy["display_name"],
+            "status": legacy["status"],
+            "model": {
+                "family": family,
+                "task": legacy.get("task", "image-super-resolution"),
+                "domains": domains,
+                "native_scales": capabilities.get("scales", []),
+                "arbitrary_target_size": capabilities.get(
+                    "arbitrary_target_size", False
+                ),
+                "channels": {
+                    "input": ["rgb", "rgba"],
+                    "output": ["rgb", "rgba"],
+                    "alpha": capabilities.get("alpha", "unsupported"),
+                },
+                "deterministic_seed": capabilities.get("deterministic_seed", False),
+                "tiling": capabilities.get("tiling", {}),
+                "controls": legacy.get("parameters", {}),
+                "implementation": legacy["implementation"],
+                "checkpoint": legacy.get("checkpoint"),
+                "base_models": legacy.get("base_models", []),
+                "assets": legacy.get("assets", []),
+            },
+            "runtime": {
+                "id": runtime_id,
+                "framework": runtime_id,
+                "adapter": adapter,
+                "execution": execution,
+                "providers": [
+                    {"id": f"legacy-{device}", "device": device, "dtypes": dtypes}
+                    for device in devices
+                ],
+                "conversion": {"mode": "none", "cacheable": False},
+                "cache": {"mode": "none", "scope": "request", "key_fields": []},
+                "external_worker": worker,
+                "contract_status": RuntimeContractStatus.LEGACY_UNVERIFIED,
+            },
+            "notes": legacy.get("notes", []),
+        }
+
+    @property
+    def family(self) -> str:
+        return self.model.family
+
+    @property
+    def task(self) -> str:
+        return self.model.task
+
+    @property
+    def adapter(self) -> AdapterKind:
+        return self.runtime.adapter
+
+    @property
+    def implementation(self) -> ImplementationSpec:
+        return self.model.implementation
+
+    @property
+    def checkpoint(self) -> ArtifactSpec | None:
+        return self.model.checkpoint
+
+    @property
+    def base_models(self) -> list[ArtifactSpec]:
+        return self.model.base_models
+
+    @property
+    def assets(self) -> list[ModelAssetSpec]:
+        return self.model.assets
+
+    @property
+    def capabilities(self) -> CapabilitiesSpec:
+        return CapabilitiesSpec(
+            scales=self.model.native_scales,
+            arbitrary_target_size=self.model.arbitrary_target_size,
+            devices=list(dict.fromkeys(provider.device for provider in self.runtime.providers)),
+            dtypes=list(
+                dict.fromkeys(
+                    dtype
+                    for provider in self.runtime.providers
+                    for dtype in provider.dtypes
+                )
+            ),
+            deterministic_seed=self.model.deterministic_seed,
+            alpha=self.model.channels.alpha,
+            tiling=self.model.tiling,
+        )
+
+    @property
+    def parameters(self) -> dict[str, ParameterSpec]:
+        return self.model.controls
+
+    @property
+    def external_worker(self) -> ExternalWorkerSpec | None:
+        return self.runtime.external_worker
 
     @model_validator(mode="after")
     def validate_adapter_configuration(self) -> ModelManifest:

@@ -1,34 +1,48 @@
-schema_version: 1
+schema_version: 2
 id: worker-reference-persistent
 display_name: Persistent external worker protocol reference
-family: protocol-fixture
 status: experimental
-adapter: external
-implementation:
-  repository: null
-  revision: "raster-upscale-0.5.0"
-  code_license: Apache-2.0
-  python: ">=3.11"
-capabilities:
-  scales: []
+model:
+  family: protocol-fixture
+  task: image-super-resolution
+  domains: [protocol-fixture]
+  native_scales: []
   arbitrary_target_size: true
-  devices: [cpu]
-  dtypes: [uint8]
+  channels:
+    input: [gray, rgb, rgba]
+    output: [gray, rgb, rgba]
+    alpha: native
   deterministic_seed: true
-  alpha: native
-  tiling:
-    pixel: false
-    latent: false
-    vae: false
-parameters: {}
-external_worker:
-  protocol_version: 2
-  mode: persistent
-  command: ["{python}", "-m", "raster_upscale.workers.reference_persistent"]
-  environment: core-persistent-protocol-fixture
-  timeout_seconds: 120
-  startup_timeout_seconds: 30
-  shutdown_timeout_seconds: 10
+  tiling: {pixel: false, latent: false, vae: false}
+  controls: {}
+  implementation:
+    repository: null
+    revision: "raster-upscale-0.5.0"
+    code_license: Apache-2.0
+    python: ">=3.11"
+runtime:
+  id: pillow-worker-reference-persistent
+  framework: pillow-subprocess
+  adapter: external
+  execution: external-persistent
+  providers:
+    - id: pillow-cpu
+      device: cpu
+      dtypes: [uint8]
+  conversion: {mode: none, cacheable: false}
+  cache:
+    mode: memory
+    scope: session
+    key_fields: [runtime, provider, device, dtype]
+  external_worker:
+    protocol_version: 2
+    mode: persistent
+    command: ["{python}", "-m", "raster_upscale.workers.reference_persistent"]
+    environment: core-persistent-protocol-fixture
+    timeout_seconds: 120
+    startup_timeout_seconds: 30
+    shutdown_timeout_seconds: 10
+  contract_status: declared
 notes:
   - Exercises persistent isolated-worker transport without downloading model weights.
   - Keeps one process alive across a benchmark session and reports one model load.

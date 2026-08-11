@@ -54,7 +54,9 @@ def test_worker_environment_excludes_tokens_and_allows_explicit_passthrough(
         worker = manifest.external_worker.model_copy(
             update={"environment_passthrough": passthrough}
         )
-        configured = manifest.model_copy(update={"external_worker": worker})
+        configured = manifest.model_copy(
+            update={"runtime": manifest.runtime.model_copy(update={"external_worker": worker})}
+        )
         runtime = RuntimeContext(
             device="cpu",
             dtype="uint8",

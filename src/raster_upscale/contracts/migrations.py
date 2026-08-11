@@ -16,8 +16,8 @@ class DocumentKind(StrEnum):
 
 
 CURRENT_EVIDENCE_SCHEMA_VERSIONS = {
-    DocumentKind.RUN: 3,
-    DocumentKind.BENCHMARK_SESSION: 3,
+    DocumentKind.RUN: 4,
+    DocumentKind.BENCHMARK_SESSION: 4,
     DocumentKind.EVIDENCE_BUNDLE: 2,
 }
 
@@ -54,6 +54,10 @@ def migrate_evidence_document(value: Any, *, kind: DocumentKind) -> Any:
         if version == 2 and kind in {DocumentKind.RUN, DocumentKind.BENCHMARK_SESSION}:
             payload = _migrate_v2_to_v3(payload, kind=kind)
             version = 3
+            continue
+        if version == 3 and kind in {DocumentKind.RUN, DocumentKind.BENCHMARK_SESSION}:
+            payload = _migrate_v3_to_v4(payload, kind=kind)
+            version = 4
             continue
         raise SchemaMigrationError(
             f"no migration from {kind.value} schema_version {version}"
@@ -104,6 +108,29 @@ def _migrate_v2_to_v3(payload: dict[str, Any], *, kind: DocumentKind) -> dict[st
             "assets": [],
             "environment": None,
             "worker_environment": None,
+        },
+    )
+    return migrated
+
+
+def _migrate_v3_to_v4(payload: dict[str, Any], *, kind: DocumentKind) -> dict[str, Any]:
+    migrated = dict(payload)
+    migrated["schema_version"] = 4
+    if kind is DocumentKind.RUN:
+        request = dict(migrated.get("request") or {})
+        device = str(request.get("device") or "unknown")
+        dtype = str(request.get("requested_dtype") or request.get("dtype") or "unknown")
+    else:
+        device = str(migrated.get("device") or "unknown")
+        dtype = str(migrated.get("requested_dtype") or migrated.get("dtype") or "unknown")
+    migrated.setdefault(
+        "runtime",
+        {
+            "status": "unverified",
+            "requested": {"provider": "auto", "device": device, "dtype": dtype},
+            "resolved": None,
+            "reasons": ["evidence predates resolved model/runtime contracts"],
+            "fallbacks": [],
         },
     )
     return migrated

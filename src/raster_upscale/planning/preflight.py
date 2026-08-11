@@ -263,7 +263,17 @@ def build_campaign_plan(
 
 def _model_checks(*, manifest, model_path: Path | None, output_root: Path, device: str, dtype: str):
     checks: list[PreflightCheck] = []
-    if device != "auto" and device not in manifest.capabilities.devices:
+    provider_candidates = (
+        list(manifest.runtime.providers)
+        if device == "auto"
+        else [
+            provider
+            for provider in manifest.runtime.providers
+            if provider.device.split(":", maxsplit=1)[0]
+            == device.split(":", maxsplit=1)[0]
+        ]
+    )
+    if device != "auto" and not provider_candidates:
         checks.append(
             PreflightCheck(
                 code="runtime.device",
@@ -273,12 +283,17 @@ def _model_checks(*, manifest, model_path: Path | None, output_root: Path, devic
         )
     else:
         checks.append(PreflightCheck(code="runtime.device", status="passed", detail=device))
-    if dtype != "auto" and dtype not in manifest.capabilities.dtypes:
+    if dtype != "auto" and not any(
+        dtype in provider.dtypes for provider in provider_candidates
+    ):
         checks.append(
             PreflightCheck(
                 code="runtime.dtype",
                 status=CheckStatus.FAILED,
-                detail=f"Dtype {dtype!r} is not declared by {manifest.id}",
+                detail=(
+                    f"Dtype {dtype!r} is not declared by {manifest.id} "
+                    f"for device {device!r}"
+                ),
             )
         )
     else:

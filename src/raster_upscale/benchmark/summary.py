@@ -54,6 +54,7 @@ def _build_summary(session: BenchmarkSessionRecord) -> dict[str, Any]:
         "corpus_sha256": session.corpus_sha256,
         "reproducibility_status": session.reproducibility_status,
         "provenance": session.provenance.model_dump(mode="json"),
+        "runtime": session.runtime.model_dump(mode="json"),
         "model_session": session.model_session,
         "overall": _aggregate(session.results),
         "families": {

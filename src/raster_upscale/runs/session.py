@@ -9,6 +9,7 @@ from typing import Any
 from raster_upscale.adapters.base import ModelAdapter
 from raster_upscale.manifests.schema import ModelManifest
 from raster_upscale.models.provenance import ReproducibilityRecord
+from raster_upscale.runs.runtime import RuntimeResolutionRecord
 
 
 @dataclass
@@ -28,6 +29,7 @@ class ModelSession:
     model_security: dict[str, Any] | None
     reproducibility_status: str
     provenance: ReproducibilityRecord
+    runtime: RuntimeResolutionRecord
     directory: Path
     load_seconds: float
     session_id: str = field(default_factory=lambda: uuid.uuid4().hex)

@@ -20,6 +20,7 @@ from raster_upscale.workers.protocol import (
     decode_persistent_command,
     encode_persistent_message,
     read_request,
+    runtime_resolution_payload,
     write_response,
 )
 
@@ -154,6 +155,16 @@ def main() -> None:
                             "model_load_count": 1,
                             "protocol_fixture": True,
                             "runtime_provenance": runtime_provenance,
+                            "runtime_resolution": runtime_resolution_payload(
+                                command.manifest,
+                                provider="pillow-cpu",
+                                device="cpu",
+                                dtype=(
+                                    "uint8"
+                                    if command.dtype in {None, "auto"}
+                                    else command.dtype
+                                ),
+                            ),
                         },
                     )
                 )

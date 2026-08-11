@@ -65,6 +65,12 @@ def test_version_and_models_have_stable_machine_envelopes() -> None:
         "pisasr",
         "realplksr-nomos-webphoto-4x",
     }
+    lanczos = next(
+        item for item in models["result"]["models"] if item["id"] == "lanczos"
+    )
+    assert lanczos["runtime_contract"]["framework"] == "pillow"
+    assert lanczos["runtime_contract"]["providers"][0]["id"] == "pillow-cpu"
+    assert "general" in lanczos["model_contract"]["domains"]
 
     shown = _payload(runner.invoke(app, ["models", "show", "lanczos", "--json"]))
     assert shown["command"] == "models.show"

@@ -29,6 +29,13 @@ from raster_upscale.models.security import ModelSecurityError, assess_model_arti
 from raster_upscale.reporting.html import build_report
 from raster_upscale.runs.environment import collect_environment
 from raster_upscale.runs.memory import MemorySampler
+from raster_upscale.runs.runtime import (
+    RuntimeResolutionRecord,
+    RuntimeResolutionStatus,
+    resolve_loaded_runtime,
+    resolve_result_runtime,
+    unresolved_runtime,
+)
 from raster_upscale.runs.schema import (
     ErrorRecord,
     GeometryRecord,
@@ -92,7 +99,17 @@ class RunOrchestrator:
         started = time.perf_counter()
         loaded_model = adapter.load(manifest, runtime, load_request)
         load_seconds = time.perf_counter() - started
-        actual_dtype = _loaded_model_actual_dtype(manifest, loaded_model, requested=dtype)
+        runtime_resolution = resolve_loaded_runtime(
+            manifest,
+            loaded_model,
+            requested_device=device,
+            requested_dtype=dtype,
+        )
+        actual_dtype = (
+            runtime_resolution.resolved.dtype
+            if runtime_resolution.resolved is not None
+            else _loaded_model_actual_dtype(manifest, loaded_model, requested=dtype)
+        )
         environment = collect_environment()
         try:
             provenance = build_reproducibility_record(
@@ -106,6 +123,7 @@ class RunOrchestrator:
             provenance = unqualified_reproducibility(
                 f"provenance collection failed: {type(exc).__name__}: {exc}"
             )
+        provenance = _qualify_provenance_with_runtime(provenance, runtime_resolution)
         reproducibility_status = "qualified" if not provenance.reasons else "unqualified"
         return ModelSession(
             manifest=manifest,
@@ -121,6 +139,7 @@ class RunOrchestrator:
             model_security=model_security,
             reproducibility_status=reproducibility_status,
             provenance=provenance,
+            runtime=runtime_resolution,
             directory=session_directory,
             load_seconds=load_seconds,
         )
@@ -217,6 +236,15 @@ class RunOrchestrator:
                 model_session.provenance
                 if model_session is not None
                 else unqualified_reproducibility("model assets have not been resolved")
+            ),
+            runtime=(
+                model_session.runtime
+                if model_session is not None
+                else unresolved_runtime(
+                    device=device,
+                    dtype=dtype,
+                    reason="runtime has not been loaded",
+                )
             ),
             environment=environment,
             context=record_context,
@@ -316,10 +344,20 @@ class RunOrchestrator:
                     load_start = time.perf_counter()
                     loaded_model = adapter.load(manifest, runtime, load_request)
                     timings.load_seconds = time.perf_counter() - load_start
-                    record.request.actual_dtype = _loaded_model_actual_dtype(
+                    record.runtime = resolve_loaded_runtime(
                         manifest,
                         loaded_model,
-                        requested=dtype,
+                        requested_device=device,
+                        requested_dtype=dtype,
+                    )
+                    record.request.actual_dtype = (
+                        record.runtime.resolved.dtype
+                        if record.runtime.resolved is not None
+                        else _loaded_model_actual_dtype(
+                            manifest,
+                            loaded_model,
+                            requested=dtype,
+                        )
                     )
                     if record.request.actual_dtype is not None:
                         record.precision_status = "verified"
@@ -336,6 +374,10 @@ class RunOrchestrator:
                             "provenance collection failed: "
                             f"{type(provenance_exc).__name__}: {provenance_exc}"
                         )
+                    record.provenance = _qualify_provenance_with_runtime(
+                        record.provenance,
+                        record.runtime,
+                    )
                     record.reproducibility_status = (
                         "qualified" if not record.provenance.reasons else "unqualified"
                     )
@@ -365,10 +407,37 @@ class RunOrchestrator:
                 record.artifacts["output"] = str(result.output_path.relative_to(run_directory))
                 record.warnings.extend(result.warnings)
                 record.adapter_metrics.update(result.metrics)
+                if record.runtime.status is RuntimeResolutionStatus.UNVERIFIED:
+                    result_runtime = resolve_result_runtime(
+                        manifest,
+                        result.metrics,
+                        requested_device=device,
+                        requested_dtype=dtype,
+                    )
+                    if result_runtime.resolved is not None:
+                        record.runtime = result_runtime
+                        record.request.actual_dtype = result_runtime.resolved.dtype
+                        record.precision_status = "verified"
+                        record.provenance = _qualify_provenance_with_runtime(
+                            record.provenance,
+                            record.runtime,
+                        )
+                        record.reproducibility_status = (
+                            "qualified" if not record.provenance.reasons else "unqualified"
+                        )
                 resolved_dtype = result.metrics.get("actual_dtype")
                 if not isinstance(resolved_dtype, str) or not resolved_dtype:
                     resolved_dtype = record.request.actual_dtype
                 if isinstance(resolved_dtype, str) and resolved_dtype:
+                    resolved_dtype = _normalise_dtype_name(resolved_dtype)
+                    if (
+                        record.runtime.resolved is not None
+                        and resolved_dtype != record.runtime.resolved.dtype
+                    ):
+                        raise RuntimeError(
+                            "inference result dtype contradicts the resolved load runtime: "
+                            f"{resolved_dtype!r} != {record.runtime.resolved.dtype!r}"
+                        )
                     record.request.actual_dtype = resolved_dtype
                     record.precision_status = "verified"
                 alpha_preserved = not prepared.metadata.has_alpha or output_metadata.has_alpha
@@ -554,6 +623,20 @@ def _normalise_dtype_name(value: str) -> str:
     if "float32" in lowered or lowered == "fp32":
         return "fp32"
     return value
+
+
+def _qualify_provenance_with_runtime(
+    provenance,
+    runtime: RuntimeResolutionRecord,
+):
+    base_reasons = [
+        reason
+        for reason in provenance.reasons
+        if not reason.startswith("runtime unverified: ")
+    ]
+    runtime_reasons = [f"runtime unverified: {reason}" for reason in runtime.reasons]
+    reasons = list(dict.fromkeys([*base_reasons, *runtime_reasons]))
+    return provenance.model_copy(update={"reasons": reasons})
 
 
 def _write_record(run_directory: Path, record: RunRecord) -> None:

@@ -42,6 +42,20 @@ def test_run_plan_is_deterministic_and_reports_configuration_failures(tmp_path: 
         for check in invalid.checks
     )
 
+    invalid_pair = build_run_plan(
+        **{
+            **arguments,
+            "model_id": "realplksr-spandrel",
+                "device": "mps",
+                "dtype": "bf16",
+                "parameters": {},
+            }
+    )
+    assert any(
+        check.code == "runtime.dtype" and check.status == "failed"
+        for check in invalid_pair.checks
+    )
+
 
 def test_benchmark_plan_validates_selection_integrity_and_collisions(tmp_path: Path) -> None:
     _, manifest_path = generate_smoke_corpus(

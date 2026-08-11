@@ -37,6 +37,9 @@ def test_external_worker_protocol_runs_in_subprocess(tmp_path: Path) -> None:
 
     assert record.adapter_metrics["worker_protocol_version"] == 1
     assert record.adapter_metrics["protocol_fixture"] is True
+    assert record.runtime.status == "verified"
+    assert record.runtime.resolved is not None
+    assert record.runtime.resolved.provider == "pillow-cpu"
     assert (run_directory / record.artifacts["worker_request"]).is_file()
     assert (run_directory / record.artifacts["worker_response"]).is_file()
     assert (run_directory / record.artifacts["worker_stdout"]).is_file()
@@ -57,7 +60,9 @@ def _open_reference_worker(
                 "max_stderr_bytes": max_log_bytes,
             }
         )
-        manifest = manifest.model_copy(update={"external_worker": worker})
+        manifest = manifest.model_copy(
+            update={"runtime": manifest.runtime.model_copy(update={"external_worker": worker})}
+        )
     runtime = RuntimeContext(
         device="cpu",
         dtype="uint8",
@@ -94,7 +99,9 @@ def test_one_shot_worker_logs_are_streamed_and_bounded(tmp_path: Path) -> None:
     worker = manifest.external_worker.model_copy(
         update={"max_stdout_bytes": 1024, "max_stderr_bytes": 1024}
     )
-    manifest = manifest.model_copy(update={"external_worker": worker})
+    manifest = manifest.model_copy(
+        update={"runtime": manifest.runtime.model_copy(update={"external_worker": worker})}
+    )
     runtime = RuntimeContext(device="cpu", dtype="uint8", run_directory=tmp_path / "run")
     source = tmp_path / "source.png"
     Image.new("RGB", (8, 8), (1, 2, 3)).save(source)

@@ -1,50 +1,67 @@
-schema_version: 1
+schema_version: 2
 id: realplksr-spandrel
 display_name: Real-PLKSR via Spandrel
-family: convolutional-super-resolution
 status: experimental
-adapter: spandrel
-implementation:
-  repository: https://github.com/chaiNNer-org/spandrel
-  revision: main
-  code_license: MIT
-  python: ">=3.11"
-checkpoint:
-  source: user-supplied
-  revision: null
-  sha256: null
-  license: review-required
-  redistributable: false
-  commercial_use: null
-  required: true
-capabilities:
-  scales: [2, 4]
+model:
+  family: convolutional-super-resolution
+  task: image-super-resolution
+  domains: [general, photo]
+  native_scales: [2, 4]
   arbitrary_target_size: true
-  devices: [cuda, mps, cpu]
-  dtypes: [fp16, fp32]
+  channels:
+    input: [rgb, rgba]
+    output: [rgb, rgba]
+    alpha: passthrough
   deterministic_seed: true
-  alpha: passthrough
-  tiling:
-    pixel: true
-    latent: false
-    vae: false
-parameters:
-  tile_size:
-    type: integer
-    default: 512
-    minimum: 0
-    maximum: 4096
-    description: Core tile edge in source pixels; 0 disables external tiling.
-  tile_overlap:
-    type: integer
-    default: 32
-    minimum: 0
-    maximum: 256
-    description: Source-pixel context added around each core tile.
-  allow_tf32:
-    type: boolean
-    default: false
-    description: Permit CUDA TF32 kernels; disabled by default for reproducibility.
+  tiling: {pixel: true, latent: false, vae: false}
+  controls:
+    tile_size:
+      type: integer
+      default: 512
+      minimum: 0
+      maximum: 4096
+      description: Core tile edge in source pixels; 0 disables external tiling.
+    tile_overlap:
+      type: integer
+      default: 32
+      minimum: 0
+      maximum: 256
+      description: Source-pixel context added around each core tile.
+    allow_tf32:
+      type: boolean
+      default: false
+      description: Permit CUDA TF32 kernels; disabled by default for reproducibility.
+  implementation:
+    repository: https://github.com/chaiNNer-org/spandrel
+    revision: main
+    code_license: MIT
+    python: ">=3.11"
+  checkpoint:
+    source: user-supplied
+    revision: null
+    sha256: null
+    license: review-required
+    redistributable: false
+    commercial_use: null
+    required: true
+runtime:
+  id: spandrel-pytorch
+  framework: pytorch-spandrel
+  adapter: spandrel
+  execution: in-process
+  providers:
+    - {id: torch-cuda, device: cuda, dtypes: [fp16, fp32, bf16]}
+    - {id: torch-mps, device: mps, dtypes: [fp16, fp32]}
+    - {id: torch-cpu, device: cpu, dtypes: [fp32, bf16]}
+  conversion:
+    mode: load-time
+    format: torch-module
+    cacheable: true
+  cache:
+    mode: memory
+    scope: session
+    key_fields: [weights, runtime, provider, device, dtype, tiling]
+  contract_status: declared
 notes:
   - Spandrel detects the architecture from a user-provided checkpoint.
   - The architecture implementation licence does not establish the checkpoint licence.

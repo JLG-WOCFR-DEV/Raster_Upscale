@@ -4,9 +4,10 @@ Les preuves canoniques ont chacune leur propre contrat :
 
 | Document | Discriminant | Schéma exporté |
 | --- | --- | --- |
-| `run.json` | `document_type: run` | `schemas/run-record-v3.schema.json` |
-| `session.json` | `document_type: benchmark-session` | `schemas/benchmark-session-v3.schema.json` |
+| `run.json` | `document_type: run` | `schemas/run-record-v4.schema.json` |
+| `session.json` | `document_type: benchmark-session` | `schemas/benchmark-session-v4.schema.json` |
 | `evidence-manifest.json` | `document_type: evidence-bundle` | `schemas/evidence-bundle-v2.schema.json` |
+| manifeste modèle | — | `schemas/model-manifest-v2.schema.json` |
 
 Les enveloppes et événements de la CLI utilisent un contrat indépendant v1, documenté dans
 [machine-contract.md](machine-contract.md), avec leurs propres JSON Schemas.
@@ -37,6 +38,12 @@ La migration v2 → v3 concerne les runs et sessions : elle ajoute `reproducibil
 la provenance résolue des assets/environnements. Une preuve historique est toujours migrée
 `unqualified` avec une raison explicite ; une migration ne fabrique jamais les hashes absents.
 Le manifeste de bundle reste en v2, son contrat n'ayant pas changé.
+
+La migration v3 → v4 concerne les runs et sessions : elle ajoute la demande runtime et les
+valeurs réellement résolues. Une preuve antérieure reste `runtime.status: unverified` ; sa
+précision historique ne permet pas de reconstruire après coup framework, provider, conversion
+ou cache. Les manifestes modèle v1 sont également lisibles, mais leur contrat runtime migré
+porte `legacy-unverified` jusqu'à une déclaration v2 explicite.
 
 ## Export et contrôle de dérive
 
