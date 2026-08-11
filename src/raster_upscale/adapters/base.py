@@ -14,6 +14,7 @@ class RuntimeContext:
     device: str
     dtype: str
     run_directory: Path
+    cache_directory: Path | None = None
 
 
 @dataclass(frozen=True)

@@ -25,6 +25,7 @@ from raster_upscale.metrics.reference import compute_reference_metrics
 from raster_upscale.metrics.seams import compute_seam_metrics
 from raster_upscale.models.cache import AssetState, ModelAssetError, ModelAssetStore
 from raster_upscale.models.provenance import (
+    ReproducibilityRecord,
     build_reproducibility_record,
     unqualified_reproducibility,
 )
@@ -39,6 +40,14 @@ from raster_upscale.runs.runtime import (
     resolve_loaded_runtime,
     resolve_result_runtime,
     unresolved_runtime,
+)
+from raster_upscale.runs.runtime_cache import (
+    RuntimeCacheIdentity,
+    RuntimeCacheStatus,
+    create_session_cache_directory,
+    remove_session_cache_directory,
+    resolve_runtime_cache_identity,
+    unresolved_runtime_cache,
 )
 from raster_upscale.runs.schema import (
     ErrorRecord,
@@ -95,58 +104,86 @@ class RunOrchestrator:
         available, reason = adapter.availability(manifest, runtime)
         if not available:
             raise RuntimeError(f"Model '{model_id}' is unavailable: {reason}")
+        runtime_cache_directory = create_session_cache_directory(manifest)
+        runtime = RuntimeContext(
+            device=device,
+            dtype=dtype,
+            run_directory=session_directory,
+            cache_directory=runtime_cache_directory,
+        )
         load_request = ModelLoadRequest(
             seed=seed,
             parameters=effective_parameters,
             model_path=model_path,
         )
-        started = time.perf_counter()
-        loaded_model = adapter.load(manifest, runtime, load_request)
-        load_seconds = time.perf_counter() - started
-        runtime_resolution = resolve_loaded_runtime(
-            manifest,
-            loaded_model,
-            requested_device=device,
-            requested_dtype=dtype,
-        )
-        actual_dtype = (
-            runtime_resolution.resolved.dtype
-            if runtime_resolution.resolved is not None
-            else _loaded_model_actual_dtype(manifest, loaded_model, requested=dtype)
-        )
-        environment = collect_environment()
         try:
-            provenance = build_reproducibility_record(
+            started = time.perf_counter()
+            loaded_model = adapter.load(manifest, runtime, load_request)
+            load_seconds = time.perf_counter() - started
+            runtime_resolution = resolve_loaded_runtime(
+                manifest,
+                loaded_model,
+                requested_device=device,
+                requested_dtype=dtype,
+            )
+            actual_dtype = (
+                runtime_resolution.resolved.dtype
+                if runtime_resolution.resolved is not None
+                else _loaded_model_actual_dtype(manifest, loaded_model, requested=dtype)
+            )
+            environment = collect_environment()
+            try:
+                provenance = build_reproducibility_record(
+                    manifest=manifest,
+                    parent_environment=environment.model_dump(mode="json"),
+                    model_path=model_path,
+                    model_path_sha256=model_path_hash,
+                    loaded_model=loaded_model,
+                )
+            except (OSError, ValueError) as exc:
+                provenance = unqualified_reproducibility(
+                    f"provenance collection failed: {type(exc).__name__}: {exc}"
+                )
+            provenance = _qualify_provenance_with_runtime(provenance, runtime_resolution)
+            runtime_cache = resolve_runtime_cache_identity(
                 manifest=manifest,
-                parent_environment=environment.model_dump(mode="json"),
+                runtime=runtime_resolution,
+                provenance=provenance,
+                parameters=effective_parameters,
+                model_path_sha256=model_path_hash,
+            )
+            provenance = _qualify_provenance_with_runtime_cache(
+                provenance,
+                runtime_cache,
+            )
+            reproducibility_status = "qualified" if not provenance.reasons else "unqualified"
+            return ModelSession(
+                manifest=manifest,
+                adapter=adapter,
+                loaded_model=loaded_model,
+                device=device,
+                dtype=dtype,
+                actual_dtype=actual_dtype,
+                seed=seed,
+                parameters=effective_parameters,
                 model_path=model_path,
                 model_path_sha256=model_path_hash,
-                loaded_model=loaded_model,
+                model_security=model_security,
+                reproducibility_status=reproducibility_status,
+                provenance=provenance,
+                runtime=runtime_resolution,
+                runtime_cache=runtime_cache,
+                runtime_cache_directory=runtime_cache_directory,
+                directory=session_directory,
+                load_seconds=load_seconds,
             )
-        except (OSError, ValueError) as exc:
-            provenance = unqualified_reproducibility(
-                f"provenance collection failed: {type(exc).__name__}: {exc}"
-            )
-        provenance = _qualify_provenance_with_runtime(provenance, runtime_resolution)
-        reproducibility_status = "qualified" if not provenance.reasons else "unqualified"
-        return ModelSession(
-            manifest=manifest,
-            adapter=adapter,
-            loaded_model=loaded_model,
-            device=device,
-            dtype=dtype,
-            actual_dtype=actual_dtype,
-            seed=seed,
-            parameters=effective_parameters,
-            model_path=model_path,
-            model_path_sha256=model_path_hash,
-            model_security=model_security,
-            reproducibility_status=reproducibility_status,
-            provenance=provenance,
-            runtime=runtime_resolution,
-            directory=session_directory,
-            load_seconds=load_seconds,
-        )
+        except Exception:
+            if "loaded_model" in locals():
+                with suppress(Exception):
+                    adapter.unload(loaded_model)
+            with suppress(Exception):
+                remove_session_cache_directory(runtime_cache_directory)
+            raise
 
     def run(
         self,
@@ -274,6 +311,11 @@ class RunOrchestrator:
                     reason="runtime has not been loaded",
                 )
             ),
+            runtime_cache=(
+                model_session.runtime_cache
+                if model_session is not None
+                else unresolved_runtime_cache("runtime cache has not been loaded")
+            ),
             environment=environment,
             context=record_context,
         )
@@ -289,6 +331,7 @@ class RunOrchestrator:
         loaded_model: Any = None
         adapter = None
         owns_loaded_model = model_session is None
+        runtime_cache_directory: Path | None = None
 
         try:
             progress_tracker.begin(
@@ -345,7 +388,16 @@ class RunOrchestrator:
                     )
                 progress_tracker.update(1, message="Input geometry resolved")
 
-                runtime = RuntimeContext(device=device, dtype=dtype, run_directory=run_directory)
+                if model_session is not None:
+                    runtime_cache_directory = model_session.runtime_cache_directory
+                else:
+                    runtime_cache_directory = create_session_cache_directory(manifest)
+                runtime = RuntimeContext(
+                    device=device,
+                    dtype=dtype,
+                    run_directory=run_directory,
+                    cache_directory=runtime_cache_directory,
+                )
                 inference_request = InferenceRequest(
                     input_path=prepared.path,
                     output_path=artifacts_directory / "output.png",
@@ -372,7 +424,10 @@ class RunOrchestrator:
                     }
                     record.adapter_metrics["model_session_reused"] = True
                     record.adapter_metrics["model_session_use_index"] = use_index
-                    progress_tracker.update(1, message="Model session ready")
+                    progress_tracker.update(
+                        1,
+                        message=_runtime_cache_message(model_session.runtime_cache),
+                    )
                 else:
                     adapter = self.adapters.get(manifest.adapter)
                     available, reason = adapter.availability(manifest, runtime)
@@ -429,8 +484,25 @@ class RunOrchestrator:
                     record.reproducibility_status = (
                         "qualified" if not record.provenance.reasons else "unqualified"
                     )
+                    record.runtime_cache = resolve_runtime_cache_identity(
+                        manifest=manifest,
+                        runtime=record.runtime,
+                        provenance=record.provenance,
+                        parameters=effective_parameters,
+                        model_path_sha256=model_path_hash,
+                    )
+                    record.provenance = _qualify_provenance_with_runtime_cache(
+                        record.provenance,
+                        record.runtime_cache,
+                    )
+                    record.reproducibility_status = (
+                        "qualified" if not record.provenance.reasons else "unqualified"
+                    )
                     record.adapter_metrics["model_session_reused"] = False
-                    progress_tracker.update(1, message="Model loaded")
+                    progress_tracker.update(
+                        1,
+                        message=_runtime_cache_message(record.runtime_cache),
+                    )
 
                 progress_tracker.begin(
                     "inference",
@@ -447,6 +519,8 @@ class RunOrchestrator:
                     unload_start = time.perf_counter()
                     adapter.unload(loaded_model)
                     loaded_model = None
+                    remove_session_cache_directory(runtime_cache_directory)
+                    runtime_cache_directory = None
                     timings.unload_seconds = time.perf_counter() - unload_start
 
                 progress_tracker.begin(
@@ -650,6 +724,10 @@ class RunOrchestrator:
                         details={"run_id": record.run_id},
                     )
             raise RunExecutionError(str(exc), run_directory) from exc
+        finally:
+            if owns_loaded_model:
+                with suppress(Exception):
+                    remove_session_cache_directory(runtime_cache_directory)
 
 
 def _resolve_model_path(
@@ -733,6 +811,37 @@ def _qualify_provenance_with_runtime(
     runtime_reasons = [f"runtime unverified: {reason}" for reason in runtime.reasons]
     reasons = list(dict.fromkeys([*base_reasons, *runtime_reasons]))
     return provenance.model_copy(update={"reasons": reasons})
+
+
+def _qualify_provenance_with_runtime_cache(
+    provenance: ReproducibilityRecord,
+    runtime_cache: RuntimeCacheIdentity,
+) -> ReproducibilityRecord:
+    base_reasons = [
+        reason
+        for reason in provenance.reasons
+        if not reason.startswith("runtime cache unverified: ")
+    ]
+    cache_reasons = (
+        [
+            f"runtime cache unverified: {reason}"
+            for reason in runtime_cache.reasons
+        ]
+        if runtime_cache.status is RuntimeCacheStatus.UNVERIFIED
+        else []
+    )
+    reasons = list(dict.fromkeys([*base_reasons, *cache_reasons]))
+    return provenance.model_copy(update={"reasons": reasons})
+
+
+def _runtime_cache_message(runtime_cache: RuntimeCacheIdentity) -> str:
+    if runtime_cache.status is RuntimeCacheStatus.DISABLED:
+        return "Model loaded; runtime cache disabled"
+    key = runtime_cache.key_sha256[:12] if runtime_cache.key_sha256 else "unresolved"
+    return (
+        f"Model loaded; runtime cache {runtime_cache.status.value} "
+        f"({runtime_cache.isolation}, key {key})"
+    )
 
 
 def _write_record(run_directory: Path, record: RunRecord) -> None:

@@ -33,6 +33,8 @@ def test_batch_benchmark_creates_aggregate_report(tmp_path: Path) -> None:
     assert session.requested_dtype == "uint8"
     assert session.actual_dtype == "uint8"
     assert session.precision_status == "verified"
+    assert session.schema_version == 5
+    assert session.runtime_cache.status == "disabled"
     assert (session_directory / "session.json").is_file()
     assert (session_directory / "summary.json").is_file()
     assert (session_directory / "results.csv").is_file()

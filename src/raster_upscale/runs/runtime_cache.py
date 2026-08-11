@@ -1,0 +1,286 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import shutil
+import tempfile
+from enum import StrEnum
+from pathlib import Path
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from raster_upscale.manifests.schema import AdapterKind, ModelManifest
+from raster_upscale.models.provenance import ReproducibilityRecord
+from raster_upscale.runs.runtime import RuntimeResolutionRecord, RuntimeResolutionStatus
+
+
+class StrictModel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class RuntimeCacheStatus(StrEnum):
+    DISABLED = "disabled"
+    VERIFIED = "verified"
+    UNVERIFIED = "unverified"
+
+
+class RuntimeCacheIdentity(StrictModel):
+    key_version: int = Field(default=1, ge=1)
+    status: RuntimeCacheStatus
+    key_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    scope: str
+    mode: str
+    isolation: str
+    key_fields: list[str] = Field(default_factory=list)
+    material: dict[str, Any] = Field(default_factory=dict)
+    reasons: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def validate_status(self) -> RuntimeCacheIdentity:
+        if self.status is RuntimeCacheStatus.VERIFIED:
+            if self.key_sha256 is None:
+                raise ValueError("verified runtime cache requires a key")
+            if self.reasons:
+                raise ValueError("verified runtime cache cannot contain failure reasons")
+        elif self.status is RuntimeCacheStatus.UNVERIFIED and not self.reasons:
+            raise ValueError("unverified runtime cache requires at least one reason")
+        elif self.status is RuntimeCacheStatus.DISABLED:
+            if self.key_sha256 is not None or self.material or self.reasons:
+                raise ValueError("disabled runtime cache cannot contain key material")
+        return self
+
+
+def disabled_runtime_cache() -> RuntimeCacheIdentity:
+    return RuntimeCacheIdentity(
+        status=RuntimeCacheStatus.DISABLED,
+        scope="request",
+        mode="none",
+        isolation="not-applicable",
+    )
+
+
+def unresolved_runtime_cache(reason: str) -> RuntimeCacheIdentity:
+    return RuntimeCacheIdentity(
+        status=RuntimeCacheStatus.UNVERIFIED,
+        scope="unknown",
+        mode="unknown",
+        isolation="unverified",
+        reasons=[reason],
+    )
+
+
+def create_session_cache_directory(manifest: ModelManifest) -> Path | None:
+    """Isolate filesystem-backed framework caches for one loaded model session."""
+
+    cache = manifest.runtime.cache
+    if cache.scope != "session" or cache.mode not in {"filesystem", "hybrid"}:
+        return None
+    return Path(tempfile.mkdtemp(prefix=f"raster-upscale-{manifest.id}-runtime-"))
+
+
+def remove_session_cache_directory(path: Path | None) -> None:
+    if path is None:
+        return
+    resolved = path.resolve()
+    temporary_root = Path(tempfile.gettempdir()).resolve()
+    resolved.relative_to(temporary_root)
+    if not resolved.name.startswith("raster-upscale-") or "-runtime-" not in resolved.name:
+        raise ValueError(f"refusing to remove unexpected runtime cache path: {resolved}")
+    shutil.rmtree(resolved, ignore_errors=False)
+
+
+def resolve_runtime_cache_identity(
+    *,
+    manifest: ModelManifest,
+    runtime: RuntimeResolutionRecord,
+    provenance: ReproducibilityRecord,
+    parameters: dict[str, Any],
+    model_path_sha256: str | None,
+) -> RuntimeCacheIdentity:
+    cache = manifest.runtime.cache
+    if cache.mode == "none":
+        return disabled_runtime_cache()
+
+    reasons: list[str] = []
+    required_fields = {"runtime", "provider", "device", "driver", "dtype", "shapes"}
+    if manifest.runtime.conversion.cacheable:
+        required_fields.add("weights")
+    missing_key_fields = sorted(required_fields.difference(cache.key_fields))
+    if missing_key_fields:
+        reasons.append(
+            "runtime cache declaration omits required key fields: "
+            + ", ".join(missing_key_fields)
+        )
+    resolved = runtime.resolved
+    if runtime.status is not RuntimeResolutionStatus.VERIFIED or resolved is None:
+        reasons.append("runtime resolution is not verified")
+
+    assets = sorted(
+        (
+            {
+                "id": asset.id,
+                "role": asset.role.value,
+                "sha256": asset.sha256,
+                "revision": asset.revision,
+            }
+            for asset in provenance.assets
+        ),
+        key=lambda item: (item["role"], item["id"]),
+    )
+    if model_path_sha256 and not any(item["sha256"] == model_path_sha256 for item in assets):
+        assets.append(
+            {
+                "id": "model-path",
+                "role": "checkpoint",
+                "sha256": model_path_sha256,
+                "revision": None,
+            }
+        )
+    if manifest.runtime.conversion.cacheable and not assets:
+        reasons.append("cacheable conversion has no resolved asset fingerprint")
+    if any(not item["sha256"] for item in assets):
+        reasons.append("one or more runtime assets lack a content fingerprint")
+
+    environment = (
+        provenance.worker_environment
+        if manifest.adapter is AdapterKind.EXTERNAL
+        else provenance.environment
+    )
+    if environment is None:
+        reasons.append("runtime environment fingerprint is missing")
+    environment_hash = environment.sha256 if environment is not None else None
+    driver = _driver_material(
+        resolved.device if resolved is not None else "unknown",
+        environment.details if environment is not None else {},
+    )
+    if driver["status"] != "verified":
+        reasons.append(str(driver["reason"]))
+
+    if cache.scope == "global" and cache.mode in {"filesystem", "hybrid"}:
+        reasons.append("global filesystem runtime cache is not managed yet")
+        isolation = "global-reuse-refused"
+    elif cache.scope == "session" and cache.mode in {"filesystem", "hybrid"}:
+        if resolved is not None and resolved.device.split(":", maxsplit=1)[0] == "mlx":
+            reasons.append(
+                "Metal kernel cache is system managed and cannot be isolated by MLX"
+            )
+            isolation = "isolated-session-directory-partial"
+        else:
+            isolation = "isolated-session-directory"
+    elif cache.scope == "session" and cache.mode == "memory":
+        isolation = "loaded-session-instance"
+    else:
+        isolation = f"{cache.scope}-{cache.mode}"
+
+    material: dict[str, Any] = {
+        "weights": assets,
+        "runtime": {
+            "id": resolved.runtime_id if resolved is not None else manifest.runtime.id,
+            "framework": resolved.framework if resolved is not None else manifest.runtime.framework,
+            "execution": (
+                resolved.execution if resolved is not None else manifest.runtime.execution.value
+            ),
+            "environment_sha256": environment_hash,
+            "conversion": manifest.runtime.conversion.model_dump(mode="json"),
+        },
+        "provider": resolved.provider if resolved is not None else None,
+        "device": {
+            "requested": runtime.requested.device,
+            "resolved": resolved.device if resolved is not None else None,
+            "fingerprint": driver,
+        },
+        "driver": driver,
+        "dtype": resolved.dtype if resolved is not None else runtime.requested.dtype,
+        "quantization": _selected_parameters(parameters, ("quant",)),
+        "tiling": _selected_parameters(parameters, ("tile", "overlap")),
+        "shapes": {"profile": "dynamic-per-request"},
+    }
+    key_sha256 = _canonical_sha256(
+        {
+            "key_version": 1,
+            "key_fields": list(cache.key_fields),
+            "material": material,
+        }
+    )
+    unique_reasons = list(dict.fromkeys(reasons))
+    return RuntimeCacheIdentity(
+        status=(
+            RuntimeCacheStatus.UNVERIFIED
+            if unique_reasons
+            else RuntimeCacheStatus.VERIFIED
+        ),
+        key_sha256=key_sha256,
+        scope=cache.scope,
+        mode=cache.mode,
+        isolation=isolation,
+        key_fields=list(cache.key_fields),
+        material=material,
+        reasons=unique_reasons,
+    )
+
+
+def _selected_parameters(
+    parameters: dict[str, Any],
+    fragments: tuple[str, ...],
+) -> dict[str, Any]:
+    return {
+        key: parameters[key]
+        for key in sorted(parameters)
+        if any(fragment in key.lower() for fragment in fragments)
+    }
+
+
+def _driver_material(device: str, details: dict[str, Any]) -> dict[str, Any]:
+    family = device.lower().split(":", maxsplit=1)[0]
+    runtime = details.get("runtime") if isinstance(details.get("runtime"), dict) else {}
+    base = {
+        "family": family,
+        "os_release": details.get("os_release"),
+        "machine": details.get("machine"),
+    }
+    if family == "cuda":
+        driver = runtime.get("driver")
+        cuda = runtime.get("cuda")
+        device_name = runtime.get("device")
+        if not driver or not cuda or not device_name:
+            return {
+                **base,
+                "status": "unverified",
+                "driver": driver,
+                "runtime": cuda,
+                "device": device_name,
+                "reason": "CUDA cache identity lacks driver, runtime, or device fingerprint",
+            }
+        return {
+            **base,
+            "status": "verified",
+            "driver": driver,
+            "runtime": cuda,
+            "device": device_name,
+        }
+    if family in {"mlx", "mps"}:
+        if not base["os_release"] or not base["machine"]:
+            return {
+                **base,
+                "status": "unverified",
+                "reason": "Metal cache identity lacks OS or machine fingerprint",
+            }
+        return {**base, "status": "verified"}
+    if not base["os_release"] or not base["machine"]:
+        return {
+            **base,
+            "status": "unverified",
+            "reason": "runtime cache identity lacks OS or machine fingerprint",
+        }
+    return {**base, "status": "verified"}
+
+
+def _canonical_sha256(value: Any) -> str:
+    payload = json.dumps(
+        value,
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+    ).encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()

@@ -1,0 +1,41 @@
+{
+  "schema_version": 4,
+  "document_type": "benchmark-session",
+  "session_id": "v4-session",
+  "created_at": "2026-04-01T00:00:00Z",
+  "completed_at": "2026-04-01T00:00:02Z",
+  "model_id": "lanczos",
+  "corpus_manifest": "/v4/corpus.json",
+  "corpus_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+  "device": "cpu",
+  "dtype": "uint8",
+  "requested_dtype": "uint8",
+  "actual_dtype": "uint8",
+  "precision_status": "verified",
+  "reproducibility_status": "unqualified",
+  "provenance": {
+    "reasons": ["fixture provenance is intentionally incomplete"],
+    "assets": [],
+    "environment": null,
+    "worker_environment": null
+  },
+  "runtime": {
+    "status": "verified",
+    "requested": {"provider": "auto", "device": "cpu", "dtype": "uint8"},
+    "resolved": {
+      "runtime_id": "pillow-lanczos",
+      "framework": "pillow",
+      "execution": "in-process",
+      "provider": "pillow-cpu",
+      "device": "cpu",
+      "dtype": "uint8",
+      "conversion": {"mode": "none", "format": null, "cacheable": false},
+      "cache": {"mode": "none", "scope": "request", "key_fields": []}
+    },
+    "reasons": [],
+    "fallbacks": []
+  },
+  "seed": 7,
+  "parameters": {},
+  "results": []
+}

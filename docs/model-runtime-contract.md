@@ -24,7 +24,7 @@ la conversion ou le cache historiques.
 
 ## Résolution pendant un run
 
-Le run et la session de benchmark v4 conservent :
+Le run et la session de benchmark v5 conservent :
 
 - `runtime.requested`: provider (`auto` tant qu'il n'existe pas d'option provider publique),
   device et dtype demandés ;
@@ -40,3 +40,25 @@ non vérifiée rend la reproductibilité globale non qualifiée.
 Les workers persistants publient leur résolution dans l'événement `ready`. Un worker one-shot
 la publie avec sa réponse. Le core valide ces valeurs contre le manifeste avant de conserver le
 run comme succès.
+
+## Identité du cache runtime
+
+`runtime_cache` sépare la déclaration du manifeste de l'identité effectivement calculée. Sa
+clé SHA-256 canonique v1 couvre les hashes des poids et du code, la recette de conversion, le
+runtime et son environnement, provider/device/driver, dtype, quantification, tiling et profil
+de formes. Une clé reste enregistrée quand son statut est `unverified`, mais elle n'autorise
+alors aucune conclusion de compatibilité.
+
+Les caches mémoire sont bornés à l'instance chargée. Les caches framework filesystem/hybrides
+de portée `session` reçoivent un répertoire temporaire isolé via
+`RASTER_UPSCALE_RUNTIME_CACHE`, `CUDA_CACHE_PATH` et `TORCHINDUCTOR_CACHE_DIR`, supprimé après
+fermeture du modèle. Un cache global déclaré sans backend administré est marqué
+`global-reuse-refused` et rend la reproductibilité non qualifiée.
+
+MLX fait exception : son cache de kernels Metal est administré par le système et persiste
+entre redémarrages, comme l'indique la
+[documentation officielle MLX](https://ml-explore.github.io/mlx/build/html/install.html) ;
+l'API ne documente pas de répertoire d'isolation. Une session
+MLX est donc `isolated-session-directory-partial` et reste non qualifiée pour la réutilisation
+de cache, plutôt que de détourner une variable non documentée. Les événements de chargement
+exposent le statut, l'isolation et un préfixe de clé, sans publier de chemin local.

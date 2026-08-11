@@ -389,7 +389,7 @@ class ExternalProcessAdapter(ModelAdapter):
             network_access=spec.network_access,
         )
         command = tuple(isolated)
-        environment = _worker_environment(spec)
+        environment = _worker_environment(spec, runtime.cache_directory)
         working_directory = _working_directory(spec, runtime.run_directory)
         process = subprocess.Popen(
             list(command),
@@ -503,7 +503,7 @@ class ExternalProcessAdapter(ModelAdapter):
         return_code, stdout_stats, stderr_stats = _run_one_shot_process(
             command,
             cwd=_working_directory(loaded_model.spec, runtime.run_directory),
-            env=_worker_environment(loaded_model.spec),
+            env=_worker_environment(loaded_model.spec, runtime.cache_directory),
             timeout=loaded_model.spec.timeout_seconds,
             stdout_path=paths.stdout,
             stderr_path=paths.stderr,
@@ -1014,11 +1014,24 @@ def _log_metrics(stdout: _LogStats, stderr: _LogStats) -> dict[str, object]:
     }
 
 
-def _worker_environment(spec: ExternalWorkerSpec) -> dict[str, str]:
+def _worker_environment(
+    spec: ExternalWorkerSpec,
+    cache_directory: Path | None = None,
+) -> dict[str, str]:
     inherited = _DEFAULT_WORKER_ENVIRONMENT.union(spec.environment_passthrough)
     environment = {name: os.environ[name] for name in inherited if name in os.environ}
     _normalise_pythonpath(environment)
     environment.update(spec.environment_variables)
+    if cache_directory is not None:
+        cache = cache_directory.resolve()
+        cache.mkdir(parents=True, exist_ok=True)
+        environment.update(
+            {
+                "RASTER_UPSCALE_RUNTIME_CACHE": str(cache),
+                "CUDA_CACHE_PATH": str(cache / "cuda"),
+                "TORCHINDUCTOR_CACHE_DIR": str(cache / "torchinductor"),
+            }
+        )
     if spec.environment:
         environment["RASTER_UPSCALE_WORKER_ENVIRONMENT"] = spec.environment
     return environment

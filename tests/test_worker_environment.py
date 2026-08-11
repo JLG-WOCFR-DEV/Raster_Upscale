@@ -100,6 +100,48 @@ def test_worker_environment_passthrough_rejects_invalid_names() -> None:
         ExternalWorkerSpec(environment_passthrough=["BAD=NAME"])
 
 
+def test_worker_framework_caches_are_isolated_to_runtime_directory(
+    tmp_path: Path,
+) -> None:
+    manifest = ManifestRepository().get("worker-reference")
+    source = tmp_path / "source-cache.png"
+    Image.new("RGB", (8, 8), (1, 2, 3)).save(source)
+    cache = tmp_path / "isolated-runtime-cache"
+    runtime = RuntimeContext(
+        device="cpu",
+        dtype="uint8",
+        run_directory=tmp_path / "cache-run",
+        cache_directory=cache,
+    )
+    adapter = ExternalProcessAdapter()
+    loaded = adapter.load(manifest, runtime, ModelLoadRequest(seed=7, parameters={}))
+    result = adapter.infer(
+        loaded,
+        manifest,
+        runtime,
+        InferenceRequest(
+            input_path=source,
+            output_path=runtime.run_directory / "artifacts" / "output.png",
+            geometry=resolve_target_geometry(8, 8, scale=2),
+            seed=7,
+            parameters={
+                "_report_environment": [
+                    "RASTER_UPSCALE_RUNTIME_CACHE",
+                    "CUDA_CACHE_PATH",
+                    "TORCHINDUCTOR_CACHE_DIR",
+                ]
+            },
+        ),
+    )
+
+    reported = result.metrics["reported_environment"]
+    assert reported["RASTER_UPSCALE_RUNTIME_CACHE"] == str(cache.resolve())
+    assert reported["CUDA_CACHE_PATH"] == str(cache.resolve() / "cuda")
+    assert reported["TORCHINDUCTOR_CACHE_DIR"] == str(
+        cache.resolve() / "torchinductor"
+    )
+
+
 def test_pickle_worker_requires_parent_verified_model_path(tmp_path: Path) -> None:
     manifest = ManifestRepository().get("pisasr")
     with pytest.raises(ValueError, match="--model-path is required"):

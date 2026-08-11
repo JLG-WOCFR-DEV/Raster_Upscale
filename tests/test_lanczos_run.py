@@ -45,6 +45,8 @@ def test_lanczos_run_is_self_contained(tmp_path: Path) -> None:
 
     stored = json.loads((run_directory / "run.json").read_text(encoding="utf-8"))
     assert stored["status"] == "succeeded"
+    assert stored["schema_version"] == 5
+    assert stored["runtime_cache"]["status"] == "disabled"
     assert stored["input"]["source"]["sha256"]
     assert stored["input"]["normalized"]["sha256"]
     assert stored["input"]["source"]["path"] != stored["input"]["normalized"]["path"]

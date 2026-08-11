@@ -17,8 +17,8 @@ class DocumentKind(StrEnum):
 
 
 CURRENT_EVIDENCE_SCHEMA_VERSIONS = {
-    DocumentKind.RUN: 4,
-    DocumentKind.BENCHMARK_SESSION: 4,
+    DocumentKind.RUN: 5,
+    DocumentKind.BENCHMARK_SESSION: 5,
     DocumentKind.EVIDENCE_BUNDLE: 3,
 }
 
@@ -63,6 +63,10 @@ def migrate_evidence_document(value: Any, *, kind: DocumentKind) -> Any:
         if version == 3 and kind in {DocumentKind.RUN, DocumentKind.BENCHMARK_SESSION}:
             payload = _migrate_v3_to_v4(payload, kind=kind)
             version = 4
+            continue
+        if version == 4 and kind in {DocumentKind.RUN, DocumentKind.BENCHMARK_SESSION}:
+            payload = _migrate_v4_to_v5(payload)
+            version = 5
             continue
         raise SchemaMigrationError(
             f"no migration from {kind.value} schema_version {version}"
@@ -136,6 +140,26 @@ def _migrate_v3_to_v4(payload: dict[str, Any], *, kind: DocumentKind) -> dict[st
             "resolved": None,
             "reasons": ["evidence predates resolved model/runtime contracts"],
             "fallbacks": [],
+        },
+    )
+    return migrated
+
+
+def _migrate_v4_to_v5(payload: dict[str, Any]) -> dict[str, Any]:
+    migrated = dict(payload)
+    migrated["schema_version"] = 5
+    migrated.setdefault(
+        "runtime_cache",
+        {
+            "key_version": 1,
+            "status": "unverified",
+            "key_sha256": None,
+            "scope": "unknown",
+            "mode": "unknown",
+            "isolation": "unverified",
+            "key_fields": [],
+            "material": {},
+            "reasons": ["evidence predates runtime cache identity"],
         },
     )
     return migrated

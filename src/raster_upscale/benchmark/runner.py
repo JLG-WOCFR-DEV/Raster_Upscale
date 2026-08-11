@@ -150,6 +150,7 @@ class BenchmarkRunner:
             session.reproducibility_status = model_session.reproducibility_status
             session.provenance = model_session.provenance
             session.runtime = model_session.runtime
+            session.runtime_cache = model_session.runtime_cache
             session.model_session = {
                 "session_id": model_session.session_id,
                 "load_seconds": model_session.load_seconds,
@@ -162,11 +163,18 @@ class BenchmarkRunner:
                 "reproducibility_status": model_session.reproducibility_status,
                 "provenance": model_session.provenance.model_dump(mode="json"),
                 "runtime": model_session.runtime.model_dump(mode="json"),
+                "runtime_cache": model_session.runtime_cache.model_dump(mode="json"),
                 "preflight_plan_hash": preflight_plan_hash,
                 "job": session.model_session.get("job"),
             }
             _write_session(session_directory, session)
-            progress_tracker.update(1, message=f"{model_id} ready")
+            progress_tracker.update(
+                1,
+                message=(
+                    f"{model_id} ready; runtime cache "
+                    f"{model_session.runtime_cache.status.value}"
+                ),
+            )
             if require_qualified and session.reproducibility_status != "qualified":
                 reasons = "; ".join(session.provenance.reasons) or "unknown reason"
                 raise ValueError(

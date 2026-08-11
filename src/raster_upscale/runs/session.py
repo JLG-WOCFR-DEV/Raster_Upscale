@@ -10,6 +10,10 @@ from raster_upscale.adapters.base import ModelAdapter
 from raster_upscale.manifests.schema import ModelManifest
 from raster_upscale.models.provenance import ReproducibilityRecord
 from raster_upscale.runs.runtime import RuntimeResolutionRecord
+from raster_upscale.runs.runtime_cache import (
+    RuntimeCacheIdentity,
+    remove_session_cache_directory,
+)
 
 
 @dataclass
@@ -30,6 +34,8 @@ class ModelSession:
     reproducibility_status: str
     provenance: ReproducibilityRecord
     runtime: RuntimeResolutionRecord
+    runtime_cache: RuntimeCacheIdentity
+    runtime_cache_directory: Path | None
     directory: Path
     load_seconds: float
     session_id: str = field(default_factory=lambda: uuid.uuid4().hex)
@@ -78,9 +84,12 @@ class ModelSession:
         if self.closed:
             return
         started = time.perf_counter()
-        self.adapter.unload(self.loaded_model)
-        self.unload_seconds = time.perf_counter() - started
-        self.closed = True
+        try:
+            self.adapter.unload(self.loaded_model)
+        finally:
+            remove_session_cache_directory(self.runtime_cache_directory)
+            self.unload_seconds = time.perf_counter() - started
+            self.closed = True
 
     def __enter__(self) -> ModelSession:
         return self

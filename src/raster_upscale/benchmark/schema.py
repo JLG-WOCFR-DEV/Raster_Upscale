@@ -12,6 +12,10 @@ from raster_upscale.models.provenance import (
     unqualified_reproducibility,
 )
 from raster_upscale.runs.runtime import RuntimeResolutionRecord, unresolved_runtime
+from raster_upscale.runs.runtime_cache import (
+    RuntimeCacheIdentity,
+    unresolved_runtime_cache,
+)
 
 
 class StrictModel(BaseModel):
@@ -35,7 +39,7 @@ class CaseBenchmarkRecord(StrictModel):
 
 
 class BenchmarkSessionRecord(StrictModel):
-    schema_version: Literal[4] = 4
+    schema_version: Literal[5] = 5
     document_type: Literal["benchmark-session"] = "benchmark-session"
     session_id: str
     created_at: datetime
@@ -59,6 +63,11 @@ class BenchmarkSessionRecord(StrictModel):
             device="unknown",
             dtype="unknown",
             reason="runtime has not been resolved",
+        )
+    )
+    runtime_cache: RuntimeCacheIdentity = Field(
+        default_factory=lambda: unresolved_runtime_cache(
+            "runtime cache has not been resolved"
         )
     )
     seed: int | None

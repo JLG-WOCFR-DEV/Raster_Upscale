@@ -4,8 +4,8 @@ Les preuves canoniques ont chacune leur propre contrat :
 
 | Document | Discriminant | Schéma exporté |
 | --- | --- | --- |
-| `run.json` | `document_type: run` | `schemas/run-record-v4.schema.json` |
-| `session.json` | `document_type: benchmark-session` | `schemas/benchmark-session-v4.schema.json` |
+| `run.json` | `document_type: run` | `schemas/run-record-v5.schema.json` |
+| `session.json` | `document_type: benchmark-session` | `schemas/benchmark-session-v5.schema.json` |
 | `evidence-manifest.json` | `document_type: evidence-bundle` | `schemas/evidence-bundle-v3.schema.json` |
 | manifeste modèle | — | `schemas/model-manifest-v2.schema.json` |
 | `job.json` | `document_type: job-journal` | `schemas/job-journal-v1.schema.json` |
@@ -53,6 +53,10 @@ précision historique ne permet pas de reconstruire après coup framework, provi
 ou cache. Les manifestes modèle v1 sont également lisibles, mais leur contrat runtime migré
 porte `legacy-unverified` jusqu'à une déclaration v2 explicite.
 
+La migration v4 → v5 ajoute `runtime_cache`. Une preuve antérieure reçoit une identité
+`unverified`, sans clé ni matériau reconstruits : connaître le runtime chargé ne suffit pas à
+retrouver après coup les paramètres de conversion, le driver et l'état du cache.
+
 ## Export et contrôle de dérive
 
 Régénérer les JSON Schemas après une modification intentionnelle :
@@ -62,5 +66,6 @@ python scripts/export_json_schemas.py --output schemas
 pytest tests/test_schema_migrations.py
 ```
 
-Le test compare les schémas générés aux fichiers versionnés et relit les trois fixtures v1. Une
-différence non régénérée ou une rupture de migration fait échouer la CI.
+Le test compare les schémas générés aux fichiers versionnés et relit les fixtures golden de
+chaque version historique. Une différence non régénérée ou une rupture de migration fait
+échouer la CI.

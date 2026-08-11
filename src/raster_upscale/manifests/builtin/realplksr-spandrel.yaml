@@ -60,7 +60,7 @@ runtime:
   cache:
     mode: memory
     scope: session
-    key_fields: [weights, runtime, provider, device, dtype, tiling]
+    key_fields: [weights, runtime, provider, device, driver, dtype, quantization, tiling, shapes]
   contract_status: declared
 notes:
   - Spandrel detects the architecture from a user-provided checkpoint.

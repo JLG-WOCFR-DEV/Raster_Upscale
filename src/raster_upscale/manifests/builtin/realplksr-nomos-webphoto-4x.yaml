@@ -62,7 +62,7 @@ runtime:
   cache:
     mode: memory
     scope: session
-    key_fields: [weights, runtime, provider, device, dtype, tiling]
+    key_fields: [weights, runtime, provider, device, driver, dtype, quantization, tiling, shapes]
   contract_status: declared
 notes:
   - Managed checkpoint with a pinned SHA-256 and explicit checkpoint licence.

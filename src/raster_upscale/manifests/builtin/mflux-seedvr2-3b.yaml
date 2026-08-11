@@ -99,7 +99,7 @@ runtime:
   cache:
     mode: hybrid
     scope: session
-    key_fields: [weights, runtime, provider, device, dtype, quantization]
+    key_fields: [weights, runtime, provider, device, driver, dtype, quantization, tiling, shapes]
   external_worker:
     protocol_version: 2
     mode: persistent

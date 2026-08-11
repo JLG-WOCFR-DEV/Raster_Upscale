@@ -158,6 +158,7 @@ class PiSAEngine:
                 extra_environment={
                     "engine": "pisasr",
                     "cuda": str(torch.version.cuda),
+                    "driver": _cuda_driver_version(),
                     "device": self.device_name,
                 },
             )
@@ -478,6 +479,31 @@ def _required_directory(environment_name: str) -> Path:
     if not path.is_dir():
         raise PiSAConfigurationError(f"{environment_name} is not a directory: {path}")
     return path
+
+
+def _cuda_driver_version() -> str | None:
+    try:
+        completed = subprocess.run(
+            [
+                "nvidia-smi",
+                "--query-gpu=driver_version",
+                "--format=csv,noheader",
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+    except (FileNotFoundError, subprocess.SubprocessError, OSError):
+        return None
+    versions = sorted(
+        {
+            line.strip()
+            for line in completed.stdout.splitlines()
+            if line.strip()
+        }
+    )
+    return ",".join(versions) or None
 
 
 def _git_revision(repository: Path) -> str | None:

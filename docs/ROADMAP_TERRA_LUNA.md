@@ -6,11 +6,11 @@ de durcissement présent dans le worktree.
 Cette roadmap ne traite pas chaque idée comme une obligation. Elle ordonne uniquement les
 options et améliorations qui renforcent le produit sans affaiblir sa reproductibilité.
 
-État d'exécution local au 11 août 2026 : `G0` et `G1` sont intégrés et validés ; `J1` et `J2`
-sont implémentés. L'option GitHub « immutable releases » reste volontairement différée à la demande
+État d'exécution local au 11 août 2026 : `G0` et `G1` sont intégrés et validés ; `J1`, `J2`
+et `J10` sont implémentés. L'option GitHub « immutable releases » reste volontairement différée à la demande
 du propriétaire et ne remet pas en cause l'immuabilité des artefacts construits localement.
-La prochaine ligne d'exécution est `J10`, puis `J8`, avant d'engager l'annulation et la reprise
-`J3`–`J4` sur leurs contrats de cache et de modèles stabilisés.
+La prochaine ligne d'exécution est `J8`, avant d'engager l'annulation et la reprise `J3`–`J4`
+sur leurs contrats de cache et de modèles stabilisés.
 
 Elle s'appuie sur l'[état de l'art open source et commercial au 9 août
 2026](STATE_OF_THE_ART_2026.md). Une capacité décrite par un fournisseur ou un papier reste
@@ -270,6 +270,6 @@ workflows essentiels sont accessibles au clavier.
 - Content Credentials C2PA 2.4 signés ; conserver d'abord le sidecar de preuve, puis évaluer
   signature, identité et interopérabilité après stabilisation des exports.
 
-La prochaine action recommandée est J10 : rendre le cache runtime reproductible, puis exposer
-ses états dans le gestionnaire de modèles J8. L'annulation et la reprise J3–J4 s'appuieront
-ensuite sur des identités de runtime stables plutôt que sur des chemins de cache implicites.
+La prochaine action recommandée est J8 : exposer dans le gestionnaire de modèles les assets,
+licences, formats, tailles, readiness runtime et identités de cache désormais disponibles.
+L'annulation et la reprise J3–J4 s'appuieront ensuite sur ces états stabilisés.

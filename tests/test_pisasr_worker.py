@@ -290,6 +290,16 @@ def test_pisasr_git_revision_and_seed_helpers(
     monkeypatch.setattr(pisa.subprocess, "run", fail_git)
     assert pisa._git_revision(tmp_path) is None
 
+    monkeypatch.setattr(
+        pisa.subprocess,
+        "run",
+        lambda *_args, **_kwargs: SimpleNamespace(stdout="590.1\n590.1\n"),
+    )
+    assert pisa._cuda_driver_version() == "590.1"
+
+    monkeypatch.setattr(pisa.subprocess, "run", fail_git)
+    assert pisa._cuda_driver_version() is None
+
     calls: list[tuple[str, int]] = []
     fake_torch = SimpleNamespace(
         manual_seed=lambda seed: calls.append(("cpu", seed)),

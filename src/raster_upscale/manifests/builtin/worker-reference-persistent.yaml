@@ -33,7 +33,7 @@ runtime:
   cache:
     mode: memory
     scope: session
-    key_fields: [runtime, provider, device, dtype]
+    key_fields: [runtime, provider, device, driver, dtype, shapes]
   external_worker:
     protocol_version: 2
     mode: persistent
