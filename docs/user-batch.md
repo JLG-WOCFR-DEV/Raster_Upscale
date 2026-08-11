@@ -9,26 +9,36 @@ dimensions, sa cible et sa destination.
 raster-upscale batch run photos/ "imports/**/*.jpg" \
   --model lanczos --scale 4 \
   --output-root batch-runs --output-dir exports \
-  --preserve-tree --on-conflict rename --progress plain
+  --preserve-tree --on-conflict rename --progress plain \
+  --output-format jpeg --quality 95
 ```
 
 Les suffixes lus sont BMP, JPEG, PNG, TIFF et WebP. Les liens symboliques sont refusés. En
 mode `--flatten`, deux entrées qui produiraient le même nom échouent au préflight ;
-`--preserve-tree` conserve leur chemin relatif. Le livrable est actuellement un PNG nommé
-`<stem><suffix>.png`, avec `-upscaled` comme suffixe par défaut.
+`--preserve-tree` conserve leur chemin relatif. `--output-format png|jpeg|webp|tiff` fixe
+l'extension ; JPEG et WebP acceptent `--quality` (95 par défaut). Le suffixe de nom vaut
+`-upscaled` par défaut.
 
 ## Exécution bornée
 
 Une seule `ModelSession` est chargée pour le batch. Le pipeline est volontairement borné à
 une image : décodage, inférence puis encodage s'enchaînent, avec une seule lane d'inférence.
 Cette backpressure limite la mémoire et évite une concurrence GPU implicite. Chaque image
-produit un run autonome sous `<batch>/runs/` ; sa copie de livraison est publiée atomiquement
-sous `--output-dir`.
+produit un run autonome sous `<batch>/runs/` ; son livrable dérivé est publié atomiquement
+sous `--output-dir`. La politique de conflit porte uniquement sur ce livrable et ne modifie
+jamais le PNG canonique.
 
-`batch.json` version 1 conserve le plan, le dtype demandé et réel, l'identité runtime, le
+`batch.json` version 2 conserve le plan, le dtype demandé et réel, l'identité runtime, le
 statut et l'historique de chaque item, ainsi que les chemins et SHA-256 du PNG canonique et du
-livrable. `job.json` conserve les transitions du job. Le schéma public est
-`schemas/user-batch-v1.schema.json`.
+livrable. Format, qualité, profondeur, mode, profil ICC, politique EXIF, paramètres d'encodeur
+et transformations sont enregistrés. `job.json` conserve les transitions du job. Les schémas
+publics sont `schemas/user-batch-v1.schema.json` (historique) et
+`schemas/user-batch-v2.schema.json` (courant).
+
+La livraison actuelle reste volontairement 8 bits. Elle ne réalise aucune conversion
+colorimétrique, conserve le profil ICC du PNG canonique et supprime l'EXIF applicatif. Une
+demande 16 bits est refusée jusqu'à validation du pipeline couleur S5 ; le programme n'étend
+pas artificiellement des valeurs 8 bits pour afficher un badge 16 bits.
 
 ## Conflits et reprise
 
@@ -43,6 +53,7 @@ raster-upscale batch run photos/ "imports/**/*.jpg" \
   --model lanczos --scale 4 \
   --output-root batch-runs --output-dir exports \
   --preserve-tree --on-conflict rename \
+  --output-format jpeg --quality 95 \
   --resume batch-runs/BATCH --rerun-failed --retry 1
 ```
 

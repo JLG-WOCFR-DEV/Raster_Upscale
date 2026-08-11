@@ -22,7 +22,8 @@ Le plan vérifie notamment :
 - disponibilité des juges demandés par une campagne ;
 - espace libre estimé et collision de l'output root avec un fichier.
 - pour un batch, expansion déterministe des fichiers/dossiers/globs, hashes, dimensions,
-  destinations et politique de conflit de chaque item.
+  destinations, format/qualité/profondeur et politique de conflit de chaque item ; JPEG est
+  refusé si une source porte un canal alpha.
 
 Un check `failed` produit le code de sortie 2 et interdit l'exécution. Un warning n'est jamais
 transformé silencieusement en succès qualifié : il reste dans le plan pour les gates de

@@ -14,8 +14,9 @@ import typer
 from raster_upscale import __version__
 from raster_upscale.adapters.base import RuntimeContext
 from raster_upscale.adapters.registry import AdapterRegistry
+from raster_upscale.batch.delivery import resolve_delivery_spec
 from raster_upscale.batch.runner import BatchRunner
-from raster_upscale.batch.schema import BatchItemStatus, BatchRecord
+from raster_upscale.batch.schema import BatchItemStatus, BatchRecord, DeliveryFormat
 from raster_upscale.benchmark.runner import BenchmarkRunner
 from raster_upscale.benchmark.schema import CaseBenchmarkStatus
 from raster_upscale.bundles.archive import (
@@ -1078,7 +1079,25 @@ def run_batch(
     name_suffix: str = typer.Option(
         "-upscaled",
         "--name-suffix",
-        help="Suffix inserted before the fixed .png delivery extension.",
+        help="Suffix inserted before the delivery format extension.",
+    ),
+    output_format: DeliveryFormat = typer.Option(
+        DeliveryFormat.PNG,
+        "--output-format",
+        case_sensitive=False,
+        help="Derived delivery format: png, jpeg, webp, or tiff.",
+    ),
+    quality: int | None = typer.Option(
+        None,
+        "--quality",
+        min=1,
+        max=100,
+        help="JPEG/WebP quality; defaults to 95 and is rejected for lossless formats.",
+    ),
+    bit_depth: int = typer.Option(
+        8,
+        "--bit-depth",
+        help="Delivery bit depth. Only verified 8-bit delivery is currently enabled.",
     ),
     conflict_policy: ConflictPolicy = typer.Option(
         ConflictPolicy.FAIL,
@@ -1113,6 +1132,11 @@ def run_batch(
     """Upscale files, directories, or globs with one bounded model session."""
     try:
         parameters = _parse_parameters(param or [])
+        delivery_spec = resolve_delivery_spec(
+            output_format=output_format,
+            quality=quality,
+            bit_depth=bit_depth,
+        )
         frozen_items = None
         if resume is not None:
             frozen_record = BatchRecord.model_validate_json(
@@ -1136,6 +1160,7 @@ def run_batch(
             name_suffix=name_suffix,
             conflict_policy=conflict_policy,
             continue_on_error=continue_on_error,
+            delivery_spec=delivery_spec,
             frozen_items=frozen_items,
         )
         fingerprint = build_job_fingerprint(plan)
@@ -1197,6 +1222,7 @@ def run_batch(
         "skipped": skipped,
         "resumed": resume is not None,
         "attempts": len(load_job_journal(batch_directory / "job.json").attempts),
+        "delivery_spec": record.delivery_spec.model_dump(mode="json"),
         "outputs": [
             item.delivered_output
             for item in record.items
@@ -1213,6 +1239,10 @@ def run_batch(
         typer.echo(f"Batch:     {record.batch_id}")
         typer.echo(f"Evidence:  {batch_directory}")
         typer.echo(f"Output:    {record.output_directory}")
+        typer.echo(
+            f"Delivery:  {record.delivery_spec.format.value} / "
+            f"{record.delivery_spec.bit_depth}-bit"
+        )
         typer.echo(f"Succeeded: {succeeded}")
         typer.echo(f"Failed:    {failed}")
         typer.echo(f"Skipped:   {skipped}")

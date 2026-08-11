@@ -1,22 +1,24 @@
 from __future__ import annotations
 
-import os
-import shutil
-import tempfile
 import uuid
 from contextlib import suppress
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from raster_upscale.batch.delivery import (
+    encode_delivery_atomic,
+    recover_matching_delivery,
+)
 from raster_upscale.batch.schema import (
     BatchInputRecord,
     BatchItemAttempt,
     BatchItemRecord,
     BatchItemStatus,
     BatchRecord,
+    DeliverySpec,
 )
-from raster_upscale.image.io import sha256_file
+from raster_upscale.image.io import inspect_image, sha256_file
 from raster_upscale.jobs.cancellation import CancellationToken, JobInterrupted
 from raster_upscale.jobs.journal import JobJournal, JobJournalError
 from raster_upscale.jobs.schema import JobFingerprint, JobState
@@ -25,7 +27,7 @@ from raster_upscale.progress import ProgressCallback, ProgressTracker
 from raster_upscale.runs.orchestrator import RunExecutionError, RunOrchestrator
 from raster_upscale.runs.schema import RunRecord, RunStatus
 from raster_upscale.runs.session import ModelSession
-from raster_upscale.storage import publish_file_atomic, write_json_atomic
+from raster_upscale.storage import write_json_atomic
 
 
 class BatchRunner:
@@ -90,6 +92,7 @@ class BatchRunner:
                 preserve_tree=bool(intent.get("preserve_tree")),
                 name_suffix=str(intent.get("name_suffix") or ""),
                 conflict_policy=str(intent["conflict_policy"]),
+                delivery_spec=DeliverySpec.model_validate(intent["delivery"]),
                 pipeline=dict(intent["pipeline"]),
                 items=[
                     BatchItemRecord(input=BatchInputRecord.model_validate(item))
@@ -109,6 +112,7 @@ class BatchRunner:
             record,
             batch_directory=batch_directory,
             delivery_root=output_directory,
+            delivery_spec=record.delivery_spec,
             rerun_failed=rerun_failed or retry > 0,
         )
         record.model_session["resumed"] = resumed
@@ -226,8 +230,7 @@ class BatchRunner:
                     item.canonical_output_sha256 = canonical_hash
                     _write_batch(batch_directory, record)
                     destination = Path(item.input.destination)
-                    _publish_delivery(
-                        canonical,
+                    _ensure_destination_available(
                         destination,
                         delivery_root=output_directory,
                         conflict_action=(
@@ -236,12 +239,15 @@ class BatchRunner:
                             else item.input.conflict_action
                         ),
                     )
-                    delivered_hash = sha256_file(destination)
-                    if canonical_hash != delivered_hash:
-                        raise RuntimeError("delivered output differs from the canonical output")
+                    delivery = encode_delivery_atomic(
+                        canonical,
+                        destination,
+                        record.delivery_spec,
+                    )
                     item.status = BatchItemStatus.SUCCEEDED
                     item.delivered_output = str(destination)
-                    item.delivered_output_sha256 = delivered_hash
+                    item.delivered_output_sha256 = delivery.sha256
+                    item.delivery = delivery
                     item.error = None
                     _append_attempt(item, status="succeeded")
                 except JobInterrupted:
@@ -381,6 +387,7 @@ def _prepare_items_for_attempt(
     *,
     batch_directory: Path,
     delivery_root: Path,
+    delivery_spec: DeliverySpec,
     rerun_failed: bool,
 ) -> list[BatchItemRecord]:
     pending: list[BatchItemRecord] = []
@@ -404,6 +411,7 @@ def _prepare_items_for_attempt(
                     item,
                     batch_directory=batch_directory,
                     delivery_root=delivery_root,
+                    delivery_spec=delivery_spec,
                 ):
                     continue
                 _append_attempt(
@@ -421,6 +429,7 @@ def _recover_running_delivery(
     *,
     batch_directory: Path,
     delivery_root: Path,
+    delivery_spec: DeliverySpec,
 ) -> bool:
     """Finish the durable publish window without repeating inference after a hard crash."""
     if (
@@ -449,30 +458,38 @@ def _recover_running_delivery(
         return False
     destination = Path(item.input.destination)
     if destination.exists() or destination.is_symlink():
-        if (
-            destination.is_symlink()
-            or not destination.is_file()
-            or not _delivery_is_confined(destination, delivery_root)
-            or sha256_file(destination) != item.canonical_output_sha256
-        ):
+        if destination.is_symlink() or not _delivery_is_confined(destination, delivery_root):
+            return False
+        delivery = recover_matching_delivery(
+            canonical,
+            destination,
+            delivery_spec,
+        )
+        if delivery is None:
             return False
     else:
-        _publish_delivery(
-            canonical,
+        _ensure_destination_available(
             destination,
             delivery_root=delivery_root,
             conflict_action=item.input.conflict_action,
         )
+        delivery = encode_delivery_atomic(canonical, destination, delivery_spec)
     item.status = BatchItemStatus.SUCCEEDED
     item.delivered_output = str(destination)
-    item.delivered_output_sha256 = item.canonical_output_sha256
+    item.delivered_output_sha256 = delivery.sha256
+    item.delivery = delivery
     item.error = None
     _append_attempt(item, status="succeeded")
     return True
 
 
 def _invalid_success(item: BatchItemRecord, batch_directory: Path) -> str | None:
-    if not item.run_directory or not item.canonical_output or not item.delivered_output:
+    if (
+        not item.run_directory
+        or not item.canonical_output
+        or not item.delivered_output
+        or item.delivery is None
+    ):
         return "successful item has incomplete output paths"
     run_directory = (batch_directory / item.run_directory).resolve()
     canonical = (batch_directory / item.canonical_output).resolve()
@@ -492,15 +509,29 @@ def _invalid_success(item: BatchItemRecord, batch_directory: Path) -> str | None
     if not canonical.is_file() or sha256_file(canonical) != item.canonical_output_sha256:
         return "canonical output SHA-256 differs"
     delivered = Path(item.delivered_output)
+    if delivered != Path(item.input.destination):
+        return "delivered output differs from its frozen destination"
     if not delivered.is_file() or sha256_file(delivered) != item.delivered_output_sha256:
         return "delivered output SHA-256 differs"
-    if item.canonical_output_sha256 != item.delivered_output_sha256:
-        return "canonical and delivered hashes disagree"
+    if item.delivery.path != item.delivered_output:
+        return "delivery artifact path differs"
+    try:
+        delivered_metadata = inspect_image(delivered)
+    except OSError as exc:
+        return f"delivered output is unreadable: {exc}"
+    if (
+        delivered_metadata.width != item.delivery.width
+        or delivered_metadata.height != item.delivery.height
+        or delivered_metadata.mode != item.delivery.mode
+        or delivered_metadata.format != item.delivery.format.value.upper()
+        or delivered_metadata.icc_profile_sha256
+        != item.delivery.output_icc_profile_sha256
+    ):
+        return "delivered output metadata differs"
     return None
 
 
-def _publish_delivery(
-    source: Path,
+def _ensure_destination_available(
     destination: Path,
     *,
     delivery_root: Path,
@@ -516,19 +547,6 @@ def _publish_delivery(
     occupied = target.exists() or target.is_symlink()
     if conflict_action in {"use", "rename"} and occupied:
         raise ValueError(f"batch destination became occupied after preflight: {target}")
-    descriptor, temporary_name = tempfile.mkstemp(
-        dir=target.parent,
-        prefix=f".{target.name}.",
-        suffix=".tmp",
-    )
-    os.close(descriptor)
-    temporary = Path(temporary_name)
-    try:
-        shutil.copyfile(source, temporary)
-        publish_file_atomic(temporary, target)
-    except BaseException:
-        temporary.unlink(missing_ok=True)
-        raise
 
 
 def _delivery_is_confined(destination: Path, delivery_root: Path) -> bool:
@@ -579,6 +597,7 @@ def _reset_item(item: BatchItemRecord) -> None:
     item.canonical_output_sha256 = None
     item.delivered_output = None
     item.delivered_output_sha256 = None
+    item.delivery = None
     item.error = None
 
 

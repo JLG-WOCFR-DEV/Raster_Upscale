@@ -221,6 +221,10 @@ def test_batch_cli_dry_run_and_machine_result_are_stable(tmp_path: Path) -> None
         "--scale",
         "2",
         "--preserve-tree",
+        "--output-format",
+        "jpeg",
+        "--quality",
+        "90",
         "--output-root",
         str(evidence),
         "--output-dir",
@@ -234,6 +238,7 @@ def test_batch_cli_dry_run_and_machine_result_are_stable(tmp_path: Path) -> None
     assert dry_run["command"] == "batch.run"
     assert dry_run["result"]["dry_run"] is True
     assert dry_run["result"]["plan"]["intent"]["pipeline"]["inference_lanes"] == 1
+    assert dry_run["result"]["plan"]["intent"]["delivery"]["format"] == "jpeg"
     assert not evidence.exists()
     assert not outputs.exists()
 
@@ -247,9 +252,11 @@ def test_batch_cli_dry_run_and_machine_result_are_stable(tmp_path: Path) -> None
     batch_directory = Path(result["result"]["batch_directory"])
     record = json.loads((batch_directory / "batch.json").read_text(encoding="utf-8"))
     assert record["document_type"] == "user-batch"
+    assert record["schema_version"] == 2
+    assert record["delivery_spec"]["quality"] == 90
     assert record["model_session"]["reuse_count"] == 2
-    assert (outputs / "a-upscaled.png").is_file()
-    assert (outputs / "nested" / "b-upscaled.png").is_file()
+    assert (outputs / "a-upscaled.jpg").is_file()
+    assert (outputs / "nested" / "b-upscaled.jpg").is_file()
     assert all(Path(path).is_file() for path in result["result"]["outputs"])
     assert load_job_journal(batch_directory / "job.json").state is JobState.SUCCEEDED
 

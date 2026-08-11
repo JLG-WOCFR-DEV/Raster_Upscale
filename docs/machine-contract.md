@@ -51,7 +51,8 @@ version qu'il accepte. Les schémas publics sont :
 - `schemas/machine-event-v2.schema.json` (courant) ;
 - `schemas/model-readiness-v1.schema.json` (objet `readiness` des commandes modèles) ;
 - `schemas/job-journal-v1.schema.json` ;
-- `schemas/user-batch-v1.schema.json`.
+- `schemas/user-batch-v1.schema.json` (historique) ;
+- `schemas/user-batch-v2.schema.json` (courant).
 
 Ils sont régénérés avec `scripts/export_json_schemas.py` et contrôlés en CI. Le câblage des
 commandes CLI est progressif ; les codes de sortie uniformes relèvent d'A4.

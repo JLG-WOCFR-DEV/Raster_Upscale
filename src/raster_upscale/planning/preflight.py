@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from raster_upscale.adapters.base import RuntimeContext
 from raster_upscale.adapters.registry import AdapterRegistry
 from raster_upscale.batch.inputs import output_relative_path, resolve_batch_inputs
+from raster_upscale.batch.schema import DeliverySpec
 from raster_upscale.benchmark.schema import BenchmarkSessionRecord
 from raster_upscale.campaign.io import load_campaign, resolve_campaign_path
 from raster_upscale.campaign.judge_runner import KNOWN_JUDGES
@@ -144,6 +145,7 @@ def build_batch_plan(
     name_suffix: str,
     conflict_policy: ConflictPolicy,
     continue_on_error: bool,
+    delivery_spec: DeliverySpec,
     frozen_items: list[dict[str, Any]] | None = None,
 ) -> PreflightPlan:
     if scale <= 0:
@@ -152,6 +154,13 @@ def build_batch_plan(
         input_specifications,
         preserve_tree=preserve_tree,
     )
+    if delivery_spec.alpha_policy == "reject":
+        alpha_sources = [str(item.source) for item in inputs if item.has_alpha]
+        if alpha_sources:
+            raise ValueError(
+                "JPEG delivery rejects alpha; choose PNG, WebP, or TIFF for: "
+                + ", ".join(alpha_sources)
+            )
     evidence_root = output_root.expanduser().resolve()
     delivery_root = output_directory.expanduser().resolve()
     if delivery_root.is_symlink():
@@ -188,12 +197,17 @@ def build_batch_plan(
         frozen = frozen_by_source.get(str(item.source)) if frozen_items is not None else None
         if frozen_items is not None and frozen is None:
             raise ValueError(f"resume batch contains a different source: {item.source}")
-        relative_output = output_relative_path(item, name_suffix=name_suffix)
+        relative_output = output_relative_path(
+            item,
+            name_suffix=name_suffix,
+            extension=delivery_spec.extension,
+        )
         target_width = max(1, round(item.width * scale))
         target_height = max(1, round(item.height * scale))
         if frozen is not None:
             if (
                 frozen.get("source_sha256") != item.source_sha256
+                or frozen.get("source_has_alpha") != item.has_alpha
                 or frozen.get("relative_output") != relative_output.as_posix()
                 or frozen.get("target_width") != target_width
                 or frozen.get("target_height") != target_height
@@ -227,6 +241,7 @@ def build_batch_plan(
                 "source_sha256": item.source_sha256,
                 "source_width": item.width,
                 "source_height": item.height,
+                "source_has_alpha": item.has_alpha,
                 "target_width": target_width,
                 "target_height": target_height,
                 "relative_output": relative_output.as_posix(),
@@ -255,6 +270,7 @@ def build_batch_plan(
         "name_suffix": name_suffix,
         "conflict_policy": conflict_policy.value,
         "continue_on_error": continue_on_error,
+        "delivery": delivery_spec.model_dump(mode="json"),
         "pipeline": {
             "decode_capacity": 1,
             "inference_lanes": 1,
@@ -263,7 +279,7 @@ def build_batch_plan(
         },
         "protocol_versions": {
             **_protocol_versions(manifest),
-            "batch_record": 1,
+            "batch_record": 2,
         },
     }
     return _plan("batch.run", intent, checks, estimated)

@@ -15,6 +15,7 @@ class ResolvedBatchInput:
     source_sha256: str
     width: int
     height: int
+    has_alpha: bool
     relative_source: PurePosixPath
 
 
@@ -61,6 +62,7 @@ def resolve_batch_inputs(
                 source_sha256=sha256_file(source),
                 width=metadata.width,
                 height=metadata.height,
+                has_alpha=metadata.has_alpha,
                 relative_source=relative,
             )
         )
@@ -73,11 +75,16 @@ def output_relative_path(
     item: ResolvedBatchInput,
     *,
     name_suffix: str,
+    extension: str = ".png",
 ) -> PurePosixPath:
     if any(character in name_suffix for character in ("/", "\\", "\x00")):
         raise ValueError("name suffix cannot contain path separators or NUL")
     parent = item.relative_source.parent
-    filename = f"{item.relative_source.stem}{name_suffix}.png"
+    if not extension.startswith(".") or any(
+        character in extension for character in ("/", "\\", "\x00")
+    ):
+        raise ValueError("output extension must be a safe filename suffix")
+    filename = f"{item.relative_source.stem}{name_suffix}{extension}"
     relative = parent / filename
     _validate_relative(relative)
     return relative

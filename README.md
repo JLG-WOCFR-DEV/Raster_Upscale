@@ -88,19 +88,22 @@ raster-upscale run \
 raster-upscale batch run photos/ "imports/**/*.jpg" \
   --model lanczos --device cpu --dtype uint8 --scale 4 \
   --output-root batch-runs --output-dir exports \
-  --preserve-tree --on-conflict rename
+  --preserve-tree --on-conflict rename \
+  --output-format jpeg --quality 95
 
 # Après une interruption, avec exactement les mêmes entrées et options
 raster-upscale batch run photos/ "imports/**/*.jpg" \
   --model lanczos --device cpu --dtype uint8 --scale 4 \
   --output-root batch-runs --output-dir exports \
   --preserve-tree --on-conflict rename \
+  --output-format jpeg --quality 95 \
   --resume batch-runs/BATCH --rerun-failed --retry 1
 ```
 
 Le batch accepte fichiers, dossiers et globs, les trie de façon déterministe et ne charge le
 modèle qu'une fois. Les PNG canoniques restent dans le store de preuves ; `--output-dir`
-reçoit les copies livrées. Détails : [docs/user-batch.md](docs/user-batch.md).
+reçoit des livrables PNG/JPEG/WebP/TIFF dérivés, décrits et hashés. Détails :
+[docs/user-batch.md](docs/user-batch.md).
 
 ### Corpus smoke synthétique
 

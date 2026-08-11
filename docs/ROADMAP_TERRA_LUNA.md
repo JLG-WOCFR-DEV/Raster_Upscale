@@ -7,10 +7,10 @@ Cette roadmap ne traite pas chaque idée comme une obligation. Elle ordonne uniq
 options et améliorations qui renforcent le produit sans affaiblir sa reproductibilité.
 
 État d'exécution local au 11 août 2026 : `G0` et `G1` sont intégrés et validés ; `J1`, `J2`,
-`J3`, `J4`, `J5`, `J8` et `J10` sont implémentés. L'option GitHub « immutable releases » reste volontairement différée à la demande
+`J3`, `J4`, `J5`, `J6`, `J8` et `J10` sont implémentés. L'option GitHub « immutable releases » reste volontairement différée à la demande
 du propriétaire et ne remet pas en cause l'immuabilité des artefacts construits localement.
-La prochaine ligne d'exécution est `J6`, qui sépare le PNG canonique du livrable dérivé sans
-affaiblir les fingerprints, l'annulation ni la reprise désormais validés du batch.
+La prochaine ligne d'exécution est `J7`, qui ajoute des intentions et recettes versionnées
+sans transformer une préférence non mesurée en recommandation automatique.
 
 Elle s'appuie sur l'[état de l'art open source et commercial au 9 août
 2026](STATE_OF_THE_ART_2026.md). Une capacité décrite par un fournisseur ou un papier reste
@@ -270,6 +270,5 @@ workflows essentiels sont accessibles au clavier.
 - Content Credentials C2PA 2.4 signés ; conserver d'abord le sidecar de preuve, puis évaluer
   signature, identité et interopérabilité après stabilisation des exports.
 
-La prochaine action recommandée est J6 : conserver le PNG canonique byte-identique et rendre
-chaque livrable dérivé explicite, hashé et décrit par son format, sa profondeur et ses
-transformations.
+La prochaine action recommandée est J7 : résoudre intention et domaine en une recette
+explicite, exportable et hashée, sans recommandation opaque avant qualification scientifique.

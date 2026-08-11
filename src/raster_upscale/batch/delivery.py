@@ -1,0 +1,252 @@
+from __future__ import annotations
+
+import os
+import tempfile
+from pathlib import Path
+from typing import Any
+
+from PIL import Image
+
+from raster_upscale.batch.schema import (
+    DeliveryArtifact,
+    DeliveryFormat,
+    DeliverySpec,
+)
+from raster_upscale.image.io import inspect_image, sha256_file
+from raster_upscale.storage import publish_file_atomic
+
+_FORMAT_PROPERTIES = {
+    DeliveryFormat.PNG: (".png", "image/png", "PNG"),
+    DeliveryFormat.JPEG: (".jpg", "image/jpeg", "JPEG"),
+    DeliveryFormat.WEBP: (".webp", "image/webp", "WEBP"),
+    DeliveryFormat.TIFF: (".tif", "image/tiff", "TIFF"),
+}
+_TIFF_STRUCTURAL_TAGS = frozenset(
+    {
+        256,
+        257,
+        258,
+        259,
+        262,
+        273,
+        277,
+        278,
+        279,
+        282,
+        283,
+        284,
+        296,
+        317,
+        338,
+        339,
+        34675,
+    }
+)
+
+
+def resolve_delivery_spec(
+    *,
+    output_format: DeliveryFormat,
+    quality: int | None,
+    bit_depth: int,
+) -> DeliverySpec:
+    if bit_depth != 8:
+        raise ValueError(
+            "Only verified 8-bit delivery is available; 16-bit delivery remains gated by S5"
+        )
+    if quality is not None and not 1 <= quality <= 100:
+        raise ValueError("delivery quality must be between 1 and 100")
+    if output_format in {DeliveryFormat.PNG, DeliveryFormat.TIFF}:
+        if quality is not None:
+            raise ValueError(f"--quality is not applicable to {output_format.value} delivery")
+        resolved_quality = None
+    else:
+        resolved_quality = quality if quality is not None else 95
+    extension, media_type, _ = _FORMAT_PROPERTIES[output_format]
+    alpha_policy = "reject" if output_format is DeliveryFormat.JPEG else "preserve"
+    return DeliverySpec(
+        format=output_format,
+        extension=extension,
+        media_type=media_type,
+        bit_depth=8,
+        quality=resolved_quality,
+        color_transform="none",
+        icc_profile_policy="preserve",
+        metadata_policy="safe",
+        alpha_policy=alpha_policy,
+        encoding_parameters=_encoding_parameters(output_format, resolved_quality),
+    )
+
+
+def encode_delivery_atomic(
+    canonical: Path,
+    destination: Path,
+    spec: DeliverySpec,
+) -> DeliveryArtifact:
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    temporary = _temporary_path(destination)
+    try:
+        artifact = _encode_delivery(canonical, temporary, spec, recorded_path=destination)
+        publish_file_atomic(temporary, destination)
+        if sha256_file(destination) != artifact.sha256:
+            raise RuntimeError("published delivery differs from its encoded temporary file")
+        return artifact
+    except BaseException:
+        temporary.unlink(missing_ok=True)
+        raise
+
+
+def recover_matching_delivery(
+    canonical: Path,
+    destination: Path,
+    spec: DeliverySpec,
+) -> DeliveryArtifact | None:
+    """Verify a crash-window output against a fresh deterministic encoding."""
+    if destination.is_symlink() or not destination.is_file():
+        return None
+    temporary = _temporary_path(destination)
+    try:
+        expected = _encode_delivery(canonical, temporary, spec, recorded_path=destination)
+        if sha256_file(destination) != expected.sha256:
+            return None
+        actual = inspect_image(destination)
+        if (
+            actual.format != _FORMAT_PROPERTIES[spec.format][2]
+            or actual.width != expected.width
+            or actual.height != expected.height
+        ):
+            return None
+        return expected
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def _encode_delivery(
+    canonical: Path,
+    destination: Path,
+    spec: DeliverySpec,
+    *,
+    recorded_path: Path,
+) -> DeliveryArtifact:
+    transformations: list[dict[str, Any]] = []
+    canonical_metadata = inspect_image(canonical)
+    with Image.open(canonical) as source:
+        source.load()
+        source_icc = source.info.get("icc_profile") or b""
+        source_mode = source.mode
+        if spec.format is DeliveryFormat.JPEG:
+            if "A" in source.getbands():
+                raise ValueError("JPEG delivery rejects alpha; choose PNG, WebP, or TIFF")
+            image = source if source.mode in {"L", "RGB"} else source.convert("RGB")
+        elif source.mode in {"L", "LA", "RGB", "RGBA"}:
+            image = source
+        else:
+            image = source.convert("RGB")
+        if image.mode != source_mode:
+            transformations.append(
+                {
+                    "operation": "mode-conversion",
+                    "parameters": {"from": source_mode, "to": image.mode},
+                }
+            )
+        image = image.copy()
+        image.info.clear()
+        save_kwargs = dict(spec.encoding_parameters)
+        if source_icc:
+            save_kwargs["icc_profile"] = source_icc
+        _, _, pillow_format = _FORMAT_PROPERTIES[spec.format]
+        image.save(destination, format=pillow_format, **save_kwargs)
+
+    output = inspect_image(destination)
+    application_exif_present = _application_exif_present(destination, spec.format)
+    if (
+        output.width != canonical_metadata.width
+        or output.height != canonical_metadata.height
+    ):
+        raise RuntimeError("delivery encoder changed canonical geometry")
+    if source_icc and output.icc_profile_sha256 != canonical_metadata.icc_profile_sha256:
+        raise RuntimeError("delivery encoder did not preserve the canonical ICC profile")
+    if spec.alpha_policy == "preserve" and output.has_alpha != canonical_metadata.has_alpha:
+        raise RuntimeError("delivery encoder did not preserve the canonical alpha channel")
+    if spec.metadata_policy == "safe" and application_exif_present:
+        raise RuntimeError("safe delivery unexpectedly retained EXIF metadata")
+    transformations.extend(
+        [
+            {
+                "operation": "encode",
+                "parameters": {
+                    "format": spec.format.value,
+                    "bit_depth": spec.bit_depth,
+                    "quality": spec.quality,
+                    **spec.encoding_parameters,
+                },
+            },
+            {
+                "operation": "metadata",
+                "parameters": {
+                    "policy": spec.metadata_policy,
+                    "exif": "strip",
+                    "icc_profile": spec.icc_profile_policy,
+                },
+            },
+        ]
+    )
+    return DeliveryArtifact(
+        path=str(recorded_path),
+        sha256=sha256_file(destination),
+        format=spec.format,
+        media_type=spec.media_type,
+        width=output.width,
+        height=output.height,
+        mode=output.mode,
+        has_alpha=output.has_alpha,
+        bit_depth=spec.bit_depth,
+        quality=spec.quality,
+        color_transform=spec.color_transform,
+        icc_profile_policy=spec.icc_profile_policy,
+        source_icc_profile_sha256=canonical_metadata.icc_profile_sha256,
+        output_icc_profile_sha256=output.icc_profile_sha256,
+        output_icc_profile_bytes=output.icc_profile_bytes,
+        metadata_policy=spec.metadata_policy,
+        exif_present=application_exif_present,
+        alpha_policy=spec.alpha_policy,
+        transformations=transformations,
+        encoding_parameters=spec.encoding_parameters,
+        verification_status="verified",
+    )
+
+
+def _encoding_parameters(
+    output_format: DeliveryFormat,
+    quality: int | None,
+) -> dict[str, Any]:
+    if output_format is DeliveryFormat.PNG:
+        return {"compress_level": 9, "optimize": False}
+    if output_format is DeliveryFormat.JPEG:
+        return {
+            "quality": quality,
+            "subsampling": 0,
+            "optimize": False,
+            "progressive": False,
+        }
+    if output_format is DeliveryFormat.WEBP:
+        return {"quality": quality, "lossless": False, "method": 6, "exact": True}
+    return {"compression": "tiff_deflate"}
+
+
+def _temporary_path(destination: Path) -> Path:
+    descriptor, temporary_name = tempfile.mkstemp(
+        dir=destination.parent,
+        prefix=f".{destination.name}.",
+        suffix=destination.suffix,
+    )
+    os.close(descriptor)
+    return Path(temporary_name)
+
+
+def _application_exif_present(path: Path, output_format: DeliveryFormat) -> bool:
+    with Image.open(path) as image:
+        tags = set(image.getexif())
+    if output_format is DeliveryFormat.TIFF:
+        tags -= _TIFF_STRUCTURAL_TAGS
+    return bool(tags)

@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
+from raster_upscale.batch.schema import BatchRecord
 from raster_upscale.benchmark.schema import BenchmarkSessionRecord
 from raster_upscale.bundles.schema import EvidenceBundleManifest
 from raster_upscale.contracts.json_schema import exported_json_schemas
@@ -117,3 +118,8 @@ def test_checked_in_json_schemas_match_models() -> None:
     for filename, expected in exported_json_schemas().items():
         actual = json.loads((root / filename).read_text(encoding="utf-8"))
         assert actual == expected
+
+
+def test_future_user_batch_version_fails_closed() -> None:
+    with pytest.raises(ValidationError, match="newer than supported"):
+        BatchRecord.model_validate({"schema_version": 999})

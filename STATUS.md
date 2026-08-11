@@ -12,6 +12,9 @@
 - one bounded inference lane and one shared model load per batch;
 - per-file canonical and delivered hashes, conflict policy and crash-window recovery without
   repeating a completed inference.
+- canonical PNG evidence separated from derived PNG/JPEG/WebP/TIFF delivery; format, quality,
+  bit depth, ICC, EXIF policy, encoder parameters and transformations are recorded in
+  `batch.json` v2.
 
 ### Reproducible benchmark core
 

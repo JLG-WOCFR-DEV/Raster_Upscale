@@ -5,11 +5,12 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from PIL import Image
+from PIL import Image, ImageCms
 
+from raster_upscale.batch.delivery import encode_delivery_atomic, resolve_delivery_spec
 from raster_upscale.batch.inputs import output_relative_path, resolve_batch_inputs
 from raster_upscale.batch.runner import BatchRunner
-from raster_upscale.batch.schema import BatchItemStatus
+from raster_upscale.batch.schema import BatchItemStatus, BatchRecord, DeliveryFormat, DeliverySpec
 from raster_upscale.conflicts import ConflictPolicy
 from raster_upscale.jobs.cancellation import CancellationToken, JobInterrupted
 from raster_upscale.jobs.fingerprint import build_job_fingerprint
@@ -82,6 +83,11 @@ def test_batch_plan_freezes_hashes_geometry_destinations_and_conflicts(
         name_suffix="-upscaled",
         conflict_policy=ConflictPolicy.RENAME,
         continue_on_error=True,
+        delivery_spec=resolve_delivery_spec(
+            output_format=DeliveryFormat.PNG,
+            quality=None,
+            bit_depth=8,
+        ),
     )
 
     assert plan.command == "batch.run"
@@ -228,13 +234,13 @@ def test_batch_resume_recovers_delivery_published_before_hard_crash(
     _image(tmp_path / "inputs" / "a.png", (10, 20, 30))
     plan = _batch_plan(tmp_path)
     fingerprint = build_job_fingerprint(plan)
-    original_publish = batch_module._publish_delivery
+    original_publish = batch_module.encode_delivery_atomic
 
     def publish_then_crash(*args, **kwargs) -> None:
         original_publish(*args, **kwargs)
         raise SystemExit("simulated hard crash after atomic delivery")
 
-    monkeypatch.setattr(batch_module, "_publish_delivery", publish_then_crash)
+    monkeypatch.setattr(batch_module, "encode_delivery_atomic", publish_then_crash)
     with pytest.raises(SystemExit, match="simulated hard crash"):
         BatchRunner().run(plan=plan, job_fingerprint=fingerprint)
 
@@ -245,7 +251,7 @@ def test_batch_resume_recovers_delivery_published_before_hard_crash(
     assert partial["items"][0]["delivered_output"] is None
     assert load_job_journal(batch_directory / "job.json").state is JobState.RUNNING
 
-    monkeypatch.setattr(batch_module, "_publish_delivery", original_publish)
+    monkeypatch.setattr(batch_module, "encode_delivery_atomic", original_publish)
     resumed_runner = BatchRunner()
     with patch.object(
         resumed_runner.orchestrator,
@@ -263,11 +269,162 @@ def test_batch_resume_recovers_delivery_published_before_hard_crash(
     assert load_job_journal(batch_directory / "job.json").state is JobState.SUCCEEDED
 
 
+@pytest.mark.parametrize(
+    ("output_format", "quality", "suffix", "pillow_format"),
+    [
+        (DeliveryFormat.PNG, None, ".png", "PNG"),
+        (DeliveryFormat.JPEG, 91, ".jpg", "JPEG"),
+        (DeliveryFormat.WEBP, 88, ".webp", "WEBP"),
+        (DeliveryFormat.TIFF, None, ".tif", "TIFF"),
+    ],
+)
+def test_delivery_encoder_records_format_color_metadata_and_transformations(
+    tmp_path: Path,
+    output_format: DeliveryFormat,
+    quality: int | None,
+    suffix: str,
+    pillow_format: str,
+) -> None:
+    canonical = tmp_path / "canonical.png"
+    icc = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+    exif = Image.Exif()
+    exif[315] = "private author"
+    Image.new("RGB", (9, 7), (20, 30, 40)).save(
+        canonical,
+        format="PNG",
+        icc_profile=icc,
+        exif=exif,
+    )
+    destination = tmp_path / f"delivery{suffix}"
+    spec = resolve_delivery_spec(
+        output_format=output_format,
+        quality=quality,
+        bit_depth=8,
+    )
+
+    artifact = encode_delivery_atomic(canonical, destination, spec)
+
+    with Image.open(destination) as delivered:
+        assert delivered.format == pillow_format
+        assert delivered.size == (9, 7)
+        assert 315 not in delivered.getexif()
+    assert artifact.path == str(destination)
+    assert artifact.format is output_format
+    assert artifact.bit_depth == 8
+    assert artifact.quality == quality
+    assert artifact.source_icc_profile_sha256 == artifact.output_icc_profile_sha256
+    assert artifact.metadata_policy == "safe"
+    assert artifact.exif_present is False
+    assert [step["operation"] for step in artifact.transformations][-2:] == [
+        "encode",
+        "metadata",
+    ]
+
+
+def test_jpeg_delivery_is_derived_while_canonical_png_remains_unchanged(
+    tmp_path: Path,
+) -> None:
+    _image(tmp_path / "inputs" / "a.png", (10, 20, 30))
+    delivery_spec = resolve_delivery_spec(
+        output_format=DeliveryFormat.JPEG,
+        quality=90,
+        bit_depth=8,
+    )
+    plan = _batch_plan(tmp_path, delivery_spec=delivery_spec)
+
+    record, batch_directory = BatchRunner().run(
+        plan=plan,
+        job_fingerprint=build_job_fingerprint(plan),
+    )
+
+    item = record.items[0]
+    canonical = batch_directory / str(item.canonical_output)
+    delivery = tmp_path / "outputs" / "a-upscaled.jpg"
+    with Image.open(canonical) as canonical_image:
+        assert canonical_image.format == "PNG"
+    with Image.open(delivery) as delivered_image:
+        assert delivered_image.format == "JPEG"
+    assert item.delivery is not None
+    assert item.delivery.format is DeliveryFormat.JPEG
+    assert item.delivery.quality == 90
+    assert item.canonical_output_sha256 != item.delivered_output_sha256
+
+
+@pytest.mark.parametrize(
+    "output_format",
+    [DeliveryFormat.PNG, DeliveryFormat.WEBP, DeliveryFormat.TIFF],
+)
+def test_lossless_alpha_policy_is_verified_for_supported_formats(
+    tmp_path: Path,
+    output_format: DeliveryFormat,
+) -> None:
+    canonical = tmp_path / "alpha.png"
+    Image.new("RGBA", (6, 5), (10, 20, 30, 40)).save(canonical)
+    spec = resolve_delivery_spec(
+        output_format=output_format,
+        quality=(90 if output_format is DeliveryFormat.WEBP else None),
+        bit_depth=8,
+    )
+    destination = tmp_path / f"alpha{spec.extension}"
+
+    artifact = encode_delivery_atomic(canonical, destination, spec)
+
+    assert artifact.alpha_policy == "preserve"
+    assert artifact.has_alpha is True
+    with Image.open(destination) as delivered:
+        assert "A" in delivered.getbands()
+
+
+def test_jpeg_preflight_rejects_alpha_and_unverified_bit_depth(tmp_path: Path) -> None:
+    source = tmp_path / "inputs" / "alpha.png"
+    source.parent.mkdir(parents=True)
+    Image.new("RGBA", (8, 6), (1, 2, 3, 4)).save(source)
+    jpeg = resolve_delivery_spec(
+        output_format=DeliveryFormat.JPEG,
+        quality=None,
+        bit_depth=8,
+    )
+
+    with pytest.raises(ValueError, match="rejects alpha"):
+        _batch_plan(tmp_path, delivery_spec=jpeg)
+    with pytest.raises(ValueError, match="16-bit delivery remains gated by S5"):
+        resolve_delivery_spec(
+            output_format=DeliveryFormat.PNG,
+            quality=None,
+            bit_depth=16,
+        )
+
+
+def test_user_batch_v1_migrates_without_claiming_delivery_verification(
+    tmp_path: Path,
+) -> None:
+    _image(tmp_path / "inputs" / "a.png", (10, 20, 30))
+    plan = _batch_plan(tmp_path)
+    record, _ = BatchRunner().run(
+        plan=plan,
+        job_fingerprint=build_job_fingerprint(plan),
+    )
+    legacy = record.model_dump(mode="json")
+    legacy["schema_version"] = 1
+    legacy.pop("delivery_spec")
+    for item in legacy["items"]:
+        item["input"].pop("source_has_alpha")
+        item.pop("delivery")
+
+    migrated = BatchRecord.model_validate(legacy)
+
+    assert migrated.schema_version == 2
+    assert migrated.delivery_spec.metadata_policy == "copy-legacy"
+    assert migrated.items[0].delivery is not None
+    assert migrated.items[0].delivery.verification_status == "legacy-unverified"
+
+
 def _batch_plan(
     tmp_path: Path,
     *,
     preserve_tree: bool = False,
     conflict_policy: ConflictPolicy = ConflictPolicy.FAIL,
+    delivery_spec: DeliverySpec | None = None,
 ):
     return build_batch_plan(
         input_specifications=[str(tmp_path / "inputs")],
@@ -284,4 +441,10 @@ def _batch_plan(
         name_suffix="-upscaled",
         conflict_policy=conflict_policy,
         continue_on_error=True,
+        delivery_spec=delivery_spec
+        or resolve_delivery_spec(
+            output_format=DeliveryFormat.PNG,
+            quality=None,
+            bit_depth=8,
+        ),
     )

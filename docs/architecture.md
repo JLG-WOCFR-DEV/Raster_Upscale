@@ -80,9 +80,10 @@ This is required for large diffusion pipelines: reloading SD 2.1, its VAE and Lo
 
 The user batch follows the same lifecycle outside a benchmark corpus. Its deterministic
 preflight freezes hashes and destinations, then one bounded lane feeds the shared session.
-Canonical PNGs remain inside individual run directories while byte-identical delivery copies
-are published under the explicit output directory. `batch.json` records per-file outcomes and
-the job journal makes interruptions resumable.
+Canonical PNGs remain inside individual run directories while separately encoded delivery
+artifacts are published under the explicit output directory. `batch.json` records format,
+quality, bit depth, ICC/EXIF policy, transformations and per-file hashes; the job journal makes
+interruptions resumable.
 
 ## Spandrel path
 
