@@ -3,7 +3,9 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from raster_upscale.postprocess.schema import PostprocessDiagnosticRecord
 
 
 class StrictModel(BaseModel):
@@ -48,6 +50,7 @@ class WorkspaceCandidateView(StrictModel):
     output: WorkspaceAsset
     metrics: dict[str, ScalarMetric] = Field(default_factory=dict)
     roi_metrics: dict[str, dict[str, ScalarMetric]] = Field(default_factory=dict)
+    postprocess: PostprocessDiagnosticRecord | None = None
 
 
 class WorkspaceCase(StrictModel):
@@ -60,7 +63,7 @@ class WorkspaceCase(StrictModel):
 
 
 class ComparisonWorkspaceRecord(StrictModel):
-    schema_version: Literal[1] = 1
+    schema_version: Literal[2] = 2
     document_type: Literal["comparison-workspace"] = "comparison-workspace"
     workspace_id: str = Field(pattern=r"^workspace-[0-9a-f]{16}$")
     created_at: datetime
@@ -70,3 +73,29 @@ class ComparisonWorkspaceRecord(StrictModel):
     metric_ids: list[str] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
     artifacts: dict[str, str] = Field(default_factory=dict)
+
+    @model_validator(mode="before")
+    @classmethod
+    def migrate_v1(cls, value: object) -> object:
+        if not isinstance(value, dict) or value.get("schema_version") != 1:
+            return value
+        migrated = dict(value)
+        migrated["schema_version"] = 2
+        cases = []
+        for raw_case in migrated.get("cases", []):
+            if not isinstance(raw_case, dict):
+                cases.append(raw_case)
+                continue
+            case = dict(raw_case)
+            candidates = []
+            for raw_candidate in case.get("candidates", []):
+                if isinstance(raw_candidate, dict):
+                    candidate = dict(raw_candidate)
+                    candidate["postprocess"] = None
+                    candidates.append(candidate)
+                else:
+                    candidates.append(raw_candidate)
+            case["candidates"] = candidates
+            cases.append(case)
+        migrated["cases"] = cases
+        return migrated

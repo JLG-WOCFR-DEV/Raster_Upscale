@@ -8,6 +8,11 @@ import numpy as np
 from jinja2 import Environment, select_autoescape
 from PIL import Image, ImageChops, ImageEnhance, ImageOps
 
+from raster_upscale.postprocess.diagnostics import load_postprocess_diagnostics
+from raster_upscale.postprocess.schema import (
+    DiagnosticCategory,
+    PostprocessDiagnosticRecord,
+)
 from raster_upscale.runs.schema import RunRecord
 
 PREVIEW_MAX_SIZE = (1400, 1000)
@@ -59,10 +64,12 @@ def build_report(run_directory: Path, record: RunRecord) -> Path:
     ).read_text(encoding="utf-8")
     template = _TEMPLATE_ENV.from_string(template_text)
     roi_views = _build_roi_views(record)
+    postprocess = load_postprocess_diagnostics(run_directory, record)
+    postprocess_metric_ids = set(postprocess.metric_values) if postprocess else set()
     scalar_quality_metrics = {
         key: value
         for key, value in record.quality_metrics.items()
-        if not isinstance(value, (dict, list))
+        if not isinstance(value, (dict, list)) and key not in postprocess_metric_ids
     }
     scalar_adapter_metrics = {
         key: value
@@ -74,6 +81,7 @@ def build_report(run_directory: Path, record: RunRecord) -> Path:
         roi_views=roi_views,
         scalar_quality_metrics=scalar_quality_metrics,
         scalar_adapter_metrics=scalar_adapter_metrics,
+        postprocess_groups=_postprocess_groups(postprocess),
         run_json=json.dumps(record.model_dump(mode="json"), indent=2, ensure_ascii=False),
     )
     destination = run_directory / "report.html"
@@ -81,13 +89,40 @@ def build_report(run_directory: Path, record: RunRecord) -> Path:
     return destination
 
 
+def _postprocess_groups(
+    postprocess: PostprocessDiagnosticRecord | None,
+) -> list[dict[str, object]]:
+    if postprocess is None:
+        return []
+    labels = {
+        DiagnosticCategory.GEOMETRY: "Geometry",
+        DiagnosticCategory.ALPHA: "Alpha",
+        DiagnosticCategory.ICC: "ICC profile",
+        DiagnosticCategory.CLIPPING: "Encoded-RGB clipping",
+        DiagnosticCategory.REDGRADATION: "Source redgradation",
+        DiagnosticCategory.SEAMS: "Tile seams",
+    }
+    return [
+        {
+            "category": category.value,
+            "label": labels[category],
+            "signals": [
+                signal.model_dump(mode="json")
+                for signal in postprocess.signals
+                if signal.category is category
+            ],
+        }
+        for category in DiagnosticCategory
+    ]
+
+
 def _make_preview(source: Path, destination: Path) -> None:
     with Image.open(source) as image:
-        image = ImageOps.exif_transpose(image)
-        image.thumbnail(PREVIEW_MAX_SIZE, Image.Resampling.LANCZOS)
-        if image.mode not in {"RGB", "RGBA", "L", "LA"}:
-            image = image.convert("RGB")
-        image.save(destination, format="PNG")
+        prepared: Image.Image = ImageOps.exif_transpose(image)
+        prepared.thumbnail(PREVIEW_MAX_SIZE, Image.Resampling.LANCZOS)
+        if prepared.mode not in {"RGB", "RGBA", "L", "LA"}:
+            prepared = prepared.convert("RGB")
+        prepared.save(destination, format="PNG")
 
 
 def _make_difference_preview(source: Path, output: Path, destination: Path) -> None:

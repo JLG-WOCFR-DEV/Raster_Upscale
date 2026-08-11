@@ -25,6 +25,7 @@ dd{font-family:ui-monospace,monospace;overflow-wrap:anywhere}.warnings{padding:0
 .roi-images figure{margin:0;background:Canvas;padding:8px}.roi-images img{display:block;width:100%;aspect-ratio:4/3;object-fit:contain}
 .roi-images figcaption{font-size:11px;opacity:.65;margin-top:5px;text-transform:uppercase;letter-spacing:.06em}
 .roi-metrics{padding:10px 13px;font:12px/1.5 ui-monospace,monospace;opacity:.8}
+.diagnostic-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;padding:14px}.diagnostic-group{border:1px solid color-mix(in srgb,CanvasText 12%,transparent);border-radius:8px;padding:12px}.diagnostic-group h3{margin:0 0 10px;font-size:14px}.signal{padding:9px 0;border-top:1px solid color-mix(in srgb,CanvasText 9%,transparent)}.signal:first-of-type{border-top:0}.signal b{display:block}.signal-value{font:600 13px/1.4 ui-monospace,monospace}.signal-meta,.signal-limit{font-size:11px;opacity:.68}.signal-limit{margin:3px 0 0}.observation-note{margin:0;padding:12px 14px;border-bottom:1px solid color-mix(in srgb,CanvasText 12%,transparent);font-size:12px}
 pre{overflow:auto;padding:16px;border:1px solid color-mix(in srgb,CanvasText 14%,transparent);border-radius:12px;font-size:12px}
 @media(max-width:850px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}header{display:block}}
 </style>
@@ -46,8 +47,22 @@ pre{overflow:auto;padding:16px;border:1px solid color-mix(in srgb,CanvasText 14%
 {% if run.artifacts.seam_analysis_preview is defined %}
 <article class="card wide"><h2>Declared tile-boundary diagnostics</h2><div class="image-stage"><img src="{{ run.artifacts.seam_analysis_preview }}" alt="Tile seam diagnostics"></div></article>
 {% endif %}
+{% if run.artifacts.postprocess_seam_preview is defined %}
+<article class="card wide"><h2>Source-only tile-boundary diagnostic</h2><div class="image-stage"><img src="{{ run.artifacts.postprocess_seam_preview }}" alt="Tile seam diagnostics against bicubic source baseline"></div></article>
+{% endif %}
+{% if postprocess_groups %}
+<article class="card wide"><h2>Reference-free post-processing observations</h2>
+<p class="observation-note">These signals are shown independently. Uncalibrated diagnostics have no pass/fail badge and are not combined into a score.</p>
+<div class="diagnostic-grid">
+{% for group in postprocess_groups %}<section class="diagnostic-group"><h3>{{ group.label }}</h3>
+{% for signal in group.signals %}<div class="signal"><b>{{ signal.label }}</b>
+<span class="signal-value">{% if signal.availability == "observed" %}{{ signal.value }} {{ signal.unit }}{% else %}{{ signal.availability }}{% endif %}</span>
+<div class="signal-meta">{{ signal.calibration }} · {{ signal.protocol }}</div><p class="signal-limit">{{ signal.limitation }}</p></div>{% endfor %}
+</section>{% endfor %}
+</div></article>
+{% endif %}
 {% if scalar_quality_metrics %}
-<article class="card wide"><h2>Ground-truth metrics</h2><dl>{% for key,value in scalar_quality_metrics.items() %}<dt>{{ key }}</dt><dd>{{ value }}</dd>{% endfor %}</dl></article>
+<article class="card wide"><h2>Other recorded scalar metrics</h2><dl>{% for key,value in scalar_quality_metrics.items() %}<dt>{{ key }}</dt><dd>{{ value }}</dd>{% endfor %}</dl></article>
 {% endif %}
 <article class="card wide"><h2>Run facts</h2><dl>
 <dt>Source</dt><dd>{{ run.request.source_path }}</dd>

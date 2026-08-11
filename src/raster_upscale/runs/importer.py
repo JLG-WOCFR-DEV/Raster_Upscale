@@ -10,6 +10,7 @@ from typing import Any
 from raster_upscale.image.geometry import resolve_target_geometry
 from raster_upscale.image.io import inspect_image, prepare_input, sha256_file
 from raster_upscale.metrics.reference import compute_reference_metrics
+from raster_upscale.postprocess.diagnostics import build_postprocess_diagnostics
 from raster_upscale.reporting.html import build_report
 from raster_upscale.runs.environment import collect_environment
 from raster_upscale.runs.schema import (
@@ -135,6 +136,12 @@ class ExternalResultImporter:
             record.quality_metrics.update(
                 compute_reference_metrics(prepared_output.path, prepared_reference.path)
             )
+        build_postprocess_diagnostics(
+            run_directory=run_directory,
+            record=record,
+            input_path=prepared_input.path,
+            output_path=prepared_output.path,
+        )
         record.artifacts["report"] = "report.html"
         build_report(run_directory, record)
         record.timings.total_seconds = time.perf_counter() - started

@@ -32,6 +32,7 @@ from raster_upscale.models.provenance import (
     unqualified_reproducibility,
 )
 from raster_upscale.models.security import ModelSecurityError, assess_model_artifact
+from raster_upscale.postprocess.diagnostics import build_postprocess_diagnostics
 from raster_upscale.progress import ProgressCallback, ProgressTracker
 from raster_upscale.reporting.html import build_report
 from raster_upscale.runs.environment import collect_environment
@@ -654,6 +655,19 @@ class RunOrchestrator:
                         record.artifacts["seam_analysis_preview"] = str(
                             seam_preview.relative_to(run_directory)
                         )
+                try:
+                    build_postprocess_diagnostics(
+                        run_directory=run_directory,
+                        record=record,
+                        input_path=prepared.path,
+                        output_path=result.output_path,
+                        vertical_boundaries=vertical_boundaries,
+                        horizontal_boundaries=horizontal_boundaries,
+                    )
+                except (OSError, ValueError) as diagnostics_exc:
+                    record.warnings.append(
+                        f"Reference-free postprocess diagnostics skipped: {diagnostics_exc}"
+                    )
                 for name, artifact_path in result.artifacts.items():
                     record.artifacts[name] = str(artifact_path.relative_to(run_directory))
 

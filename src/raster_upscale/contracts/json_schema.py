@@ -17,6 +17,7 @@ from raster_upscale.manifests.schema import ModelManifest
 from raster_upscale.metrics.evaluators import EvaluatorCatalog, EvaluatorSnapshot
 from raster_upscale.metrics.registry import MetricCatalog
 from raster_upscale.models.readiness import ModelReadiness
+from raster_upscale.postprocess.schema import PostprocessDiagnosticRecord
 from raster_upscale.recipes.schema import UpscaleRecipe
 from raster_upscale.runs.schema import RunRecord
 
@@ -29,12 +30,13 @@ def exported_json_schemas() -> dict[str, dict[str, Any]]:
         "backend-probe-report-v1.schema.json": BackendProbeReport,
         "run-record-v5.schema.json": RunRecord,
         "benchmark-session-v5.schema.json": BenchmarkSessionRecord,
-        "comparison-workspace-v1.schema.json": ComparisonWorkspaceRecord,
+        "comparison-workspace-v2.schema.json": ComparisonWorkspaceRecord,
         "evidence-bundle-v3.schema.json": EvidenceBundleManifest,
         "evaluator-catalog-v1.schema.json": EvaluatorCatalog,
         "evaluator-snapshot-v1.schema.json": EvaluatorSnapshot,
         "model-manifest-v2.schema.json": ModelManifest,
         "model-readiness-v1.schema.json": ModelReadiness,
+        "postprocess-diagnostics-v1.schema.json": PostprocessDiagnosticRecord,
         "job-journal-v1.schema.json": JobJournalRecord,
         "user-batch-v3.schema.json": BatchRecord,
         "upscale-recipe-v1.schema.json": UpscaleRecipe,

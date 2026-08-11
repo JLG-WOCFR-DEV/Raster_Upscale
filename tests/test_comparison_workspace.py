@@ -55,6 +55,12 @@ def test_builds_portable_workspace_from_run_evidence(tmp_path: Path) -> None:
     manifest = ComparisonWorkspaceRecord.model_validate_json(
         (result.destination / "workspace.json").read_text(encoding="utf-8")
     )
+    assert manifest.schema_version == 2
+    assert all(
+        view.postprocess is not None
+        for case in manifest.cases
+        for view in case.candidates
+    )
     for case in manifest.cases:
         assets = [case.original, *(view.output for view in case.candidates)]
         if case.reference:
@@ -69,6 +75,8 @@ def test_builds_portable_workspace_from_run_evidence(tmp_path: Path) -> None:
     assert "Différence" in viewer
     assert "Exporter la vue PNG" in viewer
     assert "Régions d’intérêt" in viewer
+    assert "Observations post-traitement" in viewer
+    assert "sans badge pass/fail" in viewer
     assert "sans score global" in viewer
     assert "prefers-reduced-motion" in viewer
     assert '<script id="workspace-data" type="application/json">' in viewer
@@ -167,3 +175,26 @@ def test_workspace_limits_candidate_count(tmp_path: Path) -> None:
             session_directories=[session],
             output=tmp_path / "workspace",
         )
+
+
+def test_workspace_v1_migrates_without_fabricating_diagnostics(tmp_path: Path) -> None:
+    sessions = _sessions(tmp_path)
+    result = ComparisonWorkspaceService().create(
+        session_directories=sessions,
+        output=tmp_path / "workspace",
+    )
+    assert result.workspace is not None
+    payload = result.workspace.model_dump(mode="json")
+    payload["schema_version"] = 1
+    for case in payload["cases"]:
+        for candidate in case["candidates"]:
+            candidate.pop("postprocess")
+
+    migrated = ComparisonWorkspaceRecord.model_validate(payload)
+
+    assert migrated.schema_version == 2
+    assert all(
+        view.postprocess is None
+        for case in migrated.cases
+        for view in case.candidates
+    )

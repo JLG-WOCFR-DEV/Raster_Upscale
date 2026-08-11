@@ -151,6 +151,50 @@ def test_bundle_detects_tampering(tmp_path: Path) -> None:
         verify_session_bundle(tampered)
 
 
+def test_bundle_audit_rejects_postprocess_sidecar_tampering(tmp_path: Path) -> None:
+    session = _make_session(tmp_path)
+    session_payload = json.loads((session / "session.json").read_text(encoding="utf-8"))
+    run_directory = session / session_payload["results"][0]["run_directory"]
+    run_payload = json.loads((run_directory / "run.json").read_text(encoding="utf-8"))
+    sidecar = run_directory / run_payload["artifacts"]["postprocess_diagnostics"]
+    sidecar.write_bytes(sidecar.read_bytes() + b"tampered")
+
+    audit = audit_benchmark_session(session)
+
+    assert any("postprocess diagnostics SHA-256 mismatch" in error for error in audit.errors)
+
+
+def test_bundle_redaction_refreshes_postprocess_sidecar_hash(tmp_path: Path) -> None:
+    session = _make_session(tmp_path)
+    session_payload = json.loads((session / "session.json").read_text(encoding="utf-8"))
+    run_directory = session / session_payload["results"][0]["run_directory"]
+    run_path = run_directory / "run.json"
+    run_payload = json.loads(run_path.read_text(encoding="utf-8"))
+    sidecar = run_directory / run_payload["artifacts"]["postprocess_diagnostics"]
+    sidecar_payload = json.loads(sidecar.read_text(encoding="utf-8"))
+    sidecar_payload["warnings"].append("Diagnostic file: /Users/alice/private/input.png")
+    sidecar.write_text(json.dumps(sidecar_payload, indent=2), encoding="utf-8")
+    run_payload["adapter_metrics"]["postprocess_diagnostics_sha256"] = hashlib.sha256(
+        sidecar.read_bytes()
+    ).hexdigest()
+    run_path.write_text(json.dumps(run_payload, indent=2), encoding="utf-8")
+
+    _, bundle = create_session_bundle(
+        session_directory=session,
+        output_path=tmp_path / "redacted-postprocess.zip",
+        privacy="strict",
+    )
+    _, extracted = extract_session_bundle(
+        bundle_path=bundle,
+        output_directory=tmp_path / "extracted-postprocess",
+    )
+
+    audit = audit_benchmark_session(extracted / "session")
+    assert audit.errors == []
+    extracted_sidecar = next((extracted / "session").rglob("postprocess.json"))
+    assert "/Users/alice" not in extracted_sidecar.read_text(encoding="utf-8")
+
+
 def test_bundle_rejects_declared_size_over_limit(tmp_path: Path) -> None:
     session = _make_session(tmp_path)
     _, bundle_path = create_session_bundle(

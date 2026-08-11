@@ -283,6 +283,12 @@ isolated MFLUX 0.18.0 environment
 
 The isolation prevents MFLUX/MLX dependencies from constraining CUDA research environments or the lightweight benchmark core.
 
+Every successful new run also derives a reference-free post-processing sidecar before publishing
+`run.json`. Geometry and transport metadata remain factual; clipping, redégradation and source-only
+seam residuals remain uncalibrated observations. The sidecar schema has no verdict or aggregate
+field, and `run.json` records its SHA-256. Reports and comparison workspaces consume this same
+sidecar instead of reinterpreting metric names in presentation code.
+
 ## 0.5 blind-evaluation boundary
 
 Human evaluation consumes completed benchmark sessions; it never calls a model directly.

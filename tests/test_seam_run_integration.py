@@ -11,6 +11,7 @@ from raster_upscale.adapters.base import (
     RuntimeContext,
 )
 from raster_upscale.manifests.schema import ModelManifest
+from raster_upscale.postprocess.diagnostics import load_postprocess_diagnostics
 from raster_upscale.runs.orchestrator import RunOrchestrator
 
 _MANIFEST = ModelManifest.model_validate(
@@ -114,5 +115,16 @@ def test_run_attaches_seam_metrics_and_preview(tmp_path: Path) -> None:
     assert record.quality_metrics["seam_max_boundary_mean_excess_luma"] > 5
     assert record.adapter_metrics["seam_diagnostics_generated"] is True
     assert (run_directory / record.artifacts["seam_analysis_preview"]).is_file()
+    diagnostics = load_postprocess_diagnostics(run_directory, record)
+    assert diagnostics is not None
+    source_seams = [
+        signal
+        for signal in diagnostics.signals
+        if signal.signal_id.startswith("source_seam_max")
+    ]
+    assert len(source_seams) == 3
+    assert all(signal.evidence["comparison_mode"] == "bicubic-source-residual" for signal in source_seams)
+    assert (run_directory / record.artifacts["postprocess_seam_preview"]).is_file()
     report = (run_directory / record.artifacts["report"]).read_text(encoding="utf-8")
     assert "Declared tile-boundary diagnostics" in report
+    assert "Source-only tile-boundary diagnostic" in report

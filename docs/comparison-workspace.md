@@ -13,7 +13,8 @@ raster-upscale session workspace \
 
 Le dossier contient `index.html`, `workspace.json` et les images confinées sous `assets/`. Il peut
 être déplacé tel quel et ouvert localement. `workspace.json` suit le contrat
-`comparison-workspace-v1` ; chaque session et chaque image copiée conserve son SHA-256.
+`comparison-workspace-v2` ; chaque session et chaque image copiée conserve son SHA-256. Le lecteur
+migre encore un manifeste v1 en mémoire sans lui fabriquer de diagnostics absents.
 
 ## Garanties de construction
 
@@ -38,6 +39,11 @@ changent le zoom.
 Le rail de ROI centre toutes les vues sur une région déclarée par le corpus. Le tableau change alors
 des métriques du cas vers les métriques de cette ROI. Recherche de cas, famille et métrique ne
 modifient jamais le manifeste ni les preuves.
+
+Les observations post-traitement sont regroupées séparément par géométrie, alpha, ICC, clipping,
+redégradation et seams. Chaque cellule affiche sa disponibilité, son protocole et son statut de
+calibration. Une session v1 reste comparable, mais sa colonne indique honnêtement que le sidecar est
+absent ; aucune valeur n'est reconstruite.
 
 Les exports ont deux usages distincts : JSON conserve l'état de vue reproductible ; PNG capture le
 mode A/B courant pour un partage visuel. Aucun des deux ne crée un vote, un gagnant ou une note

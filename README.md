@@ -170,6 +170,10 @@ Le workspace permet grille, séparation, différence, zoom/pan synchronisé, 100
 filtres et export JSON/PNG. Son contrat et ses limites sont détaillés dans
 [docs/comparison-workspace.md](docs/comparison-workspace.md).
 
+Chaque nouveau run produit aussi `artifacts/postprocess.json` : géométrie, alpha, ICC,
+clipping RGB encodé, redégradation et raccords de tuiles y restent des observations séparées,
+sans seuil ni badge pass/fail. Voir [docs/postprocess-guardrails.md](docs/postprocess-guardrails.md).
+
 ### Pack pour PC NVIDIA (RTX)
 
 ```bash

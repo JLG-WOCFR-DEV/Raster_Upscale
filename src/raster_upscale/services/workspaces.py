@@ -32,6 +32,7 @@ from raster_upscale.comparison.schema import (
 )
 from raster_upscale.conflicts import ConflictAction, ConflictPolicy, resolve_destination
 from raster_upscale.image.io import sha256_file
+from raster_upscale.postprocess.diagnostics import load_postprocess_diagnostics
 from raster_upscale.runs.schema import RunRecord, RunStatus
 from raster_upscale.storage import write_json_atomic, write_text_atomic
 
@@ -213,7 +214,7 @@ def _build_workspace(
     identity = {
         "sessions": [candidate.session_sha256 for candidate in candidates],
         "cases": selected_cases,
-        "contract": 1,
+        "contract": 2,
     }
     digest = hashlib.sha256(
         json.dumps(identity, sort_keys=True, separators=(",", ":")).encode()
@@ -329,6 +330,7 @@ def _build_case(
                 }
                 if isinstance(roi_metrics, dict)
                 else {},
+                postprocess=load_postprocess_diagnostics(run_directory, run),
             )
         )
     if len(output_dimensions) != 1:

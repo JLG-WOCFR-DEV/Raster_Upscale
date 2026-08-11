@@ -81,6 +81,13 @@ Le manifeste `comparison-workspace-v1` est un document dérivé et immuable : il
 quatre sessions par leur SHA-256, copie les images déclarées par leurs `run.json`, enregistre leurs
 dimensions et hashes, et conserve les métriques scalaires séparément par candidat et ROI. Il ne
 contient volontairement ni score composite, ni verdict, ni migration qui requalifierait une preuve.
+La v2 ajoute les sidecars post-traitement par candidat. Lire une v1 produit des valeurs `null` : une
+migration ne recalcule jamais un diagnostic absent.
+
+`postprocess-diagnostics-v1` ne dépend d'aucune référence haute résolution. Chaque signal déclare
+catégorie, valeur, unité, protocole, disponibilité, calibration, preuves factuelles et limite
+d'interprétation. Le modèle interdit explicitement les clés de verdict (`status`, `passed`,
+`failed`, `verdict`, `overall_score`) dans l'evidence ; sa présence ne qualifie aucune métrique.
 
 ## Export et contrôle de dérive
 

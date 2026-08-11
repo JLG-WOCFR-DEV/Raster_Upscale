@@ -50,7 +50,12 @@ la calibration humaine ; aucun évaluateur n'est aujourd'hui `human-calibrated`.
 portable depuis deux à quatre sessions d'un même corpus. Il confine et re-hashe les artefacts de
 `run.json`, refuse les entrées ou géométries divergentes, et expose grille, split, différence,
 pan/zoom synchronisé, 100 %, ROI, filtres, métriques brutes et exports JSON/PNG sans classement ni
-score global. Son manifest `comparison-workspace-v1` est versionné et exporté en JSON Schema.
+score global. Son manifeste `comparison-workspace-v1` est versionné et exporté en JSON Schema.
+`P2` est intégré localement : chaque nouveau run émet un sidecar reference-free versionné pour la
+géométrie, l'alpha, l'ICC, le clipping RGB encodé, la redégradation et les raccords de tuiles. Les
+signaux gardent protocole, disponibilité, calibration et limite d'interprétation ; aucun verdict,
+badge pass/fail ni agrégat n'existe dans le schéma. Le rapport et le workspace v2 les présentent par
+catégorie, et les bundles contrôlent le hash du sidecar.
 
 Elle s'appuie sur l'[état de l'art open source et commercial au 9 août
 2026](STATE_OF_THE_ART_2026.md). Une capacité décrite par un fournisseur ou un papier reste
@@ -310,6 +315,7 @@ workflows essentiels sont accessibles au clavier.
 - Content Credentials C2PA 2.4 signés ; conserver d'abord le sidecar de preuve, puis évaluer
   signature, identité et interopérabilité après stabilisation des exports.
 
-La prochaine action locale recommandée est P2 : présenter les diagnostics post-traitement sans
-référence comme des signaux séparés et non calibrés. Les mesures matérielles M7 et les validations
-externes M8 restent ouvertes et ne doivent pas être simulées.
+La prochaine action locale recommandée est P3 : définir les formats et métadonnées de livraison,
+puis mesurer Pillow face à libvips sur les grandes images avant toute nouvelle dépendance. Les
+mesures matérielles M7 et les validations externes M8 restent ouvertes et ne doivent pas être
+simulées.

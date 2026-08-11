@@ -31,7 +31,7 @@ from raster_upscale.image.io import sha256_file
 from raster_upscale.jobs.journal import JobJournalError, load_job_journal
 from raster_upscale.jobs.schema import JobJournalRecord, JobState
 from raster_upscale.runs.schema import RunRecord, RunStatus
-from raster_upscale.storage import publish_file_atomic
+from raster_upscale.storage import publish_file_atomic, write_json_atomic
 
 
 class BundleError(ValueError):
@@ -167,6 +167,14 @@ def audit_benchmark_session(session_directory: Path) -> SessionAuditRecord:
             metadata_key=None,
             artifact_key="output",
             label="output",
+        )
+        _verify_named_artifact_hash(
+            audit,
+            run_directory,
+            run,
+            artifact_key="postprocess_diagnostics",
+            metric_key="postprocess_diagnostics_sha256",
+            label="postprocess diagnostics",
         )
     return audit
 
@@ -313,6 +321,7 @@ def create_session_bundle(
         _copy_declared_session_files(source, staged_session, declared_files)
         _remove_model_weights(staged_session)
         privacy_records = _apply_privacy_profile(staged_session, profile)
+        _refresh_postprocess_hashes(staged_session)
 
         file_records = [
             BundleFileRecord(
@@ -673,6 +682,48 @@ def _verify_recorded_image_hash(
         return
     if path.is_file() and sha256_file(path) != metadata["sha256"]:
         audit.errors.append(f"Run {run.run_id} {label} SHA-256 mismatch")
+
+
+def _verify_named_artifact_hash(
+    audit: SessionAuditRecord,
+    run_directory: Path,
+    run: RunRecord,
+    *,
+    artifact_key: str,
+    metric_key: str,
+    label: str,
+) -> None:
+    if artifact_key not in run.artifacts:
+        return
+    expected = run.adapter_metrics.get(metric_key)
+    if not isinstance(expected, str):
+        audit.errors.append(f"Run {run.run_id} has no recorded {label} SHA-256")
+        return
+    try:
+        path = _safe_child(run_directory, run.artifacts[artifact_key])
+    except BundleError as exc:
+        audit.errors.append(f"Run {run.run_id} {label}: {exc}")
+        return
+    if path.is_file() and sha256_file(path) != expected:
+        audit.errors.append(f"Run {run.run_id} {label} SHA-256 mismatch")
+
+
+def _refresh_postprocess_hashes(session_root: Path) -> None:
+    """Keep redacted run manifests consistent with their redacted sidecars."""
+    for run_path in session_root.rglob("run.json"):
+        payload = json.loads(run_path.read_text(encoding="utf-8"))
+        artifacts = payload.get("artifacts")
+        adapter_metrics = payload.get("adapter_metrics")
+        if not isinstance(artifacts, dict) or not isinstance(adapter_metrics, dict):
+            continue
+        relative = artifacts.get("postprocess_diagnostics")
+        if not isinstance(relative, str):
+            continue
+        sidecar = _safe_child(run_path.parent, relative)
+        if not sidecar.is_file():
+            raise BundleError(f"Missing postprocess diagnostics during redaction: {sidecar}")
+        adapter_metrics["postprocess_diagnostics_sha256"] = sha256_file(sidecar)
+        write_json_atomic(run_path, payload)
 
 
 def _remove_model_weights(root: Path) -> None:
