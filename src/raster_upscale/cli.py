@@ -67,6 +67,7 @@ from raster_upscale.planning.preflight import (
     build_judge_plan,
     build_run_plan,
 )
+from raster_upscale.progress import ProgressMode, resolve_plain_progress
 from raster_upscale.reporting.html import build_report
 from raster_upscale.runs.importer import ExternalResultImporter
 from raster_upscale.runs.orchestrator import RunExecutionError, RunOrchestrator
@@ -437,6 +438,12 @@ def run_model(
     report: bool = typer.Option(True, "--report/--no-report"),
     as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
     dry_run: bool = typer.Option(False, "--dry-run", help="Validate and hash without mutation."),
+    progress_mode: ProgressMode = typer.Option(
+        ProgressMode.AUTO,
+        "--progress",
+        case_sensitive=False,
+        help="Progress display: auto, plain, or off.",
+    ),
 ) -> None:
     """Execute one reproducible model run."""
     if scale is None and target_width is None and target_height is None:
@@ -459,6 +466,11 @@ def run_model(
         )
         if _handle_preflight(plan, as_json=as_json, dry_run=dry_run):
             return
+        progress = resolve_plain_progress(
+            progress_mode,
+            stream=sys.stderr,
+            machine_result=as_json,
+        )
         record, run_directory = RunOrchestrator().run(
             model_id=model,
             source_path=input_path,
@@ -475,6 +487,7 @@ def run_model(
             context={"preflight_plan_hash": plan.plan_hash},
             generate_report=report,
             job_fingerprint=build_job_fingerprint(plan),
+            progress=progress,
         )
     except (ManifestError, ValueError) as exc:
         _exit_with_error(
@@ -960,6 +973,12 @@ def run_benchmark(
     ),
     as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
     dry_run: bool = typer.Option(False, "--dry-run", help="Validate and hash without mutation."),
+    progress_mode: ProgressMode = typer.Option(
+        ProgressMode.AUTO,
+        "--progress",
+        case_sensitive=False,
+        help="Progress display: auto, plain, or off.",
+    ),
     require_qualified: bool = typer.Option(
         False,
         "--require-qualified",
@@ -986,6 +1005,11 @@ def run_benchmark(
         )
         if _handle_preflight(plan, as_json=as_json, dry_run=dry_run):
             return
+        progress = resolve_plain_progress(
+            progress_mode,
+            stream=sys.stderr,
+            machine_result=as_json,
+        )
         session, session_directory = BenchmarkRunner().run(
             corpus_manifest=corpus_manifest,
             model_id=model,
@@ -1002,6 +1026,7 @@ def run_benchmark(
             preflight_plan_hash=plan.plan_hash,
             require_qualified=require_qualified,
             job_fingerprint=build_job_fingerprint(plan),
+            progress=progress,
         )
     except (CorpusError, ManifestError, OSError, ValueError) as exc:
         _exit_with_error(
@@ -1440,6 +1465,12 @@ def campaign_run(
     fail_fast: bool = typer.Option(False, "--fail-fast", help="Stop on first failed run"),
     as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
     dry_run: bool = typer.Option(False, "--dry-run", help="Validate and hash without mutation."),
+    progress_mode: ProgressMode = typer.Option(
+        ProgressMode.AUTO,
+        "--progress",
+        case_sensitive=False,
+        help="Progress display: auto, plain, or off.",
+    ),
 ) -> None:
     """Run campaign benchmarks (and judges unless --skip-judges)."""
     from raster_upscale.campaign.io import CampaignError
@@ -1461,11 +1492,18 @@ def campaign_run(
         )
         job_journal = JobJournal.create_in(job_root, build_job_fingerprint(plan))
         job_journal.start()
+        progress = resolve_plain_progress(
+            progress_mode,
+            stream=sys.stderr,
+            machine_result=as_json,
+        )
         bench_report = run_campaign_benchmarks(
             campaign,
             only=only or None,
             continue_on_error=not fail_fast,
             benchmark_plan_hashes=dict(plan.intent["benchmark_plans"]),
+            progress=progress,
+            operation_id=job_journal.record.job_id,
         )
     except (CampaignError, JobJournalError, ManifestError, OSError, ValueError) as exc:
         _fail_running_job(
@@ -1611,6 +1649,12 @@ def campaign_judge(
     ),
     as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
     dry_run: bool = typer.Option(False, "--dry-run", help="Validate and hash without mutation."),
+    progress_mode: ProgressMode = typer.Option(
+        ProgressMode.AUTO,
+        "--progress",
+        case_sensitive=False,
+        help="Progress display: auto, plain, or off.",
+    ),
 ) -> None:
     """Run automatic judges on latest sessions for a campaign."""
     from raster_upscale.campaign.io import CampaignError
@@ -1625,6 +1669,11 @@ def campaign_judge(
             Path(plan.intent["job_root"]), build_job_fingerprint(plan)
         )
         job_journal.start()
+        progress = resolve_plain_progress(
+            progress_mode,
+            stream=sys.stderr,
+            machine_result=as_json,
+        )
         report = run_campaign_judges(
             campaign,
             session_overrides={
@@ -1632,6 +1681,8 @@ def campaign_judge(
                 for key, value in dict(plan.intent["session_map"]).items()
             },
             judges=list(plan.intent["judges"]),
+            progress=progress,
+            operation_id=job_journal.record.job_id,
         )
     except (CampaignError, JobJournalError, ManifestError, OSError, ValueError) as exc:
         _fail_running_job(job_journal, exc, code="campaign.judge-configuration")
@@ -1707,6 +1758,12 @@ def judge_run(
     all_judges: bool = typer.Option(False, "--all", help="Enable all automatic judges"),
     as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
     dry_run: bool = typer.Option(False, "--dry-run", help="Validate and hash without mutation."),
+    progress_mode: ProgressMode = typer.Option(
+        ProgressMode.AUTO,
+        "--progress",
+        case_sensitive=False,
+        help="Progress display: auto, plain, or off.",
+    ),
 ) -> None:
     """Unified automatic judge runner over completed sessions."""
     from raster_upscale.campaign.judge_runner import run_judges
@@ -1772,10 +1829,17 @@ def judge_run(
             output / "jobs", build_job_fingerprint(plan)
         )
         job_journal.start()
+        progress = resolve_plain_progress(
+            progress_mode,
+            stream=sys.stderr,
+            machine_result=as_json,
+        )
         report = run_judges(
             sessions=session,
             output_directory=output,
             judges=selected,
+            progress=progress,
+            operation_id=job_journal.record.job_id,
         )
     except (JobJournalError, OSError, ValueError) as exc:
         _fail_running_job(job_journal, exc, code="judge.configuration")

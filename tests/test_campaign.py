@@ -114,14 +114,20 @@ def test_judge_lpips_and_scoreboard(tmp_path: Path) -> None:
         run_path.write_text(json.dumps(run), encoding="utf-8")
 
     out = tmp_path / "judges"
+    updates = []
     report = run_judges(
         sessions=[a, b],
         output_directory=out,
         judges=["lpips", "scoreboard"],
+        progress=updates.append,
+        operation_id="judge-fixture",
     )
     assert report["judges"]["lpips"]["ok"] is True
     assert report["judges"]["scoreboard"]["ok"] is True
     assert (out / "scoreboard" / "scoreboard.md").is_file()
+    assert [update.current for update in updates] == [0, 1, 2]
+    assert updates[-1].event == "phase-completed"
+    assert all(update.operation_id == "judge-fixture" for update in updates)
 
 
 def test_cli_judge_help() -> None:

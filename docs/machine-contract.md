@@ -25,9 +25,10 @@ started → progress* → artifact* / warning* → completed | failed
 ```
 
 Chaque ligne porte `command`, `operation_id`, `sequence` monotone, `emitted_at`, et
-éventuellement `phase`/`message`. Les payloads propres à l'événement sont :
+éventuellement `phase`/`message`. Les payloads propres à l'événement courant v2 sont :
 
-- `progress`: `{current, total, unit}` ;
+- `progress`: `{current, total, unit, elapsed_seconds, phase_elapsed_seconds,
+  eta_seconds, eta_is_estimate}` ;
 - `artifact`: `{name, path, sha256, media_type}` ;
 - `warning`: warning structuré ;
 - `completed`: résultat final ;
@@ -40,11 +41,14 @@ uniquement à corréler le transport.
 
 ## Versions et schémas
 
-Le contrat machine a sa propre version 1, distincte des preuves run/session v2 et du protocole
-worker. Les schémas publics sont :
+L'enveloppe finale reste en version 1. Les événements courants sont en version 2 : cette
+évolution ajoute les durées et l'ETA sans changer le sens des événements v1. Le lecteur v1
+reste publié pour les flux historiques ; un consommateur strict choisit explicitement la
+version qu'il accepte. Les schémas publics sont :
 
 - `schemas/machine-result-v1.schema.json` ;
-- `schemas/machine-event-v1.schema.json`.
+- `schemas/machine-event-v1.schema.json` (historique) ;
+- `schemas/machine-event-v2.schema.json` (courant).
 
 Ils sont régénérés avec `scripts/export_json_schemas.py` et contrôlés en CI. Le câblage des
 commandes CLI est progressif ; les codes de sortie uniformes relèvent d'A4.
@@ -62,6 +66,7 @@ Les commandes suivantes produisent l'enveloppe finale avec `--json` :
 | `benchmark run` | `benchmark.run` |
 | `evaluation summarize` | `evaluation.summarize` |
 | `campaign run` | `campaign.run` |
+| `campaign judge` | `campaign.judge` |
 | `judge run` | `judge.run` |
 
 Exemple :
@@ -73,6 +78,19 @@ raster-upscale benchmark run --corpus corpus.json --model lanczos --json > resul
 
 Une session benchmark terminée avec certains cases en échec répond `partial` et conserve les
 compteurs `succeeded`/`failed`. Le texte tabulaire historique reste identique sans `--json`.
+
+## Progression humaine
+
+Les opérations longues `run`, `benchmark run`, `campaign run`, `campaign judge` et `judge run`
+acceptent `--progress auto|plain|off`. `auto` écrit sur stderr uniquement sur un terminal
+interactif ; il reste silencieux lorsqu'une sortie est redirigée ou quand `--json` est actif.
+`plain` force un journal ligne par ligne sur stderr, y compris avec `--json`, sans polluer le
+payload stdout. `off` désactive le reporter.
+
+Chaque phase publie le temps écoulé. L'ETA n'apparaît qu'après au moins deux unités terminées,
+porte `eta_is_estimate: true` et n'est jamais présentée comme une échéance. Les phases de
+chargement modèle sont annoncées avant l'appel potentiellement long, même lorsqu'aucune ETA
+fiable n'est encore calculable.
 
 ## Codes de sortie et erreurs
 

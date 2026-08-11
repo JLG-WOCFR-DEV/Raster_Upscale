@@ -29,6 +29,7 @@ from raster_upscale.models.provenance import (
     unqualified_reproducibility,
 )
 from raster_upscale.models.security import ModelSecurityError, assess_model_artifact
+from raster_upscale.progress import ProgressCallback, ProgressTracker
 from raster_upscale.reporting.html import build_report
 from raster_upscale.runs.environment import collect_environment
 from raster_upscale.runs.memory import MemorySampler
@@ -166,6 +167,7 @@ class RunOrchestrator:
         generate_report: bool = True,
         model_session: ModelSession | None = None,
         job_fingerprint: JobFingerprint | None = None,
+        progress: ProgressCallback | None = None,
     ) -> tuple[RunRecord, Path]:
         manifest = self.manifests.get(model_id)
         effective_parameters = resolve_parameters(manifest, parameters)
@@ -213,6 +215,10 @@ class RunOrchestrator:
         if job_fingerprint is not None:
             job_journal = JobJournal.create(run_directory / "job.json", job_fingerprint)
             job_journal.start()
+        progress_tracker = ProgressTracker(
+            progress,
+            operation_id=job_journal.record.job_id if job_journal is not None else None,
+        )
 
         record_context = dict(context or {})
         if job_journal is not None:
@@ -285,6 +291,12 @@ class RunOrchestrator:
         owns_loaded_model = model_session is None
 
         try:
+            progress_tracker.begin(
+                "prepare",
+                total=1,
+                unit="phase",
+                message=f"Preparing {source_path.name}",
+            )
             with memory_sampler:
                 prepare_start = time.perf_counter()
                 source_metadata = inspect_image(source_path)
@@ -331,6 +343,7 @@ class RunOrchestrator:
                     record.artifacts["reference_normalized"] = str(
                         prepared_reference.path.relative_to(run_directory)
                     )
+                progress_tracker.update(1, message="Input geometry resolved")
 
                 runtime = RuntimeContext(device=device, dtype=dtype, run_directory=run_directory)
                 inference_request = InferenceRequest(
@@ -343,6 +356,12 @@ class RunOrchestrator:
                 )
 
                 if model_session is not None:
+                    progress_tracker.begin(
+                        "model-load",
+                        total=1,
+                        unit="phase",
+                        message="Using the loaded model session",
+                    )
                     adapter = model_session.adapter
                     loaded_model = model_session.loaded_model
                     use_index = model_session.mark_used()
@@ -353,6 +372,7 @@ class RunOrchestrator:
                     }
                     record.adapter_metrics["model_session_reused"] = True
                     record.adapter_metrics["model_session_use_index"] = use_index
+                    progress_tracker.update(1, message="Model session ready")
                 else:
                     adapter = self.adapters.get(manifest.adapter)
                     available, reason = adapter.availability(manifest, runtime)
@@ -362,6 +382,12 @@ class RunOrchestrator:
                         seed=seed,
                         parameters=effective_parameters,
                         model_path=model_path,
+                    )
+                    progress_tracker.begin(
+                        "model-load",
+                        total=1,
+                        unit="phase",
+                        message="Loading model; this phase can take several minutes",
                     )
                     load_start = time.perf_counter()
                     loaded_model = adapter.load(manifest, runtime, load_request)
@@ -404,10 +430,18 @@ class RunOrchestrator:
                         "qualified" if not record.provenance.reasons else "unqualified"
                     )
                     record.adapter_metrics["model_session_reused"] = False
+                    progress_tracker.update(1, message="Model loaded")
 
+                progress_tracker.begin(
+                    "inference",
+                    total=1,
+                    unit="image",
+                    message=f"Upscaling {source_path.name}",
+                )
                 infer_start = time.perf_counter()
                 result = adapter.infer(loaded_model, manifest, runtime, inference_request)
                 timings.infer_seconds = time.perf_counter() - infer_start
+                progress_tracker.update(1, message="Inference completed")
 
                 if owns_loaded_model:
                     unload_start = time.perf_counter()
@@ -415,6 +449,12 @@ class RunOrchestrator:
                     loaded_model = None
                     timings.unload_seconds = time.perf_counter() - unload_start
 
+                progress_tracker.begin(
+                    "metrics",
+                    total=1,
+                    unit="phase",
+                    message="Validating output and computing requested metrics",
+                )
                 output_metadata = inspect_image(result.output_path)
                 if (
                     output_metadata.width != geometry.target_width
@@ -527,6 +567,7 @@ class RunOrchestrator:
 
                 if "gpu_peak_memory_mb" in result.metrics:
                     record.memory.gpu_peak_memory_mb = float(result.metrics["gpu_peak_memory_mb"])
+                progress_tracker.update(1, message="Output validation completed")
 
             memory = memory_sampler.result()
             record.memory.rss_start_mb = round(memory.start_mb, 3)
@@ -539,15 +580,29 @@ class RunOrchestrator:
             record.timings = timings
 
             if generate_report:
+                progress_tracker.begin(
+                    "report",
+                    total=1,
+                    unit="report",
+                    message="Building the run report",
+                )
                 record.artifacts["report"] = "report.html"
                 report_start = time.perf_counter()
                 report_path = build_report(run_directory, record)
                 timings.report_seconds = time.perf_counter() - report_start
                 record.artifacts["report"] = str(report_path.relative_to(run_directory))
+                progress_tracker.update(1, message="Run report written")
 
             timings.total_seconds = time.perf_counter() - total_start
             record.timings = timings
+            progress_tracker.begin(
+                "finalize",
+                total=1,
+                unit="record",
+                message="Publishing canonical run evidence",
+            )
             _write_record(run_directory, record)
+            progress_tracker.update(1, message="Canonical run evidence published")
             if job_journal is not None:
                 job_journal.succeed(
                     {

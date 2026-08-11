@@ -50,6 +50,37 @@ def test_batch_benchmark_creates_aggregate_report(tmp_path: Path) -> None:
     assert "Fixed regions of interest" in report
 
 
+def test_batch_benchmark_reports_load_cases_and_report_progress(tmp_path: Path) -> None:
+    _, manifest_path = generate_smoke_corpus(
+        tmp_path / "corpus-progress",
+        seed=551,
+        cases_per_family=1,
+        include_technical=False,
+    )
+    updates = []
+
+    session, _ = BenchmarkRunner().run(
+        corpus_manifest=manifest_path,
+        model_id="lanczos",
+        output_root=tmp_path / "benchmarks-progress",
+        device="cpu",
+        dtype="uint8",
+        seed=42,
+        parameters={},
+        limit=1,
+        progress=updates.append,
+    )
+
+    phases = [update.phase for update in updates]
+    assert phases[0] == "model-load"
+    assert "cases" in phases
+    assert phases[-1] == "report"
+    case_updates = [update for update in updates if update.phase == "cases"]
+    assert case_updates[0].current == 0
+    assert case_updates[-1].current == len(session.results) == 1
+    assert case_updates[-1].event == "phase-completed"
+
+
 def test_batch_benchmark_can_select_exact_case_ids(tmp_path: Path) -> None:
     corpus, manifest_path = generate_smoke_corpus(
         tmp_path / "corpus-cases",

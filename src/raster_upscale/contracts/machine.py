@@ -52,13 +52,13 @@ class MachineResultEnvelope(StrictModel):
         return self
 
 
-class ProgressValue(StrictModel):
+class ProgressValueV1(StrictModel):
     current: int = Field(ge=0)
     total: int | None = Field(default=None, ge=0)
     unit: str = "items"
 
     @model_validator(mode="after")
-    def validate_bounds(self) -> ProgressValue:
+    def validate_bounds(self) -> ProgressValueV1:
         if self.total is not None and self.current > self.total:
             raise ValueError("progress current cannot exceed total")
         return self
@@ -71,8 +71,77 @@ class ArtifactValue(StrictModel):
     media_type: str | None = None
 
 
-class _EventBase(StrictModel):
+class _EventBaseV1(StrictModel):
     schema_version: Literal[1] = 1
+    command: str = Field(min_length=1)
+    operation_id: str = Field(min_length=1)
+    sequence: int = Field(ge=0)
+    emitted_at: datetime
+    phase: str | None = None
+    message: str | None = None
+
+
+class StartedEventV1(_EventBaseV1):
+    event: Literal["started"] = "started"
+
+
+class ProgressEventV1(_EventBaseV1):
+    event: Literal["progress"] = "progress"
+    progress: ProgressValueV1
+
+
+class ArtifactEventV1(_EventBaseV1):
+    event: Literal["artifact"] = "artifact"
+    artifact: ArtifactValue
+
+
+class WarningEventV1(_EventBaseV1):
+    event: Literal["warning"] = "warning"
+    warning: MachineWarning
+
+
+class CompletedEventV1(_EventBaseV1):
+    event: Literal["completed"] = "completed"
+    result: dict[str, Any] = Field(default_factory=dict)
+
+
+class FailedEventV1(_EventBaseV1):
+    event: Literal["failed"] = "failed"
+    error: MachineError
+
+
+MachineEventV1: TypeAlias = Annotated[
+    StartedEventV1
+    | ProgressEventV1
+    | ArtifactEventV1
+    | WarningEventV1
+    | CompletedEventV1
+    | FailedEventV1,
+    Field(discriminator="event"),
+]
+MACHINE_EVENT_V1_ADAPTER = TypeAdapter(MachineEventV1)
+
+
+class ProgressValue(StrictModel):
+    current: int = Field(ge=0)
+    total: int | None = Field(default=None, ge=0)
+    unit: str = "items"
+    elapsed_seconds: float = Field(ge=0)
+    phase_elapsed_seconds: float = Field(ge=0)
+    eta_seconds: float | None = Field(default=None, ge=0)
+    eta_is_estimate: bool = False
+
+    @model_validator(mode="after")
+    def validate_bounds(self) -> ProgressValue:
+        if self.total is not None and self.current > self.total:
+            raise ValueError("progress current cannot exceed total")
+        if self.eta_is_estimate and self.eta_seconds is None:
+            raise ValueError("estimated ETA requires eta_seconds")
+        return self
+
+
+class _EventBase(StrictModel):
+    schema_version: Literal[2] = 2
     command: str = Field(min_length=1)
     operation_id: str = Field(min_length=1)
     sequence: int = Field(ge=0)
@@ -161,12 +230,24 @@ class MachineEventEmitter:
         unit: str = "items",
         phase: str | None = None,
         message: str | None = None,
+        elapsed_seconds: float = 0.0,
+        phase_elapsed_seconds: float = 0.0,
+        eta_seconds: float | None = None,
+        eta_is_estimate: bool = False,
     ) -> ProgressEvent:
         return self._emit(
             ProgressEvent,
             phase=phase,
             message=message,
-            progress=ProgressValue(current=current, total=total, unit=unit),
+            progress=ProgressValue(
+                current=current,
+                total=total,
+                unit=unit,
+                elapsed_seconds=elapsed_seconds,
+                phase_elapsed_seconds=phase_elapsed_seconds,
+                eta_seconds=eta_seconds,
+                eta_is_estimate=eta_is_estimate,
+            ),
         )
 
     def artifact(

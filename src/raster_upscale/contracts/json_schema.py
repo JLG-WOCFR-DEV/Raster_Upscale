@@ -29,7 +29,7 @@ def exported_json_schemas() -> dict[str, dict[str, Any]]:
         schema["$id"] = f"{_SCHEMA_BASE}/{filename}"
         schemas[filename] = schema
     event_schema = MACHINE_EVENT_ADAPTER.json_schema()
-    event_filename = "machine-event-v1.schema.json"
+    event_filename = "machine-event-v2.schema.json"
     event_schema["$schema"] = "https://json-schema.org/draft/2020-12/schema"
     event_schema["$id"] = f"{_SCHEMA_BASE}/{event_filename}"
     schemas[event_filename] = event_schema

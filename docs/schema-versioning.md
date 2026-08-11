@@ -10,8 +10,9 @@ Les preuves canoniques ont chacune leur propre contrat :
 | manifeste modèle | — | `schemas/model-manifest-v2.schema.json` |
 | `job.json` | `document_type: job-journal` | `schemas/job-journal-v1.schema.json` |
 
-Les enveloppes et événements de la CLI utilisent un contrat indépendant v1, documenté dans
-[machine-contract.md](machine-contract.md), avec leurs propres JSON Schemas.
+Les enveloppes de résultat CLI utilisent un contrat indépendant v1. Les événements courants
+sont en v2 et le lecteur/schéma v1 est conservé pour l'historique ; les détails de transport
+sont documentés dans [machine-contract.md](machine-contract.md).
 
 Le journal de job v1 possède son propre lecteur fermé aux versions futures et son historique
 de transitions validé. Son contrat et ses règles de reprise sont documentés dans

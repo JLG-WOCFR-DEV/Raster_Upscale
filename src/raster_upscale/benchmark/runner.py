@@ -20,6 +20,7 @@ from raster_upscale.corpus.repository import load_corpus, validate_corpus_files
 from raster_upscale.image.io import sha256_file
 from raster_upscale.jobs.journal import JobJournal
 from raster_upscale.jobs.schema import JobFingerprint, JobState
+from raster_upscale.progress import ProgressCallback, ProgressTracker
 from raster_upscale.reporting.html import build_report
 from raster_upscale.runs.orchestrator import RunExecutionError, RunOrchestrator
 from raster_upscale.runs.schema import ErrorRecord, RunRecord, RunStatus
@@ -49,6 +50,7 @@ class BenchmarkRunner:
         preflight_plan_hash: str | None = None,
         require_qualified: bool = False,
         job_fingerprint: JobFingerprint | None = None,
+        progress: ProgressCallback | None = None,
     ) -> tuple[BenchmarkSessionRecord, Path]:
         manifest_path = corpus_manifest.resolve()
         corpus = load_corpus(manifest_path)
@@ -113,9 +115,19 @@ class BenchmarkRunner:
                 "fingerprint": job_fingerprint.value,
             }
             _write_session(session_directory, session)
+        progress_tracker = ProgressTracker(
+            progress,
+            operation_id=job_journal.record.job_id if job_journal is not None else None,
+        )
 
         model_session: ModelSession | None = None
         try:
+            progress_tracker.begin(
+                "model-load",
+                total=1,
+                unit="model",
+                message=f"Loading {model_id}; this phase can take several minutes",
+            )
             model_session = self.orchestrator.open_session(
                 model_id=model_id,
                 session_directory=session_directory / "model-session",
@@ -154,12 +166,19 @@ class BenchmarkRunner:
                 "job": session.model_session.get("job"),
             }
             _write_session(session_directory, session)
+            progress_tracker.update(1, message=f"{model_id} ready")
             if require_qualified and session.reproducibility_status != "qualified":
                 reasons = "; ".join(session.provenance.reasons) or "unknown reason"
                 raise ValueError(
                     "benchmark requires qualified reproducibility: " + reasons
                 )
 
+            progress_tracker.begin(
+                "cases",
+                total=len(selected),
+                unit="cases",
+                message=f"Running {len(selected)} benchmark cases",
+            )
             for case in selected:
                 run_directory: Path | None = None
                 record: RunRecord | None = None
@@ -187,6 +206,7 @@ class BenchmarkRunner:
                         },
                         generate_report=False,
                         model_session=model_session,
+                        progress=progress,
                     )
                     try:
                         roi_start = time.perf_counter()
@@ -254,6 +274,10 @@ class BenchmarkRunner:
                         raise
                 session.model_session["reuse_count"] = model_session.reuse_count
                 _write_session(session_directory, session)
+                progress_tracker.update(
+                    len(session.results),
+                    message=f"{case.id}: {session.results[-1].status.value}",
+                )
         except Exception as exc:
             session.error = f"{type(exc).__name__}: {exc}"
             _write_session(session_directory, session)
@@ -288,11 +312,18 @@ class BenchmarkRunner:
                     _write_session(session_directory, session)
 
         try:
+            progress_tracker.begin(
+                "report",
+                total=1,
+                unit="report",
+                message="Building benchmark exports and report",
+            )
             session.completed_at = datetime.now(UTC)
             session.artifacts.update(write_benchmark_exports(session_directory, session))
             session.artifacts["report"] = "report.html"
             build_benchmark_report(session_directory, session)
             _write_session(session_directory, session)
+            progress_tracker.update(1, message="Benchmark report written")
             if job_journal is not None:
                 succeeded = sum(
                     result.status is CaseBenchmarkStatus.SUCCEEDED

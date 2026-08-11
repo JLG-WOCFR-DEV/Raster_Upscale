@@ -172,6 +172,37 @@ def test_run_and_benchmark_json_do_not_mix_human_output(tmp_path: Path) -> None:
     )
 
 
+def test_explicit_plain_progress_keeps_json_stdout_clean(tmp_path: Path) -> None:
+    source = tmp_path / "progress-source.png"
+    Image.new("RGB", (6, 4), (10, 20, 30)).save(source)
+
+    result = CliRunner().invoke(
+        app,
+        [
+            "run",
+            "--model",
+            "lanczos",
+            "--input",
+            str(source),
+            "--scale",
+            "2",
+            "--output-root",
+            str(tmp_path / "progress-runs"),
+            "--no-report",
+            "--json",
+            "--progress",
+            "plain",
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    lines = result.stdout.splitlines()
+    assert len(lines) == 1
+    assert json.loads(lines[0])["command"] == "run"
+    assert "[prepare]" in result.stderr
+    assert "[finalize]" in result.stderr
+
+
 def test_evaluation_campaign_and_judge_json_envelopes(
     tmp_path: Path,
     monkeypatch,

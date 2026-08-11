@@ -10,6 +10,7 @@ from raster_upscale.benchmark.schema import CaseBenchmarkStatus
 from raster_upscale.campaign.io import CampaignError, load_campaign, resolve_campaign_path
 from raster_upscale.campaign.judge_runner import run_judges
 from raster_upscale.campaign.schema import CampaignManifest
+from raster_upscale.progress import ProgressCallback, ProgressTracker
 from raster_upscale.runs.orchestrator import RunExecutionError
 from raster_upscale.storage import write_json_atomic
 
@@ -33,6 +34,8 @@ def run_campaign_benchmarks(
     only: list[str] | None = None,
     continue_on_error: bool = True,
     benchmark_plan_hashes: dict[str, str] | None = None,
+    progress: ProgressCallback | None = None,
+    operation_id: str | None = None,
 ) -> dict[str, Any]:
     """Run configured benchmarks; return session paths per benchmark id."""
     campaign_path = campaign_path.resolve()
@@ -53,7 +56,15 @@ def run_campaign_benchmarks(
         if missing:
             raise CampaignError(f"Unknown benchmark ids: {sorted(missing)}")
 
-    for bench in selected:
+    progress_tracker = ProgressTracker(progress, operation_id=operation_id)
+    progress_tracker.begin(
+        "campaign-benchmarks",
+        total=len(selected),
+        unit="benchmarks",
+        message=f"Running {len(selected)} campaign benchmarks",
+    )
+
+    for index, bench in enumerate(selected, start=1):
         output_root = resolve_campaign_path(campaign_path, bench.output_root)
         try:
             session, session_directory = BenchmarkRunner().run(
@@ -69,6 +80,7 @@ def run_campaign_benchmarks(
                 limit=bench.limit,
                 continue_on_error=continue_on_error,
                 preflight_plan_hash=(benchmark_plan_hashes or {}).get(bench.id),
+                progress=progress,
             )
         except RunExecutionError as exc:
             report["benchmarks"][bench.id] = {
@@ -78,11 +90,13 @@ def run_campaign_benchmarks(
             }
             if not continue_on_error:
                 raise
+            progress_tracker.update(index, message=f"{bench.id}: failed")
             continue
         except Exception as exc:
             report["benchmarks"][bench.id] = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
             if not continue_on_error:
                 raise
+            progress_tracker.update(index, message=f"{bench.id}: failed")
             continue
 
         succeeded = sum(
@@ -95,6 +109,7 @@ def run_campaign_benchmarks(
             "succeeded": succeeded,
             "failed": len(session.results) - succeeded,
         }
+        progress_tracker.update(index, message=f"{bench.id}: completed")
     return report
 
 
@@ -103,6 +118,8 @@ def run_campaign_judges(
     *,
     session_overrides: dict[str, Path] | None = None,
     judges: list[str] | None = None,
+    progress: ProgressCallback | None = None,
+    operation_id: str | None = None,
 ) -> dict[str, Any]:
     """Judge sessions declared or discovered for a campaign."""
     campaign_path = campaign_path.resolve()
@@ -149,6 +166,8 @@ def run_campaign_judges(
         output_directory=output,
         judges=judge_list,
         annotations_dir=annotations_dir,
+        progress=progress,
+        operation_id=operation_id,
     )
     results["campaign_id"] = campaign.id
     results["sessions"] = resolved_map

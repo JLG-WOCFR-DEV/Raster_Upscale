@@ -55,9 +55,12 @@ def test_run_campaign_benchmarks_executes_lanczos_session(tmp_path: Path) -> Non
         ],
     )
 
+    updates = []
     report = run_campaign_benchmarks(
         campaign_path,
         benchmark_plan_hashes={"lanczos-cpu": "b" * 64},
+        progress=updates.append,
+        operation_id="campaign-fixture",
     )
 
     benchmark = report["benchmarks"]["lanczos-cpu"]
@@ -70,6 +73,11 @@ def test_run_campaign_benchmarks_executes_lanczos_session(tmp_path: Path) -> Non
     )
     assert session_payload["model_session"]["preflight_plan_hash"] == "b" * 64
     assert validate_campaign_file(campaign_path).id == "direct-campaign"
+    campaign_updates = [
+        update for update in updates if update.phase == "campaign-benchmarks"
+    ]
+    assert [update.current for update in campaign_updates] == [0, 1]
+    assert all(update.operation_id == "campaign-fixture" for update in campaign_updates)
 
 
 def test_run_campaign_benchmarks_reports_failure_and_validates_only_filter(

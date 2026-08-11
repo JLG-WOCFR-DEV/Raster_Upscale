@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from raster_upscale.env import getenv
+from raster_upscale.progress import ProgressCallback, ProgressTracker
 
 KNOWN_JUDGES = (
     "lpips",
@@ -37,17 +38,36 @@ def run_judges(
     judges: list[str],
     ocr_rois: bool = True,
     annotations_dir: Path | None = None,
+    progress: ProgressCallback | None = None,
+    operation_id: str | None = None,
 ) -> dict[str, Any]:
     """Execute selected rank scripts; return paths and exit codes."""
     if not sessions:
         raise ValueError("At least one session is required")
-    unknown = [j for j in judges if j not in KNOWN_JUDGES]
+    requested_judges = list(dict.fromkeys(judges))
+    unknown = [j for j in requested_judges if j not in KNOWN_JUDGES]
     if unknown:
         raise ValueError(f"Unknown judges: {unknown}; known={list(KNOWN_JUDGES)}")
 
     output_directory = output_directory.resolve()
     output_directory.mkdir(parents=True, exist_ok=True)
     results: dict[str, Any] = {"judges": {}, "output": str(output_directory)}
+    progress_tracker = ProgressTracker(progress, operation_id=operation_id)
+    progress_tracker.begin(
+        "judges",
+        total=len(requested_judges),
+        unit="judges",
+        message=f"Running {len(requested_judges)} automatic judges",
+    )
+    completed_judges = 0
+
+    def mark_judge_complete(name: str) -> None:
+        nonlocal completed_judges
+        completed_judges += 1
+        payload = results["judges"].get(name) or {}
+        status = "succeeded" if payload.get("ok") else "failed"
+        progress_tracker.update(completed_judges, message=f"{name}: {status}")
+
     python = sys.executable
     session_args: list[str] = []
     for path in sessions:
@@ -86,7 +106,7 @@ def run_judges(
         }
 
     post = {"scoreboard", "matrix_slice", "summary"}
-    ordered = [j for j in judges if j not in post]
+    ordered = [j for j in requested_judges if j not in post]
     for judge in ordered:
         if judge == "lpips":
             results["judges"]["lpips"] = run_script("lpips", "lpips_rank_sessions.py")
@@ -150,6 +170,7 @@ def run_judges(
                 "face_artifact_rank_sessions.py",
                 ["--family", "portrait", "--family", "deg-portrait"],
             )
+        mark_judge_complete(judge)
 
     # Collect rank JSON paths once for scoreboard + matrix slice
     rank_reports: list[Path] = []
@@ -169,7 +190,7 @@ def run_judges(
             seen_reports.add(key)
             rank_reports.append(match)
 
-    if "scoreboard" in judges:
+    if "scoreboard" in requested_judges:
         score_out = output_directory / "scoreboard"
         report_args: list[str] = []
         for path in rank_reports:
@@ -204,8 +225,9 @@ def run_judges(
                 "stderr_tail": (completed.stderr or "")[-2000:],
                 "ok": completed.returncode == 0,
             }
+        mark_judge_complete("scoreboard")
 
-    if "matrix_slice" in judges:
+    if "matrix_slice" in requested_judges:
         slice_out = output_directory / "matrix-slice"
         report_args = []
         for path in rank_reports:
@@ -241,8 +263,9 @@ def run_judges(
                 "stderr_tail": (completed.stderr or "")[-2000:],
                 "ok": completed.returncode == 0,
             }
+        mark_judge_complete("matrix_slice")
 
-    if "summary" in judges:
+    if "summary" in requested_judges:
         from raster_upscale.campaign.summary import write_campaign_summary
 
         try:
@@ -262,6 +285,7 @@ def run_judges(
                 "error": f"{type(exc).__name__}: {exc}",
                 "output_dir": str(output_directory / "SUMMARY.md"),
             }
+        mark_judge_complete("summary")
 
     results["all_ok"] = all(
         item.get("ok") for item in results["judges"].values() if item
