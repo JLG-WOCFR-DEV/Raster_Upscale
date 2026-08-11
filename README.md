@@ -147,6 +147,11 @@ raster-upscale benchmark run \
 raster-upscale session inspect chemin/session
 raster-upscale session compare sessionA sessionB --metric reference_lpips_alex
 
+# Construire le workspace visuel portable (2 à 4 sessions, sans score global)
+raster-upscale session workspace \
+  --session chemin/sessionA --session chemin/sessionB \
+  --output comparison-workspace
+
 # Juges automatiques multi-sessions
 raster-upscale judge run \
   --session chemin/A --session chemin/B \
@@ -160,6 +165,10 @@ raster-upscale campaign run campaigns/degradation-matrix-v1.yaml --only lanczos
 raster-upscale campaign run campaigns/degradation-matrix-v1.yaml \
   --only lanczos --resume evaluations/CAMPAIGN/jobs/JOB/job.json --rerun-failed
 ```
+
+Le workspace permet grille, séparation, différence, zoom/pan synchronisé, 100 %, ROI,
+filtres et export JSON/PNG. Son contrat et ses limites sont détaillés dans
+[docs/comparison-workspace.md](docs/comparison-workspace.md).
 
 ### Pack pour PC NVIDIA (RTX)
 

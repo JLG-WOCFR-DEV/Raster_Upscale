@@ -5,9 +5,11 @@
 │ --help          Show this message and exit.                                  │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 ╭─ Commands ───────────────────────────────────────────────────────────────────╮
-│ inspect  Debug a benchmark session: health, artifacts, metric coverage,      │
-│          suggestions.                                                        │
-│ compare  Diff quality metrics on shared cases between two sessions (debug    │
-│          A/B).                                                               │
+│ workspace  Create a portable, static workspace for two to four benchmark     │
+│            sessions.                                                         │
+│ inspect    Debug a benchmark session: health, artifacts, metric coverage,    │
+│            suggestions.                                                      │
+│ compare    Diff quality metrics on shared cases between two sessions (debug  │
+│            A/B).                                                             │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 

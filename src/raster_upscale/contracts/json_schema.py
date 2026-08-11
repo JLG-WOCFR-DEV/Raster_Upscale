@@ -10,6 +10,7 @@ from raster_upscale.backends.schema import BackendCatalog, BackendProbeReport
 from raster_upscale.batch.schema import BatchRecord
 from raster_upscale.benchmark.schema import BenchmarkSessionRecord
 from raster_upscale.bundles.schema import EvidenceBundleManifest
+from raster_upscale.comparison.schema import ComparisonWorkspaceRecord
 from raster_upscale.contracts.machine import MACHINE_EVENT_ADAPTER, MachineResultEnvelope
 from raster_upscale.jobs.schema import JobJournalRecord
 from raster_upscale.manifests.schema import ModelManifest
@@ -28,6 +29,7 @@ def exported_json_schemas() -> dict[str, dict[str, Any]]:
         "backend-probe-report-v1.schema.json": BackendProbeReport,
         "run-record-v5.schema.json": RunRecord,
         "benchmark-session-v5.schema.json": BenchmarkSessionRecord,
+        "comparison-workspace-v1.schema.json": ComparisonWorkspaceRecord,
         "evidence-bundle-v3.schema.json": EvidenceBundleManifest,
         "evaluator-catalog-v1.schema.json": EvaluatorCatalog,
         "evaluator-snapshot-v1.schema.json": EvaluatorSnapshot,

@@ -47,6 +47,7 @@ This file is generated from the Typer command tree. Do not edit it manually; run
 | `raster-upscale bundle verify` | Verify archive safety, schema, declared members, sizes, and SHA-256 hashes. |
 | `raster-upscale bundle extract` | Verify and safely extract a benchmark evidence bundle. |
 | `raster-upscale session` | — |
+| `raster-upscale session workspace` | Create a portable, static workspace for two to four benchmark sessions. |
 | `raster-upscale session inspect` | Debug a benchmark session: health, artifacts, metric coverage, suggestions. |
 | `raster-upscale session compare` | Diff quality metrics on shared cases between two sessions (debug A/B). |
 | `raster-upscale campaign` | — |
@@ -605,7 +606,24 @@ No description.
 
 Usage: `raster-upscale session COMMAND`
 
-Subcommands: `inspect`, `compare`
+Subcommands: `workspace`, `inspect`, `compare`
+
+## `raster-upscale session workspace`
+
+Create a portable, static workspace for two to four benchmark sessions.
+
+Usage: `raster-upscale session workspace [OPTIONS]`
+
+| Parameter | Type | Requirement | Description |
+| --- | --- | --- | --- |
+| `--session` | directory, repeatable | required | Repeat for two to four completed benchmark sessions. |
+| `--output, -o` | path | default: `comparison-workspace` | Portable workspace directory. |
+| `--family` | str, repeatable | optional | Keep a family (repeatable). |
+| `--case` | str, repeatable | optional | Keep an exact case id (repeatable). |
+| `--dry-run` | boolean | default: `false` | Validate and print the plan without writing files. |
+| `--overwrite` | boolean | default: `false` | Legacy overwrite alias. |
+| `--on-conflict` | choice: fail \| skip \| rename \| overwrite | default: `fail` | Destination policy: fail, skip, rename, or overwrite. |
+| `--json` | boolean | default: `false` | Emit a machine-result envelope. |
 
 ## `raster-upscale session inspect`
 

@@ -46,6 +46,11 @@ couleur/transfert, alignement, dtype/device, agrégation, licences et preuves de
 séparées d'un futur test gelé. Les rapports conservent versions résolues et hash du module source.
 `M8` reste ouvert pour la parité officielle LPIPS/DISTS/FaceNet/PaddleOCR, les pins de poids OCR et
 la calibration humaine ; aucun évaluateur n'est aujourd'hui `human-calibrated`.
+`P1` est intégré localement : `session workspace` construit transactionnellement un viewer HTML
+portable depuis deux à quatre sessions d'un même corpus. Il confine et re-hashe les artefacts de
+`run.json`, refuse les entrées ou géométries divergentes, et expose grille, split, différence,
+pan/zoom synchronisé, 100 %, ROI, filtres, métriques brutes et exports JSON/PNG sans classement ni
+score global. Son manifest `comparison-workspace-v1` est versionné et exporté en JSON Schema.
 
 Elle s'appuie sur l'[état de l'art open source et commercial au 9 août
 2026](STATE_OF_THE_ART_2026.md). Une capacité décrite par un fournisseur ou un papier reste
@@ -305,6 +310,6 @@ workflows essentiels sont accessibles au clavier.
 - Content Credentials C2PA 2.4 signés ; conserver d'abord le sidecar de preuve, puis évaluer
   signature, identité et interopérabilité après stabilisation des exports.
 
-La prochaine action locale recommandée est P1 : construire le workspace HTML statique
-multi-session sur les contrats M2/M3. Les mesures matérielles M7 et les validations externes M8
-restent ouvertes et ne doivent pas être simulées.
+La prochaine action locale recommandée est P2 : présenter les diagnostics post-traitement sans
+référence comme des signaux séparés et non calibrés. Les mesures matérielles M7 et les validations
+externes M8 restent ouvertes et ne doivent pas être simulées.

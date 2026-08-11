@@ -77,6 +77,11 @@ La migration v4 → v5 ajoute `runtime_cache`. Une preuve antérieure reçoit un
 `unverified`, sans clé ni matériau reconstruits : connaître le runtime chargé ne suffit pas à
 retrouver après coup les paramètres de conversion, le driver et l'état du cache.
 
+Le manifeste `comparison-workspace-v1` est un document dérivé et immuable : il référence deux à
+quatre sessions par leur SHA-256, copie les images déclarées par leurs `run.json`, enregistre leurs
+dimensions et hashes, et conserve les métriques scalaires séparément par candidat et ROI. Il ne
+contient volontairement ni score composite, ni verdict, ni migration qui requalifierait une preuve.
+
 ## Export et contrôle de dérive
 
 Régénérer les JSON Schemas après une modification intentionnelle :

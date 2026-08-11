@@ -68,6 +68,7 @@ where = ["src"]
 "raster_upscale.manifests.builtin" = ["*.yaml"]
 "raster_upscale.reporting" = ["*.j2"]
 "raster_upscale.evaluation" = ["*.j2"]
+"raster_upscale.comparison" = ["*.j2"]
 "raster_upscale.metrics.builtin" = ["*.yaml"]
 "raster_upscale.backends" = ["*.yaml"]
 
