@@ -70,7 +70,7 @@ than duplicating protocol logic in commands. Domain and service exceptions cross
 without being converted into presentation-specific errors inside the service.
 
 Typer sub-apps move progressively under `raster_upscale.cli_commands`. Model management, recipes,
-evidence bundles, blind evaluations, and read-only session diagnostics are extracted domains; their
+evidence bundles, blind evaluations, read-only session diagnostics, and portable exports are extracted domains; their
 public help is held by golden snapshots
 while human output, machine envelopes, and exit codes continue to be exercised through the root
 application.

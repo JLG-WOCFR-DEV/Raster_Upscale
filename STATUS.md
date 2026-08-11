@@ -16,6 +16,7 @@
 - the `bundle` sub-app is isolated without duplicating archive safety or transaction logic;
 - the `evaluation` sub-app preserves deterministic creation, validation, and JSON summary contracts;
 - read-only `session inspect/compare` commands are isolated with their report and exit semantics;
+- commercial-challenge and NVIDIA pack exports share one isolated `export` sub-app;
 - `doctor` now emits a stable accelerator shape even when optional runtimes are absent;
 - existing human output and machine envelopes remain CLI concerns and retain their contracts.
 

@@ -53,3 +53,13 @@ def test_session_help_matches_public_snapshot() -> None:
 
     assert result.exit_code == 0
     assert result.stdout == expected
+
+
+def test_export_help_matches_public_snapshot() -> None:
+    result = CliRunner().invoke(app, ["export", "--help"])
+    expected = Path(__file__).with_name("golden").joinpath("export-help.txt").read_text(
+        encoding="utf-8"
+    )
+
+    assert result.exit_code == 0
+    assert result.stdout == expected
