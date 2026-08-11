@@ -18,7 +18,9 @@ de modèles constituent sa première tranche. La seconde déplace toutes les mut
 derrière un service typé ; la troisième fait de même pour l'export et la validation canonique des
 recettes. Le rendu des enveloppes machine, erreurs, interruptions, preflights et conflits est
 également centralisé hors du monolithe. `M5` peut maintenant extraire les sous-apps une par une ;
-les services des autres domaines seront introduits au fil de ces extractions.
+les services des autres domaines seront introduits au fil de ces extractions. Sa première tranche,
+la sous-app `models`, est extraite avec un snapshot golden de son aide et les contrats JSON/codes
+existants inchangés.
 
 Elle s'appuie sur l'[état de l'art open source et commercial au 9 août
 2026](STATE_OF_THE_ART_2026.md). Une capacité décrite par un fournisseur ou un papier reste
@@ -278,6 +280,5 @@ workflows essentiels sont accessibles au clavier.
 - Content Credentials C2PA 2.4 signés ; conserver d'abord le sidecar de preuve, puis évaluer
   signature, identité et interopérabilité après stabilisation des exports.
 
-La prochaine action recommandée passe à la première tranche M5 : extraire une sous-app déjà adossée
-à des services testés, puis vérifier ses snapshots `--help`, JSON et codes de sortie avant toute
-autre extraction.
+La prochaine action recommandée reste M5 : extraire `recipe`, déjà adossée à un service testé, puis
+appliquer le même gate `--help`/JSON/codes avant de poursuivre domaine par domaine.

@@ -69,6 +69,10 @@ error rendering remain at the CLI boundary and share the centralized `cli_suppor
 than duplicating protocol logic in commands. Domain and service exceptions cross that boundary
 without being converted into presentation-specific errors inside the service.
 
+Typer sub-apps move progressively under `raster_upscale.cli_commands`. The model-management
+sub-app is the first extracted domain; its public help is held by a golden snapshot while human
+output, machine envelopes, and exit codes continue to be exercised through the root application.
+
 ## Ownership boundaries
 
 The core owns:

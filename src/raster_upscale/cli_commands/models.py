@@ -1,0 +1,238 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import typer
+
+from raster_upscale.cli_support import emit_machine_result, exit_with_error
+from raster_upscale.manifests.repository import ManifestError
+from raster_upscale.models.cache import ModelAssetError
+from raster_upscale.services.models import ModelAssetService, ModelCatalogService
+
+models_app = typer.Typer(no_args_is_help=True)
+
+
+@models_app.command("list")
+def list_models(
+    cache_dir: Path | None = typer.Option(None, "--cache-dir"),
+    as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
+) -> None:
+    """List built-in model slots, runtime availability, and managed assets."""
+    snapshot = ModelCatalogService(cache_dir).list()
+    rows = [
+        (
+            entry.id,
+            entry.status,
+            str(entry.runtime_contract["framework"]),
+            entry.asset_label,
+            entry.runtime_label,
+        )
+        for entry in snapshot.models
+    ]
+
+    if as_json:
+        emit_machine_result("models.list", snapshot.model_dump(mode="json"))
+        return
+
+    header = ("MODEL", "STATUS", "FRAMEWORK", "ASSET", "RUNTIME")
+    widths = [max(len(row[index]) for row in rows + [header]) for index in range(len(header))]
+    typer.echo("  ".join(value.ljust(widths[index]) for index, value in enumerate(header)))
+    typer.echo("  ".join("-" * width for width in widths))
+    for row in rows:
+        typer.echo("  ".join(value.ljust(widths[index]) for index, value in enumerate(row)))
+
+
+@models_app.command("validate")
+def validate_models() -> None:
+    """Validate every built-in model manifest."""
+    try:
+        count = ModelCatalogService().validate()
+    except ManifestError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(2) from exc
+    typer.echo(f"Validated {count} model manifests.")
+
+
+@models_app.command("show")
+def show_model(
+    model_id: str = typer.Argument(..., help="Manifest model id."),
+    cache_dir: Path | None = typer.Option(None, "--cache-dir"),
+    as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
+) -> None:
+    """Print a model manifest as JSON."""
+    try:
+        details = ModelCatalogService(cache_dir).show(model_id)
+    except ManifestError as exc:
+        exit_with_error(
+            as_json=as_json,
+            command="models.show",
+            code="models.not-found",
+            message=str(exc),
+            exit_code=2,
+        )
+    manifest_payload = details.model.model_dump(mode="json")
+    if as_json:
+        emit_machine_result(
+            "models.show",
+            {
+                "model": manifest_payload,
+                "readiness": details.readiness.model_dump(mode="json"),
+            },
+        )
+        return
+    typer.echo(json.dumps(manifest_payload, indent=2, ensure_ascii=False))
+
+
+@models_app.command("fetch")
+def fetch_model(
+    model_id: str = typer.Argument(..., help="Manifest model id."),
+    accept_license: str | None = typer.Option(
+        None,
+        "--accept-license",
+        help="Exact checkpoint licence identifier from the manifest.",
+    ),
+    cache_dir: Path | None = typer.Option(None, "--cache-dir"),
+    force: bool = typer.Option(False, "--force"),
+    resume: bool = typer.Option(
+        True,
+        "--resume/--restart",
+        help="Resume a matching partial download or restart it from byte zero.",
+    ),
+) -> None:
+    """Download one pinned checkpoint and verify its SHA-256 before installation."""
+    try:
+        service = ModelAssetService(cache_dir)
+        context = service.fetch_context(model_id)
+        typer.echo(f"Source:  {context.source}")
+        typer.echo(f"Cache:   {context.cache}")
+        result = service.fetch(
+            model_id,
+            accepted_license=accept_license,
+            force=force,
+            resume=resume,
+        )
+    except (ManifestError, ModelAssetError) as exc:
+        typer.echo(f"Model fetch failed: {exc}", err=True)
+        raise typer.Exit(2) from exc
+    typer.echo(f"Installed: {result.path}")
+    typer.echo(f"SHA-256:  {result.status.actual_sha256}")
+
+
+@models_app.command("install")
+def install_model(
+    model_id: str = typer.Argument(..., help="Manifest model id."),
+    file: Path = typer.Option(
+        ...,
+        "--file",
+        exists=True,
+        file_okay=True,
+        dir_okay=False,
+        readable=True,
+        help="Checkpoint already downloaded by the user.",
+    ),
+    accept_license: str | None = typer.Option(None, "--accept-license"),
+    cache_dir: Path | None = typer.Option(None, "--cache-dir"),
+    force: bool = typer.Option(False, "--force"),
+) -> None:
+    """Install a local checkpoint only after size and SHA-256 verification."""
+    try:
+        result = ModelAssetService(cache_dir).install(
+            model_id,
+            file,
+            accepted_license=accept_license,
+            force=force,
+        )
+    except (ManifestError, ModelAssetError) as exc:
+        typer.echo(f"Model installation failed: {exc}", err=True)
+        raise typer.Exit(2) from exc
+    typer.echo(f"Installed: {result.path}")
+    typer.echo(f"SHA-256:  {result.status.actual_sha256}")
+
+
+@models_app.command("install-asset")
+def install_model_asset(
+    model_id: str = typer.Argument(..., help="Manifest model id."),
+    asset_id: str = typer.Argument(..., help="Declared model asset id."),
+    file: Path = typer.Option(
+        ...,
+        "--file",
+        exists=True,
+        file_okay=True,
+        dir_okay=False,
+        readable=True,
+    ),
+    accept_license: str | None = typer.Option(None, "--accept-license"),
+    cache_dir: Path | None = typer.Option(None, "--cache-dir"),
+    force: bool = typer.Option(False, "--force"),
+) -> None:
+    """Install one declared multi-asset file after integrity verification."""
+    try:
+        result = ModelAssetService(cache_dir).install_asset(
+            model_id,
+            asset_id,
+            file,
+            accepted_license=accept_license,
+            force=force,
+        )
+    except (ManifestError, ModelAssetError) as exc:
+        typer.echo(f"Model asset installation failed: {exc}", err=True)
+        raise typer.Exit(2) from exc
+    typer.echo(f"Installed: {result.path}")
+    typer.echo(f"SHA-256:  {result.status.actual_sha256}")
+
+
+@models_app.command("verify")
+def verify_model(
+    model_id: str = typer.Argument(..., help="Manifest model id."),
+    cache_dir: Path | None = typer.Option(None, "--cache-dir"),
+) -> None:
+    """Verify the installed checkpoint size and SHA-256."""
+    try:
+        result = ModelAssetService(cache_dir).verify(model_id)
+    except (ManifestError, ModelAssetError) as exc:
+        typer.echo(f"Model verification failed: {exc}", err=True)
+        raise typer.Exit(2) from exc
+    for status in result.statuses:
+        typer.echo(f"State:    {status.state.value}")
+        typer.echo(f"Path:     {status.path or 'unmanaged'}")
+        typer.echo(f"Expected: {status.expected_sha256 or 'not pinned'}")
+        typer.echo(f"Actual:   {status.actual_sha256 or 'not available'}")
+        if status.reason:
+            typer.echo(f"Reason:   {status.reason}", err=True)
+    if not result.valid:
+        raise typer.Exit(1)
+
+
+@models_app.command("path")
+def model_path(
+    model_id: str = typer.Argument(..., help="Manifest model id."),
+    cache_dir: Path | None = typer.Option(None, "--cache-dir"),
+) -> None:
+    """Print the verified path of an installed managed checkpoint."""
+    try:
+        path = ModelAssetService(cache_dir).verified_path(model_id)
+    except (ManifestError, ModelAssetError) as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(2) from exc
+    typer.echo(str(path))
+
+
+@models_app.command("remove")
+def remove_model(
+    model_id: str = typer.Argument(..., help="Manifest model id."),
+    cache_dir: Path | None = typer.Option(None, "--cache-dir"),
+    yes: bool = typer.Option(False, "--yes", help="Confirm checkpoint deletion."),
+) -> None:
+    """Delete a managed checkpoint and its local receipt."""
+    if not yes:
+        typer.echo("Refusing to delete without --yes.", err=True)
+        raise typer.Exit(2)
+    try:
+        result = ModelAssetService(cache_dir).remove(model_id)
+    except (ManifestError, ModelAssetError) as exc:
+        typer.echo(f"Model removal failed: {exc}", err=True)
+        raise typer.Exit(2) from exc
+    typer.echo(
+        f"Removed: {result.path}" if result.removed else f"Already absent: {result.path}"
+    )

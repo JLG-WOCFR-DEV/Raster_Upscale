@@ -1,0 +1,15 @@
+from pathlib import Path
+
+from typer.testing import CliRunner
+
+from raster_upscale.cli import app
+
+
+def test_models_help_matches_public_snapshot() -> None:
+    result = CliRunner().invoke(app, ["models", "--help"])
+    expected = Path(__file__).with_name("golden").joinpath("models-help.txt").read_text(
+        encoding="utf-8"
+    )
+
+    assert result.exit_code == 0
+    assert result.stdout == expected

@@ -10,6 +10,8 @@
   service boundary
 - machine envelopes, structured failures, interruptions, preflight rendering, parameter parsing,
   and compatibility conflict handling share one CLI presentation adapter
+- the `models` Typer sub-app is isolated under `cli_commands`, with a golden public-help snapshot
+  and unchanged machine-envelope/exit-code coverage;
 - `doctor` now emits a stable accelerator shape even when optional runtimes are absent;
 - existing human output and machine envelopes remain CLI concerns and retain their contracts.
 
