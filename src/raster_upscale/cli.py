@@ -59,6 +59,10 @@ from raster_upscale.models.cache import (
     ModelAssetStore,
     default_model_cache,
 )
+from raster_upscale.models.readiness import (
+    inspect_model_readiness,
+    inspect_model_storage,
+)
 from raster_upscale.planning.preflight import (
     PreflightPlan,
     build_benchmark_plan,
@@ -190,25 +194,40 @@ def list_models(
     repository = ManifestRepository()
     adapters = AdapterRegistry()
     store = ModelAssetStore(cache_dir)
+    storage_totals = inspect_model_storage(store)
     runtime = RuntimeContext(device="auto", dtype="auto", run_directory=Path.cwd())
     rows: list[tuple[str, str, str, str, str]] = []
     machine_rows: list[dict[str, Any]] = []
     for model_id, manifest in sorted(repository.all().items()):
-        available, reason = adapters.get(manifest.adapter).availability(manifest, runtime)
+        readiness = inspect_model_readiness(
+            manifest,
+            store=store,
+            adapter=adapters.get(manifest.adapter),
+            runtime=runtime,
+            storage_totals=storage_totals,
+        )
         asset = store.inspect(manifest, verify_hash=False)
-        if asset.state is AssetState.VALID:
+        if not readiness.assets:
+            asset_label = "none"
+        elif readiness.verified:
+            asset_label = "verified"
+        elif readiness.installed:
             asset_label = "installed"
-        elif asset.state is AssetState.UNMANAGED:
-            asset_label = "—"
         else:
-            asset_label = asset.state.value
+            asset_label = ",".join(
+                dict.fromkeys(item.state.value for item in readiness.assets if item.required)
+            )
         rows.append(
             (
                 model_id,
                 manifest.status.value,
                 manifest.runtime.framework,
                 asset_label,
-                "available" if available else reason,
+                (
+                    "ready"
+                    if readiness.runtime_ready
+                    else ",".join(condition.value for condition in readiness.conditions)
+                ),
             )
         )
         machine_rows.append(
@@ -228,8 +247,9 @@ def list_models(
                 "runtime_contract": manifest.runtime.model_dump(mode="json"),
                 "asset_state": asset.state.value,
                 "asset_path": str(asset.path) if asset.path else None,
-                "runtime_available": available,
-                "runtime_detail": reason,
+                "runtime_available": readiness.runtime_available,
+                "runtime_detail": readiness.runtime_detail,
+                "readiness": readiness.model_dump(mode="json"),
             }
         )
 
@@ -265,6 +285,7 @@ def validate_models() -> None:
 @models_app.command("show")
 def show_model(
     model_id: str = typer.Argument(..., help="Manifest model id."),
+    cache_dir: Path | None = typer.Option(None, "--cache-dir"),
     as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
 ) -> None:
     """Print a model manifest as JSON."""
@@ -280,7 +301,23 @@ def show_model(
         )
     manifest_payload = manifest.model_dump(mode="json")
     if as_json:
-        _emit_machine_result("models.show", {"model": manifest_payload})
+        readiness = inspect_model_readiness(
+            manifest,
+            store=ModelAssetStore(cache_dir),
+            adapter=AdapterRegistry().get(manifest.adapter),
+            runtime=RuntimeContext(
+                device="auto",
+                dtype="auto",
+                run_directory=Path.cwd(),
+            ),
+        )
+        _emit_machine_result(
+            "models.show",
+            {
+                "model": manifest_payload,
+                "readiness": readiness.model_dump(mode="json"),
+            },
+        )
         return
     typer.echo(json.dumps(manifest_payload, indent=2, ensure_ascii=False))
 
@@ -295,6 +332,11 @@ def fetch_model(
     ),
     cache_dir: Path | None = typer.Option(None, "--cache-dir"),
     force: bool = typer.Option(False, "--force"),
+    resume: bool = typer.Option(
+        True,
+        "--resume/--restart",
+        help="Resume a matching partial download or restart it from byte zero.",
+    ),
 ) -> None:
     """Download one pinned checkpoint and verify its SHA-256 before installation."""
     try:
@@ -306,6 +348,7 @@ def fetch_model(
             manifest,
             accepted_license=accept_license,
             force=force,
+            resume=resume,
         )
         status = store.inspect(manifest)
     except (ManifestError, ModelAssetError) as exc:
@@ -349,6 +392,41 @@ def install_model(
     typer.echo(f"SHA-256:  {status.actual_sha256}")
 
 
+@models_app.command("install-asset")
+def install_model_asset(
+    model_id: str = typer.Argument(..., help="Manifest model id."),
+    asset_id: str = typer.Argument(..., help="Declared model asset id."),
+    file: Path = typer.Option(
+        ...,
+        "--file",
+        exists=True,
+        file_okay=True,
+        dir_okay=False,
+        readable=True,
+    ),
+    accept_license: str | None = typer.Option(None, "--accept-license"),
+    cache_dir: Path | None = typer.Option(None, "--cache-dir"),
+    force: bool = typer.Option(False, "--force"),
+) -> None:
+    """Install one declared multi-asset file after integrity verification."""
+    try:
+        manifest = ManifestRepository().get(model_id)
+        store = ModelAssetStore(cache_dir)
+        path = store.install_asset(
+            manifest,
+            asset_id,
+            file,
+            accepted_license=accept_license,
+            force=force,
+        )
+        status = store.inspect_asset(manifest, asset_id)
+    except (ManifestError, ModelAssetError) as exc:
+        typer.echo(f"Model asset installation failed: {exc}", err=True)
+        raise typer.Exit(2) from exc
+    typer.echo(f"Installed: {path}")
+    typer.echo(f"SHA-256:  {status.actual_sha256}")
+
+
 @models_app.command("verify")
 def verify_model(
     model_id: str = typer.Argument(..., help="Manifest model id."),
@@ -357,17 +435,23 @@ def verify_model(
     """Verify the installed checkpoint size and SHA-256."""
     try:
         manifest = ManifestRepository().get(model_id)
-        status = ModelAssetStore(cache_dir).inspect(manifest)
+        store = ModelAssetStore(cache_dir)
+        statuses = (
+            store.verify_assets(manifest)
+            if manifest.assets
+            else [store.verify(manifest)]
+        )
     except (ManifestError, ModelAssetError) as exc:
         typer.echo(f"Model verification failed: {exc}", err=True)
         raise typer.Exit(2) from exc
-    typer.echo(f"State:    {status.state.value}")
-    typer.echo(f"Path:     {status.path or 'unmanaged'}")
-    typer.echo(f"Expected: {status.expected_sha256 or 'not pinned'}")
-    typer.echo(f"Actual:   {status.actual_sha256 or 'not available'}")
-    if status.state is not AssetState.VALID:
+    for status in statuses:
+        typer.echo(f"State:    {status.state.value}")
+        typer.echo(f"Path:     {status.path or 'unmanaged'}")
+        typer.echo(f"Expected: {status.expected_sha256 or 'not pinned'}")
+        typer.echo(f"Actual:   {status.actual_sha256 or 'not available'}")
         if status.reason:
             typer.echo(f"Reason:   {status.reason}", err=True)
+    if not statuses or any(status.state is not AssetState.VALID for status in statuses):
         raise typer.Exit(1)
 
 
@@ -379,7 +463,12 @@ def model_path(
     """Print the verified path of an installed managed checkpoint."""
     try:
         manifest = ManifestRepository().get(model_id)
-        path = ModelAssetStore(cache_dir).require(manifest)
+        store = ModelAssetStore(cache_dir)
+        path = (
+            store.require_asset_directory(manifest)
+            if manifest.assets
+            else store.require(manifest)
+        )
     except (ManifestError, ModelAssetError) as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(2) from exc
@@ -399,7 +488,7 @@ def remove_model(
     try:
         manifest = ManifestRepository().get(model_id)
         store = ModelAssetStore(cache_dir)
-        path = store.path_for(manifest)
+        path = store.root / manifest.id
         removed = store.remove(manifest)
     except (ManifestError, ModelAssetError) as exc:
         typer.echo(f"Model removal failed: {exc}", err=True)

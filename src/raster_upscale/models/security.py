@@ -47,13 +47,14 @@ def assess_model_artifact(
     manifest: ModelManifest,
     *,
     isolation_backend: str | None = None,
+    artifact: ArtifactSpec | None = None,
 ) -> ArtifactSecurityAssessment:
     """Hash, size-check and statically inspect a model before any model loader sees it."""
 
     resolved = path.expanduser().resolve()
     if not resolved.is_file():
         raise ModelSecurityError(f"Model checkpoint does not exist: {resolved}")
-    artifact = manifest.checkpoint
+    artifact = artifact or manifest.checkpoint
     serialization = _serialization_for(resolved, artifact)
     actual_size = resolved.stat().st_size
     actual_hash = sha256_file(resolved)

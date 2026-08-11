@@ -735,6 +735,29 @@ def _resolve_model_path(
     model_path: Path | None,
 ) -> tuple[Path | None, str | None, dict[str, Any] | None]:
     store = ModelAssetStore()
+    required_assets = [asset for asset in manifest.assets if asset.required]
+    if model_path is None and required_assets:
+        try:
+            directory = store.require_asset_directory(manifest)
+        except ModelAssetError as exc:
+            raise ValueError(str(exc)) from exc
+        return (
+            directory,
+            None,
+            {
+                "format": "multi-asset-directory",
+                "trust_decision": "preferred",
+                "scanner": "pinned-assets-sha256-v1",
+                "assets": [
+                    {
+                        "id": asset.id,
+                        "sha256": asset.sha256,
+                        "serialization": asset.serialization,
+                    }
+                    for asset in required_assets
+                ],
+            },
+        )
     managed = store.inspect(manifest, verify_hash=False)
     if model_path is None and managed.state is not AssetState.UNMANAGED:
         try:

@@ -48,7 +48,8 @@ version qu'il accepte. Les schémas publics sont :
 
 - `schemas/machine-result-v1.schema.json` ;
 - `schemas/machine-event-v1.schema.json` (historique) ;
-- `schemas/machine-event-v2.schema.json` (courant).
+- `schemas/machine-event-v2.schema.json` (courant) ;
+- `schemas/model-readiness-v1.schema.json` (objet `readiness` des commandes modèles).
 
 Ils sont régénérés avec `scripts/export_json_schemas.py` et contrôlés en CI. Le câblage des
 commandes CLI est progressif ; les codes de sortie uniformes relèvent d'A4.
@@ -72,9 +73,16 @@ Les commandes suivantes produisent l'enveloppe finale avec `--json` :
 Exemple :
 
 ```bash
-raster-upscale models list --json | jq '.result.models[] | {id, runtime_available}'
+raster-upscale models list --json | jq '.result.models[] | {id, readiness}'
 raster-upscale benchmark run --corpus corpus.json --model lanczos --json > result.json
 ```
+
+`models list --json` et `models show --json` exposent un objet `readiness` versionné. Il
+sépare l'état d'installation et de vérification, la disponibilité du runtime, les licences
+du code et de chaque rôle d'asset, le format de sérialisation, la confiance, la taille du
+cache et l'espace libre. La vérification rapide repose sur un reçu lié à la taille et au
+timestamp du fichier ; le chemin d'exécution recalcule toujours le SHA-256 complet des
+assets requis.
 
 Une session benchmark terminée avec certains cases en échec répond `partial` et conserve les
 compteurs `succeeded`/`failed`. Le texte tabulaire historique reste identique sans `--json`.

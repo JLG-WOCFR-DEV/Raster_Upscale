@@ -8,13 +8,19 @@ A repository licence is not sufficient evidence for redistributing a complete mo
 - redistribution and commercial-use status;
 - attribution and licence URL where available.
 
-## Managed checkpoint rule
+## Managed asset rule
 
-The model manager only handles a checkpoint automatically when its manifest declares a safe filename and SHA-256. Installation additionally requires the user to pass the exact checkpoint licence identifier through `--accept-license`.
+The model manager only handles an asset when its manifest declares a safe filename and
+SHA-256. Installation additionally requires the user to pass the exact asset licence
+identifier through `--accept-license`.
 
 This interaction records acceptance for the local acquisition action; it is not legal advice, does not supersede the licence text and does not approve unrelated base models.
 
-Downloaded or manually installed checkpoints are verified before an atomic move into the model cache. A receipt records source, licence, hash, size and acquisition time.
+Downloaded or manually installed assets are verified before an atomic move into the model
+cache. A receipt records the asset id, source, licence, hash, size, file timestamp, security
+assessment and acquisition time. Required multi-file pipelines are re-hashed in full before
+execution; a missing or corrupt checkpoint, base model or VAE blocks the run instead of
+triggering an implicit upstream download.
 
 ## Distribution rule
 
@@ -33,5 +39,6 @@ See [seedvr2-licensing.md](seedvr2-licensing.md) for the full note. Summary:
 
 - Upstream SeedVR2 research assets are stated **Apache-2.0** by ByteDance-Seed.
 - Runtime packaging used in Mac smokes: Hugging Face `numz/SeedVR2_comfyUI` via MFLUX 0.18.0 (MIT).
-- Local content hashes for the 3B fp16 + VAE files are recorded after download; they are **not** installed through the managed model cache.
+- The pinned 3B fp16 transformer and VAE can be installed separately with
+  `models install-asset`; the manager never downloads them implicitly from Hugging Face.
 - Evidence ZIPs never include weight files.

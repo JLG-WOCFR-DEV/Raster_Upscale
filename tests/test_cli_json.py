@@ -84,10 +84,14 @@ def test_version_and_models_have_stable_machine_envelopes() -> None:
     assert lanczos["runtime_contract"]["framework"] == "pillow"
     assert lanczos["runtime_contract"]["providers"][0]["id"] == "pillow-cpu"
     assert "general" in lanczos["model_contract"]["domains"]
+    assert lanczos["readiness"]["schema_version"] == 1
+    assert lanczos["readiness"]["runtime_ready"] is True
+    assert lanczos["readiness"]["licenses"]["data"] == []
 
     shown = _payload(runner.invoke(app, ["models", "show", "lanczos", "--json"]))
     assert shown["command"] == "models.show"
     assert shown["result"]["model"]["id"] == "lanczos"
+    assert shown["result"]["readiness"]["runtime_ready"] is True
 
 
 def test_run_and_benchmark_json_do_not_mix_human_output(tmp_path: Path) -> None:

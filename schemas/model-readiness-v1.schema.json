@@ -1,0 +1,435 @@
+{
+  "$defs": {
+    "AssetReadiness": {
+      "additionalProperties": false,
+      "properties": {
+        "commercial_use": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Commercial Use"
+        },
+        "filename": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Filename"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "installed_size_bytes": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Installed Size Bytes"
+        },
+        "license": {
+          "title": "License",
+          "type": "string"
+        },
+        "license_status": {
+          "$ref": "#/$defs/LicenseStatus"
+        },
+        "license_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "License Url"
+        },
+        "path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Path"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        },
+        "redistributable": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Redistributable"
+        },
+        "required": {
+          "title": "Required",
+          "type": "boolean"
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Revision"
+        },
+        "role": {
+          "$ref": "#/$defs/ModelAssetRole"
+        },
+        "serialization": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Serialization"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sha256"
+        },
+        "size_bytes": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Size Bytes"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/$defs/DeclaredAssetState"
+        },
+        "trust": {
+          "enum": [
+            "preferred",
+            "isolated-only",
+            "review-required",
+            "unknown"
+          ],
+          "title": "Trust",
+          "type": "string"
+        },
+        "verification_basis": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Verification Basis"
+        }
+      },
+      "required": [
+        "id",
+        "role",
+        "required",
+        "state",
+        "source",
+        "trust",
+        "license",
+        "license_status"
+      ],
+      "title": "AssetReadiness",
+      "type": "object"
+    },
+    "DeclaredAssetState": {
+      "enum": [
+        "verified",
+        "installed-unverified",
+        "missing",
+        "unpinned",
+        "external",
+        "corrupt"
+      ],
+      "title": "DeclaredAssetState",
+      "type": "string"
+    },
+    "LicenseReadiness": {
+      "additionalProperties": false,
+      "properties": {
+        "base_models": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Base Models",
+          "type": "array"
+        },
+        "code": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Code",
+          "type": "array"
+        },
+        "data": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Data",
+          "type": "array"
+        },
+        "other": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Other",
+          "type": "array"
+        },
+        "tokenizer": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Tokenizer",
+          "type": "array"
+        },
+        "vae": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Vae",
+          "type": "array"
+        },
+        "weights": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Weights",
+          "type": "array"
+        }
+      },
+      "title": "LicenseReadiness",
+      "type": "object"
+    },
+    "LicenseStatus": {
+      "enum": [
+        "resolved",
+        "review-required",
+        "unknown"
+      ],
+      "title": "LicenseStatus",
+      "type": "string"
+    },
+    "ModelAssetRole": {
+      "enum": [
+        "checkpoint",
+        "base-model",
+        "vae",
+        "tokenizer",
+        "code",
+        "other"
+      ],
+      "title": "ModelAssetRole",
+      "type": "string"
+    },
+    "ModelCondition": {
+      "enum": [
+        "installed",
+        "verified",
+        "runtime-ready",
+        "missing-assets",
+        "licence-unresolved",
+        "runtime-unavailable"
+      ],
+      "title": "ModelCondition",
+      "type": "string"
+    },
+    "StorageReadiness": {
+      "additionalProperties": false,
+      "properties": {
+        "cache_root": {
+          "title": "Cache Root",
+          "type": "string"
+        },
+        "cache_size_bytes": {
+          "minimum": 0,
+          "title": "Cache Size Bytes",
+          "type": "integer"
+        },
+        "fits_available_space": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fits Available Space"
+        },
+        "free_space_bytes": {
+          "minimum": 0,
+          "title": "Free Space Bytes",
+          "type": "integer"
+        },
+        "required_download_bytes": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Required Download Bytes"
+        }
+      },
+      "required": [
+        "cache_root",
+        "cache_size_bytes",
+        "free_space_bytes"
+      ],
+      "title": "StorageReadiness",
+      "type": "object"
+    }
+  },
+  "$id": "https://raster-upscale.local/schemas/model-readiness-v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "assets": {
+      "items": {
+        "$ref": "#/$defs/AssetReadiness"
+      },
+      "title": "Assets",
+      "type": "array"
+    },
+    "conditions": {
+      "items": {
+        "$ref": "#/$defs/ModelCondition"
+      },
+      "title": "Conditions",
+      "type": "array"
+    },
+    "installed": {
+      "title": "Installed",
+      "type": "boolean"
+    },
+    "license_resolved": {
+      "title": "License Resolved",
+      "type": "boolean"
+    },
+    "licenses": {
+      "$ref": "#/$defs/LicenseReadiness"
+    },
+    "model_id": {
+      "title": "Model Id",
+      "type": "string"
+    },
+    "runtime_available": {
+      "title": "Runtime Available",
+      "type": "boolean"
+    },
+    "runtime_detail": {
+      "title": "Runtime Detail",
+      "type": "string"
+    },
+    "runtime_ready": {
+      "title": "Runtime Ready",
+      "type": "boolean"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "storage": {
+      "$ref": "#/$defs/StorageReadiness"
+    },
+    "verified": {
+      "title": "Verified",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "model_id",
+    "conditions",
+    "installed",
+    "verified",
+    "runtime_ready",
+    "runtime_available",
+    "runtime_detail",
+    "license_resolved",
+    "assets",
+    "licenses",
+    "storage"
+  ],
+  "title": "ModelReadiness",
+  "type": "object"
+}

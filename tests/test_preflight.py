@@ -64,6 +64,34 @@ def test_run_plan_is_deterministic_and_reports_configuration_failures(tmp_path: 
     )
 
 
+def test_run_plan_refuses_implicit_multi_asset_downloads(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    source = tmp_path / "source.png"
+    Image.new("RGB", (10, 8), (1, 2, 3)).save(source)
+    monkeypatch.setenv("RASTER_UPSCALE_MODEL_DIR", str(tmp_path / "empty-cache"))
+
+    plan = build_run_plan(
+        model_id="mflux-seedvr2-3b",
+        source_path=source,
+        output_root=tmp_path / "runs",
+        scale=2.0,
+        target_width=None,
+        target_height=None,
+        device="mlx",
+        dtype="fp16",
+        seed=42,
+        parameters={},
+        model_path=None,
+        reference_path=None,
+    )
+
+    asset_check = next(check for check in plan.checks if check.code == "model.asset")
+    assert asset_check.status == "failed"
+    assert "models install-asset" in asset_check.detail
+
+
 def test_benchmark_plan_validates_selection_integrity_and_collisions(tmp_path: Path) -> None:
     _, manifest_path = generate_smoke_corpus(
         tmp_path / "corpus", seed=9, cases_per_family=1

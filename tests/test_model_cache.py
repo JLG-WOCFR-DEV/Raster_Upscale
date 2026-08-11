@@ -2,10 +2,12 @@ import hashlib
 import io
 import json
 import time
+import urllib.request
 from pathlib import Path
 
 import pytest
 
+from raster_upscale.manifests.repository import ManifestRepository
 from raster_upscale.manifests.schema import ModelManifest
 from raster_upscale.models.cache import (
     AssetState,
@@ -58,6 +60,25 @@ def _safetensors_payload() -> bytes:
     return len(header).to_bytes(8, "little") + header
 
 
+def _multi_asset_manifest(payload: bytes) -> ModelManifest:
+    original = ManifestRepository().get("mflux-seedvr2-3b")
+    assets = [
+        asset.model_copy(
+            update={
+                "source": f"https://example.invalid/{asset.id}.safetensors",
+                "filename": f"{asset.id}.safetensors",
+                "size_bytes": len(payload),
+                "sha256": hashlib.sha256(payload).hexdigest(),
+                "license": "TEST-LICENCE",
+            }
+        )
+        for asset in original.assets
+    ]
+    return original.model_copy(
+        update={"model": original.model.model_copy(update={"assets": assets})}
+    )
+
+
 def test_model_cache_installs_and_verifies_pinned_file(tmp_path: Path) -> None:
     payload = _safetensors_payload()
     manifest = _manifest(payload)
@@ -83,6 +104,57 @@ def test_model_cache_installs_and_verifies_pinned_file(tmp_path: Path) -> None:
     receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
     assert receipt["security"]["trust_decision"] == "preferred"
     assert receipt["security"]["scanner"] == "safetensors-header-v1"
+    assert receipt["file_mtime_ns"] == installed.stat().st_mtime_ns
+
+    refreshed = store.verify(manifest)
+    assert refreshed.state is AssetState.VALID
+    refreshed_receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    assert refreshed_receipt["acquisition"] == "verification"
+
+
+def test_model_cache_manages_complete_multi_asset_directories(tmp_path: Path) -> None:
+    payload = _safetensors_payload()
+    manifest = _multi_asset_manifest(payload)
+    source = tmp_path / "asset.safetensors"
+    source.write_bytes(payload)
+    store = ModelAssetStore(tmp_path / "cache")
+
+    with pytest.raises(ModelAssetError, match="Required assets.*not verified"):
+        store.require_asset_directory(manifest)
+    with pytest.raises(LicenseAcceptanceError):
+        store.install_asset(
+            manifest,
+            manifest.assets[0].id,
+            source,
+            accepted_license=None,
+        )
+
+    installed = [
+        store.install_asset(
+            manifest,
+            asset.id,
+            source,
+            accepted_license="TEST-LICENCE",
+        )
+        for asset in manifest.assets
+    ]
+
+    assert store.require_asset_directory(manifest) == store.root / manifest.id
+    assert all(status.state is AssetState.VALID for status in store.verify_assets(manifest))
+    for asset, path in zip(manifest.assets, installed, strict=True):
+        receipt = json.loads(
+            path.with_suffix(path.suffix + ".receipt.json").read_text(encoding="utf-8")
+        )
+        assert receipt["asset_id"] == asset.id
+        assert receipt["security"]["expected_sha256"] == asset.sha256
+        assert receipt["security"]["expected_size_bytes"] == asset.size_bytes
+
+    installed[1].write_bytes(b"corrupt")
+    with pytest.raises(ModelAssetError, match=manifest.assets[1].id):
+        store.require_asset_directory(manifest)
+
+    assert store.remove(manifest) is True
+    assert all(not path.exists() for path in installed)
 
 
 def test_model_cache_rejects_hash_mismatch(tmp_path: Path) -> None:
@@ -146,6 +218,81 @@ def test_copy_download_caps_payload_when_declared_size_is_unknown(tmp_path: Path
         )
 
     assert destination.stat().st_size <= 8
+
+
+def test_fetch_resumes_matching_partial_download_with_range_and_if_range(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    payload = _safetensors_payload()
+    manifest = _manifest(payload)
+    store = ModelAssetStore(tmp_path / "cache")
+    requests: list[urllib.request.Request] = []
+
+    class Response(io.BytesIO):
+        def __init__(
+            self,
+            body: bytes,
+            *,
+            status: int,
+            headers: dict[str, str],
+        ) -> None:
+            super().__init__(body)
+            self.status = status
+            self.headers = headers
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args: object) -> None:
+            self.close()
+
+    responses = iter(
+        [
+            Response(
+                payload[:5],
+                status=200,
+                headers={"Content-Length": str(len(payload)), "ETag": '"fixture"'},
+            ),
+            Response(
+                payload[5:],
+                status=206,
+                headers={
+                    "Content-Length": str(len(payload) - 5),
+                    "Content-Range": f"bytes 5-{len(payload) - 1}/{len(payload)}",
+                    "ETag": '"fixture"',
+                },
+            ),
+        ]
+    )
+
+    def fake_urlopen(request: urllib.request.Request, *, timeout: int):
+        assert timeout == 60
+        requests.append(request)
+        return next(responses)
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    with pytest.raises(ModelAssetError, match="kept for the next fetch"):
+        store.fetch(
+            manifest,
+            accepted_license="TEST-LICENCE",
+        )
+
+    partial = store.path_for(manifest).with_suffix(".safetensors.part")
+    assert partial.read_bytes() == payload[:5]
+    assert partial.with_suffix(".part.json").is_file()
+
+    installed = store.fetch(
+        manifest,
+        accepted_license="TEST-LICENCE",
+    )
+
+    assert installed.read_bytes() == payload
+    assert requests[0].get_header("Range") is None
+    assert requests[1].get_header("Range") == "bytes=5-"
+    assert requests[1].get_header("If-range") == '"fixture"'
+    assert not partial.exists()
+    assert not partial.with_suffix(".part.json").exists()
 
 
 def test_stale_lock_is_cleared_for_dead_pid(tmp_path: Path) -> None:
