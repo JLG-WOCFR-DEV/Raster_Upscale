@@ -73,7 +73,7 @@ from raster_upscale.planning.preflight import (
     build_run_plan,
 )
 from raster_upscale.progress import ProgressMode, resolve_plain_progress
-from raster_upscale.recipes.repository import load_recipe, resolve_recipe, save_recipe
+from raster_upscale.recipes.repository import load_recipe, resolve_recipe
 from raster_upscale.recipes.schema import RecipeDomain, UpscaleIntent
 from raster_upscale.reporting.html import build_report
 from raster_upscale.runs.importer import ExternalResultImporter
@@ -81,6 +81,7 @@ from raster_upscale.runs.orchestrator import RunExecutionError, RunOrchestrator
 from raster_upscale.runs.schema import RunRecord
 from raster_upscale.services.diagnostics import inspect_environment
 from raster_upscale.services.models import ModelAssetService, ModelCatalogService
+from raster_upscale.services.recipes import RecipeService
 from raster_upscale.storage import write_json_atomic
 
 app = typer.Typer(no_args_is_help=True, pretty_exceptions_show_locals=False)
@@ -942,16 +943,15 @@ def export_recipe(
 ) -> None:
     """Export an explicit, unhashed-by-path processing recipe."""
     try:
-        recipe = resolve_recipe(
+        result = RecipeService().export(
             model_id=model,
             intent=intent,
             domain=domain,
             parameters=_parse_parameters(param or []),
+            output=output,
+            on_conflict=on_conflict,
+            dry_run=dry_run,
         )
-        resolution = resolve_destination(output, policy=on_conflict)
-        destination = resolution.destination.expanduser().resolve()
-        if not dry_run and not resolution.skipped:
-            save_recipe(destination, recipe)
     except (ManifestError, OSError, ValueError) as exc:
         _exit_with_error(
             as_json=as_json,
@@ -960,21 +960,15 @@ def export_recipe(
             message=str(exc),
             exit_code=2,
         )
-    result = {
-        "dry_run": dry_run,
-        "skipped": resolution.skipped,
-        "path": str(destination),
-        "recipe": recipe.model_dump(mode="json"),
-    }
     if as_json:
-        _emit_machine_result("recipe.export", result)
+        _emit_machine_result("recipe.export", result.model_dump(mode="json"))
     else:
-        typer.echo(f"Recipe: {recipe.recipe_id}")
-        typer.echo(f"Hash:   {recipe.recipe_hash}")
-        typer.echo(f"Path:   {destination}")
-        if dry_run:
+        typer.echo(f"Recipe: {result.recipe.recipe_id}")
+        typer.echo(f"Hash:   {result.recipe.recipe_hash}")
+        typer.echo(f"Path:   {result.path}")
+        if result.dry_run:
             typer.echo("Dry-run: no file written")
-        elif resolution.skipped:
+        elif result.skipped:
             typer.echo("Skipped: destination already exists")
 
 
@@ -991,15 +985,7 @@ def validate_recipe(
 ) -> None:
     """Validate the recipe schema, digest, model manifest, domain and parameters."""
     try:
-        recipe = load_recipe(recipe_path)
-        resolved = resolve_recipe(
-            model_id=recipe.model_id,
-            intent=recipe.intent,
-            domain=recipe.domain,
-            parameters=recipe.parameters,
-        )
-        if resolved != recipe:
-            raise ValueError("recipe differs from the canonical local resolver")
+        result = RecipeService().validate(recipe_path)
     except (ManifestError, OSError, ValueError) as exc:
         _exit_with_error(
             as_json=as_json,
@@ -1008,20 +994,10 @@ def validate_recipe(
             message=str(exc),
             exit_code=2,
         )
-    result = {
-        "path": str(recipe_path.expanduser().resolve()),
-        "recipe_id": recipe.recipe_id,
-        "recipe_hash": recipe.recipe_hash,
-        "intent": recipe.intent.value,
-        "domain": recipe.domain.value,
-        "model_id": recipe.model_id,
-        "qualification_status": recipe.qualification_status,
-        "recommendation_status": recipe.recommendation_status,
-    }
     if as_json:
-        _emit_machine_result("recipe.validate", result)
+        _emit_machine_result("recipe.validate", result.model_dump(mode="json"))
     else:
-        typer.echo(f"Validated recipe {recipe.recipe_id} ({recipe.recipe_hash}).")
+        typer.echo(f"Validated recipe {result.recipe_id} ({result.recipe_hash}).")
 
 
 @batch_app.command("run")

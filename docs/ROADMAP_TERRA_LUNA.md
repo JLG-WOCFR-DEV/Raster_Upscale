@@ -16,7 +16,8 @@ rétrocompatible. Les axes, profils, IC descriptifs, strates et fronts de Pareto
 sans score global implicite. La prochaine ligne d'exécution est `M4`, la couche services et le
 split CLI progressif. Sa première tranche est intégrée pour les diagnostics et les lectures du
 catalogue de modèles. La seconde tranche déplace aussi toutes les mutations du cache de modèles
-derrière un service typé ; les autres domaines restent à déplacer.
+derrière un service typé ; la troisième fait de même pour l'export et la validation canonique des
+recettes. Les autres domaines restent à déplacer.
 
 Elle s'appuie sur l'[état de l'art open source et commercial au 9 août
 2026](STATE_OF_THE_ART_2026.md). Une capacité décrite par un fournisseur ou un papier reste

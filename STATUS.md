@@ -6,6 +6,8 @@
 
 - environment diagnostics, model catalog/readiness queries, and managed model-asset mutations are
   typed services with no Typer
+- recipe export, conflict handling, persistence, and canonical validation use the same typed
+  service boundary
   dependency and direct unit tests;
 - `doctor` now emits a stable accelerator shape even when optional runtimes are absent;
 - existing human output and machine envelopes remain CLI concerns and retain their contracts.

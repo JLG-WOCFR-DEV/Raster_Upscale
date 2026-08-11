@@ -6,11 +6,14 @@ from pathlib import Path
 
 import pytest
 
+from raster_upscale.conflicts import ConflictPolicy
 from raster_upscale.manifests.repository import ManifestRepository
 from raster_upscale.manifests.schema import ModelManifest
 from raster_upscale.models.cache import AssetState, ModelAssetStore
+from raster_upscale.recipes.schema import RecipeDomain, UpscaleIntent
 from raster_upscale.services import diagnostics
 from raster_upscale.services.models import ModelAssetService, ModelCatalogService
+from raster_upscale.services.recipes import RecipeService
 
 
 class _FixedManifestRepository(ManifestRepository):
@@ -109,3 +112,43 @@ def test_model_asset_service_owns_mutations_without_cli(tmp_path: Path) -> None:
     assert removal.path == store.root / manifest.id
     assert removal.removed is True
     assert service.remove(manifest.id).removed is False
+
+
+def test_recipe_service_owns_conflicts_and_canonical_validation(tmp_path: Path) -> None:
+    destination = tmp_path / "archive.json"
+    service = RecipeService()
+
+    dry_run = service.export(
+        model_id="lanczos",
+        intent=UpscaleIntent.FAITHFUL,
+        domain=RecipeDomain.ARCHIVE,
+        parameters={},
+        output=destination,
+        on_conflict=ConflictPolicy.FAIL,
+        dry_run=True,
+    )
+    assert dry_run.dry_run is True
+    assert not destination.exists()
+
+    exported = service.export(
+        model_id="lanczos",
+        intent=UpscaleIntent.FAITHFUL,
+        domain=RecipeDomain.ARCHIVE,
+        parameters={},
+        output=destination,
+        on_conflict=ConflictPolicy.FAIL,
+    )
+    skipped = service.export(
+        model_id="lanczos",
+        intent=UpscaleIntent.FAITHFUL,
+        domain=RecipeDomain.ARCHIVE,
+        parameters={},
+        output=destination,
+        on_conflict=ConflictPolicy.SKIP,
+    )
+    validated = service.validate(destination)
+
+    assert exported.path == destination.resolve()
+    assert exported.recipe.recipe_hash == validated.recipe_hash
+    assert skipped.skipped is True
+    assert validated.domain is RecipeDomain.ARCHIVE
