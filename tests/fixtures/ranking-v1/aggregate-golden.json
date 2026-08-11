@@ -1,0 +1,55 @@
+{
+  "annotation_ocr": {
+    "pairwise": [{"a": "a", "b": "b", "a_wins": 1, "b_wins": 1, "ties": 0, "n": 2}],
+    "pairwise_by_scale": [
+      {"scale": 2, "a": "a", "b": "b", "a_wins": 1, "b_wins": 0, "ties": 0, "n": 1},
+      {"scale": 4, "a": "a", "b": "b", "a_wins": 0, "b_wins": 1, "ties": 0, "n": 1}
+    ],
+    "ranking": [
+      {"label": "a", "n": 2, "mean_cer": 0.25, "mean_wer": 0.375},
+      {"label": "b", "n": 2, "mean_cer": 0.28125, "mean_wer": 0.40625}
+    ]
+  },
+  "face": {
+    "pairwise_cosine": [{"a": "a", "b": "b", "a_wins": 1, "b_wins": 0, "ties": 1, "n": 2}],
+    "ranking": [
+      {"label": "a", "n": 2, "mean_cosine": 0.75, "mean_l2": 0.25},
+      {"label": "b", "n": 2, "mean_cosine": 0.6875, "mean_l2": 0.3125}
+    ]
+  },
+  "face_artifact": {
+    "pairwise": [{"a": "a", "b": "b", "a_wins": 1, "b_wins": 1, "ties": 0, "n": 2}],
+    "ranking": [
+      {"label": "a", "n": 2, "mean_index": 0.25, "mean_residual_hf": 0.3125, "mean_oversharpen": 0.375, "mean_oversmooth": 0.4375, "mean_chroma_mae": 0.5},
+      {"label": "b", "n": 2, "mean_index": 0.28125, "mean_residual_hf": 0.34375, "mean_oversharpen": 0.40625, "mean_oversmooth": 0.46875, "mean_chroma_mae": 0.53125}
+    ]
+  },
+  "lpips": {
+    "pairwise_lpips": [{"a": "a", "b": "b", "metric": "lpips", "a_wins": 1, "b_wins": 1, "ties": 0, "n": 2}],
+    "ranking": [
+      {"label": "a", "n": 2, "mean_lpips": 0.25, "mean_dists": 0.3125, "mean_ssim": 0.75, "mean_psnr": 20.75},
+      {"label": "b", "n": 2, "mean_lpips": 0.28125, "mean_dists": 0.34375, "mean_ssim": 0.6875, "mean_psnr": 20.6875}
+    ]
+  },
+  "ocr": {
+    "pairwise": [{"a": "a", "b": "b", "a_wins": 1, "b_wins": 1, "ties": 0, "n": 2}],
+    "ranking": [
+      {"label": "a", "n": 2, "mean_cer": 0.25, "mean_wer": 0.375, "median_cer": 0.375},
+      {"label": "b", "n": 2, "mean_cer": 0.28125, "mean_wer": 0.40625, "median_cer": 0.3125}
+    ]
+  },
+  "redgradation": {
+    "pairwise": [{"a": "a", "b": "b", "a_wins": 1, "b_wins": 1, "ties": 0, "n": 2}],
+    "ranking": [
+      {"label": "a", "n": 2, "mean_input_mae": 0.25, "mean_input_ssim": 0.75, "mean_input_mae_std": 0.03125, "mean_ref_mae": 0.5},
+      {"label": "b", "n": 2, "mean_input_mae": 0.28125, "mean_input_ssim": 0.6875, "mean_input_mae_std": 0.03515625, "mean_ref_mae": 0.53125}
+    ]
+  },
+  "roi": {
+    "pairwise_lpips": [{"a": "a", "b": "b", "a_wins": 1, "b_wins": 1, "ties": 0, "n": 2}],
+    "ranking": [
+      {"label": "a", "n": 2, "mean_lpips": 0.25, "mean_dists": 0.3125, "mean_ssim": 0.75, "mean_psnr": 20.75},
+      {"label": "b", "n": 2, "mean_lpips": 0.28125, "mean_dists": 0.34375, "mean_ssim": 0.6875, "mean_psnr": 20.6875}
+    ]
+  }
+}

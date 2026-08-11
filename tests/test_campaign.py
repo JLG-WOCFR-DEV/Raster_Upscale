@@ -46,13 +46,20 @@ def _tiny_session(root: Path, *, model: str, psnr: float) -> Path:
     session_dir.mkdir()
     rel = Path("runs") / run_dir.name
     shutil.copytree(run_dir, session_dir / rel)
+    run_path = session_dir / rel / "run.json"
+    run_payload = json.loads(run_path.read_text(encoding="utf-8"))
+    run_payload["context"].update({"case_id": "case-a", "family": "clean-photo"})
+    run_path.write_text(json.dumps(run_payload), encoding="utf-8")
     qm = dict(record.quality_metrics)
     qm["reference_psnr_db"] = psnr
     (session_dir / "session.json").write_text(
         json.dumps(
             {
                 "session_id": f"sess-{model}",
-                "model_id": model,
+                # The run itself uses the lightweight Lanczos fixture. Keep the
+                # session index consistent with that canonical run record; the
+                # caller-provided name still gives each fixture a distinct id.
+                "model_id": "lanczos",
                 "parameters": {},
                 "completed_at": "2026-01-01T00:00:00Z",
                 "results": [
@@ -60,6 +67,7 @@ def _tiny_session(root: Path, *, model: str, psnr: float) -> Path:
                         "case_id": "case-a",
                         "family": "clean-photo",
                         "status": "succeeded",
+                        "run_id": record.run_id,
                         "run_directory": str(rel).replace("\\", "/"),
                         "quality_metrics": qm,
                     }

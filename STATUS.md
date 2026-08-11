@@ -34,6 +34,18 @@
 - run/session hashes, environment, timing and memory records;
 - repeatable exact `--case` selection with validation before model load.
 
+### Shared ranking contracts
+
+- one typed loader shared by the OCR, annotation OCR, face, face-artifact,
+  redgradation, ROI and LPIPS rankers;
+- `session.json` is a backward-compatible index while canonical metrics and artifacts
+  are always read from the matching successful `run.json`;
+- session/run ids, model, case and family joins fail closed, and artifact paths remain
+  confined to their run directory;
+- missing primary metrics are excluded explicitly, pairwise wins use only shared
+  identities, and JSON/CSV/Markdown reports are published atomically;
+- golden aggregation fixtures preserve the seven historical report contracts.
+
 ### Shared model lifecycle and isolated workers
 
 - one model load per benchmark session;

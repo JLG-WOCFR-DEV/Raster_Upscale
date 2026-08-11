@@ -9,21 +9,16 @@ model and no human votes required.
 from __future__ import annotations
 
 import argparse
-import csv
-import json
 from pathlib import Path
 from typing import Any
 
 from raster_upscale.metrics.face_artifacts import compute_face_artifact_metrics
-
-
-def _label(session: dict[str, Any]) -> str:
-    model = str(session.get("model_id", "unknown"))
-    params = session.get("parameters") or {}
-    q = params.get("quantize_bits")
-    sid = str(session.get("session_id") or "")[-8:]
-    base = f"{model}-q{q}" if model.startswith("mflux") and q is not None else model
-    return f"{base}@{sid}" if sid else base
+from raster_upscale.metrics.ranking import (
+    load_ranked_runs,
+    mean_metric,
+    pairwise_wins,
+    write_ranking_artifacts,
+)
 
 
 def _session_rows(
@@ -31,18 +26,9 @@ def _session_rows(
     *,
     families: set[str] | None,
 ) -> list[dict[str, Any]]:
-    session = json.loads((session_dir / "session.json").read_text(encoding="utf-8"))
-    label = _label(session)
     rows: list[dict[str, Any]] = []
-    for result in session.get("results", []):
-        if result.get("status") != "succeeded" or not result.get("run_directory"):
-            continue
-        family = str(result.get("family") or "")
-        if families is not None and family not in families:
-            continue
-        run_dir = session_dir / result["run_directory"]
-        run = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
-        artifacts = run.get("artifacts") or {}
+    for ranked in load_ranked_runs(session_dir, families=families):
+        artifacts = ranked.run.artifacts
         outputs = {
             key[len("roi_") : -len("_output")]: rel
             for key, rel in artifacts.items()
@@ -52,8 +38,8 @@ def _session_rows(
             rel_ref = artifacts.get(f"roi_{roi_id}_reference")
             if not rel_ref:
                 continue
-            out_path = run_dir / rel_out
-            ref_path = run_dir / rel_ref
+            out_path = ranked.resolve_artifact(rel_out)
+            ref_path = ranked.resolve_artifact(rel_ref)
             if not out_path.is_file() or not ref_path.is_file():
                 continue
             try:
@@ -61,10 +47,10 @@ def _session_rows(
             except Exception as exc:
                 rows.append(
                     {
-                        "label": label,
-                        "session_id": session.get("session_id"),
-                        "case_id": result.get("case_id"),
-                        "family": family,
+                        "label": ranked.label,
+                        "session_id": ranked.session.session_id,
+                        "case_id": ranked.case_id,
+                        "family": ranked.family,
                         "roi_id": roi_id,
                         "error": f"{type(exc).__name__}: {exc}",
                     }
@@ -72,20 +58,16 @@ def _session_rows(
                 continue
             rows.append(
                 {
-                    "label": label,
-                    "session_id": session.get("session_id"),
-                    "model_id": session.get("model_id"),
-                    "case_id": result.get("case_id"),
-                    "family": family,
+                    "label": ranked.label,
+                    "session_id": ranked.session.session_id,
+                    "model_id": ranked.session.model_id,
+                    "case_id": ranked.case_id,
+                    "family": ranked.family,
                     "roi_id": roi_id,
                     **metrics,
                 }
             )
     return rows
-
-
-def _mean(values: list[float]) -> float | None:
-    return sum(values) / len(values) if values else None
 
 
 def _aggregate(rows: list[dict[str, Any]]) -> dict[str, Any]:
@@ -100,56 +82,21 @@ def _aggregate(rows: list[dict[str, Any]]) -> dict[str, Any]:
             {
                 "label": label,
                 "n": len(items),
-                "mean_index": _mean([float(i["face_art_index"]) for i in items]),
-                "mean_residual_hf": _mean(
-                    [float(i["face_art_residual_hf"]) for i in items]
-                ),
-                "mean_oversharpen": _mean(
-                    [float(i["face_art_oversharpen"]) for i in items]
-                ),
-                "mean_oversmooth": _mean(
-                    [float(i["face_art_oversmooth"]) for i in items]
-                ),
-                "mean_chroma_mae": _mean(
-                    [float(i["face_art_chroma_mae"]) for i in items]
-                ),
+                "mean_index": mean_metric(items, "face_art_index"),
+                "mean_residual_hf": mean_metric(items, "face_art_residual_hf"),
+                "mean_oversharpen": mean_metric(items, "face_art_oversharpen"),
+                "mean_oversmooth": mean_metric(items, "face_art_oversmooth"),
+                "mean_chroma_mae": mean_metric(items, "face_art_chroma_mae"),
             }
         )
-    ranking.sort(
-        key=lambda item: (item["mean_index"] is None, item["mean_index"] or 0.0)
+    ranking.sort(key=lambda item: (item["mean_index"] is None, item["mean_index"] or 0.0))
+
+    pairwise = pairwise_wins(
+        usable,
+        metric="face_art_index",
+        identity=("case_id", "roi_id"),
+        direction="lower",
     )
-
-    shared: dict[tuple[str, str], dict[str, float]] = {}
-    for row in usable:
-        key = (str(row["case_id"]), str(row["roi_id"]))
-        shared.setdefault(key, {})[row["label"]] = float(row["face_art_index"])
-
-    labels = sorted({row["label"] for row in usable})
-    pairwise = []
-    for i, a in enumerate(labels):
-        for b in labels[i + 1 :]:
-            a_wins = b_wins = ties = 0
-            for scores in shared.values():
-                if a not in scores or b not in scores:
-                    continue
-                if scores[a] < scores[b]:
-                    a_wins += 1
-                elif scores[b] < scores[a]:
-                    b_wins += 1
-                else:
-                    ties += 1
-            n = a_wins + b_wins + ties
-            if n:
-                pairwise.append(
-                    {
-                        "a": a,
-                        "b": b,
-                        "a_wins": a_wins,
-                        "b_wins": b_wins,
-                        "ties": ties,
-                        "n": n,
-                    }
-                )
     return {"ranking": ranking, "pairwise": pairwise}
 
 
@@ -182,18 +129,6 @@ def main() -> int:
         "summary": summary,
         "rows": rows,
     }
-    out = args.output.resolve()
-    out.mkdir(parents=True, exist_ok=True)
-    (out / "face-artifact-rank.json").write_text(
-        json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8"
-    )
-    if rows:
-        fields = sorted({key for row in rows for key in row})
-        with (out / "face-artifact-rank.csv").open("w", newline="", encoding="utf-8") as handle:
-            writer = csv.DictWriter(handle, fieldnames=fields, extrasaction="ignore")
-            writer.writeheader()
-            writer.writerows(rows)
-
     lines = [
         f"# Face-artifact ranking · families={','.join(sorted(families))}",
         "",
@@ -223,8 +158,15 @@ def main() -> int:
             f"| `{item['a']}` | `{item['b']}` | {item['a_wins']} | {item['b_wins']} | "
             f"{item['ties']} | {item['n']} |"
         )
-    (out / "face-artifact-rank.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print((out / "face-artifact-rank.md").read_text(encoding="utf-8"))
+    markdown = "\n".join(lines) + "\n"
+    write_ranking_artifacts(
+        args.output,
+        stem="face-artifact-rank",
+        report=report,
+        rows=rows,
+        markdown=markdown,
+    )
+    print(markdown)
     return 0
 
 

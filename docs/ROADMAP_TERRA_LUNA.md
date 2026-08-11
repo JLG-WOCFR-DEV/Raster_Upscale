@@ -9,9 +9,11 @@ options et améliorations qui renforcent le produit sans affaiblir sa reproducti
 État d'exécution local au 11 août 2026 : `G0`, `G1` et `G2` sont intégrés et validés ; `J1` à
 `J10` sont implémentés. L'option GitHub « immutable releases » reste volontairement différée à la demande
 du propriétaire et ne remet pas en cause l'immuabilité des artefacts construits localement.
-`M1` est implémenté : le noyau fonctionnel commun des workers est couvert directement et les
-contrats reference/MFLUX/PiSA restent compatibles, sans mixin. La prochaine ligne d'exécution
-est `M2`, le moteur de ranking partagé et sa source de vérité unique.
+`M1` et `M2` sont implémentés : le noyau fonctionnel commun des workers est couvert directement,
+et les sept rankers partagent désormais le même chargement typé, les mêmes jointures et les
+mêmes exports atomiques. `run.json` est leur source de vérité ; `session.json` n'est qu'un index
+rétrocompatible. La prochaine ligne d'exécution est `M3`, le registre de métriques et les profils
+de benchmark.
 
 Elle s'appuie sur l'[état de l'art open source et commercial au 9 août
 2026](STATE_OF_THE_ART_2026.md). Une capacité décrite par un fournisseur ou un papier reste
@@ -271,5 +273,5 @@ workflows essentiels sont accessibles au clavier.
 - Content Credentials C2PA 2.4 signés ; conserver d'abord le sidecar de preuve, puis évaluer
   signature, identité et interopérabilité après stabilisation des exports.
 
-La prochaine action recommandée est M2 : extraire le chargement, les jointures et les exports
-communs des sept rankers, avec `run.json` comme source de vérité et parité golden.
+La prochaine action recommandée est M3 : centraliser la sémantique des métriques et définir des
+profils de benchmark nommés sans introduire de score global implicite.

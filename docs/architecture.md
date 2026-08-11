@@ -164,6 +164,20 @@ benchmarks/<session-id>/
 
 Managed checkpoints live outside run archives in the platform model cache. Runs record the resolved path and SHA-256; model weights are never copied into every run.
 
+## Ranking evidence
+
+Automatic rankers treat `session.json` as an index and `run.json` as the canonical source for
+metrics and artifacts. The shared loader accepts the minimal session projection used by older
+evidence, then validates every successful result against its typed run record: run id, status,
+model id, case id and family must agree. Run directories and resolved artifact paths are confined
+before any evaluator opens them.
+
+The seven script entry points keep their historical command lines and report schemas, but share
+label construction, metric means, pairwise joins and atomic JSON/CSV/Markdown publication. A
+missing metric is not imputed: it is excluded from that mean, and a pairwise observation exists
+only when both configurations provide the metric for the same case/view/ROI identity. See
+[ranking-contract.md](ranking-contract.md).
+
 Canonical JSON state is published through one durable writer: a sibling temporary file is
 fully written and `fsync`ed, atomically replaced, then the parent directory is `fsync`ed on
 POSIX. This covers run/session records, corpus manifests, worker requests/responses and load

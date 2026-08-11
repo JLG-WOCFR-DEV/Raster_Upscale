@@ -239,6 +239,7 @@ Juges auto : [docs/lab-auto-judges.md](docs/lab-auto-judges.md)
 | [docs/conflict-policy.md](docs/conflict-policy.md) | Conflits, overwrite et confirmation |
 | [docs/user-batch.md](docs/user-batch.md) | Batch utilisateur, sorties et reprise |
 | [docs/recipes.md](docs/recipes.md) | Intentions, domaines et recettes versionnées |
+| [docs/ranking-contract.md](docs/ranking-contract.md) | Source de vérité et règles des classements automatiques |
 | [docs/blind-evaluation.md](docs/blind-evaluation.md) | A/B à l’aveugle |
 | [docs/nvidia-export.md](docs/nvidia-export.md) | Pack RTX |
 | [docs/mflux-setup.md](docs/mflux-setup.md) | SeedVR2 sur Apple Silicon |
