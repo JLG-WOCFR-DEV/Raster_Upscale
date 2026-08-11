@@ -41,6 +41,13 @@ process exits
 
 The process is sequential in version 2: one active image request at a time. This gives deterministic model ownership, straightforward CUDA-memory accounting and an unambiguous per-image log. Parallel worker pools are deferred until cancellation and memory budgets are specified.
 
+The load/run/shutdown/error loop is shared by the reference, MFLUX and PiSA processes. Each
+engine supplies functional callbacks (`load`, `infer`, ready metrics, `close`, request index)
+instead of inheriting a worker base class. A malformed per-image `request.json` produces a
+durable `FAILED` response and a `completed` event; it does not terminate the loaded engine.
+Invalid control messages, duplicate load, run-before-load and load/readiness failures emit
+`fatal`. If readiness fails after allocation, the shared loop closes the candidate engine.
+
 ## JSON-lines control channel
 
 Version 2 reserves newline-delimited JSON messages on stdin/stdout for lifecycle control. Third-party libraries sometimes print progress text to stdout; the core records those lines but ignores anything that does not validate as a protocol event.
@@ -71,7 +78,7 @@ Both protocol versions store:
 - resolved model parameters;
 - optional checkpoint path.
 
-A response contains the matching request id, status, output path, optional warnings, artifacts and model-specific metrics. A one-shot worker reports its resolved runtime in these metrics; a persistent worker does so in `ready`. The core validates runtime, framework, provider, device, dtype, conversion and cache against the manifest snapshot. Failures contain a structured error and traceback.
+A response contains the matching request id, status, output path, optional warnings, artifacts and model-specific metrics. A one-shot worker reports its resolved runtime in these metrics; a persistent worker does so in `ready`. The core validates runtime, framework, provider, device, dtype, conversion and cache against the manifest snapshot. Failures contain a structured error and traceback. The shared loop remains compatible with the isolated Python 3.10 PiSA environment.
 
 ## Command placeholders
 

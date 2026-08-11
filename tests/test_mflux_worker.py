@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import io
 import sys
 import types
 from pathlib import Path
@@ -8,13 +9,19 @@ import pytest
 from PIL import Image
 
 from raster_upscale.manifests.repository import ManifestRepository
+from raster_upscale.workers import mflux_seedvr2_persistent as mflux
 from raster_upscale.workers.mflux_seedvr2_persistent import (
     EXPECTED_MFLUX_VERSION,
     MFluxConfigurationError,
     MFluxSeedVR2Engine,
     _resolve_precision,
 )
-from raster_upscale.workers.protocol import PersistentCommand, WorkerGeometry, WorkerRequest
+from raster_upscale.workers.protocol import (
+    PersistentCommand,
+    WorkerGeometry,
+    WorkerRequest,
+    encode_persistent_message,
+)
 
 
 class _FakeSeedVR2:
@@ -231,3 +238,36 @@ def test_mflux_engine_requires_apple_silicon_by_default(
 
     with pytest.raises(MFluxConfigurationError, match="Apple Silicon"):
         MFluxSeedVR2Engine(_load_command())
+
+
+def test_mflux_main_uses_shared_worker_contract(monkeypatch: pytest.MonkeyPatch) -> None:
+    events = []
+    created = []
+
+    class FixtureEngine:
+        request_count = 0
+        closed = False
+
+        def __init__(self, command: PersistentCommand) -> None:
+            created.append(command)
+
+        def metrics(self) -> dict[str, object]:
+            return {"engine": "mflux-fixture"}
+
+        def close(self) -> None:
+            self.closed = True
+
+    commands = [_load_command(), PersistentCommand(event="shutdown")]
+    monkeypatch.setattr(mflux, "MFluxSeedVR2Engine", FixtureEngine)
+    monkeypatch.setattr(mflux, "_emit", events.append)
+    monkeypatch.setattr(
+        mflux.sys,
+        "stdin",
+        io.StringIO("\n".join(encode_persistent_message(command) for command in commands)),
+    )
+
+    mflux.main()
+
+    assert len(created) == 1
+    assert [event.event for event in events] == ["ready", "stopped"]
+    assert events[0].metrics == {"engine": "mflux-fixture"}

@@ -3,30 +3,26 @@ from __future__ import annotations
 import importlib.metadata
 import os
 import sys
-import traceback
-import uuid
 from pathlib import Path
+from typing import Any
 
 from PIL import Image
 
 from raster_upscale.image.io import save_with_source_metadata
 from raster_upscale.manifests.schema import ModelAssetRole
 from raster_upscale.models.provenance import fingerprint_path, runtime_provenance_payload
+from raster_upscale.workers.persistent import (
+    PersistentWorkerCallbacks,
+    emit_persistent_event,
+    run_persistent_worker,
+)
 from raster_upscale.workers.protocol import (
-    PersistentEvent,
-    WorkerError,
-    WorkerResponse,
-    WorkerStatus,
-    decode_persistent_command,
-    encode_persistent_message,
-    read_request,
+    PersistentCommand,
+    WorkerRequest,
     runtime_resolution_payload,
-    write_response,
 )
 
-
-def _emit(event: PersistentEvent) -> None:
-    print(encode_persistent_message(event), flush=True)
+_emit = emit_persistent_event
 
 
 def _emit_diagnostics(byte_count: int) -> None:
@@ -44,16 +40,51 @@ def _emit_diagnostics(byte_count: int) -> None:
         sys.stderr.buffer.flush()
 
 
-def _run_request(
-    request_path: Path,
-    response_path: Path,
-    request_id: str,
-    request_index: int,
-) -> WorkerStatus:
-    try:
-        request = read_request(request_path)
-        if request.request_id != request_id:
-            raise ValueError("worker request_id does not match persistent command")
+class ReferencePersistentEngine:
+    def __init__(self, command: PersistentCommand) -> None:
+        self.command = command
+        self.request_count = 0
+        self.runtime_provenance = runtime_provenance_payload(
+            assets=[
+                fingerprint_path(
+                    Path(__file__).resolve().parents[1],
+                    asset_id="implementation-code",
+                    role=ModelAssetRole.CODE,
+                    source="raster-upscale-package",
+                    revision=(
+                        "raster-upscale-"
+                        + importlib.metadata.version("raster-upscale")
+                    ),
+                )
+            ],
+            packages=("raster-upscale", "Pillow"),
+            extra_environment={"engine": "persistent-reference-fixture"},
+        )
+
+    def metrics(self) -> dict[str, Any]:
+        return {
+            "worker_pid": os.getpid(),
+            "model_load_count": 1,
+            "protocol_fixture": True,
+            "runtime_provenance": self.runtime_provenance,
+            "runtime_resolution": runtime_resolution_payload(
+                self.command.manifest,
+                provider="pillow-cpu",
+                device="cpu",
+                dtype=(
+                    "uint8"
+                    if self.command.dtype in {None, "auto"}
+                    else self.command.dtype
+                ),
+            ),
+        }
+
+    def infer(
+        self,
+        request: WorkerRequest,
+        request_index: int,
+    ) -> tuple[Path, dict[str, Any], list[str]]:
+        self.request_count = request_index
         _emit_diagnostics(int(request.parameters.get("_diagnostic_bytes", 0)))
         input_path = Path(request.input_path)
         output_path = Path(request.output_path)
@@ -64,158 +95,44 @@ def _run_request(
                 Image.Resampling.LANCZOS,
             )
             save_with_source_metadata(output, input_path, output_path)
-        write_response(
-            response_path,
-            WorkerResponse(
-                protocol_version=2,
-                request_id=request_id,
-                status=WorkerStatus.SUCCEEDED,
-                output_path=str(output_path),
-                warnings=["Persistent protocol fixture only; not a learned SR engine."],
-                metrics={
-                    "worker": "pillow-reference-persistent",
-                    "protocol_fixture": True,
-                    "worker_pid": os.getpid(),
-                    "persistent_request_index": request_index,
-                    "model_load_count": 1,
-                },
-            ),
+        return (
+            output_path,
+            {
+                "worker": "pillow-reference-persistent",
+                "protocol_fixture": True,
+                "worker_pid": os.getpid(),
+                "persistent_request_index": request_index,
+                "model_load_count": 1,
+            },
+            ["Persistent protocol fixture only; not a learned SR engine."],
         )
-        return WorkerStatus.SUCCEEDED
-    except Exception as exc:
-        write_response(
-            response_path,
-            WorkerResponse(
-                protocol_version=2,
-                request_id=request_id,
-                status=WorkerStatus.FAILED,
-                error=WorkerError(
-                    type=type(exc).__name__,
-                    message=str(exc),
-                    traceback=traceback.format_exc(),
-                ),
-            ),
-        )
-        return WorkerStatus.FAILED
+
+    def close(self) -> None:
+        return None
+
+
+def _infer(
+    engine: ReferencePersistentEngine,
+    request: WorkerRequest,
+    request_index: int,
+) -> tuple[Path, dict[str, Any], list[str]]:
+    return engine.infer(request, request_index)
 
 
 def main() -> None:
-    worker_id = uuid.uuid4().hex
-    loaded = False
-    request_index = 0
-    try:
-        for raw_line in sys.stdin:
-            if not raw_line.strip():
-                continue
-            try:
-                command = decode_persistent_command(raw_line)
-            except Exception as exc:
-                _emit(
-                    PersistentEvent(
-                        event="fatal",
-                        message=f"invalid persistent command: {exc}",
-                        worker_id=worker_id,
-                    )
-                )
-                return
-
-            if command.event == "load":
-                if loaded:
-                    _emit(
-                        PersistentEvent(
-                            event="fatal",
-                            message="model was loaded more than once",
-                            worker_id=worker_id,
-                        )
-                    )
-                    return
-                loaded = True
-                runtime_provenance = runtime_provenance_payload(
-                    assets=[
-                        fingerprint_path(
-                            Path(__file__).resolve().parents[1],
-                            asset_id="implementation-code",
-                            role=ModelAssetRole.CODE,
-                            source="raster-upscale-package",
-                            revision=(
-                                "raster-upscale-"
-                                + importlib.metadata.version("raster-upscale")
-                            ),
-                        )
-                    ],
-                    packages=("raster-upscale", "Pillow"),
-                    extra_environment={"engine": "persistent-reference-fixture"},
-                )
-                _emit(
-                    PersistentEvent(
-                        event="ready",
-                        worker_id=worker_id,
-                        metrics={
-                            "worker_pid": os.getpid(),
-                            "model_load_count": 1,
-                            "protocol_fixture": True,
-                            "runtime_provenance": runtime_provenance,
-                            "runtime_resolution": runtime_resolution_payload(
-                                command.manifest,
-                                provider="pillow-cpu",
-                                device="cpu",
-                                dtype=(
-                                    "uint8"
-                                    if command.dtype in {None, "auto"}
-                                    else command.dtype
-                                ),
-                            ),
-                        },
-                    )
-                )
-                continue
-
-            if command.event == "run":
-                if not loaded:
-                    _emit(
-                        PersistentEvent(
-                            event="fatal",
-                            message="run received before load",
-                            worker_id=worker_id,
-                        )
-                    )
-                    return
-                request_index += 1
-                status = _run_request(
-                    Path(command.request_path or ""),
-                    Path(command.response_path or ""),
-                    command.request_id or "",
-                    request_index,
-                )
-                _emit(
-                    PersistentEvent(
-                        event="completed",
-                        request_id=command.request_id,
-                        status=status,
-                        worker_id=worker_id,
-                        metrics={"persistent_request_index": request_index},
-                    )
-                )
-                continue
-
-            if command.event == "shutdown":
-                _emit(
-                    PersistentEvent(
-                        event="stopped",
-                        worker_id=worker_id,
-                        metrics={"requests_completed": request_index},
-                    )
-                )
-                return
-    except Exception as exc:  # pragma: no cover - process boundary
-        _emit(
-            PersistentEvent(
-                event="fatal",
-                message=f"{type(exc).__name__}: {exc}",
-                worker_id=worker_id,
-            )
-        )
-        raise
+    run_persistent_worker(
+        PersistentWorkerCallbacks(
+            load=ReferencePersistentEngine,
+            infer=_infer,
+            ready_metrics=lambda engine: engine.metrics(),
+            close=lambda engine: engine.close(),
+            request_index=lambda _engine, attempts: attempts,
+            load_twice_message="model was loaded more than once",
+            run_before_load_message="run received before load",
+        ),
+        input_lines=sys.stdin,
+        emit=_emit,
+    )
 
 
 if __name__ == "__main__":

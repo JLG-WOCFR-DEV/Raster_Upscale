@@ -121,6 +121,12 @@ Every source pixel belongs to exactly one core. There is no feathered average of
 
 The core and research repositories do not share dependency resolution. PiSA-SR uses a Python 3.10 environment while the benchmark core uses Python 3.11+. Protocol v2 keeps the external process alive but preserves one `request.json`/`response.json` pair per run.
 
+`workers/persistent.py` owns the protocol state machine and durable per-request error response.
+Reference, MFLUX and PiSA provide plain callbacks for load, infer, ready metrics, close and
+request indexing; engine-specific dependency loading and image processing stay in their own
+modules. This is composition rather than inheritance, so one protocol correction has one
+implementation and one direct contract suite.
+
 ## Storage model
 
 A normal run remains self-contained:

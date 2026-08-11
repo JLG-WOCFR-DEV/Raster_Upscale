@@ -38,6 +38,8 @@
 
 - one model load per benchmark session;
 - protocol v1 one-shot and protocol v2 persistent process transport;
+- one functional protocol-v2 state machine shared by reference, MFLUX and PiSA through
+  load/infer/metrics/close callbacks, with no worker mixin;
 - startup, inference and shutdown timeouts;
 - stdout/stderr retention and request/response validation;
 - run-directory path confinement;

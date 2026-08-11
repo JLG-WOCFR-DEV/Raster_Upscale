@@ -6,8 +6,6 @@ import os
 import platform
 import sys
 import time
-import traceback
-import uuid
 from pathlib import Path
 from typing import Any
 
@@ -20,18 +18,16 @@ from raster_upscale.models.provenance import (
     fingerprint_path,
     runtime_provenance_payload,
 )
+from raster_upscale.workers.persistent import (
+    PersistentWorkerCallbacks,
+    emit_persistent_event,
+    run_engine_request,
+    run_persistent_worker,
+)
 from raster_upscale.workers.protocol import (
     PersistentCommand,
-    PersistentEvent,
-    WorkerError,
     WorkerRequest,
-    WorkerResponse,
-    WorkerStatus,
-    decode_persistent_command,
-    encode_persistent_message,
-    read_request,
     runtime_resolution_payload,
-    write_response,
 )
 
 EXPECTED_MFLUX_VERSION = "0.18.0"
@@ -269,139 +265,24 @@ class MFluxSeedVR2Engine:
         setter(int(self.cache_limit_gb * 1024**3))
 
 
-def _emit(event: PersistentEvent) -> None:
-    print(encode_persistent_message(event), flush=True)
-
-
-def _run_request(
-    engine: MFluxSeedVR2Engine,
-    request_path: Path,
-    response_path: Path,
-    request_id: str,
-) -> WorkerStatus:
-    try:
-        request = read_request(request_path)
-        if request.request_id != request_id:
-            raise ValueError("worker request_id does not match persistent command")
-        output_path, metrics, warnings = engine.infer(request)
-        write_response(
-            response_path,
-            WorkerResponse(
-                protocol_version=2,
-                request_id=request_id,
-                status=WorkerStatus.SUCCEEDED,
-                output_path=str(output_path),
-                warnings=warnings,
-                metrics=metrics,
-            ),
-        )
-        return WorkerStatus.SUCCEEDED
-    except Exception as exc:
-        write_response(
-            response_path,
-            WorkerResponse(
-                protocol_version=2,
-                request_id=request_id,
-                status=WorkerStatus.FAILED,
-                error=WorkerError(
-                    type=type(exc).__name__,
-                    message=str(exc),
-                    traceback=traceback.format_exc(),
-                ),
-            ),
-        )
-        return WorkerStatus.FAILED
+_emit = emit_persistent_event
+_run_request = run_engine_request
 
 
 def main() -> None:
-    worker_id = uuid.uuid4().hex
-    engine: MFluxSeedVR2Engine | None = None
-    for raw_line in sys.stdin:
-        if not raw_line.strip():
-            continue
-        try:
-            command = decode_persistent_command(raw_line)
-        except Exception as exc:
-            _emit(
-                PersistentEvent(
-                    event="fatal",
-                    message=f"invalid persistent command: {exc}",
-                    worker_id=worker_id,
-                )
-            )
-            return
-
-        if command.event == "load":
-            if engine is not None:
-                _emit(
-                    PersistentEvent(
-                        event="fatal",
-                        message="MFLUX SeedVR2 was asked to load twice",
-                        worker_id=worker_id,
-                    )
-                )
-                return
-            try:
-                engine = MFluxSeedVR2Engine(command)
-            except Exception as exc:
-                traceback.print_exc(file=sys.stderr)
-                _emit(
-                    PersistentEvent(
-                        event="fatal",
-                        message=f"{type(exc).__name__}: {exc}",
-                        worker_id=worker_id,
-                    )
-                )
-                return
-            _emit(
-                PersistentEvent(
-                    event="ready",
-                    worker_id=worker_id,
-                    metrics=engine.metrics(),
-                )
-            )
-            continue
-
-        if command.event == "run":
-            if engine is None:
-                _emit(
-                    PersistentEvent(
-                        event="fatal",
-                        message="run received before MFLUX SeedVR2 was loaded",
-                        worker_id=worker_id,
-                    )
-                )
-                return
-            status = _run_request(
-                engine,
-                Path(command.request_path or ""),
-                Path(command.response_path or ""),
-                command.request_id or "",
-            )
-            _emit(
-                PersistentEvent(
-                    event="completed",
-                    request_id=command.request_id,
-                    status=status,
-                    worker_id=worker_id,
-                    metrics={"persistent_request_index": engine.request_count},
-                )
-            )
-            continue
-
-        if command.event == "shutdown":
-            if engine is not None:
-                engine.close()
-            _emit(
-                PersistentEvent(
-                    event="stopped",
-                    worker_id=worker_id,
-                    metrics={
-                        "requests_completed": engine.request_count if engine else 0,
-                    },
-                )
-            )
-            return
+    run_persistent_worker(
+        PersistentWorkerCallbacks(
+            load=MFluxSeedVR2Engine,
+            infer=lambda engine, request, _request_index: engine.infer(request),
+            ready_metrics=lambda engine: engine.metrics(),
+            close=lambda engine: engine.close(),
+            request_index=lambda engine, _attempts: engine.request_count,
+            load_twice_message="MFLUX SeedVR2 was asked to load twice",
+            run_before_load_message="run received before MFLUX SeedVR2 was loaded",
+        ),
+        input_lines=sys.stdin,
+        emit=_emit,
+    )
 
 
 def _installed_mflux_version() -> str:
