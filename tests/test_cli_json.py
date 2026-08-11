@@ -10,6 +10,7 @@ from typer.testing import CliRunner
 from raster_upscale import __version__
 from raster_upscale.benchmark.runner import BenchmarkRunner
 from raster_upscale.cli import app
+from raster_upscale.cli_commands import evaluations as evaluation_commands
 from raster_upscale.corpus.generate import generate_smoke_corpus
 from raster_upscale.jobs.fingerprint import build_job_fingerprint
 from raster_upscale.jobs.journal import load_job_journal
@@ -606,7 +607,7 @@ def test_evaluation_campaign_and_judge_json_envelopes(
     destination = tmp_path / "summary"
     destination.mkdir()
     monkeypatch.setattr(
-        cli_module,
+        evaluation_commands,
         "summarize_submissions",
         lambda **_kwargs: (
             {"evaluation_id": "eval-fixture", "submission_count": 2},
@@ -767,7 +768,7 @@ def test_json_failures_use_structured_errors_and_exit_taxonomy(
     def fail_summary(**_kwargs):
         raise ValueError("bad votes")
 
-    monkeypatch.setattr(cli_module, "summarize_submissions", fail_summary)
+    monkeypatch.setattr(evaluation_commands, "summarize_submissions", fail_summary)
     bad_evaluation = _failure_payload(
         runner.invoke(
             app,

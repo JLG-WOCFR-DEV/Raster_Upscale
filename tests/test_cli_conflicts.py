@@ -6,9 +6,9 @@ from types import SimpleNamespace
 
 from typer.testing import CliRunner
 
-import raster_upscale.cli as cli_module
 from raster_upscale.cli import app
 from raster_upscale.cli_commands import bundles as bundle_commands
+from raster_upscale.cli_commands import evaluations as evaluation_commands
 
 
 def test_bundle_conflict_skip_and_rename_are_applied_before_service(
@@ -81,7 +81,7 @@ def test_evaluation_summary_skip_has_machine_result_and_no_service_call(
     def unexpected(**_kwargs):
         raise AssertionError("summary service must not run for skip")
 
-    monkeypatch.setattr(cli_module, "summarize_submissions", unexpected)
+    monkeypatch.setattr(evaluation_commands, "summarize_submissions", unexpected)
     result = CliRunner().invoke(
         app,
         [

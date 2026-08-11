@@ -1,0 +1,15 @@
+                                                                                
+ Usage: root evaluation [OPTIONS] COMMAND [ARGS]...                             
+                                                                                
+╭─ Options ────────────────────────────────────────────────────────────────────╮
+│ --help          Show this message and exit.                                  │
+╰──────────────────────────────────────────────────────────────────────────────╯
+╭─ Commands ───────────────────────────────────────────────────────────────────╮
+│ create     Create a portable, deterministic blind A/B evaluation from        │
+│            benchmark sessions.                                               │
+│ validate   Validate evaluation schemas, candidate mappings, images, hashes,  │
+│            and dimensions.                                                   │
+│ summarize  Reveal the answer key and aggregate exported blind-evaluation     │
+│            votes.                                                            │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
