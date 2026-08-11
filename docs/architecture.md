@@ -74,6 +74,8 @@ evidence bundles, blind evaluations, read-only session diagnostics, and portable
 public help is held by golden snapshots
 while human output, machine envelopes, and exit codes continue to be exercised through the root
 application.
+Corpus generation, controlled degradation, external research-dataset import, and validation now
+follow the same command-module boundary without moving their deterministic generators.
 
 ## Ownership boundaries
 
