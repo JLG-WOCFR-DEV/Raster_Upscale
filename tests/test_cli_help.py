@@ -13,3 +13,13 @@ def test_models_help_matches_public_snapshot() -> None:
 
     assert result.exit_code == 0
     assert result.stdout == expected
+
+
+def test_recipe_help_matches_public_snapshot() -> None:
+    result = CliRunner().invoke(app, ["recipe", "--help"])
+    expected = Path(__file__).with_name("golden").joinpath("recipe-help.txt").read_text(
+        encoding="utf-8"
+    )
+
+    assert result.exit_code == 0
+    assert result.stdout == expected

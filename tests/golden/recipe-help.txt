@@ -1,0 +1,12 @@
+                                                                                
+ Usage: root recipe [OPTIONS] COMMAND [ARGS]...                                 
+                                                                                
+╭─ Options ────────────────────────────────────────────────────────────────────╮
+│ --help          Show this message and exit.                                  │
+╰──────────────────────────────────────────────────────────────────────────────╯
+╭─ Commands ───────────────────────────────────────────────────────────────────╮
+│ export    Export an explicit, unhashed-by-path processing recipe.            │
+│ validate  Validate the recipe schema, digest, model manifest, domain and     │
+│           parameters.                                                        │
+╰──────────────────────────────────────────────────────────────────────────────╯
+

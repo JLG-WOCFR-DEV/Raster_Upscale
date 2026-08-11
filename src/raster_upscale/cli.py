@@ -24,6 +24,7 @@ from raster_upscale.bundles.archive import (
 )
 from raster_upscale.bundles.schema import BundlePrivacyProfile
 from raster_upscale.cli_commands.models import models_app
+from raster_upscale.cli_commands.recipes import recipe_app
 from raster_upscale.cli_support import (
     emit_machine_result as _emit_machine_result,
 )
@@ -88,14 +89,12 @@ from raster_upscale.runs.importer import ExternalResultImporter
 from raster_upscale.runs.orchestrator import RunExecutionError, RunOrchestrator
 from raster_upscale.runs.schema import RunRecord
 from raster_upscale.services.diagnostics import inspect_environment
-from raster_upscale.services.recipes import RecipeService
 from raster_upscale.storage import write_json_atomic
 
 app = typer.Typer(no_args_is_help=True, pretty_exceptions_show_locals=False)
 corpus_app = typer.Typer(no_args_is_help=True)
 benchmark_app = typer.Typer(no_args_is_help=True)
 batch_app = typer.Typer(no_args_is_help=True)
-recipe_app = typer.Typer(no_args_is_help=True)
 evaluation_app = typer.Typer(no_args_is_help=True)
 bundle_app = typer.Typer(no_args_is_help=True)
 session_app = typer.Typer(no_args_is_help=True)
@@ -697,88 +696,6 @@ def validate_corpus(
             typer.echo(f"- {error}", err=True)
         raise typer.Exit(1)
     typer.echo(f"Validated {len(manifest.cases)} cases in '{manifest.id}'.")
-
-
-@recipe_app.command("export")
-def export_recipe(
-    model: str = typer.Option(..., "--model", "-m"),
-    intent: UpscaleIntent = typer.Option(
-        UpscaleIntent.RESTORE,
-        "--intent",
-        case_sensitive=False,
-    ),
-    domain: RecipeDomain = typer.Option(
-        RecipeDomain.PHOTO,
-        "--domain",
-        case_sensitive=False,
-    ),
-    param: list[str] | None = typer.Option(None, "--param"),
-    output: Path = typer.Option(..., "--output", "-o"),
-    on_conflict: ConflictPolicy = typer.Option(
-        ConflictPolicy.FAIL,
-        "--on-conflict",
-        case_sensitive=False,
-    ),
-    dry_run: bool = typer.Option(False, "--dry-run"),
-    as_json: bool = typer.Option(False, "--json"),
-) -> None:
-    """Export an explicit, unhashed-by-path processing recipe."""
-    try:
-        result = RecipeService().export(
-            model_id=model,
-            intent=intent,
-            domain=domain,
-            parameters=_parse_parameters(param or []),
-            output=output,
-            on_conflict=on_conflict,
-            dry_run=dry_run,
-        )
-    except (ManifestError, OSError, ValueError) as exc:
-        _exit_with_error(
-            as_json=as_json,
-            command="recipe.export",
-            code="recipe.configuration",
-            message=str(exc),
-            exit_code=2,
-        )
-    if as_json:
-        _emit_machine_result("recipe.export", result.model_dump(mode="json"))
-    else:
-        typer.echo(f"Recipe: {result.recipe.recipe_id}")
-        typer.echo(f"Hash:   {result.recipe.recipe_hash}")
-        typer.echo(f"Path:   {result.path}")
-        if result.dry_run:
-            typer.echo("Dry-run: no file written")
-        elif result.skipped:
-            typer.echo("Skipped: destination already exists")
-
-
-@recipe_app.command("validate")
-def validate_recipe(
-    recipe_path: Path = typer.Argument(
-        ...,
-        exists=True,
-        file_okay=True,
-        dir_okay=False,
-        readable=True,
-    ),
-    as_json: bool = typer.Option(False, "--json"),
-) -> None:
-    """Validate the recipe schema, digest, model manifest, domain and parameters."""
-    try:
-        result = RecipeService().validate(recipe_path)
-    except (ManifestError, OSError, ValueError) as exc:
-        _exit_with_error(
-            as_json=as_json,
-            command="recipe.validate",
-            code="recipe.invalid",
-            message=str(exc),
-            exit_code=2,
-        )
-    if as_json:
-        _emit_machine_result("recipe.validate", result.model_dump(mode="json"))
-    else:
-        typer.echo(f"Validated recipe {result.recipe_id} ({result.recipe_hash}).")
 
 
 @batch_app.command("run")

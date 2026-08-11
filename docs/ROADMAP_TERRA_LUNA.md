@@ -20,7 +20,7 @@ recettes. Le rendu des enveloppes machine, erreurs, interruptions, preflights et
 également centralisé hors du monolithe. `M5` peut maintenant extraire les sous-apps une par une ;
 les services des autres domaines seront introduits au fil de ces extractions. Sa première tranche,
 la sous-app `models`, est extraite avec un snapshot golden de son aide et les contrats JSON/codes
-existants inchangés.
+existants inchangés. La seconde applique le même contrat à `recipe`.
 
 Elle s'appuie sur l'[état de l'art open source et commercial au 9 août
 2026](STATE_OF_THE_ART_2026.md). Une capacité décrite par un fournisseur ou un papier reste
@@ -280,5 +280,5 @@ workflows essentiels sont accessibles au clavier.
 - Content Credentials C2PA 2.4 signés ; conserver d'abord le sidecar de preuve, puis évaluer
   signature, identité et interopérabilité après stabilisation des exports.
 
-La prochaine action recommandée reste M5 : extraire `recipe`, déjà adossée à un service testé, puis
-appliquer le même gate `--help`/JSON/codes avant de poursuivre domaine par domaine.
+La prochaine action recommandée reste M5 : extraire ensuite une sous-app bornée dont le cœur métier
+est déjà indépendant de Typer, puis appliquer le même gate `--help`/JSON/codes.
