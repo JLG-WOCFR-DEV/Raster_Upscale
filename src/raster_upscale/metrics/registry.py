@@ -183,25 +183,39 @@ class MetricRegistry:
     def observed_metadata(self, metric_ids: list[str]) -> dict[str, Any]:
         known = sorted(set(metric_ids) & set(self._metrics))
         unknown = sorted(set(metric_ids) - set(self._metrics))
+        from raster_upscale.metrics.evaluators import default_evaluator_registry
+
         return {
             "definitions": [self.metric(metric_id).model_dump(mode="json") for metric_id in known],
             "unregistered": unknown,
+            "evaluators": default_evaluator_registry().metadata_for_metrics(known),
         }
 
     def profile_metadata(self, profile: BenchmarkProfile) -> dict[str, Any]:
+        from raster_upscale.metrics.evaluators import default_evaluator_registry
+
+        metric_ids = [item.metric_id for item in profile.metrics]
         return {
             "schema_version": self.catalog.schema_version,
             "profile": profile.model_dump(mode="json"),
             "metrics": [
                 self.metric(item.metric_id).model_dump(mode="json") for item in profile.metrics
             ],
+            "evaluators": default_evaluator_registry().metadata_for_metrics(metric_ids),
         }
 
 
 @lru_cache(maxsize=1)
 def default_metric_registry() -> MetricRegistry:
+    from raster_upscale.metrics.evaluators import default_evaluator_registry
+
     resource = files("raster_upscale.metrics.builtin").joinpath("registry-v1.yaml")
     payload = yaml.safe_load(resource.read_text(encoding="utf-8"))
     if not isinstance(payload, dict):
         raise ValueError("built-in metric registry must contain a mapping")
-    return MetricRegistry.from_mapping(payload)
+    registry = MetricRegistry.from_mapping(payload)
+    default_evaluator_registry().validate_metric_catalog(
+        {metric.id for metric in registry.catalog.metrics},
+        {metric.protocol for metric in registry.catalog.metrics},
+    )
+    return registry

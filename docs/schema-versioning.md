@@ -11,6 +11,11 @@ Les preuves canoniques ont chacune leur propre contrat :
 | `job.json` | `document_type: job-journal` | `schemas/job-journal-v1.schema.json` |
 | `batch.json` | `document_type: user-batch` | `schemas/user-batch-v3.schema.json` |
 | recette | `document_type: upscale-recipe` | `schemas/upscale-recipe-v1.schema.json` |
+| catalogue de métriques | — | `schemas/metric-catalog-v1.schema.json` |
+| catalogue d'évaluateurs | — | `schemas/evaluator-catalog-v1.schema.json` |
+| snapshot d'évaluateurs | — | `schemas/evaluator-snapshot-v1.schema.json` |
+| catalogue de backends | — | `schemas/backend-catalog-v1.schema.json` |
+| probe de backends | — | `schemas/backend-probe-report-v1.schema.json` |
 
 Les enveloppes de résultat CLI utilisent un contrat indépendant v1. Les événements courants
 sont en v2 et le lecteur/schéma v1 est conservé pour l'historique ; les détails de transport

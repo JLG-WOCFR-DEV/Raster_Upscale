@@ -106,6 +106,14 @@ def test_version_and_models_have_stable_machine_envelopes() -> None:
     assert backends["result"]["probe"]["selection"] is None
     assert backends["result"]["probe"]["environment_sha256"]
 
+    evaluators = _payload(runner.invoke(app, ["judge", "evaluators", "--json"]))
+    assert evaluators["command"] == "judge.evaluators"
+    assert evaluators["result"]["snapshot"]["catalog_sha256"]
+    assert not any(
+        item["status"] == "human-calibrated"
+        for item in evaluators["result"]["catalog"]["evaluators"]
+    )
+
 
 def test_run_and_benchmark_json_do_not_mix_human_output(tmp_path: Path) -> None:
     source = tmp_path / "source.png"

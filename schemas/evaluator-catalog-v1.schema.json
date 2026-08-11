@@ -1,0 +1,405 @@
+{
+  "$defs": {
+    "EvaluatorAssetSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "license": {
+          "title": "License",
+          "type": "string"
+        },
+        "required": {
+          "default": true,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Revision"
+        },
+        "role": {
+          "enum": [
+            "feature-weights",
+            "metric-weights",
+            "detector",
+            "recognizer",
+            "classifier"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "serialization": {
+          "enum": [
+            "torch-pickle",
+            "paddle-directory",
+            "other"
+          ],
+          "title": "Serialization",
+          "type": "string"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sha256"
+        },
+        "size_bytes": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Size Bytes"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "role",
+        "source",
+        "license",
+        "serialization"
+      ],
+      "title": "EvaluatorAssetSpec",
+      "type": "object"
+    },
+    "EvaluatorExecutionSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "aggregation": {
+          "title": "Aggregation",
+          "type": "string"
+        },
+        "deterministic": {
+          "title": "Deterministic",
+          "type": "string"
+        },
+        "device": {
+          "title": "Device",
+          "type": "string"
+        },
+        "dtype": {
+          "title": "Dtype",
+          "type": "string"
+        },
+        "missing_data": {
+          "title": "Missing Data",
+          "type": "string"
+        }
+      },
+      "required": [
+        "dtype",
+        "device",
+        "deterministic",
+        "aggregation",
+        "missing_data"
+      ],
+      "title": "EvaluatorExecutionSpec",
+      "type": "object"
+    },
+    "EvaluatorManifest": {
+      "additionalProperties": false,
+      "properties": {
+        "assets": {
+          "items": {
+            "$ref": "#/$defs/EvaluatorAssetSpec"
+          },
+          "title": "Assets",
+          "type": "array"
+        },
+        "execution": {
+          "$ref": "#/$defs/EvaluatorExecutionSpec"
+        },
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9-]*-v[1-9][0-9]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "metric_ids": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Metric Ids",
+          "type": "array"
+        },
+        "notes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "packages": {
+          "items": {
+            "$ref": "#/$defs/EvaluatorPackageSpec"
+          },
+          "minItems": 1,
+          "title": "Packages",
+          "type": "array"
+        },
+        "preprocessing": {
+          "$ref": "#/$defs/EvaluatorPreprocessingSpec"
+        },
+        "protocol_ids": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Protocol Ids",
+          "type": "array"
+        },
+        "qualification_reasons": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Qualification Reasons",
+          "type": "array"
+        },
+        "reproducibility_status": {
+          "$ref": "#/$defs/EvaluatorReproducibilityStatus"
+        },
+        "source_module": {
+          "title": "Source Module",
+          "type": "string"
+        },
+        "source_revision": {
+          "title": "Source Revision",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/EvaluatorStatus"
+        },
+        "validation": {
+          "$ref": "#/$defs/EvaluatorValidationSpec"
+        }
+      },
+      "required": [
+        "id",
+        "status",
+        "reproducibility_status",
+        "protocol_ids",
+        "metric_ids",
+        "source_module",
+        "source_revision",
+        "packages",
+        "preprocessing",
+        "execution",
+        "validation"
+      ],
+      "title": "EvaluatorManifest",
+      "type": "object"
+    },
+    "EvaluatorPackageSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "distribution": {
+          "title": "Distribution",
+          "type": "string"
+        },
+        "license": {
+          "title": "License",
+          "type": "string"
+        },
+        "repository": {
+          "title": "Repository",
+          "type": "string"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "string"
+        },
+        "version_constraint": {
+          "title": "Version Constraint",
+          "type": "string"
+        }
+      },
+      "required": [
+        "distribution",
+        "version_constraint",
+        "repository",
+        "revision",
+        "license"
+      ],
+      "title": "EvaluatorPackageSpec",
+      "type": "object"
+    },
+    "EvaluatorPreprocessingSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "channels": {
+          "title": "Channels",
+          "type": "string"
+        },
+        "crop_alignment": {
+          "title": "Crop Alignment",
+          "type": "string"
+        },
+        "exif_orientation": {
+          "enum": [
+            "applied",
+            "ignored",
+            "not-applicable"
+          ],
+          "title": "Exif Orientation",
+          "type": "string"
+        },
+        "input_space": {
+          "title": "Input Space",
+          "type": "string"
+        },
+        "normalization": {
+          "title": "Normalization",
+          "type": "string"
+        },
+        "resize": {
+          "title": "Resize",
+          "type": "string"
+        },
+        "transfer": {
+          "title": "Transfer",
+          "type": "string"
+        },
+        "value_range": {
+          "title": "Value Range",
+          "type": "string"
+        }
+      },
+      "required": [
+        "exif_orientation",
+        "input_space",
+        "transfer",
+        "channels",
+        "value_range",
+        "resize",
+        "crop_alignment",
+        "normalization"
+      ],
+      "title": "EvaluatorPreprocessingSpec",
+      "type": "object"
+    },
+    "EvaluatorReproducibilityStatus": {
+      "enum": [
+        "declared-pins",
+        "incomplete"
+      ],
+      "title": "EvaluatorReproducibilityStatus",
+      "type": "string"
+    },
+    "EvaluatorStatus": {
+      "enum": [
+        "exploratory",
+        "human-calibrated",
+        "rejected"
+      ],
+      "title": "EvaluatorStatus",
+      "type": "string"
+    },
+    "EvaluatorValidationSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "development_fixtures": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Development Fixtures",
+          "type": "array"
+        },
+        "frozen_test_fixtures": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Frozen Test Fixtures",
+          "type": "array"
+        },
+        "human_calibration_evidence": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Human Calibration Evidence",
+          "type": "array"
+        },
+        "official_parity": {
+          "$ref": "#/$defs/OfficialParityStatus"
+        },
+        "official_reference": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Official Reference"
+        }
+      },
+      "required": [
+        "official_parity"
+      ],
+      "title": "EvaluatorValidationSpec",
+      "type": "object"
+    },
+    "OfficialParityStatus": {
+      "enum": [
+        "verified",
+        "pending",
+        "not-applicable"
+      ],
+      "title": "OfficialParityStatus",
+      "type": "string"
+    }
+  },
+  "$id": "https://raster-upscale.local/schemas/evaluator-catalog-v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "evaluators": {
+      "items": {
+        "$ref": "#/$defs/EvaluatorManifest"
+      },
+      "minItems": 1,
+      "title": "Evaluators",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "evaluators"
+  ],
+  "title": "EvaluatorCatalog",
+  "type": "object"
+}

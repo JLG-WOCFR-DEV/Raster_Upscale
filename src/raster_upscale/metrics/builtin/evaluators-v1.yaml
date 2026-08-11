@@ -1,0 +1,384 @@
+schema_version: 1
+evaluators:
+  - id: encoded-reference-v1
+    status: exploratory
+    reproducibility_status: declared-pins
+    qualification_reasons:
+      - Descriptive encoded-RGB metrics have no frozen product acceptance threshold.
+    protocol_ids: [reference-encoded-rgb-v1, reference-alpha-v1]
+    metric_ids:
+      - reference_psnr_db
+      - reference_ssim
+      - reference_mae_rgb
+      - reference_rmse_rgb
+      - reference_edge_mae
+      - reference_color_bias_magnitude_rgb
+      - reference_alpha_mae
+      - reference_luma_mae
+      - reference_chroma_mae
+      - reference_clip_fraction_delta
+    source_module: raster_upscale.metrics.reference
+    source_revision: raster-upscale-0.5.0
+    packages:
+      - {distribution: raster-upscale, version_constraint: ">=0.5,<0.6", repository: "https://github.com/jeje99100/ChatGPT-Upscale_Lab", revision: "0.5.0", license: Apache-2.0}
+      - {distribution: Pillow, version_constraint: ">=12.1.1,<13", repository: "https://github.com/python-pillow/Pillow", revision: runtime-resolved-12.x, license: MIT-CMU}
+      - {distribution: numpy, version_constraint: ">=2.0.1,<3", repository: "https://github.com/numpy/numpy", revision: runtime-resolved-2.x, license: BSD-3-Clause-and-bundled-licenses}
+    assets: []
+    preprocessing:
+      exif_orientation: ignored
+      input_space: profile-encoded RGB code values; alpha evaluated separately
+      transfer: source profile transfer is not linearized
+      channels: RGB float32 in 0..255; alpha float32 in 0..255 when present
+      value_range: 0..255
+      resize: none; dimensions must match
+      crop_alignment: caller supplies already aligned full frames or ROIs
+      normalization: Pillow convert(RGB), no mean/std normalization
+    execution:
+      dtype: numpy float32 with float64 reductions where NumPy promotes
+      device: CPU
+      deterministic: deterministic for fixed Pillow and NumPy builds
+      aggregation: per-pixel/channel means; finite 120 dB ceiling for a perfect PSNR match
+      missing_data: alpha MAE omitted unless either image has alpha
+    validation:
+      official_reference: null
+      official_parity: not-applicable
+      development_fixtures: [tests/test_reference_color_metrics.py, tests/test_ssim.py]
+      frozen_test_fixtures: []
+      human_calibration_evidence: []
+    notes:
+      - This is not a scene-linear, wide-gamut, Delta-E, or perceptual validation pipeline.
+
+  - id: lpips-alex-v1
+    status: exploratory
+    reproducibility_status: declared-pins
+    qualification_reasons:
+      - Wrapper parity and a frozen final evaluator set are not yet recorded.
+      - LPIPS is descriptive and has not been calibrated to Raster_Upscale human preferences.
+    protocol_ids: [lpips-alex-v1]
+    metric_ids: [reference_lpips_alex]
+    source_module: raster_upscale.metrics.reference
+    source_revision: raster-upscale-0.5.0
+    packages:
+      - {distribution: raster-upscale, version_constraint: ">=0.5,<0.6", repository: "https://github.com/jeje99100/ChatGPT-Upscale_Lab", revision: "0.5.0", license: Apache-2.0}
+      - {distribution: lpips, version_constraint: ">=0.1.4,<0.2", repository: "https://github.com/richzhang/PerceptualSimilarity", revision: "0.1.4", license: BSD-2-Clause}
+      - {distribution: torch, version_constraint: ">=2.13,<3", repository: "https://github.com/pytorch/pytorch", revision: runtime-resolved-2.x, license: BSD-3-Clause-and-bundled-licenses}
+      - {distribution: torchvision, version_constraint: ">=0.28,<1", repository: "https://github.com/pytorch/vision", revision: runtime-resolved, license: BSD-3-Clause}
+    assets:
+      - id: lpips-alex-linear-v01
+        role: metric-weights
+        source: package://lpips/weights/v0.1/alex.pth
+        revision: lpips-0.1.4-v0.1
+        sha256: df73285e35b22355a2df87cdb6b70b343713b667eddbda73e1977e0c860835c0
+        size_bytes: 6009
+        license: BSD-2-Clause
+        serialization: torch-pickle
+      - id: torchvision-alexnet-imagenet1k-v1
+        role: feature-weights
+        source: https://download.pytorch.org/models/alexnet-owt-7be5be79.pth
+        revision: IMAGENET1K_V1
+        sha256: 7be5be791159472b1fbf3c69796f7cb30dca7ad8466c2df70058c37116cdee02
+        size_bytes: 244408911
+        license: TorchVision BSD-3-Clause; ImageNet data terms remain separate
+        serialization: torch-pickle
+    preprocessing:
+      exif_orientation: ignored
+      input_space: profile-encoded RGB
+      transfer: source profile transfer is not linearized
+      channels: RGB NCHW float32
+      value_range: -1..1
+      resize: none; dimensions must match
+      crop_alignment: caller supplies already aligned full frames or ROIs
+      normalization: divide by 255 then map x*2-1; LPIPS internal channel scaling
+    execution:
+      dtype: torch float32
+      device: CPU unless implementation is explicitly revised
+      deterministic: inference mode; package/runtime determinism still requires repeat-N evidence
+      aggregation: official LPIPS AlexNet scalar output per image pair; session mean is separate
+      missing_data: metric omitted when torch or lpips cannot load
+    validation:
+      official_reference: https://github.com/richzhang/PerceptualSimilarity
+      official_parity: pending
+      development_fixtures: []
+      frozen_test_fixtures: []
+      human_calibration_evidence: []
+
+  - id: dists-reference-v1
+    status: exploratory
+    reproducibility_status: declared-pins
+    qualification_reasons:
+      - Wrapper parity and a frozen final evaluator set are not yet recorded.
+      - DISTS has not been calibrated to Raster_Upscale human preferences.
+    protocol_ids: [dists-reference-v1]
+    metric_ids: [reference_dists]
+    source_module: raster_upscale.metrics.reference
+    source_revision: raster-upscale-0.5.0
+    packages:
+      - {distribution: raster-upscale, version_constraint: ">=0.5,<0.6", repository: "https://github.com/jeje99100/ChatGPT-Upscale_Lab", revision: "0.5.0", license: Apache-2.0}
+      - {distribution: DISTS-pytorch, version_constraint: ">=0.1,<0.2", repository: "https://github.com/dingkeyan93/DISTS", revision: "0.1", license: MIT}
+      - {distribution: torch, version_constraint: ">=2.13,<3", repository: "https://github.com/pytorch/pytorch", revision: runtime-resolved-2.x, license: BSD-3-Clause-and-bundled-licenses}
+      - {distribution: torchvision, version_constraint: ">=0.28,<1", repository: "https://github.com/pytorch/vision", revision: runtime-resolved, license: BSD-3-Clause}
+    assets:
+      - id: dists-alpha-beta-v01
+        role: metric-weights
+        source: package://DISTS_pytorch/weights.pt
+        revision: DISTS-pytorch-0.1
+        sha256: f5e65c96230b7f6ca995691647d482237e4cab8a50c5c4a5784f219ef0748218
+        size_bytes: 12288
+        license: MIT
+        serialization: torch-pickle
+      - id: torchvision-vgg16-imagenet1k-v1
+        role: feature-weights
+        source: https://download.pytorch.org/models/vgg16-397923af.pth
+        revision: IMAGENET1K_V1
+        sha256: 397923af8e79cdbb6a7127f12361acd7a2f83e06b05044ddf496e83de57a5bf0
+        size_bytes: 553433881
+        license: TorchVision BSD-3-Clause; ImageNet data terms remain separate
+        serialization: torch-pickle
+    preprocessing:
+      exif_orientation: ignored
+      input_space: profile-encoded RGB
+      transfer: source profile transfer is not linearized
+      channels: RGB NCHW float32
+      value_range: 0..1
+      resize: none; dimensions must match
+      crop_alignment: caller supplies already aligned full frames or ROIs
+      normalization: divide by 255; DISTS/VGG wrapper preprocessing
+    execution:
+      dtype: torch float32
+      device: CPU unless implementation is explicitly revised
+      deterministic: inference mode; package/runtime determinism still requires repeat-N evidence
+      aggregation: official DISTS scalar dissimilarity per image pair; session mean is separate
+      missing_data: metric omitted when torch or DISTS-pytorch cannot load
+    validation:
+      official_reference: https://github.com/dingkeyan93/DISTS
+      official_parity: pending
+      development_fixtures: []
+      frozen_test_fixtures: []
+      human_calibration_evidence: []
+
+  - id: paddleocr-text-v1
+    status: exploratory
+    reproducibility_status: incomplete
+    qualification_reasons:
+      - PaddleOCR detection, recognition, and classification assets are selected/downloaded dynamically and lack recorded SHA-256 pins.
+      - A frozen official-wrapper parity fixture and human task calibration are absent.
+    protocol_ids: [ocr-reference-consistency-v1, ocr-annotation-ground-truth-v1]
+    metric_ids: [ocr_cer, ocr_wer, ocr_cer_gt, ocr_wer_gt]
+    source_module: raster_upscale.metrics.ocr
+    source_revision: raster-upscale-0.5.0
+    packages:
+      - {distribution: raster-upscale, version_constraint: ">=0.5,<0.6", repository: "https://github.com/jeje99100/ChatGPT-Upscale_Lab", revision: "0.5.0", license: Apache-2.0}
+      - {distribution: paddleocr, version_constraint: ">=3.7,<3.8", repository: "https://github.com/PaddlePaddle/PaddleOCR", revision: runtime-resolved-3.7.x, license: Apache-2.0}
+      - {distribution: paddlepaddle, version_constraint: ">=3.3.1,<3.4", repository: "https://github.com/PaddlePaddle/Paddle", revision: runtime-resolved-3.3.x, license: Apache-2.0}
+    assets:
+      - {id: paddleocr-detector, role: detector, source: runtime-selected-by-paddleocr, revision: null, sha256: null, size_bytes: null, license: review-required, serialization: paddle-directory}
+      - {id: paddleocr-recognizer, role: recognizer, source: runtime-selected-by-paddleocr, revision: null, sha256: null, size_bytes: null, license: review-required, serialization: paddle-directory}
+      - {id: paddleocr-classifier, role: classifier, source: runtime-selected-by-paddleocr, revision: null, sha256: null, size_bytes: null, license: review-required, serialization: paddle-directory, required: false}
+    preprocessing:
+      exif_orientation: ignored
+      input_space: image file decoded by PaddleOCR
+      transfer: runtime-selected preprocessing; not fixed by Raster_Upscale
+      channels: runtime-selected by PaddleOCR
+      value_range: runtime-selected by PaddleOCR
+      resize: PaddleOCR detector/recognizer internal resizing
+      crop_alignment: full frame or caller-extracted ROI; no additional alignment
+      normalization: non-breaking spaces replaced and whitespace collapsed; case and Unicode form preserved
+    execution:
+      dtype: runtime-selected
+      device: runtime-selected isolated OCR environment
+      deterministic: not yet established by repeat-N evidence
+      aggregation: Levenshtein character/word distance divided by reference length; cases below eight reference characters excluded by ranker
+      missing_data: OCR failures remain per-row errors and are not imputed
+    validation:
+      official_reference: https://github.com/PaddlePaddle/PaddleOCR
+      official_parity: pending
+      development_fixtures: [tests/test_ocr_metrics.py]
+      frozen_test_fixtures: []
+      human_calibration_evidence: []
+
+  - id: facenet-vggface2-roi-v1
+    status: exploratory
+    reproducibility_status: declared-pins
+    qualification_reasons:
+      - This already-cropped ROI identity proxy is not a calibrated biometric or human-preference measure.
+      - A frozen final evaluator set is absent.
+    protocol_ids: [facenet-vggface2-roi-v1]
+    metric_ids: [face_cosine_similarity, face_l2_distance]
+    source_module: raster_upscale.metrics.face
+    source_revision: raster-upscale-0.5.0
+    packages:
+      - {distribution: raster-upscale, version_constraint: ">=0.5,<0.6", repository: "https://github.com/jeje99100/ChatGPT-Upscale_Lab", revision: "0.5.0", license: Apache-2.0}
+      - {distribution: facenet-pytorch, version_constraint: ">=2.5.3,<2.6", repository: "https://github.com/timesler/facenet-pytorch", revision: "2.5.3", license: MIT}
+      - {distribution: torch, version_constraint: ">=2.13,<3", repository: "https://github.com/pytorch/pytorch", revision: runtime-resolved-2.x, license: BSD-3-Clause-and-bundled-licenses}
+    assets:
+      - id: facenet-inceptionresnet-vggface2
+        role: feature-weights
+        source: https://github.com/timesler/facenet-pytorch/releases/download/v2.2.9/20180402-114759-vggface2.pt
+        revision: facenet-pytorch-v2.2.9-release
+        sha256: 281cebca8662831adb987a874bdcb36e73f5b1c6dc5ee5878f305e985625d99b
+        size_bytes: 111898327
+        license: upstream model/data terms require separate review
+        serialization: torch-pickle
+    preprocessing:
+      exif_orientation: ignored
+      input_space: profile-encoded RGB
+      transfer: source profile transfer is not linearized
+      channels: RGB NCHW float32
+      value_range: -1..1
+      resize: bilinear to 160x160
+      crop_alignment: caller must provide an already aligned face ROI; no detector is run
+      normalization: divide by 127.5 then subtract 1; L2-normalized 512D embedding
+    execution:
+      dtype: torch float32
+      device: CPU
+      deterministic: eval/inference mode; repeat-N evidence not yet frozen
+      aggregation: cosine similarity and L2 distance per paired ROI
+      missing_data: evaluator fails when the package or weights cannot load
+    validation:
+      official_reference: https://github.com/timesler/facenet-pytorch
+      official_parity: pending
+      development_fixtures: [tests/test_face_metrics.py]
+      frozen_test_fixtures: []
+      human_calibration_evidence: []
+
+  - id: face-artifact-proxy-v1
+    status: exploratory
+    reproducibility_status: declared-pins
+    qualification_reasons:
+      - Structural proxies and their composite weights have not been calibrated against multi-rater artifact labels.
+    protocol_ids: [face-artifact-proxy-v1, portrait-artifact-v1]
+    metric_ids: [face_art_residual_hf, face_art_oversharpen, face_art_oversmooth, face_art_chroma_mae, face_art_edge_mae, face_art_clip_delta, face_art_index]
+    source_module: raster_upscale.metrics.face_artifacts
+    source_revision: raster-upscale-0.5.0
+    packages:
+      - {distribution: raster-upscale, version_constraint: ">=0.5,<0.6", repository: "https://github.com/jeje99100/ChatGPT-Upscale_Lab", revision: "0.5.0", license: Apache-2.0}
+      - {distribution: Pillow, version_constraint: ">=12.1.1,<13", repository: "https://github.com/python-pillow/Pillow", revision: runtime-resolved-12.x, license: MIT-CMU}
+      - {distribution: numpy, version_constraint: ">=2.0.1,<3", repository: "https://github.com/numpy/numpy", revision: runtime-resolved-2.x, license: BSD-3-Clause-and-bundled-licenses}
+    assets: []
+    preprocessing:
+      exif_orientation: ignored
+      input_space: profile-encoded RGB
+      transfer: source profile transfer is not linearized
+      channels: RGB float32 in 0..255
+      value_range: 0..255
+      resize: none; dimensions must match
+      crop_alignment: caller supplies paired face-oriented ROIs
+      normalization: fixed luma coefficients; Pillow edge/Gaussian operations
+    execution:
+      dtype: numpy float32 with scalar reductions
+      device: CPU
+      deterministic: deterministic for fixed Pillow and NumPy builds
+      aggregation: per-ROI raw components plus portrait-artifact-v1 named weighted composite
+      missing_data: no imputation; invalid or mismatched ROI fails
+    validation:
+      official_reference: null
+      official_parity: not-applicable
+      development_fixtures: [tests/test_face_artifacts.py]
+      frozen_test_fixtures: []
+      human_calibration_evidence: []
+
+  - id: redgradation-cycle-v1
+    status: exploratory
+    reproducibility_status: declared-pins
+    qualification_reasons:
+      - The cycle proxy has no calibrated relation to hallucination severity or human preference.
+    protocol_ids: [redgradation-cycle-v1]
+    metric_ids: [redgrad_input_mae_rgb, redgrad_input_ssim, redgrad_input_mae_std]
+    source_module: raster_upscale.metrics.redgradation
+    source_revision: raster-upscale-0.5.0
+    packages:
+      - {distribution: raster-upscale, version_constraint: ">=0.5,<0.6", repository: "https://github.com/jeje99100/ChatGPT-Upscale_Lab", revision: "0.5.0", license: Apache-2.0}
+      - {distribution: Pillow, version_constraint: ">=12.1.1,<13", repository: "https://github.com/python-pillow/Pillow", revision: runtime-resolved-12.x, license: MIT-CMU}
+      - {distribution: numpy, version_constraint: ">=2.0.1,<3", repository: "https://github.com/numpy/numpy", revision: runtime-resolved-2.x, license: BSD-3-Clause-and-bundled-licenses}
+    assets: []
+    preprocessing:
+      exif_orientation: ignored
+      input_space: profile-encoded RGB
+      transfer: source profile transfer is not linearized
+      channels: RGB float32 in 0..255
+      value_range: 0..255
+      resize: output downscaled to input with Lanczos, bicubic, and box; Lanczos is primary
+      crop_alignment: full frames must share the same source extent
+      normalization: Pillow convert(RGB), no mean/std normalization
+    execution:
+      dtype: numpy float32 with scalar reductions
+      device: CPU
+      deterministic: deterministic for fixed Pillow and NumPy builds
+      aggregation: primary-kernel MAE/SSIM plus sample standard deviation of MAE across kernels
+      missing_data: at least one kernel required; invalid dimensions fail
+    validation:
+      official_reference: null
+      official_parity: not-applicable
+      development_fixtures: [tests/test_redgradation_metrics.py]
+      frozen_test_fixtures: []
+      human_calibration_evidence: []
+
+  - id: seam-residual-v1
+    status: exploratory
+    reproducibility_status: declared-pins
+    qualification_reasons:
+      - Seam thresholds are diagnostics and have not been calibrated against blinded human inspection.
+    protocol_ids: [seam-residual-v1]
+    metric_ids: [seam_max_boundary_mean_excess_luma, seam_max_boundary_p95_excess_luma, seam_max_suspicious_fraction]
+    source_module: raster_upscale.metrics.seams
+    source_revision: raster-upscale-0.5.0
+    packages:
+      - {distribution: raster-upscale, version_constraint: ">=0.5,<0.6", repository: "https://github.com/jeje99100/ChatGPT-Upscale_Lab", revision: "0.5.0", license: Apache-2.0}
+      - {distribution: Pillow, version_constraint: ">=12.1.1,<13", repository: "https://github.com/python-pillow/Pillow", revision: runtime-resolved-12.x, license: MIT-CMU}
+      - {distribution: numpy, version_constraint: ">=2.0.1,<3", repository: "https://github.com/numpy/numpy", revision: runtime-resolved-2.x, license: BSD-3-Clause-and-bundled-licenses}
+    assets: []
+    preprocessing:
+      exif_orientation: applied
+      input_space: profile-encoded RGB residual luma
+      transfer: source profile transfer is not linearized
+      channels: fixed encoded-RGB luma coefficients
+      value_range: residual code values
+      resize: source-only baseline uses bicubic resize; reference baseline must already match
+      crop_alignment: declared tile core boundaries in output coordinates
+      normalization: output minus reference or bicubic-source baseline
+    execution:
+      dtype: NumPy floating residual arrays with float64 aggregate arrays
+      device: CPU
+      deterministic: deterministic for fixed Pillow and NumPy builds
+      aggregation: max boundary mean/p95 excess and suspicious fraction across declared boundaries
+      missing_data: evaluator returns no metric when no boundary is declared
+    validation:
+      official_reference: null
+      official_parity: not-applicable
+      development_fixtures: [tests/test_seam_metrics.py, tests/test_seam_run_integration.py]
+      frozen_test_fixtures: []
+      human_calibration_evidence: []
+
+  - id: benchmark-wall-time-v1
+    status: exploratory
+    reproducibility_status: declared-pins
+    qualification_reasons:
+      - Wall time is descriptive and hardware-specific; no cross-device normalized threshold exists.
+    protocol_ids: [benchmark-wall-time-v1]
+    metric_ids: [total_seconds]
+    source_module: raster_upscale.benchmark.runner
+    source_revision: raster-upscale-0.5.0
+    packages:
+      - {distribution: raster-upscale, version_constraint: ">=0.5,<0.6", repository: "https://github.com/jeje99100/ChatGPT-Upscale_Lab", revision: "0.5.0", license: Apache-2.0}
+    assets: []
+    preprocessing:
+      exif_orientation: not-applicable
+      input_space: not-applicable
+      transfer: not-applicable
+      channels: not-applicable
+      value_range: monotonic elapsed seconds
+      resize: not-applicable
+      crop_alignment: not-applicable
+      normalization: none; environment strata remain separate
+    execution:
+      dtype: monotonic clock float seconds
+      device: host CPU clock around the complete case execution
+      deterministic: timing is inherently variable and must be repeated
+      aggregation: per-case elapsed seconds; profile summaries retain sample count and intervals
+      missing_data: failed cases are not imputed as successful timings
+    validation:
+      official_reference: Python monotonic/perf-counter contract
+      official_parity: not-applicable
+      development_fixtures: [tests/test_benchmark.py]
+      frozen_test_fixtures: []
+      human_calibration_evidence: []

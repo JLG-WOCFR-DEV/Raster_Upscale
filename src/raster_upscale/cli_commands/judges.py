@@ -24,8 +24,40 @@ from raster_upscale.jobs.fingerprint import build_job_fingerprint
 from raster_upscale.jobs.journal import JobJournal, JobJournalError
 from raster_upscale.planning.preflight import build_judge_plan
 from raster_upscale.progress import ProgressMode, resolve_plain_progress
+from raster_upscale.services.evaluators import EvaluatorCatalogService
 
 judge_app = typer.Typer(no_args_is_help=True)
+
+
+@judge_app.command("evaluators")
+def list_evaluators(
+    as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
+) -> None:
+    """List versioned evaluator protocols, pins, and qualification status."""
+    inventory = EvaluatorCatalogService().inspect()
+    if as_json:
+        emit_machine_result("judge.evaluators", inventory.model_dump(mode="json"))
+        return
+
+    runtime_by_id = {
+        record.evaluator_id: record for record in inventory.snapshot.evaluators
+    }
+    rows = [
+        (
+            evaluator.id,
+            evaluator.status.value,
+            evaluator.reproducibility_status.value,
+            str(len(evaluator.metric_ids)),
+            str(len(runtime_by_id[evaluator.id].qualification_reasons)),
+        )
+        for evaluator in inventory.catalog.evaluators
+    ]
+    header = ("EVALUATOR", "STATUS", "PINS", "METRICS", "WARNINGS")
+    widths = [max(len(row[index]) for row in rows + [header]) for index in range(len(header))]
+    typer.echo("  ".join(value.ljust(widths[index]) for index, value in enumerate(header)))
+    for row in rows:
+        typer.echo("  ".join(value.ljust(widths[index]) for index, value in enumerate(row)))
+    typer.echo("No evaluator is human-calibrated; exploratory metrics cannot support product claims.")
 
 
 @judge_app.command("run")
@@ -214,5 +246,4 @@ def judge_run(
         typer.echo(f"Job:  {job_journal.path}")
     if not all_ok:
         raise typer.Exit(1)
-
 

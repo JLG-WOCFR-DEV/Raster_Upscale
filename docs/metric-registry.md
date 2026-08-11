@@ -5,6 +5,11 @@ Upscale Lab separates metric meaning from metric values. The versioned catalog i
 profile and is validated by the `MetricCatalog` schema. Its generated JSON Schema is
 `schemas/metric-catalog-v1.schema.json`.
 
+Metric semantics are paired with the separate, versioned evaluator manifests documented in
+[evaluator-manifests.md](evaluator-manifests.md). The registry refuses to load if a metric or
+protocol is missing, duplicated, or assigned to more than one evaluator. Profile metadata retains
+the relevant manifests, resolved package versions, source hashes, and catalog hash.
+
 ## Metric definitions
 
 Each definition records:

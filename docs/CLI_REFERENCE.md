@@ -54,6 +54,7 @@ This file is generated from the Typer command tree. Do not edit it manually; run
 | `raster-upscale campaign run` | Run campaign benchmarks (and judges unless --skip-judges). |
 | `raster-upscale campaign judge` | Run automatic judges on latest sessions for a campaign. |
 | `raster-upscale judge` | — |
+| `raster-upscale judge evaluators` | List versioned evaluator protocols, pins, and qualification status. |
 | `raster-upscale judge run` | Unified automatic judge runner over completed sessions. |
 | `raster-upscale export` | — |
 | `raster-upscale export commercial-challenge` | Export corpus inputs for Topaz/Adobe/Upscayl; re-import with import-session. |
@@ -694,7 +695,17 @@ No description.
 
 Usage: `raster-upscale judge COMMAND`
 
-Subcommands: `run`
+Subcommands: `evaluators`, `run`
+
+## `raster-upscale judge evaluators`
+
+List versioned evaluator protocols, pins, and qualification status.
+
+Usage: `raster-upscale judge evaluators [OPTIONS]`
+
+| Parameter | Type | Requirement | Description |
+| --- | --- | --- | --- |
+| `--json` | boolean | default: `false` | Emit a machine-result envelope. |
 
 ## `raster-upscale judge run`
 

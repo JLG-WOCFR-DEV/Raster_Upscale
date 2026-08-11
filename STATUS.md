@@ -33,6 +33,11 @@
   actual providers, licences, serialization risks, and an environment fingerprint;
 - the ncnn versus ONNX Runtime bakeoff is fail-closed and remains `pending-hardware`; no portable
   runtime has been selected from package availability alone;
+- nine versioned evaluator manifests cover every registered metric/protocol exactly once and retain
+  packages, known weight hashes, preprocessing, colour/transfer, alignment, execution, aggregation,
+  licences, and disjoint development/frozen evidence;
+- ranking/profile metadata embeds relevant evaluator manifests, resolved package versions, and
+  source hashes; every evaluator remains exploratory and PaddleOCR weight provenance is incomplete;
 - `doctor` now emits a stable accelerator shape even when optional runtimes are absent;
 - existing human output and machine envelopes remain CLI concerns and retain their contracts.
 

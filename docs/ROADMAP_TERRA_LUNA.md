@@ -40,6 +40,12 @@ La tranche locale de `M7` est intégrée : catalogue et rapports de probes versi
 demandés/réels, licences, formats à risque et plan de bakeoff ncnn/ONNX Runtime sont exposés sans
 transformer une disponibilité en qualification. `M7` reste ouvert tant que les seuils ne sont pas
 gelés et que les lanes Windows NVIDIA/AMD/Intel, Apple Silicon et CPU ne sont pas mesurées.
+La tranche locale de `M8` est également intégrée : les 32 métriques enregistrées sont rattachées
+une seule fois à neuf manifestes d'évaluateurs, avec packages, poids connus, prétraitement,
+couleur/transfert, alignement, dtype/device, agrégation, licences et preuves de développement
+séparées d'un futur test gelé. Les rapports conservent versions résolues et hash du module source.
+`M8` reste ouvert pour la parité officielle LPIPS/DISTS/FaceNet/PaddleOCR, les pins de poids OCR et
+la calibration humaine ; aucun évaluateur n'est aujourd'hui `human-calibrated`.
 
 Elle s'appuie sur l'[état de l'art open source et commercial au 9 août
 2026](STATE_OF_THE_ART_2026.md). Une capacité décrite par un fournisseur ou un papier reste
@@ -299,6 +305,6 @@ workflows essentiels sont accessibles au clavier.
 - Content Credentials C2PA 2.4 signés ; conserver d'abord le sidecar de preuve, puis évaluer
   signature, identité et interopérabilité après stabilisation des exports.
 
-La prochaine action recommandée est M7 : formaliser la matrice de qualification des backends et
-implémenter d'abord les probes et fixtures réalisables localement. Les mesures CUDA/Windows/AMD/Intel
-restent soumises aux machines correspondantes et ne doivent pas être simulées.
+La prochaine action locale recommandée est P1 : construire le workspace HTML statique
+multi-session sur les contrats M2/M3. Les mesures matérielles M7 et les validations externes M8
+restent ouvertes et ne doivent pas être simulées.

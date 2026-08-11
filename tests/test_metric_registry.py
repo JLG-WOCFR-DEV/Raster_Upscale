@@ -35,6 +35,7 @@ def test_builtin_registry_declares_semantics_and_judge_profiles() -> None:
     observed = registry.observed_metadata(["reference_psnr_db", "future_metric"])
     assert observed["definitions"][0]["id"] == "reference_psnr_db"
     assert observed["unregistered"] == ["future_metric"]
+    assert observed["evaluators"]["evaluators"][0]["manifest"]["status"] == "exploratory"
 
     invalid = registry.catalog.model_dump(mode="json")
     for item in invalid["profiles"][0]["metrics"]:
@@ -183,6 +184,7 @@ def test_ranking_writer_embeds_registry_profile_and_analysis(tmp_path: Path) -> 
     written = json.loads((tmp_path / "profiled.json").read_text(encoding="utf-8"))
 
     assert written["metric_registry"]["profile"]["id"] == "reference-quality-v1"
+    assert written["metric_registry"]["evaluators"]["catalog_sha256"]
     assert written["profile_analysis"]["pareto"]["front"] == ["a"]
     assert written["rows"] == rows
     markdown = (tmp_path / "profiled.md").read_text(encoding="utf-8")

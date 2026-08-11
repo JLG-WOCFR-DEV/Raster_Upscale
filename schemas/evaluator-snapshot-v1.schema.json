@@ -1,0 +1,108 @@
+{
+  "$defs": {
+    "EvaluatorReproducibilityStatus": {
+      "enum": [
+        "declared-pins",
+        "incomplete"
+      ],
+      "title": "EvaluatorReproducibilityStatus",
+      "type": "string"
+    },
+    "EvaluatorRuntimeRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "evaluator_id": {
+          "title": "Evaluator Id",
+          "type": "string"
+        },
+        "package_versions": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Package Versions",
+          "type": "object"
+        },
+        "qualification_reasons": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Qualification Reasons",
+          "type": "array"
+        },
+        "reproducibility_status": {
+          "$ref": "#/$defs/EvaluatorReproducibilityStatus"
+        },
+        "source_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Sha256"
+        },
+        "status": {
+          "$ref": "#/$defs/EvaluatorStatus"
+        }
+      },
+      "required": [
+        "evaluator_id",
+        "status",
+        "reproducibility_status",
+        "package_versions",
+        "qualification_reasons"
+      ],
+      "title": "EvaluatorRuntimeRecord",
+      "type": "object"
+    },
+    "EvaluatorStatus": {
+      "enum": [
+        "exploratory",
+        "human-calibrated",
+        "rejected"
+      ],
+      "title": "EvaluatorStatus",
+      "type": "string"
+    }
+  },
+  "$id": "https://raster-upscale.local/schemas/evaluator-snapshot-v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "catalog_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Catalog Sha256",
+      "type": "string"
+    },
+    "evaluators": {
+      "items": {
+        "$ref": "#/$defs/EvaluatorRuntimeRecord"
+      },
+      "title": "Evaluators",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "catalog_sha256",
+    "evaluators"
+  ],
+  "title": "EvaluatorSnapshot",
+  "type": "object"
+}

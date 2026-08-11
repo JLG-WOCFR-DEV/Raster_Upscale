@@ -95,6 +95,13 @@ but cannot promote a backend. Promotion requires the frozen cross-platform proto
 [backend-qualification.md](backend-qualification.md); the schema rejects selecting a portable
 runtime while that bakeoff is incomplete.
 
+Automatic evaluators have the same separation between declaration, readiness, and qualification.
+Their catalog maps every metric protocol exactly once and records packages, weights, preprocessing,
+colour/transfer assumptions, alignment, dtype/device, aggregation, licences, and disjoint
+development/frozen evidence. Reports retain the relevant manifest and runtime source/package hashes.
+An available evaluator remains exploratory until its upstream parity, frozen evidence, and any
+required human calibration are complete; see [evaluator-manifests.md](evaluator-manifests.md).
+
 ## Ownership boundaries
 
 The core owns:
