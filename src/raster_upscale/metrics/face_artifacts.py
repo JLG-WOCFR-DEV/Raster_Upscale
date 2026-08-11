@@ -23,6 +23,9 @@ from typing import Any
 import numpy as np
 from PIL import Image, ImageFilter
 
+from raster_upscale.metrics.analysis import evaluate_profile_composite
+from raster_upscale.metrics.registry import default_metric_registry
+
 
 def _luma(rgb: np.ndarray) -> np.ndarray:
     return 0.2126 * rgb[..., 0] + 0.7152 * rgb[..., 1] + 0.0722 * rgb[..., 2]
@@ -107,18 +110,15 @@ def compute_face_artifact_metrics(
     )
     edge_mae = float(np.mean(np.abs(out_edges - ref_edges)))
 
-    # Composite index: scale components to rough [0,1+] then average
-    # residual_hf ~0–20 typical; chroma_mae similar; edge_mae ~0–40
-    index = (
-        0.35 * min(residual_hf / 15.0, 3.0)
-        + 0.20 * min(oversharpen, 3.0)
-        + 0.15 * min(oversmooth * 3.0, 3.0)
-        + 0.15 * min(chroma_mae / 20.0, 3.0)
-        + 0.10 * min(edge_mae / 30.0, 3.0)
-        + 0.05 * min(clip_delta * 20.0, 3.0)
-    )
-
-    return {
+    composite_values = {
+        "face_art_residual_hf": residual_hf,
+        "face_art_oversharpen": float(oversharpen),
+        "face_art_oversmooth": float(oversmooth),
+        "face_art_chroma_mae": chroma_mae,
+        "face_art_edge_mae": edge_mae,
+        "face_art_clip_delta": clip_delta,
+    }
+    metrics = {
         "face_art_residual_hf": round(residual_hf, 6),
         "face_art_oversharpen": round(float(oversharpen), 6),
         "face_art_oversmooth": round(float(oversmooth), 6),
@@ -126,6 +126,13 @@ def compute_face_artifact_metrics(
         "face_art_chroma_mae": round(chroma_mae, 6),
         "face_art_clip_delta": round(clip_delta, 8),
         "face_art_edge_mae": round(edge_mae, 6),
-        "face_art_index": round(float(index), 6),
         "face_art_backend": "roi-structural-proxy",
+    }
+    profile = default_metric_registry().profile("portrait-artifact-v1")
+    composite = evaluate_profile_composite(profile, composite_values)
+    return {
+        **metrics,
+        "face_art_index": composite["value"],
+        "face_art_index_profile": composite["profile_id"],
+        "face_art_index_components": composite["components"],
     }

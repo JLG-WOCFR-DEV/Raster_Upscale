@@ -13,6 +13,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from raster_upscale.metrics.registry import MetricDirection, default_metric_registry
+
 
 def _load_json(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
@@ -94,17 +96,21 @@ def _family_head_to_head(
 def _ingest_report(path: Path) -> dict[str, Any]:
     report = _load_json(path)
     judge = str(report.get("judge") or path.stem)
-    # Heuristic: most judges lower-better; FaceNet cosine is higher-better.
-    j = judge.lower()
-    lower_wins = True
-    if "cosine" in j or j in {"facenet-cosine", "face-identity"}:
-        lower_wins = False
+    registry = default_metric_registry()
+    profile = registry.profile_for_judge(judge)
+    if profile is None:
+        raise ValueError(f"judge {judge!r} has no registered benchmark profile")
+    metric = registry.primary_metric(profile)
+    lower_wins = metric.direction is MetricDirection.LOWER
     ranking = _ranking_from_report(report)
     pairwise = _pairwise_from_report(report)
     return {
         "source": str(path),
         "judge": judge,
         "note": report.get("note"),
+        "profile_id": profile.id,
+        "primary_metric": metric.model_dump(mode="json"),
+        "profile_analysis": report.get("profile_analysis"),
         "lower_is_better": lower_wins,
         "ranking": ranking,
         "pairwise": pairwise,
@@ -167,8 +173,18 @@ def _render_md(board: dict[str, Any]) -> str:
         lines += [f"### `{block['judge']}`", ""]
         if block.get("note"):
             lines += [str(block["note"]), ""]
+        lines += [
+            f"Profile: `{block['profile_id']}` · primary metric: "
+            f"`{block['primary_metric']['id']}`.",
+            "",
+        ]
         direction = "lower better" if block["lower_is_better"] else "higher better"
         lines += [f"Direction: **{direction}**.", ""]
+        analysis = block.get("profile_analysis") or {}
+        pareto = analysis.get("pareto") or {}
+        if pareto.get("front"):
+            front = ", ".join(f"`{label}`" for label in pareto["front"])
+            lines += [f"Pareto front (no implicit weighting): {front}", ""]
         ranking = block.get("ranking") or []
         if not ranking:
             lines += ["_(no ranking rows)_", ""]

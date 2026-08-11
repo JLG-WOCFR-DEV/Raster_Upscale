@@ -66,6 +66,7 @@ where = ["src"]
 "raster_upscale.manifests.builtin" = ["*.yaml"]
 "raster_upscale.reporting" = ["*.j2"]
 "raster_upscale.evaluation" = ["*.j2"]
+"raster_upscale.metrics.builtin" = ["*.yaml"]
 
 [tool.pytest.ini_options]
 addopts = "-q"

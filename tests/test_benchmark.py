@@ -45,6 +45,11 @@ def test_batch_benchmark_creates_aggregate_report(tmp_path: Path) -> None:
     assert (session_directory / "summary.json").is_file()
     assert (session_directory / "results.csv").is_file()
     assert (session_directory / "report.html").is_file()
+    summary = json.loads((session_directory / "summary.json").read_text(encoding="utf-8"))
+    assert summary["metric_registry"]["profile"]["id"] == "benchmark-core-v1"
+    assert summary["observed_metric_registry"]["definitions"]
+    assert summary["raw_results_source"] == "session.json"
+    assert summary["overall"]["total_seconds"]["confidence_interval"] is not None
     first_run_directory = session_directory / session.results[0].run_directory
     assert (first_run_directory / "artifacts/rois/detail-a-output.png").is_file()
     first_run = (first_run_directory / "run.json").read_text(encoding="utf-8")

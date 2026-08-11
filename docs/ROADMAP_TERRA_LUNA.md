@@ -9,11 +9,12 @@ options et améliorations qui renforcent le produit sans affaiblir sa reproducti
 État d'exécution local au 11 août 2026 : `G0`, `G1` et `G2` sont intégrés et validés ; `J1` à
 `J10` sont implémentés. L'option GitHub « immutable releases » reste volontairement différée à la demande
 du propriétaire et ne remet pas en cause l'immuabilité des artefacts construits localement.
-`M1` et `M2` sont implémentés : le noyau fonctionnel commun des workers est couvert directement,
+`M1`, `M2` et `M3` sont implémentés : le noyau fonctionnel commun des workers est couvert directement,
 et les sept rankers partagent désormais le même chargement typé, les mêmes jointures et les
 mêmes exports atomiques. `run.json` est leur source de vérité ; `session.json` n'est qu'un index
-rétrocompatible. La prochaine ligne d'exécution est `M3`, le registre de métriques et les profils
-de benchmark.
+rétrocompatible. Les axes, profils, IC descriptifs, strates et fronts de Pareto sont versionnés,
+sans score global implicite. La prochaine ligne d'exécution est `M4`, la couche services et le
+split CLI progressif.
 
 Elle s'appuie sur l'[état de l'art open source et commercial au 9 août
 2026](STATE_OF_THE_ART_2026.md). Une capacité décrite par un fournisseur ou un papier reste
@@ -273,5 +274,5 @@ workflows essentiels sont accessibles au clavier.
 - Content Credentials C2PA 2.4 signés ; conserver d'abord le sidecar de preuve, puis évaluer
   signature, identité et interopérabilité après stabilisation des exports.
 
-La prochaine action recommandée est M3 : centraliser la sémantique des métriques et définir des
-profils de benchmark nommés sans introduire de score global implicite.
+La prochaine action recommandée est M4 : introduire une couche services testable et déplacer les
+sous-commandes progressivement, sans big-bang ni changement de contrat CLI.

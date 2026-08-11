@@ -14,6 +14,11 @@ This page consolidates Mac-side automatic ranking tools and current results.
 | **Source redgradation** | `scripts/metrics/redgradation_rank_sessions.py` | lower input MAE | LR cycle / anti-hallucination proxy |
 | **Scoreboard** | `scripts/metrics/lab_scoreboard.py` | — | rolls up existing rank JSON |
 
+Newly generated rank reports embed their versioned metric profile, descriptive 95% bootstrap
+intervals, configured strata and a Pareto front with no implicit weighting. Metric direction is
+resolved from the registry rather than guessed from the judge name. See
+[`metric-registry.md`](metric-registry.md).
+
 ## Current Mac result snapshot (SeedVR2 q8 vs Lanczos)
 
 | Judge | Outcome |
@@ -97,6 +102,10 @@ When perceptual judges prefer model A and redgradation prefers model B:
 - B is likely **closer to a linear resampler** (projects back to LR cleanly).
 
 That is a product trade-off, not a single “winner.” Report both axes.
+
+The confidence intervals in automatic reports describe case variation only. They are not
+multi-rater confidence intervals and do not upgrade the historical one-rater snapshot into a
+commercial comparison.
 
 ## Real scanned documents
 

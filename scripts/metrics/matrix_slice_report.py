@@ -15,6 +15,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from raster_upscale.metrics.registry import MetricDirection, default_metric_registry
+
 _CASE_RE = re.compile(r"^(?P<source>.+)-s(?P<scale>\d+)-j(?P<jpeg>\d+)$")
 
 
@@ -45,33 +47,17 @@ def _load_rank(path: Path) -> dict[str, Any]:
 
 def _metric_from_judge(judge: str) -> tuple[str, bool]:
     """Return (metric_key, lower_is_better)."""
-    j = judge.lower()
-    if "ocr" in j or "cer" in j:
-        return "ocr_cer", True
-    if "lpips" in j:
-        return "reference_lpips_alex", True
-    if "redgrad" in j:
-        return "redgrad_input_mae_rgb", True
-    if "face" in j and "artifact" in j:
-        return "face_art_index", True
-    if "cosine" in j:
-        return "face_cosine_similarity", False
-    return "ocr_cer", True
+    registry = default_metric_registry()
+    profile = registry.profile_for_judge(judge)
+    if profile is None:
+        raise ValueError(f"judge {judge!r} has no registered benchmark profile")
+    metric = registry.primary_metric(profile)
+    return metric.id, metric.direction is MetricDirection.LOWER
 
 
 def _row_metric(row: dict[str, Any], key: str) -> float | None:
     value = row.get(key)
     if value is None:
-        # fall backs used by different rank files
-        for alt in (
-            "ocr_cer",
-            "reference_lpips_alex",
-            "redgrad_input_mae_rgb",
-            "face_art_index",
-            "face_cosine_similarity",
-        ):
-            if row.get(alt) is not None and key == alt:
-                return float(row[alt])
         return None
     try:
         return float(value)
@@ -87,8 +73,13 @@ def slice_rank(
     full_view_only: bool = False,
 ) -> dict[str, Any]:
     judge = str(report.get("judge") or "unknown")
-    if metric_key is None or lower_is_better is None:
-        metric_key, lower_is_better = _metric_from_judge(judge)
+    if metric_key is None:
+        metric_key, registered_direction = _metric_from_judge(judge)
+        if lower_is_better is None:
+            lower_is_better = registered_direction
+    elif lower_is_better is None:
+        metric = default_metric_registry().metric(metric_key)
+        lower_is_better = metric.direction is MetricDirection.LOWER
 
     rows = list(report.get("rows") or [])
     # cell -> case_id -> family -> value

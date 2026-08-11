@@ -1,0 +1,394 @@
+schema_version: 1
+metrics:
+  - id: reference_psnr_db
+    label: PSNR
+    axis: fidelity
+    unit: dB
+    direction: higher
+    domains: [photo, portrait, document-text, illustration-screen, archive]
+    calibration: descriptive
+    protocol: reference-encoded-rgb-v1
+    display_digits: 3
+  - id: reference_ssim
+    label: SSIM
+    axis: fidelity
+    unit: score
+    direction: higher
+    domains: [photo, portrait, document-text, illustration-screen, archive]
+    calibration: descriptive
+    protocol: reference-encoded-rgb-v1
+    display_digits: 4
+  - id: reference_mae_rgb
+    label: MAE RGB
+    axis: fidelity
+    unit: code-value
+    direction: lower
+    domains: [photo, portrait, document-text, illustration-screen, archive]
+    calibration: descriptive
+    protocol: reference-encoded-rgb-v1
+    display_digits: 3
+  - id: reference_rmse_rgb
+    label: RMSE RGB
+    axis: fidelity
+    unit: code-value
+    direction: lower
+    domains: [photo, portrait, document-text, illustration-screen, archive]
+    calibration: descriptive
+    protocol: reference-encoded-rgb-v1
+    display_digits: 3
+  - id: reference_edge_mae
+    label: Edge MAE
+    axis: fidelity
+    unit: code-value
+    direction: lower
+    domains: [photo, portrait, document-text, illustration-screen, archive]
+    calibration: descriptive
+    protocol: reference-encoded-rgb-v1
+    display_digits: 3
+  - id: reference_color_bias_magnitude_rgb
+    label: Color bias
+    axis: fidelity
+    unit: code-value
+    direction: lower
+    domains: [photo, portrait, document-text, illustration-screen, archive]
+    calibration: descriptive
+    protocol: reference-encoded-rgb-v1
+    display_digits: 3
+  - id: reference_alpha_mae
+    label: Alpha MAE
+    axis: fidelity
+    unit: code-value
+    direction: lower
+    domains: [photo, portrait, document-text, illustration-screen, archive]
+    calibration: descriptive
+    protocol: reference-alpha-v1
+    display_digits: 3
+  - id: reference_luma_mae
+    label: Luma MAE
+    axis: fidelity
+    unit: code-value
+    direction: lower
+    domains: [photo, portrait, document-text, illustration-screen, archive]
+    calibration: descriptive
+    protocol: reference-encoded-rgb-v1
+    display_digits: 3
+  - id: reference_chroma_mae
+    label: Chroma MAE
+    axis: fidelity
+    unit: code-value
+    direction: lower
+    domains: [photo, portrait, document-text, illustration-screen, archive]
+    calibration: descriptive
+    protocol: reference-encoded-rgb-v1
+    display_digits: 3
+  - id: reference_clip_fraction_delta
+    label: Clipping delta
+    axis: risk
+    unit: fraction
+    direction: target
+    target_value: 0.0
+    domains: [photo, portrait, document-text, illustration-screen, archive]
+    calibration: uncalibrated
+    protocol: reference-encoded-rgb-v1
+    display_digits: 6
+  - id: reference_lpips_alex
+    label: LPIPS AlexNet
+    axis: perception
+    unit: distance
+    direction: lower
+    domains: [photo, portrait, document-text, illustration-screen, archive]
+    calibration: descriptive
+    protocol: lpips-alex-v1
+    display_digits: 4
+  - id: reference_dists
+    label: DISTS
+    axis: perception
+    unit: distance
+    direction: lower
+    domains: [photo, portrait, document-text, illustration-screen, archive]
+    calibration: descriptive
+    protocol: dists-reference-v1
+    display_digits: 4
+  - id: ocr_cer
+    label: OCR CER
+    axis: task
+    unit: ratio
+    direction: lower
+    domains: [document-text]
+    calibration: descriptive
+    protocol: ocr-reference-consistency-v1
+    display_digits: 4
+  - id: ocr_wer
+    label: OCR WER
+    axis: task
+    unit: ratio
+    direction: lower
+    domains: [document-text]
+    calibration: descriptive
+    protocol: ocr-reference-consistency-v1
+    display_digits: 4
+  - id: ocr_cer_gt
+    label: OCR CER vs ground truth
+    axis: task
+    unit: ratio
+    direction: lower
+    domains: [document-text]
+    calibration: descriptive
+    protocol: ocr-annotation-ground-truth-v1
+    display_digits: 4
+  - id: ocr_wer_gt
+    label: OCR WER vs ground truth
+    axis: task
+    unit: ratio
+    direction: lower
+    domains: [document-text]
+    calibration: descriptive
+    protocol: ocr-annotation-ground-truth-v1
+    display_digits: 4
+  - id: face_cosine_similarity
+    label: Face identity cosine
+    axis: task
+    unit: similarity
+    direction: higher
+    domains: [portrait]
+    calibration: uncalibrated
+    protocol: facenet-vggface2-roi-v1
+    display_digits: 4
+  - id: face_l2_distance
+    label: Face identity L2
+    axis: task
+    unit: distance
+    direction: lower
+    domains: [portrait]
+    calibration: uncalibrated
+    protocol: facenet-vggface2-roi-v1
+    display_digits: 4
+  - id: face_art_residual_hf
+    label: Face residual HF
+    axis: risk
+    unit: code-value
+    direction: lower
+    domains: [portrait]
+    calibration: uncalibrated
+    protocol: face-artifact-proxy-v1
+    display_digits: 4
+  - id: face_art_oversharpen
+    label: Face oversharpen
+    axis: risk
+    unit: ratio-excess
+    direction: lower
+    domains: [portrait]
+    calibration: uncalibrated
+    protocol: face-artifact-proxy-v1
+    display_digits: 4
+  - id: face_art_oversmooth
+    label: Face oversmooth
+    axis: risk
+    unit: ratio-deficit
+    direction: lower
+    domains: [portrait]
+    calibration: uncalibrated
+    protocol: face-artifact-proxy-v1
+    display_digits: 4
+  - id: face_art_chroma_mae
+    label: Face chroma MAE
+    axis: risk
+    unit: code-value
+    direction: lower
+    domains: [portrait]
+    calibration: uncalibrated
+    protocol: face-artifact-proxy-v1
+    display_digits: 4
+  - id: face_art_edge_mae
+    label: Face edge MAE
+    axis: risk
+    unit: code-value
+    direction: lower
+    domains: [portrait]
+    calibration: uncalibrated
+    protocol: face-artifact-proxy-v1
+    display_digits: 4
+  - id: face_art_clip_delta
+    label: Face clipping delta
+    axis: risk
+    unit: fraction
+    direction: lower
+    domains: [portrait]
+    calibration: uncalibrated
+    protocol: face-artifact-proxy-v1
+    display_digits: 6
+  - id: face_art_index
+    label: Face artifact index
+    axis: risk
+    unit: composite
+    direction: lower
+    domains: [portrait]
+    calibration: uncalibrated
+    protocol: portrait-artifact-v1
+    display_digits: 4
+  - id: redgrad_input_mae_rgb
+    label: Redgradation MAE
+    axis: risk
+    unit: code-value
+    direction: lower
+    domains: [photo, portrait, document-text, illustration-screen, archive]
+    calibration: uncalibrated
+    protocol: redgradation-cycle-v1
+    display_digits: 4
+  - id: redgrad_input_ssim
+    label: Redgradation SSIM
+    axis: risk
+    unit: score
+    direction: higher
+    domains: [photo, portrait, document-text, illustration-screen, archive]
+    calibration: uncalibrated
+    protocol: redgradation-cycle-v1
+    display_digits: 4
+  - id: redgrad_input_mae_std
+    label: Redgradation kernel spread
+    axis: risk
+    unit: code-value
+    direction: lower
+    domains: [photo, portrait, document-text, illustration-screen, archive]
+    calibration: uncalibrated
+    protocol: redgradation-cycle-v1
+    display_digits: 4
+  - id: seam_max_boundary_mean_excess_luma
+    label: Seam excess
+    axis: risk
+    unit: luma-code-value
+    direction: lower
+    domains: [photo, portrait, document-text, illustration-screen, archive]
+    calibration: uncalibrated
+    protocol: seam-residual-v1
+    display_digits: 3
+  - id: seam_max_boundary_p95_excess_luma
+    label: Seam p95 excess
+    axis: risk
+    unit: luma-code-value
+    direction: lower
+    domains: [photo, portrait, document-text, illustration-screen, archive]
+    calibration: uncalibrated
+    protocol: seam-residual-v1
+    display_digits: 3
+  - id: seam_max_suspicious_fraction
+    label: Seam suspicious fraction
+    axis: risk
+    unit: fraction
+    direction: lower
+    domains: [photo, portrait, document-text, illustration-screen, archive]
+    calibration: uncalibrated
+    protocol: seam-residual-v1
+    display_digits: 4
+  - id: total_seconds
+    label: Wall time
+    axis: cost
+    unit: s
+    direction: lower
+    domains: [photo, portrait, document-text, illustration-screen, archive]
+    calibration: descriptive
+    protocol: benchmark-wall-time-v1
+    display_digits: 3
+
+profiles:
+  - id: benchmark-core-v1
+    title: Core benchmark report
+    domains: [photo, portrait, document-text, illustration-screen, archive]
+    judges: []
+    strata: [family]
+    metrics:
+      - {metric_id: reference_psnr_db, primary: true, display: true, pareto: true}
+      - {metric_id: reference_mae_rgb, display: true, pareto: false}
+      - {metric_id: reference_rmse_rgb, display: false, pareto: false}
+      - {metric_id: reference_edge_mae, display: true, pareto: false}
+      - {metric_id: reference_alpha_mae, display: false, pareto: false}
+      - {metric_id: reference_color_bias_magnitude_rgb, display: true, pareto: false}
+      - {metric_id: reference_luma_mae, display: false, pareto: false}
+      - {metric_id: reference_chroma_mae, display: false, pareto: false}
+      - {metric_id: reference_clip_fraction_delta, display: false, pareto: false}
+      - {metric_id: seam_max_boundary_mean_excess_luma, display: true, pareto: true}
+      - {metric_id: seam_max_boundary_p95_excess_luma, display: false, pareto: false}
+      - {metric_id: seam_max_suspicious_fraction, display: false, pareto: false}
+      - {metric_id: total_seconds, display: false, pareto: true}
+  - id: reference-quality-v1
+    title: Full-reference quality and cost
+    domains: [photo, portrait, document-text, illustration-screen, archive]
+    judges: [lpips-dists-ssim-psnr]
+    strata: [family]
+    metrics:
+      - {metric_id: reference_lpips_alex, primary: true, required: true, pareto: true}
+      - {metric_id: reference_dists, pareto: true}
+      - {metric_id: reference_ssim, pareto: true}
+      - {metric_id: reference_psnr_db, pareto: true}
+      - {metric_id: total_seconds, pareto: true}
+  - id: roi-quality-v1
+    title: ROI full-reference quality
+    domains: [portrait, document-text]
+    judges: [roi-lpips-ssim, roi-reference]
+    strata: [family, roi_id]
+    metrics:
+      - {metric_id: reference_lpips_alex, primary: true, pareto: true}
+      - {metric_id: reference_dists, pareto: true}
+      - {metric_id: reference_ssim, pareto: true}
+      - {metric_id: reference_psnr_db, pareto: true}
+      - {metric_id: total_seconds, pareto: false}
+  - id: ocr-consistency-v1
+    title: OCR reference consistency
+    domains: [document-text]
+    judges: [paddleocr-cer]
+    strata: [family, view]
+    metrics:
+      - {metric_id: ocr_cer, primary: true, required: true, pareto: true}
+      - {metric_id: ocr_wer, pareto: true}
+      - {metric_id: total_seconds, pareto: true}
+  - id: ocr-ground-truth-v1
+    title: OCR annotation ground truth
+    domains: [document-text]
+    judges: [annotation-ocr-cer]
+    strata: [family, scale, jpeg]
+    metrics:
+      - {metric_id: ocr_cer_gt, primary: true, required: true, pareto: true}
+      - {metric_id: ocr_wer_gt, pareto: true}
+      - {metric_id: total_seconds, pareto: true}
+  - id: portrait-identity-v1
+    title: Portrait identity proxy
+    domains: [portrait]
+    judges: [facenet-cosine, face-identity]
+    strata: [family, roi_id]
+    metrics:
+      - {metric_id: face_cosine_similarity, primary: true, required: true, pareto: true}
+      - {metric_id: face_l2_distance, pareto: true}
+      - {metric_id: total_seconds, pareto: true}
+  - id: portrait-artifact-v1
+    title: Portrait artifact risk proxy
+    domains: [portrait]
+    judges: [face-artifact-index]
+    strata: [family, roi_id]
+    metrics:
+      - {metric_id: face_art_residual_hf, required: true, pareto: true}
+      - {metric_id: face_art_oversharpen, required: true, pareto: true}
+      - {metric_id: face_art_oversmooth, required: true, pareto: true}
+      - {metric_id: face_art_chroma_mae, required: true, pareto: true}
+      - {metric_id: face_art_edge_mae, required: true, pareto: true}
+      - {metric_id: face_art_clip_delta, required: true, pareto: true}
+      - {metric_id: face_art_index, primary: true, required: true, pareto: false}
+      - {metric_id: total_seconds, pareto: false}
+    composite:
+      output_metric: face_art_index
+      components:
+        - {metric_id: face_art_residual_hf, weight: 0.35, scale: 0.06666666666666667, clamp_max: 3.0}
+        - {metric_id: face_art_oversharpen, weight: 0.20, scale: 1.0, clamp_max: 3.0}
+        - {metric_id: face_art_oversmooth, weight: 0.15, scale: 3.0, clamp_max: 3.0}
+        - {metric_id: face_art_chroma_mae, weight: 0.15, scale: 0.05, clamp_max: 3.0}
+        - {metric_id: face_art_edge_mae, weight: 0.10, scale: 0.03333333333333333, clamp_max: 3.0}
+        - {metric_id: face_art_clip_delta, weight: 0.05, scale: 20.0, clamp_max: 3.0}
+  - id: source-consistency-v1
+    title: Source redgradation consistency
+    domains: [photo, portrait, document-text, illustration-screen, archive]
+    judges: [source-redgradation, redgradation-cycle]
+    strata: [family]
+    metrics:
+      - {metric_id: redgrad_input_mae_rgb, primary: true, required: true, pareto: true}
+      - {metric_id: redgrad_input_ssim, pareto: true}
+      - {metric_id: redgrad_input_mae_std, pareto: true}
+      - {metric_id: total_seconds, pareto: true}

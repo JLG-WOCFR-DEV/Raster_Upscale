@@ -10,6 +10,7 @@ from raster_upscale.bundles.schema import EvidenceBundleManifest
 from raster_upscale.contracts.machine import MACHINE_EVENT_ADAPTER, MachineResultEnvelope
 from raster_upscale.jobs.schema import JobJournalRecord
 from raster_upscale.manifests.schema import ModelManifest
+from raster_upscale.metrics.registry import MetricCatalog
 from raster_upscale.models.readiness import ModelReadiness
 from raster_upscale.recipes.schema import UpscaleRecipe
 from raster_upscale.runs.schema import RunRecord
@@ -27,6 +28,7 @@ def exported_json_schemas() -> dict[str, dict[str, Any]]:
         "job-journal-v1.schema.json": JobJournalRecord,
         "user-batch-v3.schema.json": BatchRecord,
         "upscale-recipe-v1.schema.json": UpscaleRecipe,
+        "metric-catalog-v1.schema.json": MetricCatalog,
     }
     schemas: dict[str, dict[str, Any]] = {}
     for filename, model in models.items():

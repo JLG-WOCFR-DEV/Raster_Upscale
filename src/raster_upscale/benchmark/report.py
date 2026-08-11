@@ -9,14 +9,19 @@ from statistics import mean
 from typing import Any
 
 from raster_upscale.benchmark.schema import BenchmarkSessionRecord, CaseBenchmarkStatus
+from raster_upscale.metrics.registry import default_metric_registry
 from raster_upscale.runs.schema import RunRecord
 
-_METRIC_COLUMNS = (
-    ("reference_psnr_db", "PSNR ↑", 3),
-    ("reference_mae_rgb", "MAE RGB ↓", 3),
-    ("reference_edge_mae", "Edge MAE ↓", 3),
-    ("reference_color_bias_magnitude_rgb", "Color bias ↓", 3),
-    ("seam_max_boundary_mean_excess_luma", "Seam excess ↓", 3),
+_REGISTRY = default_metric_registry()
+_REPORT_PROFILE = _REGISTRY.profile("benchmark-core-v1")
+_METRIC_COLUMNS = tuple(
+    (
+        item.metric_id,
+        _REGISTRY.metric(item.metric_id).display_label,
+        _REGISTRY.metric(item.metric_id).display_digits,
+    )
+    for item in _REPORT_PROFILE.metrics
+    if item.display and item.metric_id != "total_seconds"
 )
 
 

@@ -1,0 +1,303 @@
+{
+  "$defs": {
+    "BenchmarkProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "composite": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CompositeDefinition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "domains": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Domains",
+          "type": "array"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9-]*-v[1-9][0-9]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "judges": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Judges",
+          "type": "array"
+        },
+        "metrics": {
+          "items": {
+            "$ref": "#/$defs/ProfileMetric"
+          },
+          "minItems": 1,
+          "title": "Metrics",
+          "type": "array"
+        },
+        "strata": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Strata",
+          "type": "array"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "domains",
+        "metrics"
+      ],
+      "title": "BenchmarkProfile",
+      "type": "object"
+    },
+    "CalibrationStatus": {
+      "enum": [
+        "uncalibrated",
+        "descriptive",
+        "human-calibrated"
+      ],
+      "title": "CalibrationStatus",
+      "type": "string"
+    },
+    "CompositeComponent": {
+      "additionalProperties": false,
+      "properties": {
+        "clamp_max": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Clamp Max"
+        },
+        "clamp_min": {
+          "default": 0.0,
+          "title": "Clamp Min",
+          "type": "number"
+        },
+        "metric_id": {
+          "title": "Metric Id",
+          "type": "string"
+        },
+        "scale": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "title": "Scale",
+          "type": "number"
+        },
+        "weight": {
+          "exclusiveMinimum": 0,
+          "title": "Weight",
+          "type": "number"
+        }
+      },
+      "required": [
+        "metric_id",
+        "weight"
+      ],
+      "title": "CompositeComponent",
+      "type": "object"
+    },
+    "CompositeDefinition": {
+      "additionalProperties": false,
+      "properties": {
+        "components": {
+          "items": {
+            "$ref": "#/$defs/CompositeComponent"
+          },
+          "minItems": 1,
+          "title": "Components",
+          "type": "array"
+        },
+        "output_metric": {
+          "title": "Output Metric",
+          "type": "string"
+        }
+      },
+      "required": [
+        "output_metric",
+        "components"
+      ],
+      "title": "CompositeDefinition",
+      "type": "object"
+    },
+    "MetricAxis": {
+      "enum": [
+        "fidelity",
+        "perception",
+        "task",
+        "risk",
+        "cost"
+      ],
+      "title": "MetricAxis",
+      "type": "string"
+    },
+    "MetricDefinition": {
+      "additionalProperties": false,
+      "properties": {
+        "axis": {
+          "$ref": "#/$defs/MetricAxis"
+        },
+        "calibration": {
+          "$ref": "#/$defs/CalibrationStatus"
+        },
+        "direction": {
+          "$ref": "#/$defs/MetricDirection"
+        },
+        "display_digits": {
+          "default": 4,
+          "maximum": 8,
+          "minimum": 0,
+          "title": "Display Digits",
+          "type": "integer"
+        },
+        "domains": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Domains",
+          "type": "array"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "protocol": {
+          "minLength": 1,
+          "title": "Protocol",
+          "type": "string"
+        },
+        "target_value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target Value"
+        },
+        "unit": {
+          "minLength": 1,
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "axis",
+        "unit",
+        "direction",
+        "domains",
+        "calibration",
+        "protocol"
+      ],
+      "title": "MetricDefinition",
+      "type": "object"
+    },
+    "MetricDirection": {
+      "enum": [
+        "lower",
+        "higher",
+        "target"
+      ],
+      "title": "MetricDirection",
+      "type": "string"
+    },
+    "ProfileMetric": {
+      "additionalProperties": false,
+      "properties": {
+        "display": {
+          "default": true,
+          "title": "Display",
+          "type": "boolean"
+        },
+        "metric_id": {
+          "title": "Metric Id",
+          "type": "string"
+        },
+        "pareto": {
+          "default": true,
+          "title": "Pareto",
+          "type": "boolean"
+        },
+        "primary": {
+          "default": false,
+          "title": "Primary",
+          "type": "boolean"
+        },
+        "required": {
+          "default": false,
+          "title": "Required",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "metric_id"
+      ],
+      "title": "ProfileMetric",
+      "type": "object"
+    }
+  },
+  "$id": "https://raster-upscale.local/schemas/metric-catalog-v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "metrics": {
+      "items": {
+        "$ref": "#/$defs/MetricDefinition"
+      },
+      "minItems": 1,
+      "title": "Metrics",
+      "type": "array"
+    },
+    "profiles": {
+      "items": {
+        "$ref": "#/$defs/BenchmarkProfile"
+      },
+      "minItems": 1,
+      "title": "Profiles",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "metrics",
+    "profiles"
+  ],
+  "title": "MetricCatalog",
+  "type": "object"
+}

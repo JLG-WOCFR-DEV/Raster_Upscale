@@ -29,6 +29,7 @@ def _load_rows(session_dir: Path) -> list[dict[str, Any]]:
                 "model_id": ranked.session.model_id,
                 "case_id": ranked.case_id,
                 "family": ranked.family,
+                "total_seconds": ranked.result.total_seconds,
                 "reference_psnr_db": quality.get("reference_psnr_db"),
                 "reference_ssim": quality.get("reference_ssim"),
                 "reference_lpips_alex": quality.get("reference_lpips_alex"),

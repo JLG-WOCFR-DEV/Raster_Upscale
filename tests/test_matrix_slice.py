@@ -3,12 +3,22 @@
 from __future__ import annotations
 
 import json
+import runpy
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "metrics" / "matrix_slice_report.py"
+
+
+def test_matrix_slice_uses_registered_primary_metric() -> None:
+    module = runpy.run_path(str(SCRIPT))
+
+    assert module["_metric_from_judge"]("face-artifact-index") == (
+        "face_art_index",
+        True,
+    )
 
 
 def test_matrix_slice_ocr_cells(tmp_path: Path) -> None:

@@ -178,6 +178,12 @@ missing metric is not imputed: it is excluded from that mean, and a pairwise obs
 only when both configurations provide the metric for the same case/view/ROI identity. See
 [ranking-contract.md](ranking-contract.md).
 
+Metric meaning is owned by the versioned catalog described in
+[metric-registry.md](metric-registry.md), not inferred from field or judge names. Named profiles
+select metrics and strata, add deterministic descriptive confidence intervals, and expose a
+non-dominated Pareto front without implicit weighting. The only current composite,
+`face_art_index`, is declared by `portrait-artifact-v1` and retains every input contribution.
+
 Canonical JSON state is published through one durable writer: a sibling temporary file is
 fully written and `fsync`ed, atomically replaced, then the parent directory is `fsync`ed on
 POSIX. This covers run/session records, corpus manifests, worker requests/responses and load

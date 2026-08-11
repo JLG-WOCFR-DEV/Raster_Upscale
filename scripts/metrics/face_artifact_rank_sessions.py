@@ -51,6 +51,7 @@ def _session_rows(
                         "session_id": ranked.session.session_id,
                         "case_id": ranked.case_id,
                         "family": ranked.family,
+                        "total_seconds": ranked.result.total_seconds,
                         "roi_id": roi_id,
                         "error": f"{type(exc).__name__}: {exc}",
                     }
@@ -63,6 +64,7 @@ def _session_rows(
                     "model_id": ranked.session.model_id,
                     "case_id": ranked.case_id,
                     "family": ranked.family,
+                    "total_seconds": ranked.result.total_seconds,
                     "roi_id": roi_id,
                     **metrics,
                 }

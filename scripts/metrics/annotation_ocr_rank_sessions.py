@@ -114,6 +114,7 @@ def _session_rows(
                 "model_id": ranked.session.model_id,
                 "case_id": case_id,
                 "family": ranked.family,
+                "total_seconds": ranked.result.total_seconds,
                 "page": page,
                 "scale": int(parsed.group("scale")) if parsed else None,
                 "jpeg": int(parsed.group("jpeg")) if parsed else None,

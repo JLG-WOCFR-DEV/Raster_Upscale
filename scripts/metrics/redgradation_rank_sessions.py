@@ -54,6 +54,7 @@ def _session_rows(session_dir: Path, *, kernels: tuple[str, ...]) -> list[dict[s
                     "session_id": ranked.session.session_id,
                     "case_id": ranked.case_id,
                     "family": ranked.family,
+                    "total_seconds": ranked.result.total_seconds,
                     "error": "missing output or input artifact",
                 }
             )
@@ -83,6 +84,7 @@ def _session_rows(session_dir: Path, *, kernels: tuple[str, ...]) -> list[dict[s
                 "model_id": ranked.session.model_id,
                 "case_id": ranked.case_id,
                 "family": ranked.family,
+                "total_seconds": ranked.result.total_seconds,
                 "redgrad_input_mae_rgb": metrics.get("redgrad_input_mae_rgb"),
                 "redgrad_input_ssim": metrics.get("redgrad_input_ssim"),
                 "redgrad_input_psnr_db": metrics.get("redgrad_input_psnr_db"),

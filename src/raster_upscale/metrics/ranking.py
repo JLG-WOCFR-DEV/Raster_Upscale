@@ -13,6 +13,7 @@ from raster_upscale.benchmark.schema import (
     CaseBenchmarkRecord,
     CaseBenchmarkStatus,
 )
+from raster_upscale.metrics.analysis import append_profile_markdown, attach_profile_analysis
 from raster_upscale.runs.schema import RunRecord, RunStatus
 from raster_upscale.storage import write_json_atomic, write_text_atomic
 
@@ -195,6 +196,8 @@ def write_ranking_artifacts(
 ) -> Path:
     output = output_directory.expanduser().resolve()
     output.mkdir(parents=True, exist_ok=True)
+    attach_profile_analysis(report, rows)
+    markdown = append_profile_markdown(markdown, report)
     write_json_atomic(output / f"{stem}.json", report)
     if rows:
         columns = list(fieldnames or sorted({key for row in rows for key in row}))

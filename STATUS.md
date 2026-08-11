@@ -45,6 +45,12 @@
 - missing primary metrics are excluded explicitly, pairwise wins use only shared
   identities, and JSON/CSV/Markdown reports are published atomically;
 - golden aggregation fixtures preserve the seven historical report contracts.
+- a versioned catalog defines metric axis, label, unit, direction/target, domain,
+  calibration and protocol; unknown numeric fields remain explicit and unclassified;
+- named judge profiles retain raw rows, descriptive deterministic-bootstrap intervals,
+  single and intersected strata, and non-dominated Pareto fronts without hidden weights;
+- `face_art_index` is now the explicit `portrait-artifact-v1` composite and records every
+  raw/scaled/clamped component and contribution.
 
 ### Shared model lifecycle and isolated workers
 
