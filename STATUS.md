@@ -15,6 +15,7 @@
 - the `recipe` sub-app follows the same extraction and golden-help contract;
 - the `bundle` sub-app is isolated without duplicating archive safety or transaction logic;
 - the `evaluation` sub-app preserves deterministic creation, validation, and JSON summary contracts;
+- read-only `session inspect/compare` commands are isolated with their report and exit semantics;
 - `doctor` now emits a stable accelerator shape even when optional runtimes are absent;
 - existing human output and machine envelopes remain CLI concerns and retain their contracts.
 

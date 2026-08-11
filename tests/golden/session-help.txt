@@ -1,0 +1,13 @@
+                                                                                
+ Usage: root session [OPTIONS] COMMAND [ARGS]...                                
+                                                                                
+╭─ Options ────────────────────────────────────────────────────────────────────╮
+│ --help          Show this message and exit.                                  │
+╰──────────────────────────────────────────────────────────────────────────────╯
+╭─ Commands ───────────────────────────────────────────────────────────────────╮
+│ inspect  Debug a benchmark session: health, artifacts, metric coverage,      │
+│          suggestions.                                                        │
+│ compare  Diff quality metrics on shared cases between two sessions (debug    │
+│          A/B).                                                               │
+╰──────────────────────────────────────────────────────────────────────────────╯
+

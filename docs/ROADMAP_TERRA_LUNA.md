@@ -22,7 +22,8 @@ les services des autres domaines seront introduits au fil de ces extractions. Sa
 la sous-app `models`, est extraite avec un snapshot golden de son aide et les contrats JSON/codes
 existants inchangés. La seconde applique le même contrat à `recipe`, la troisième à `bundle` sans
 dupliquer les opérations transactionnelles de `bundles.archive`, et la quatrième à `evaluation`
-avec les contrats de synthèse JSON et de conflit préservés.
+avec les contrats de synthèse JSON et de conflit préservés. La cinquième isole les diagnostics
+`session inspect/compare`, sans déplacer de logique de calcul.
 
 Elle s'appuie sur l'[état de l'art open source et commercial au 9 août
 2026](STATE_OF_THE_ART_2026.md). Une capacité décrite par un fournisseur ou un papier reste
