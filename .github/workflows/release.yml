@@ -47,7 +47,11 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install ".[dev,release]"
           python -m pip check
-          ruff check src tests scripts/metrics scripts/release scripts/export_json_schemas.py
+          ruff check src tests scripts/metrics scripts/release scripts/export_json_schemas.py \
+            scripts/generate_cli_reference.py
+          mypy src/raster_upscale/contracts src/raster_upscale/workers/protocol.py \
+            src/raster_upscale/services
+          python scripts/generate_cli_reference.py --check
           pytest -ra --cov=raster_upscale --cov-report=term --cov-fail-under=67 \
             --allow-skip 'tests/test_face_metrics.py::*' \
             --allow-skip 'tests/test_spandrel_tiled_inference.py::test_spandrel_context_tiling_reconstructs_local_scale_model' \

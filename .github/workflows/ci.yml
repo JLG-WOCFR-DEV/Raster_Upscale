@@ -33,7 +33,16 @@ jobs:
           python -m pip check
       - name: Ruff
         if: matrix.python-version == '3.13' && matrix.os == 'ubuntu-latest'
-        run: ruff check src tests scripts/metrics
+        run: ruff check src tests scripts/metrics scripts/generate_cli_reference.py
+      - name: Mypy strict contracts
+        if: matrix.python-version == '3.12' && matrix.os == 'ubuntu-latest'
+        run: >-
+          mypy src/raster_upscale/contracts
+          src/raster_upscale/workers/protocol.py
+          src/raster_upscale/services
+      - name: Generated CLI reference
+        if: matrix.python-version == '3.12' && matrix.os == 'ubuntu-latest'
+        run: python scripts/generate_cli_reference.py --check
       - name: Pytest with coverage gate
         if: matrix.python-version == '3.12' && matrix.os == 'ubuntu-latest'
         run: >-

@@ -7,7 +7,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from enum import StrEnum
 from pathlib import Path
-from typing import Annotated, Any, Literal, TextIO, TypeAlias
+from typing import Annotated, Any, Literal, TextIO, TypeAlias, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 
@@ -119,7 +119,7 @@ MachineEventV1: TypeAlias = Annotated[
     | FailedEventV1,
     Field(discriminator="event"),
 ]
-MACHINE_EVENT_V1_ADAPTER = TypeAdapter(MachineEventV1)
+MACHINE_EVENT_V1_ADAPTER: TypeAdapter[MachineEventV1] = TypeAdapter(MachineEventV1)
 
 
 class ProgressValue(StrictModel):
@@ -183,7 +183,9 @@ MachineEvent: TypeAlias = Annotated[
     StartedEvent | ProgressEvent | ArtifactEvent | WarningEvent | CompletedEvent | FailedEvent,
     Field(discriminator="event"),
 ]
-MACHINE_EVENT_ADAPTER = TypeAdapter(MachineEvent)
+MACHINE_EVENT_ADAPTER: TypeAdapter[MachineEvent] = TypeAdapter(MachineEvent)
+
+EventT = TypeVar("EventT", bound=_EventBase)
 
 
 class JsonLineWriter:
@@ -324,15 +326,23 @@ class MachineEventEmitter:
             ),
         )
 
-    def _emit(self, event_type, *, terminal: bool = False, **payload):
+    def _emit(
+        self,
+        event_type: type[EventT],
+        *,
+        terminal: bool = False,
+        **payload: Any,
+    ) -> EventT:
         if self._terminal:
             raise RuntimeError("cannot emit after a terminal machine event")
-        event = event_type(
-            command=self.command,
-            operation_id=self.operation_id,
-            sequence=self._sequence,
-            emitted_at=self._clock(),
-            **payload,
+        event = event_type.model_validate(
+            {
+                "command": self.command,
+                "operation_id": self.operation_id,
+                "sequence": self._sequence,
+                "emitted_at": self._clock(),
+                **payload,
+            }
         )
         self._writer.write(event)
         self._sequence += 1

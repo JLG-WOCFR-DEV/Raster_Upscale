@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import json
+import sys
 
-try:
+if sys.version_info >= (3, 11):  # noqa: UP036 - isolated workers may still use Python 3.10
     from enum import StrEnum
-except ImportError:  # Python 3.10 worker environments
+else:  # Python 3.10 worker environments
     from enum import Enum
 
     class StrEnum(str, Enum):  # noqa: UP042 - worker envs may still use Python 3.10

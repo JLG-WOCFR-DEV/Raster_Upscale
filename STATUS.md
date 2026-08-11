@@ -25,6 +25,10 @@
   operations from `cli_job_support`;
 - all eleven sub-apps now have golden public-help snapshots; the root CLI only wires them and owns
   root-level commands, completing roadmap item M5;
+- strict mypy checks cover contracts, schema migrations, services, and the worker protocol without
+  blanket ignores;
+- `docs/CLI_REFERENCE.md` is generated from the Typer tree and checked for drift in tests, CI, and
+  the release source gate, completing roadmap item M6;
 - `doctor` now emits a stable accelerator shape even when optional runtimes are absent;
 - existing human output and machine envelopes remain CLI concerns and retain their contracts.
 

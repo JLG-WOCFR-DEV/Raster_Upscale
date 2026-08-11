@@ -82,6 +82,12 @@ in their runners. Campaign and judge commands use the same rule. Their generic d
 operations live in `cli_job_support`, while campaign planning and evaluation stay in their domain
 modules.
 
+The schema, machine-contract, migration, worker-protocol, and application-service boundary is
+checked with strict mypy settings on Python 3.12. This deliberately narrow scope is a ratchet: new
+typed boundaries join it only after they pass without blanket ignores. The public command tree and
+parameter metadata generate [CLI_REFERENCE.md](CLI_REFERENCE.md); CI fails if that checked-in
+reference no longer matches the application.
+
 ## Ownership boundaries
 
 The core owns:

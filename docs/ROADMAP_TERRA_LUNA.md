@@ -33,6 +33,9 @@ enfin `campaign` et `judge`, en partageant les opérations génériques de journ
 reprise sans déplacer la planification métier. `M5` est donc terminé : `cli.py` ne conserve que le
 câblage des sous-apps et les commandes racine, et chaque sous-app possède un snapshot golden de son
 aide publique.
+`M6` est également terminé : mypy 2.x vérifie en mode strict les contrats, migrations, services et
+le protocole worker sur Python 3.12, sans ignore global. La référence complète des commandes est
+générée depuis l'arbre Typer, versionnée et contrôlée par les tests, la CI et le gate de release.
 
 Elle s'appuie sur l'[état de l'art open source et commercial au 9 août
 2026](STATE_OF_THE_ART_2026.md). Une capacité décrite par un fournisseur ou un papier reste
@@ -292,5 +295,6 @@ workflows essentiels sont accessibles au clavier.
 - Content Credentials C2PA 2.4 signés ; conserver d'abord le sidecar de preuve, puis évaluer
   signature, identité et interopérabilité après stabilisation des exports.
 
-La prochaine action recommandée est M6 : activer un type-check strict progressif sur les contrats,
-protocoles et services, puis générer la référence CLI et la vérifier en CI.
+La prochaine action recommandée est M7 : formaliser la matrice de qualification des backends et
+implémenter d'abord les probes et fixtures réalisables localement. Les mesures CUDA/Windows/AMD/Intel
+restent soumises aux machines correspondantes et ne doivent pas être simulées.
