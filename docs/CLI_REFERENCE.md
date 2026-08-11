@@ -16,6 +16,7 @@ This file is generated from the Typer command tree. Do not edit it manually; run
 | `raster-upscale models` | — |
 | `raster-upscale models list` | List built-in model slots, runtime availability, and managed assets. |
 | `raster-upscale models backends` | Probe declared inference backends without treating availability as qualification. |
+| `raster-upscale models admission` | Evaluate evidence required before a model may enter product review. |
 | `raster-upscale models validate` | Validate every built-in model manifest. |
 | `raster-upscale models show` | Print a model manifest as JSON. |
 | `raster-upscale models fetch` | Download one pinned checkpoint and verify its SHA-256 before installation. |
@@ -159,7 +160,7 @@ No description.
 
 Usage: `raster-upscale models COMMAND`
 
-Subcommands: `list`, `backends`, `validate`, `show`, `fetch`, `install`, `install-asset`, `verify`, `path`, `remove`
+Subcommands: `list`, `backends`, `admission`, `validate`, `show`, `fetch`, `install`, `install-asset`, `verify`, `path`, `remove`
 
 ## `raster-upscale models list`
 
@@ -180,6 +181,20 @@ Usage: `raster-upscale models backends [OPTIONS]`
 
 | Parameter | Type | Requirement | Description |
 | --- | --- | --- | --- |
+| `--json` | boolean | default: `false` | Emit a machine-result envelope. |
+
+## `raster-upscale models admission`
+
+Evaluate evidence required before a model may enter product review.
+
+Usage: `raster-upscale models admission [OPTIONS] MODEL_ID`
+
+| Parameter | Type | Requirement | Description |
+| --- | --- | --- | --- |
+| `model_id` | str | required | Built-in manifest model id. |
+| `--assessment` | file | required | Strict YAML/JSON admission assessment. |
+| `--output` | path | optional | Optional JSON report path. |
+| `--overwrite` | boolean | default: `false` | — |
 | `--json` | boolean | default: `false` | Emit a machine-result envelope. |
 
 ## `raster-upscale models validate`

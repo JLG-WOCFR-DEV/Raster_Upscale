@@ -9,6 +9,11 @@ from raster_upscale.adapters.base import RuntimeContext
 from raster_upscale.adapters.registry import AdapterRegistry
 from raster_upscale.manifests.repository import ManifestRepository
 from raster_upscale.manifests.schema import ModelManifest
+from raster_upscale.models.admission import (
+    ModelAdmissionReport,
+    evaluate_model_admission,
+    load_admission_assessment,
+)
 from raster_upscale.models.cache import AssetState, AssetStatus, ModelAssetStore
 from raster_upscale.models.readiness import (
     ModelReadiness,
@@ -111,6 +116,38 @@ class ModelVerificationResult(StrictModel):
 class ModelRemovalResult(StrictModel):
     path: Path
     removed: bool
+
+
+class ModelAdmissionService:
+    def __init__(self, repository: ManifestRepository | None = None) -> None:
+        self.repository = repository or ManifestRepository()
+
+    def evaluate(self, model_id: str, assessment_path: Path) -> ModelAdmissionReport:
+        manifest = self.repository.get(model_id)
+        assessment, assessment_sha256 = load_admission_assessment(assessment_path)
+        return evaluate_model_admission(
+            manifest,
+            assessment,
+            assessment_sha256=assessment_sha256,
+        )
+
+    def publish(
+        self,
+        report: ModelAdmissionReport,
+        destination: Path,
+        *,
+        overwrite: bool,
+    ) -> Path:
+        from raster_upscale.storage import write_json_atomic
+
+        expanded = destination.expanduser()
+        if expanded.is_symlink():
+            raise ValueError(f"admission report cannot be a symbolic link: {expanded}")
+        resolved = expanded.resolve()
+        if resolved.exists() and not overwrite:
+            raise ValueError(f"admission report already exists: {resolved}")
+        write_json_atomic(resolved, report.model_dump(mode="json"))
+        return resolved
 
 
 class ModelCatalogService:
@@ -274,17 +311,13 @@ class ModelAssetService:
         )
         return ModelMutationResult(
             path=path,
-            status=ManagedAssetStatus.from_status(
-                self.store.inspect_asset(manifest, asset_id)
-            ),
+            status=ManagedAssetStatus.from_status(self.store.inspect_asset(manifest, asset_id)),
         )
 
     def verify(self, model_id: str) -> ModelVerificationResult:
         manifest = self.repository.get(model_id)
         statuses = (
-            self.store.verify_assets(manifest)
-            if manifest.assets
-            else [self.store.verify(manifest)]
+            self.store.verify_assets(manifest) if manifest.assets else [self.store.verify(manifest)]
         )
         return ModelVerificationResult(
             statuses=[ManagedAssetStatus.from_status(status) for status in statuses]

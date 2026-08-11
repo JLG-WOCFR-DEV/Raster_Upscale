@@ -61,6 +61,8 @@ raster-upscale models validate
 ```
 
 `doctor` affiche Python, OS, CUDA / MPS / MLX, paquets, cache modèles et disponibilité des juges.
+Avant d'intégrer un nouveau moteur, `models admission` évalue ses preuves sans modifier le
+catalogue ; voir [le gate d'admission](docs/model-admission.md).
 
 ### Run de référence (Lanczos)
 

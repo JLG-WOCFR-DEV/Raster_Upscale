@@ -1,0 +1,446 @@
+{
+  "$defs": {
+    "AdmissionEvidenceStatus": {
+      "enum": [
+        "unknown",
+        "documented",
+        "contract-tested",
+        "measured",
+        "not-applicable"
+      ],
+      "title": "AdmissionEvidenceStatus",
+      "type": "string"
+    },
+    "DeterminismAssessment": {
+      "additionalProperties": false,
+      "properties": {
+        "equality": {
+          "enum": [
+            "hash",
+            "tolerance",
+            "not-applicable",
+            "unknown"
+          ],
+          "title": "Equality",
+          "type": "string"
+        },
+        "evidence_status": {
+          "$ref": "#/$defs/AdmissionEvidenceStatus"
+        },
+        "protocol": {
+          "minLength": 1,
+          "title": "Protocol",
+          "type": "string"
+        },
+        "repeat_count": {
+          "anyOf": [
+            {
+              "minimum": 2,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Repeat Count"
+        }
+      },
+      "required": [
+        "evidence_status",
+        "repeat_count",
+        "equality",
+        "protocol"
+      ],
+      "title": "DeterminismAssessment",
+      "type": "object"
+    },
+    "HallucinationRiskAssessment": {
+      "additionalProperties": false,
+      "properties": {
+        "evidence_status": {
+          "$ref": "#/$defs/AdmissionEvidenceStatus"
+        },
+        "level": {
+          "enum": [
+            "not-applicable",
+            "unknown",
+            "low",
+            "medium",
+            "high"
+          ],
+          "title": "Level",
+          "type": "string"
+        },
+        "protocol": {
+          "minLength": 1,
+          "title": "Protocol",
+          "type": "string"
+        },
+        "rationale": {
+          "minLength": 1,
+          "title": "Rationale",
+          "type": "string"
+        }
+      },
+      "required": [
+        "level",
+        "evidence_status",
+        "protocol",
+        "rationale"
+      ],
+      "title": "HallucinationRiskAssessment",
+      "type": "object"
+    },
+    "ModelDomain": {
+      "enum": [
+        "general",
+        "photo",
+        "portrait",
+        "document-text",
+        "illustration-screen",
+        "archive",
+        "protocol-fixture"
+      ],
+      "title": "ModelDomain",
+      "type": "string"
+    },
+    "PlatformTargetAssessment": {
+      "additionalProperties": false,
+      "properties": {
+        "device": {
+          "minLength": 1,
+          "title": "Device",
+          "type": "string"
+        },
+        "evidence_reference": {
+          "minLength": 1,
+          "title": "Evidence Reference",
+          "type": "string"
+        },
+        "evidence_status": {
+          "$ref": "#/$defs/AdmissionEvidenceStatus"
+        },
+        "platform": {
+          "pattern": "^[a-z0-9][a-z0-9._-]*$",
+          "title": "Platform",
+          "type": "string"
+        },
+        "provider_id": {
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Provider Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "platform",
+        "provider_id",
+        "device",
+        "evidence_status",
+        "evidence_reference"
+      ],
+      "title": "PlatformTargetAssessment",
+      "type": "object"
+    },
+    "ProductNeedAssessment": {
+      "additionalProperties": false,
+      "properties": {
+        "current_gap": {
+          "minLength": 1,
+          "title": "Current Gap",
+          "type": "string"
+        },
+        "domains": {
+          "items": {
+            "$ref": "#/$defs/ModelDomain"
+          },
+          "minItems": 1,
+          "title": "Domains",
+          "type": "array"
+        },
+        "evidence_status": {
+          "$ref": "#/$defs/AdmissionEvidenceStatus"
+        },
+        "problem": {
+          "minLength": 1,
+          "title": "Problem",
+          "type": "string"
+        },
+        "target_users": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Target Users",
+          "type": "array"
+        }
+      },
+      "required": [
+        "problem",
+        "target_users",
+        "domains",
+        "current_gap",
+        "evidence_status"
+      ],
+      "title": "ProductNeedAssessment",
+      "type": "object"
+    },
+    "ResourceBudgetAssessment": {
+      "additionalProperties": false,
+      "properties": {
+        "evidence_reference": {
+          "minLength": 1,
+          "title": "Evidence Reference",
+          "type": "string"
+        },
+        "evidence_status": {
+          "$ref": "#/$defs/AdmissionEvidenceStatus"
+        },
+        "largest_tested_pixels": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Largest Tested Pixels"
+        },
+        "max_disk_bytes": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Max Disk Bytes"
+        },
+        "peak_host_ram_bytes": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Peak Host Ram Bytes"
+        },
+        "peak_vram_bytes": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Peak Vram Bytes"
+        }
+      },
+      "required": [
+        "max_disk_bytes",
+        "peak_host_ram_bytes",
+        "peak_vram_bytes",
+        "largest_tested_pixels",
+        "evidence_status",
+        "evidence_reference"
+      ],
+      "title": "ResourceBudgetAssessment",
+      "type": "object"
+    },
+    "TilingAssessment": {
+      "additionalProperties": false,
+      "properties": {
+        "evidence_status": {
+          "$ref": "#/$defs/AdmissionEvidenceStatus"
+        },
+        "max_tested_pixels": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Max Tested Pixels"
+        },
+        "protocol": {
+          "minLength": 1,
+          "title": "Protocol",
+          "type": "string"
+        },
+        "strategy": {
+          "enum": [
+            "pixel",
+            "latent",
+            "vae",
+            "multiple",
+            "not-required",
+            "unknown"
+          ],
+          "title": "Strategy",
+          "type": "string"
+        }
+      },
+      "required": [
+        "strategy",
+        "max_tested_pixels",
+        "evidence_status",
+        "protocol"
+      ],
+      "title": "TilingAssessment",
+      "type": "object"
+    },
+    "TrainingDataAssessment": {
+      "additionalProperties": false,
+      "properties": {
+        "rationale": {
+          "minLength": 1,
+          "title": "Rationale",
+          "type": "string"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/TrainingDataSource"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "status": {
+          "enum": [
+            "fully-documented",
+            "partial",
+            "undisclosed",
+            "not-applicable"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "rationale"
+      ],
+      "title": "TrainingDataAssessment",
+      "type": "object"
+    },
+    "TrainingDataSource": {
+      "additionalProperties": false,
+      "properties": {
+        "license": {
+          "minLength": 1,
+          "title": "License",
+          "type": "string"
+        },
+        "license_url": {
+          "minLength": 1,
+          "title": "License Url",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "revision": {
+          "minLength": 1,
+          "title": "Revision",
+          "type": "string"
+        },
+        "source": {
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "source",
+        "revision",
+        "license",
+        "license_url"
+      ],
+      "title": "TrainingDataSource",
+      "type": "object"
+    }
+  },
+  "$id": "https://raster-upscale.local/schemas/model-admission-assessment-v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "determinism": {
+      "$ref": "#/$defs/DeterminismAssessment"
+    },
+    "distribution_intent": {
+      "enum": [
+        "research-only",
+        "local-download-commercial",
+        "bundled-commercial"
+      ],
+      "title": "Distribution Intent",
+      "type": "string"
+    },
+    "document_type": {
+      "const": "model-admission-assessment",
+      "default": "model-admission-assessment",
+      "title": "Document Type",
+      "type": "string"
+    },
+    "hallucination_risk": {
+      "$ref": "#/$defs/HallucinationRiskAssessment"
+    },
+    "model_id": {
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "title": "Model Id",
+      "type": "string"
+    },
+    "product_need": {
+      "$ref": "#/$defs/ProductNeedAssessment"
+    },
+    "resources": {
+      "$ref": "#/$defs/ResourceBudgetAssessment"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "target_platforms": {
+      "items": {
+        "$ref": "#/$defs/PlatformTargetAssessment"
+      },
+      "minItems": 1,
+      "title": "Target Platforms",
+      "type": "array"
+    },
+    "tiling": {
+      "$ref": "#/$defs/TilingAssessment"
+    },
+    "training_data": {
+      "$ref": "#/$defs/TrainingDataAssessment"
+    }
+  },
+  "required": [
+    "model_id",
+    "product_need",
+    "training_data",
+    "target_platforms",
+    "resources",
+    "tiling",
+    "determinism",
+    "hallucination_risk",
+    "distribution_intent"
+  ],
+  "title": "ModelAdmissionAssessment",
+  "type": "object"
+}

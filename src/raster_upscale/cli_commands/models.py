@@ -9,7 +9,11 @@ from raster_upscale.cli_support import emit_machine_result, exit_with_error
 from raster_upscale.manifests.repository import ManifestError
 from raster_upscale.models.cache import ModelAssetError
 from raster_upscale.services.backends import BackendCatalogService
-from raster_upscale.services.models import ModelAssetService, ModelCatalogService
+from raster_upscale.services.models import (
+    ModelAdmissionService,
+    ModelAssetService,
+    ModelCatalogService,
+)
 
 models_app = typer.Typer(no_args_is_help=True)
 
@@ -76,6 +80,52 @@ def list_backends(
         typer.echo("  ".join(value.ljust(widths[index]) for index, value in enumerate(row)))
     typer.echo(f"Bakeoff: {inventory.probe.bakeoff_status}")
     typer.echo(inventory.probe.selection_reason)
+
+
+@models_app.command("admission")
+def assess_model_admission(
+    model_id: str = typer.Argument(..., help="Built-in manifest model id."),
+    assessment: Path = typer.Option(
+        ...,
+        "--assessment",
+        exists=True,
+        file_okay=True,
+        dir_okay=False,
+        readable=True,
+        help="Strict YAML/JSON admission assessment.",
+    ),
+    output: Path | None = typer.Option(None, "--output", help="Optional JSON report path."),
+    overwrite: bool = typer.Option(False, "--overwrite"),
+    as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
+) -> None:
+    """Evaluate evidence required before a model may enter product review."""
+    try:
+        service = ModelAdmissionService()
+        report = service.evaluate(model_id, assessment)
+        written = service.publish(report, output, overwrite=overwrite) if output else None
+    except (ManifestError, OSError, ValueError) as exc:
+        exit_with_error(
+            as_json=as_json,
+            command="models.admission",
+            code="models.admission-invalid",
+            message=str(exc),
+            exit_code=2,
+        )
+    payload = {
+        "report": report.model_dump(mode="json"),
+        "output": str(written) if written else None,
+    }
+    if as_json:
+        emit_machine_result("models.admission", payload)
+    else:
+        for check in report.checks:
+            typer.echo(f"{check.status.value.upper():7}  {check.id}: {check.detail}")
+        typer.echo(f"Outcome: {report.outcome}")
+        typer.echo("Automatic admission: false")
+        if written:
+            typer.echo(f"Wrote: {written}")
+    if report.outcome == "research-external-only":
+        raise typer.Exit(1)
 
 
 @models_app.command("validate")
@@ -268,6 +318,4 @@ def remove_model(
     except (ManifestError, ModelAssetError) as exc:
         typer.echo(f"Model removal failed: {exc}", err=True)
         raise typer.Exit(2) from exc
-    typer.echo(
-        f"Removed: {result.path}" if result.removed else f"Already absent: {result.path}"
-    )
+    typer.echo(f"Removed: {result.path}" if result.removed else f"Already absent: {result.path}")

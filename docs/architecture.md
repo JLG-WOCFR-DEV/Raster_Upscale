@@ -113,6 +113,13 @@ development/frozen evidence. Reports retain the relevant manifest and runtime so
 An available evaluator remains exploratory until its upstream parity, frozen evidence, and any
 required human calibration are complete; see [evaluator-manifests.md](evaluator-manifests.md).
 
+Model admission has an equivalent read-only boundary. A strict assessment supplies product need,
+training-data, platform, resource, tiling, determinism, hallucination and distribution evidence;
+the evaluator combines it with the current manifest's code and asset provenance. The resulting
+hash-bound report can only mark a candidate eligible for human review or external research. It
+never mutates the manifest, installs an asset or automatically admits an engine; see
+[model-admission.md](model-admission.md).
+
 ## Ownership boundaries
 
 The core owns:

@@ -68,6 +68,11 @@ transforme chaque profil vers Lab D50, calcule CIEDE2000 contre les paires de r�
 sépare une comparaison sRGB linéarisée. Il reste explicitement `exploratory`, `uncalibrated` et
 `quantized-8-bit` ; aucune sortie 16 bits, aucun seuil ni claim couleur n'est activé. S5 reste ouvert
 pour le chemin haute précision, les fixtures wide-gamut/16 bits portables et la calibration.
+`S0` est intégré localement : une évaluation stricte couvre besoin produit, code, assets, données
+d'entraînement, plateformes, ressources, tiling, déterminisme, hallucination et distribution. Le
+rapport lie manifeste et évaluation par SHA-256 et ne produit que `eligible-for-human-review` ou
+`research-external-only`, avec `automatic_admission: false` dans tous les cas. Le gate ne modifie
+jamais le manifeste, n'ajoute aucun moteur et ne remplace pas la décision humaine d'admission.
 
 Elle s'appuie sur l'[état de l'art open source et commercial au 9 août
 2026](STATE_OF_THE_ART_2026.md). Une capacité décrite par un fournisseur ou un papier reste

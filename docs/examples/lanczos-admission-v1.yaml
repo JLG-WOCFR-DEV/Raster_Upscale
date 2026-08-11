@@ -1,0 +1,44 @@
+schema_version: 1
+document_type: model-admission-assessment
+model_id: lanczos
+product_need:
+  problem: Provide a deterministic geometry and transport reference.
+  target_users:
+    - benchmark authors
+  domains:
+    - archive
+  current_gap: A non-neural control is required for every comparison.
+  evidence_status: documented
+training_data:
+  status: not-applicable
+  sources: []
+  rationale: Lanczos is not learned.
+target_platforms:
+  - platform: portable-cpu
+    provider_id: pillow-cpu
+    device: cpu
+    evidence_status: contract-tested
+    evidence_reference: tests/test_model_session.py
+resources:
+  max_disk_bytes: 0
+  peak_host_ram_bytes: 134217728
+  peak_vram_bytes: null
+  largest_tested_pixels: 16777216
+  evidence_status: measured
+  evidence_reference: large-image-transport-v1
+tiling:
+  strategy: not-required
+  max_tested_pixels: null
+  evidence_status: not-applicable
+  protocol: pillow-full-frame-reference-v1
+determinism:
+  evidence_status: measured
+  repeat_count: 3
+  equality: hash
+  protocol: reference-repeat-v1
+hallucination_risk:
+  level: not-applicable
+  evidence_status: not-applicable
+  protocol: deterministic-resampler-not-learned
+  rationale: The reference is a fixed separable resampler.
+distribution_intent: local-download-commercial

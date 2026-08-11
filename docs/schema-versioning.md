@@ -18,6 +18,8 @@ Les preuves canoniques ont chacune leur propre contrat :
 | snapshot d'évaluateurs | — | `schemas/evaluator-snapshot-v1.schema.json` |
 | catalogue de backends | — | `schemas/backend-catalog-v1.schema.json` |
 | probe de backends | — | `schemas/backend-probe-report-v1.schema.json` |
+| évaluation d'admission moteur | `document_type: model-admission-assessment` | `schemas/model-admission-assessment-v1.schema.json` |
+| rapport d'admission moteur | `document_type: model-admission-report` | `schemas/model-admission-report-v1.schema.json` |
 
 Les enveloppes de résultat CLI utilisent un contrat indépendant v1. Les événements courants
 sont en v2 et le lecteur/schéma v1 est conservé pour l'historique ; les détails de transport
@@ -99,6 +101,11 @@ deviennent `legacy-partial` pour cette extension du contrat ; les observations a
 `color-reference-evaluation-v1` est une preuve dérivée exploratoire. Elle lie images, profils ICC,
 moteur de transformation, intent, précision et limites du protocole. Son schéma ne contient ni
 seuil d'acceptation, ni verdict, ni conversion implicite d'une image non profilée.
+
+Les contrats d'admission v1 séparent les affirmations fournies par l'évaluateur du rapport calculé.
+Le rapport lie par SHA-256 l'évaluation et le manifeste courant, conserve chaque check et interdit
+de masquer un échec par une issue éligible. `automatic_admission` reste toujours `false` : ni une
+migration ni une nouvelle preuve ne peut promouvoir implicitement un moteur.
 
 ## Export et contrôle de dérive
 

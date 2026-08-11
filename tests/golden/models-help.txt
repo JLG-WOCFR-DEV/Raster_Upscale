@@ -9,6 +9,8 @@
 │                assets.                                                       │
 │ backends       Probe declared inference backends without treating            │
 │                availability as qualification.                                │
+│ admission      Evaluate evidence required before a model may enter product   │
+│                review.                                                       │
 │ validate       Validate every built-in model manifest.                       │
 │ show           Print a model manifest as JSON.                               │
 │ fetch          Download one pinned checkpoint and verify its SHA-256 before  │

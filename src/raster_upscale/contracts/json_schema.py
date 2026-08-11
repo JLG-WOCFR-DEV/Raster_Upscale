@@ -18,6 +18,7 @@ from raster_upscale.jobs.schema import JobJournalRecord
 from raster_upscale.manifests.schema import ModelManifest
 from raster_upscale.metrics.evaluators import EvaluatorCatalog, EvaluatorSnapshot
 from raster_upscale.metrics.registry import MetricCatalog
+from raster_upscale.models.admission import ModelAdmissionAssessment, ModelAdmissionReport
 from raster_upscale.models.readiness import ModelReadiness
 from raster_upscale.postprocess.schema import PostprocessDiagnosticRecord
 from raster_upscale.recipes.schema import UpscaleRecipe
@@ -39,6 +40,8 @@ def exported_json_schemas() -> dict[str, dict[str, Any]]:
         "evaluator-snapshot-v1.schema.json": EvaluatorSnapshot,
         "model-manifest-v2.schema.json": ModelManifest,
         "model-readiness-v1.schema.json": ModelReadiness,
+        "model-admission-assessment-v1.schema.json": ModelAdmissionAssessment,
+        "model-admission-report-v1.schema.json": ModelAdmissionReport,
         "postprocess-diagnostics-v1.schema.json": PostprocessDiagnosticRecord,
         "job-journal-v1.schema.json": JobJournalRecord,
         "image-io-benchmark-v1.schema.json": ImageIoBenchmarkRecord,

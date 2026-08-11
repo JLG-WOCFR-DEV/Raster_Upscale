@@ -1,0 +1,139 @@
+{
+  "$defs": {
+    "AdmissionCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "enum": [
+            "product",
+            "code",
+            "assets",
+            "training-data",
+            "platforms",
+            "resources",
+            "tiling",
+            "determinism",
+            "hallucination",
+            "distribution"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "detail": {
+          "minLength": 1,
+          "title": "Detail",
+          "type": "string"
+        },
+        "evidence": {
+          "additionalProperties": true,
+          "title": "Evidence",
+          "type": "object"
+        },
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9.-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/AdmissionCheckStatus"
+        }
+      },
+      "required": [
+        "id",
+        "category",
+        "status",
+        "detail"
+      ],
+      "title": "AdmissionCheck",
+      "type": "object"
+    },
+    "AdmissionCheckStatus": {
+      "enum": [
+        "passed",
+        "warning",
+        "failed"
+      ],
+      "title": "AdmissionCheckStatus",
+      "type": "string"
+    }
+  },
+  "$id": "https://raster-upscale.local/schemas/model-admission-report-v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "assessment_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Assessment Sha256",
+      "type": "string"
+    },
+    "automatic_admission": {
+      "const": false,
+      "default": false,
+      "title": "Automatic Admission",
+      "type": "boolean"
+    },
+    "blocking_checks": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Blocking Checks",
+      "type": "array"
+    },
+    "checks": {
+      "items": {
+        "$ref": "#/$defs/AdmissionCheck"
+      },
+      "minItems": 1,
+      "title": "Checks",
+      "type": "array"
+    },
+    "document_type": {
+      "const": "model-admission-report",
+      "default": "model-admission-report",
+      "title": "Document Type",
+      "type": "string"
+    },
+    "limitations": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Limitations",
+      "type": "array"
+    },
+    "manifest_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Manifest Sha256",
+      "type": "string"
+    },
+    "model_id": {
+      "title": "Model Id",
+      "type": "string"
+    },
+    "outcome": {
+      "enum": [
+        "eligible-for-human-review",
+        "research-external-only"
+      ],
+      "title": "Outcome",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "model_id",
+    "manifest_sha256",
+    "assessment_sha256",
+    "checks",
+    "outcome",
+    "blocking_checks",
+    "limitations"
+  ],
+  "title": "ModelAdmissionReport",
+  "type": "object"
+}
