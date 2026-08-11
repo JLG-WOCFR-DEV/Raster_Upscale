@@ -91,6 +91,13 @@ raster-upscale benchmark run \
   --model lanczos \
   --device cpu \
   --dtype uint8
+
+# Reprendre la même session sans recalculer les succès dont le hash est intact
+raster-upscale benchmark run \
+  --corpus corpus/smoke-v0.2/corpus.json \
+  --model lanczos --device cpu --dtype uint8 \
+  --output-root benchmarks \
+  --resume benchmarks/SESSION --rerun-failed --retry 1
 ```
 
 ---
@@ -110,6 +117,10 @@ raster-upscale judge run \
 # Campagnes YAML
 raster-upscale campaign validate campaigns/degradation-matrix-v1.yaml
 raster-upscale campaign run campaigns/degradation-matrix-v1.yaml --only lanczos
+
+# Une campagne reprend son journal global et audite chaque session enfant
+raster-upscale campaign run campaigns/degradation-matrix-v1.yaml \
+  --only lanczos --resume evaluations/CAMPAIGN/jobs/JOB/job.json --rerun-failed
 ```
 
 ### Pack pour PC NVIDIA (RTX)

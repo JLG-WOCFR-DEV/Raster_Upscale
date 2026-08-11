@@ -49,10 +49,39 @@ Le premier `SIGINT` demande cet arrêt propre ; un second conserve l'échappatoi
 `*.interrupted` marquée `retryable: true` et le chemin de la preuve partielle lorsqu'il existe.
 `cancelled` reste réservé à un abandon définitif explicite.
 
-Une lecture d'un journal resté `running` après un crash ou un second `SIGINT` ne le modifie pas silencieusement.
-Le contrôleur doit appeler la récupération explicite `recover_running_as_interrupted()`
-avant toute future reprise. `--resume` et les politiques de retry arrivent dans J4 ; J3
-fournit désormais le signal d'annulation et la fermeture sûre qu'elles utiliseront.
+Une lecture seule d'un journal resté `running` après un crash ou un second `SIGINT` ne le
+modifie pas silencieusement. Une reprise explicite le transforme d'abord en `interrupted`
+avec `recovered: true`, puis démarre une nouvelle tentative. Elle est refusée si le
+fingerprint diffère ou si le journal est déjà terminal.
+
+## Reprise et retry
+
+Les commandes longues acceptent maintenant :
+
+- `benchmark run --resume SESSION` ;
+- `campaign run --resume JOB_JSON` ;
+- `campaign judge --resume JOB_JSON` et `judge run --resume JOB_JSON` ;
+- `--rerun-failed` pour remplacer les résultats échoués au lieu de les conserver ;
+- `--retry N` pour accorder jusqu'à N tentatives supplémentaires aux cases ou sous-processus
+  juges en échec.
+
+La commande reprise conserve ses arguments scientifiques d'origine : corpus/sessions,
+sélection, modèle, paramètres, seed, device/dtype, destination et versions de protocole
+doivent produire exactement le même fingerprint. Les options opérationnelles de reprise ne
+modifient pas cette identité.
+
+Un benchmark ne réutilise un succès qu'après relecture de `run.json`, concordance du case et
+des métriques, confinement des chemins, présence du rapport et vérification du SHA-256 de
+l'output canonique. Un hash divergent invalide l'ancien succès et crée un nouveau run sans
+effacer la preuve précédente. Une campagne vérifie en plus le journal enfant, le hash de
+`session.json` et tous ses artefacts déclarés. Les juges enregistrent les SHA-256 de leur
+arbre de sortie et ne réutilisent que l'ensemble exact ; un fichier ajouté, absent ou modifié
+force le rejeu.
+
+`session.json.model_session.case_attempts`, les listes `attempts` des juges et le journal
+conservent l'historique. Une reprise arrêtée après toutes les cases finalise le rapport sans
+recharger le modèle. Le résultat déterministe est testé contre un run frais sur les métriques
+et le hash de l'image canonique.
 
 ## Persistance et concurrence
 

@@ -100,6 +100,19 @@ porte `eta_is_estimate: true` et n'est jamais présentée comme une échéance. 
 chargement modèle sont annoncées avant l'appel potentiellement long, même lorsqu'aucune ETA
 fiable n'est encore calculable.
 
+## Reprise déterministe
+
+`benchmark run`, `campaign run`, `campaign judge` et `judge run` exposent
+`--resume`, `--rerun-failed` et `--retry N`. Pour un benchmark, `--resume` vise le dossier de
+session ; pour une campagne ou des juges, il vise le `job.json` publié par la première
+tentative. Une reprise conserve le même `plan_hash` et refuse toute divergence d'entrée,
+de paramètres, de destination ou de protocole avec le code de configuration `2`.
+
+Les résultats JSON de benchmark et de juge ajoutent `resumed` et `attempts`. Une campagne
+place ces champs dans son rapport `benchmarks`. Les événements de progression comptent les
+unités vérifiées et réutilisées comme terminées ; stdout reste réservé à l'enveloppe machine.
+Un résultat n'est réutilisé qu'après contrôle de ses hashes documentés.
+
 ## Codes de sortie et erreurs
 
 La taxonomie CLI est indépendante du domaine :

@@ -55,8 +55,13 @@ from raster_upscale.jobs.cancellation import (
     capture_sigint,
 )
 from raster_upscale.jobs.fingerprint import build_job_fingerprint
-from raster_upscale.jobs.journal import JobJournal, JobJournalError
-from raster_upscale.jobs.schema import JobState
+from raster_upscale.jobs.journal import JobJournal, JobJournalError, load_job_journal
+from raster_upscale.jobs.schema import (
+    RETRYABLE_JOB_STATES,
+    JobFingerprint,
+    JobJournalRecord,
+    JobState,
+)
 from raster_upscale.manifests.repository import ManifestError, ManifestRepository
 from raster_upscale.models.cache import (
     AssetState,
@@ -266,10 +271,7 @@ def list_models(
         return
 
     header = ("MODEL", "STATUS", "FRAMEWORK", "ASSET", "RUNTIME")
-    widths = [
-        max(len(row[index]) for row in rows + [header])
-        for index in range(len(header))
-    ]
+    widths = [max(len(row[index]) for row in rows + [header]) for index in range(len(header))]
     typer.echo("  ".join(value.ljust(widths[index]) for index, value in enumerate(header)))
     typer.echo("  ".join("-" * width for width in widths))
     for row in rows:
@@ -441,11 +443,7 @@ def verify_model(
     try:
         manifest = ManifestRepository().get(model_id)
         store = ModelAssetStore(cache_dir)
-        statuses = (
-            store.verify_assets(manifest)
-            if manifest.assets
-            else [store.verify(manifest)]
-        )
+        statuses = store.verify_assets(manifest) if manifest.assets else [store.verify(manifest)]
     except (ManifestError, ModelAssetError) as exc:
         typer.echo(f"Model verification failed: {exc}", err=True)
         raise typer.Exit(2) from exc
@@ -470,9 +468,7 @@ def model_path(
         manifest = ManifestRepository().get(model_id)
         store = ModelAssetStore(cache_dir)
         path = (
-            store.require_asset_directory(manifest)
-            if manifest.assets
-            else store.require(manifest)
+            store.require_asset_directory(manifest) if manifest.assets else store.require(manifest)
         )
     except (ManifestError, ModelAssetError) as exc:
         typer.echo(str(exc), err=True)
@@ -771,7 +767,9 @@ def export_commercial_challenge_cmd(
     typer.echo(f"Challenge: {path}")
     typer.echo(f"Inputs:    {path / 'inputs'}")
     typer.echo(f"Outputs →  {path / 'outputs'}  (save {{case_id}}.png here)")
-    typer.echo("Then:      raster-upscale import-session --corpus … --results …/outputs --label 'Topaz…'")
+    typer.echo(
+        "Then:      raster-upscale import-session --corpus … --results …/outputs --label 'Topaz…'"
+    )
 
 
 @app.command("import-result")
@@ -1067,8 +1065,26 @@ def run_benchmark(
     ),
     limit: int | None = typer.Option(None, "--limit", min=1),
     param: list[str] | None = typer.Option(None, "--param"),
-    continue_on_error: bool = typer.Option(
-        True, "--continue-on-error/--fail-fast"
+    continue_on_error: bool = typer.Option(True, "--continue-on-error/--fail-fast"),
+    resume: Path | None = typer.Option(
+        None,
+        "--resume",
+        exists=True,
+        file_okay=False,
+        dir_okay=True,
+        readable=True,
+        help="Resume this benchmark session after exact fingerprint verification.",
+    ),
+    rerun_failed: bool = typer.Option(
+        False,
+        "--rerun-failed",
+        help="On resume, run failed cases again instead of retaining their result.",
+    ),
+    retry: int = typer.Option(
+        0,
+        "--retry",
+        min=0,
+        help="Retry failed benchmark cases up to N additional job attempts.",
     ),
     as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
     dry_run: bool = typer.Option(False, "--dry-run", help="Validate and hash without mutation."),
@@ -1102,6 +1118,11 @@ def run_benchmark(
             continue_on_error=continue_on_error,
             require_qualified=require_qualified,
         )
+        fingerprint = build_job_fingerprint(plan)
+        if resume is not None:
+            if resume.expanduser().resolve().parent != output_root.expanduser().resolve():
+                raise ValueError("resume session parent does not match the benchmark output root")
+            _validate_resume_job(resume / "job.json", fingerprint)
         if _handle_preflight(plan, as_json=as_json, dry_run=dry_run):
             return
         progress = resolve_plain_progress(
@@ -1126,9 +1147,12 @@ def run_benchmark(
                 continue_on_error=continue_on_error,
                 preflight_plan_hash=plan.plan_hash,
                 require_qualified=require_qualified,
-                job_fingerprint=build_job_fingerprint(plan),
+                job_fingerprint=fingerprint,
                 progress=progress,
                 cancellation=cancellation,
+                resume_session=resume,
+                rerun_failed=rerun_failed,
+                retry=retry,
             )
     except JobInterrupted as exc:
         _exit_interrupted(
@@ -1136,7 +1160,7 @@ def run_benchmark(
             command="benchmark.run",
             interruption=exc,
         )
-    except (CorpusError, ManifestError, OSError, ValueError) as exc:
+    except (CorpusError, JobJournalError, ManifestError, OSError, ValueError) as exc:
         _exit_with_error(
             as_json=as_json,
             command="benchmark.run",
@@ -1154,9 +1178,7 @@ def run_benchmark(
             exit_code=1,
         )
 
-    succeeded = sum(
-        result.status is CaseBenchmarkStatus.SUCCEEDED for result in session.results
-    )
+    succeeded = sum(result.status is CaseBenchmarkStatus.SUCCEEDED for result in session.results)
     failed = len(session.results) - succeeded
     if as_json:
         _emit_machine_result(
@@ -1176,16 +1198,15 @@ def run_benchmark(
                 "job_journal": str(session_directory / "job.json"),
                 "reproducibility_status": session.reproducibility_status,
                 "runtime": session.runtime.model_dump(mode="json"),
+                "resumed": resume is not None,
+                "attempts": len(load_job_journal(session_directory / "job.json").attempts),
             },
-            status=(
-                MachineResultStatus.PARTIAL
-                if failed
-                else MachineResultStatus.SUCCEEDED
-            ),
+            status=(MachineResultStatus.PARTIAL if failed else MachineResultStatus.SUCCEEDED),
         )
         return
     typer.echo(f"Session:   {session.session_id}")
     typer.echo(f"Plan:      {plan.plan_hash}")
+    typer.echo(f"Resumed:   {'yes' if resume is not None else 'no'}")
     typer.echo(f"Succeeded: {succeeded}")
     typer.echo(f"Failed:    {failed}")
     typer.echo(f"Provenance: {session.reproducibility_status}")
@@ -1352,9 +1373,7 @@ def summarize_evaluation(
 
 @bundle_app.command("audit")
 def audit_bundle_source(
-    session: Path = typer.Argument(
-        ..., exists=True, file_okay=False, dir_okay=True, readable=True
-    ),
+    session: Path = typer.Argument(..., exists=True, file_okay=False, dir_okay=True, readable=True),
     as_json: bool = typer.Option(False, "--json"),
 ) -> None:
     """Audit one benchmark session before transfer or archival."""
@@ -1402,9 +1421,7 @@ def create_bundle(
     """Create a portable benchmark evidence ZIP without model weights."""
     try:
         requested_output = output if output.suffix.lower() == ".zip" else output.with_suffix(".zip")
-        resolution = _resolve_cli_conflict(
-            requested_output, on_conflict, overwrite=overwrite
-        )
+        resolution = _resolve_cli_conflict(requested_output, on_conflict, overwrite=overwrite)
         if resolution.skipped:
             typer.echo(f"Skipped existing bundle: {resolution.destination}")
             return
@@ -1427,9 +1444,7 @@ def create_bundle(
 
 @bundle_app.command("verify")
 def verify_bundle(
-    bundle: Path = typer.Argument(
-        ..., exists=True, file_okay=True, dir_okay=False, readable=True
-    ),
+    bundle: Path = typer.Argument(..., exists=True, file_okay=True, dir_okay=False, readable=True),
 ) -> None:
     """Verify archive safety, schema, declared members, sizes, and SHA-256 hashes."""
     try:
@@ -1571,6 +1586,26 @@ def campaign_run(
         False, "--skip-judges", help="Only run benchmarks, do not auto-judge"
     ),
     fail_fast: bool = typer.Option(False, "--fail-fast", help="Stop on first failed run"),
+    resume: Path | None = typer.Option(
+        None,
+        "--resume",
+        exists=True,
+        file_okay=True,
+        dir_okay=False,
+        readable=True,
+        help="Resume from a campaign job.json after exact fingerprint verification.",
+    ),
+    rerun_failed: bool = typer.Option(
+        False,
+        "--rerun-failed",
+        help="Run failed campaign benchmarks and failed cases again.",
+    ),
+    retry: int = typer.Option(
+        0,
+        "--retry",
+        min=0,
+        help="Retry failed benchmark cases up to N additional attempts.",
+    ),
     as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
     dry_run: bool = typer.Option(False, "--dry-run", help="Validate and hash without mutation."),
     progress_mode: ProgressMode = typer.Option(
@@ -1585,6 +1620,8 @@ def campaign_run(
     from raster_upscale.campaign.runner import run_campaign_benchmarks, run_campaign_judges
 
     job_journal: JobJournal | None = None
+    resume_benchmarks: dict[str, Any] | None = None
+    resume_judges: dict[str, Any] | None = None
     cancellation = CancellationToken()
     try:
         plan = build_campaign_plan(
@@ -1593,14 +1630,20 @@ def campaign_run(
             skip_judges=skip_judges,
             fail_fast=fail_fast,
         )
+        fingerprint = build_job_fingerprint(plan)
+        if resume is not None:
+            _validate_resume_job(resume, fingerprint)
         if _handle_preflight(plan, as_json=as_json, dry_run=dry_run):
             return
-        job_root = Path(
-            plan.intent.get("job_root")
-            or campaign.parent / ".raster-upscale" / "jobs"
-        )
-        job_journal = JobJournal.create_in(job_root, build_job_fingerprint(plan))
-        job_journal.start()
+        job_root = Path(plan.intent.get("job_root") or campaign.parent / ".raster-upscale" / "jobs")
+        if resume is not None:
+            job_journal = JobJournal.open(resume)
+            resume_benchmarks = _campaign_resume_benchmarks(job_journal.record)
+            resume_judges = _resume_judge_results(job_journal.record)
+            job_journal.resume(fingerprint)
+        else:
+            job_journal = JobJournal.create_in(job_root, fingerprint)
+            job_journal.start()
         progress = resolve_plain_progress(
             progress_mode,
             stream=sys.stderr,
@@ -1615,6 +1658,9 @@ def campaign_run(
                 progress=progress,
                 operation_id=job_journal.record.job_id,
                 cancellation=cancellation,
+                resume_benchmarks=resume_benchmarks,
+                rerun_failed=rerun_failed,
+                retry=retry,
             )
     except JobInterrupted as exc:
         _interrupt_running_job(job_journal, exc)
@@ -1653,6 +1699,8 @@ def campaign_run(
     if skip_judges:
         bench_report["preflight_plan_hash"] = plan.plan_hash
         bench_report["job_journal"] = str(job_journal.path)
+        bench_report["resumed"] = resume is not None
+        bench_report["attempts"] = len(job_journal.record.attempts)
         campaign_result = {"benchmarks": bench_report, "judges": None}
         if benchmarks_failed:
             job_journal.partial(campaign_result)
@@ -1695,6 +1743,9 @@ def campaign_run(
                 campaign,
                 session_overrides=overrides,
                 cancellation=cancellation,
+                resume_results=resume_judges,
+                rerun_failed=rerun_failed,
+                retry=retry,
             )
     except JobInterrupted as exc:
         _interrupt_running_job(
@@ -1740,6 +1791,8 @@ def campaign_run(
         typer.echo(f"judge {name}: {status} → {info.get('output_dir')}")
     overall_failed = benchmarks_failed or not judge_report.get("all_ok")
     bench_report["job_journal"] = str(job_journal.path)
+    bench_report["resumed"] = resume is not None
+    bench_report["attempts"] = len(job_journal.record.attempts)
     campaign_result = {"benchmarks": bench_report, "judges": judge_report}
     if overall_failed:
         job_journal.partial(campaign_result)
@@ -1751,9 +1804,7 @@ def campaign_run(
             "campaign.run",
             campaign_result,
             status=(
-                MachineResultStatus.PARTIAL
-                if overall_failed
-                else MachineResultStatus.SUCCEEDED
+                MachineResultStatus.PARTIAL if overall_failed else MachineResultStatus.SUCCEEDED
             ),
         )
     else:
@@ -1773,6 +1824,49 @@ def _fail_running_job(
         return
     with suppress(Exception):
         journal.fail(error, code=code)
+
+
+def _validate_resume_job(path: Path, fingerprint: JobFingerprint) -> None:
+    record = load_job_journal(path)
+    if record.fingerprint != fingerprint:
+        raise JobJournalError(
+            "resume fingerprint differs from the journal; inputs, parameters, destination "
+            "or protocol changed"
+        )
+    if record.state is not JobState.RUNNING and record.state not in RETRYABLE_JOB_STATES:
+        raise JobJournalError(f"job in state {record.state.value!r} cannot be resumed")
+
+
+def _campaign_resume_benchmarks(record: JobJournalRecord) -> dict[str, Any]:
+    result_benchmarks = record.result.get("benchmarks")
+    if isinstance(result_benchmarks, dict):
+        nested = result_benchmarks.get("benchmarks")
+        if isinstance(nested, dict):
+            return dict(nested)
+    for transition in reversed(record.transitions):
+        completed = transition.details.get("completed_benchmarks")
+        if isinstance(completed, dict):
+            return dict(completed)
+        benchmarks = transition.details.get("benchmarks")
+        if isinstance(benchmarks, dict):
+            nested = benchmarks.get("benchmarks")
+            if isinstance(nested, dict):
+                return dict(nested)
+    return {}
+
+
+def _resume_judge_results(record: JobJournalRecord) -> dict[str, Any]:
+    judges = record.result.get("judges")
+    if isinstance(judges, dict):
+        nested = judges.get("judges")
+        if isinstance(nested, dict):
+            return dict(nested)
+        return dict(judges)
+    for transition in reversed(record.transitions):
+        completed = transition.details.get("completed_judges")
+        if isinstance(completed, dict):
+            return dict(completed)
+    return {}
 
 
 def _interrupt_running_job(
@@ -1800,6 +1894,17 @@ def campaign_judge(
     judge: list[str] | None = typer.Option(
         None, "--judge", help="Subset of judges (default: campaign list)"
     ),
+    resume: Path | None = typer.Option(
+        None,
+        "--resume",
+        exists=True,
+        file_okay=True,
+        dir_okay=False,
+        readable=True,
+        help="Resume from a campaign judge job.json after fingerprint verification.",
+    ),
+    rerun_failed: bool = typer.Option(False, "--rerun-failed"),
+    retry: int = typer.Option(0, "--retry", min=0),
     as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
     dry_run: bool = typer.Option(False, "--dry-run", help="Validate and hash without mutation."),
     progress_mode: ProgressMode = typer.Option(
@@ -1814,15 +1919,22 @@ def campaign_judge(
     from raster_upscale.campaign.runner import run_campaign_judges
 
     job_journal: JobJournal | None = None
+    resume_results: dict[str, Any] | None = None
     cancellation = CancellationToken()
     try:
         plan = build_campaign_judge_plan(campaign, judges=judge or None)
+        fingerprint = build_job_fingerprint(plan)
+        if resume is not None:
+            _validate_resume_job(resume, fingerprint)
         if _handle_preflight(plan, as_json=as_json, dry_run=dry_run):
             return
-        job_journal = JobJournal.create_in(
-            Path(plan.intent["job_root"]), build_job_fingerprint(plan)
-        )
-        job_journal.start()
+        if resume is not None:
+            job_journal = JobJournal.open(resume)
+            resume_results = _resume_judge_results(job_journal.record)
+            job_journal.resume(fingerprint)
+        else:
+            job_journal = JobJournal.create_in(Path(plan.intent["job_root"]), fingerprint)
+            job_journal.start()
         progress = resolve_plain_progress(
             progress_mode,
             stream=sys.stderr,
@@ -1832,13 +1944,15 @@ def campaign_judge(
             report = run_campaign_judges(
                 campaign,
                 session_overrides={
-                    key: Path(value)
-                    for key, value in dict(plan.intent["session_map"]).items()
+                    key: Path(value) for key, value in dict(plan.intent["session_map"]).items()
                 },
                 judges=list(plan.intent["judges"]),
                 progress=progress,
                 operation_id=job_journal.record.job_id,
                 cancellation=cancellation,
+                resume_results=resume_results,
+                rerun_failed=rerun_failed,
+                retry=retry,
             )
     except JobInterrupted as exc:
         _interrupt_running_job(job_journal, exc)
@@ -1867,6 +1981,8 @@ def campaign_judge(
         )
     report["preflight_plan_hash"] = plan.plan_hash
     report["job_journal"] = str(job_journal.path)
+    report["resumed"] = resume is not None
+    report["attempts"] = len(job_journal.record.attempts)
     if report.get("all_ok"):
         job_journal.succeed(report)
     else:
@@ -1919,6 +2035,17 @@ def judge_run(
     ),
     summary: bool = typer.Option(True, "--summary/--no-summary", help="Write SUMMARY.md"),
     all_judges: bool = typer.Option(False, "--all", help="Enable all automatic judges"),
+    resume: Path | None = typer.Option(
+        None,
+        "--resume",
+        exists=True,
+        file_okay=True,
+        dir_okay=False,
+        readable=True,
+        help="Resume from a judge job.json after exact fingerprint verification.",
+    ),
+    rerun_failed: bool = typer.Option(False, "--rerun-failed"),
+    retry: int = typer.Option(0, "--retry", min=0),
     as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
     dry_run: bool = typer.Option(False, "--dry-run", help="Validate and hash without mutation."),
     progress_mode: ProgressMode = typer.Option(
@@ -1980,6 +2107,7 @@ def judge_run(
             exit_code=2,
         )
     job_journal: JobJournal | None = None
+    resume_results: dict[str, Any] | None = None
     cancellation = CancellationToken()
     try:
         plan = build_judge_plan(
@@ -1987,12 +2115,18 @@ def judge_run(
             output_root=output,
             judges=selected,
         )
+        fingerprint = build_job_fingerprint(plan)
+        if resume is not None:
+            _validate_resume_job(resume, fingerprint)
         if _handle_preflight(plan, as_json=as_json, dry_run=dry_run):
             return
-        job_journal = JobJournal.create_in(
-            output / "jobs", build_job_fingerprint(plan)
-        )
-        job_journal.start()
+        if resume is not None:
+            job_journal = JobJournal.open(resume)
+            resume_results = _resume_judge_results(job_journal.record)
+            job_journal.resume(fingerprint)
+        else:
+            job_journal = JobJournal.create_in(output / "jobs", fingerprint)
+            job_journal.start()
         progress = resolve_plain_progress(
             progress_mode,
             stream=sys.stderr,
@@ -2006,6 +2140,9 @@ def judge_run(
                 progress=progress,
                 operation_id=job_journal.record.job_id,
                 cancellation=cancellation,
+                resume_results=resume_results,
+                rerun_failed=rerun_failed,
+                retry=retry,
             )
     except JobInterrupted as exc:
         _interrupt_running_job(job_journal, exc)
@@ -2034,6 +2171,8 @@ def judge_run(
         )
     report["preflight_plan_hash"] = plan.plan_hash
     report["job_journal"] = str(job_journal.path)
+    report["resumed"] = resume is not None
+    report["attempts"] = len(job_journal.record.attempts)
     if report.get("all_ok"):
         job_journal.succeed(report)
     else:
@@ -2050,11 +2189,7 @@ def judge_run(
         _emit_machine_result(
             "judge.run",
             report,
-            status=(
-                MachineResultStatus.SUCCEEDED
-                if all_ok
-                else MachineResultStatus.PARTIAL
-            ),
+            status=(MachineResultStatus.SUCCEEDED if all_ok else MachineResultStatus.PARTIAL),
         )
     else:
         typer.echo(f"Plan: {plan.plan_hash}")
@@ -2081,9 +2216,7 @@ def session_inspect(
         "-o",
         help="Write JSON report to this path (in addition to stdout summary)",
     ),
-    no_logs: bool = typer.Option(
-        False, "--no-logs", help="Skip worker stdout/stderr tails"
-    ),
+    no_logs: bool = typer.Option(False, "--no-logs", help="Skip worker stdout/stderr tails"),
 ) -> None:
     """Debug a benchmark session: health, artifacts, metric coverage, suggestions."""
     from raster_upscale.debug.session_inspect import format_inspect_text, inspect_session

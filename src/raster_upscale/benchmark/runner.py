@@ -17,9 +17,14 @@ from raster_upscale.benchmark.schema import (
 )
 from raster_upscale.benchmark.summary import write_benchmark_exports
 from raster_upscale.corpus.repository import load_corpus, validate_corpus_files
+from raster_upscale.corpus.schema import CorpusCase
 from raster_upscale.image.io import sha256_file
 from raster_upscale.jobs.cancellation import CancellationToken, JobInterrupted
-from raster_upscale.jobs.journal import JobJournal
+from raster_upscale.jobs.journal import (
+    JobJournal,
+    JobJournalError,
+    load_job_journal,
+)
 from raster_upscale.jobs.schema import JobFingerprint, JobState
 from raster_upscale.progress import ProgressCallback, ProgressTracker
 from raster_upscale.reporting.html import build_report
@@ -53,7 +58,14 @@ class BenchmarkRunner:
         job_fingerprint: JobFingerprint | None = None,
         progress: ProgressCallback | None = None,
         cancellation: CancellationToken | None = None,
+        resume_session: Path | None = None,
+        rerun_failed: bool = False,
+        retry: int = 0,
     ) -> tuple[BenchmarkSessionRecord, Path]:
+        if retry < 0:
+            raise ValueError("retry cannot be negative")
+        if retry > 0 and job_fingerprint is None:
+            raise ValueError("benchmark retry requires a job fingerprint")
         manifest_path = corpus_manifest.resolve()
         corpus = load_corpus(manifest_path)
         errors = validate_corpus_files(manifest_path, corpus)
@@ -64,9 +76,7 @@ class BenchmarkRunner:
             available_case_ids = {case.id for case in corpus.cases}
             missing_case_ids = sorted(requested_case_ids - available_case_ids)
             if missing_case_ids:
-                raise ValueError(
-                    "Unknown corpus case id(s): " + ", ".join(missing_case_ids)
-                )
+                raise ValueError("Unknown corpus case id(s): " + ", ".join(missing_case_ids))
         selected = [
             case
             for case in corpus.cases
@@ -79,48 +89,117 @@ class BenchmarkRunner:
             raise ValueError("No corpus cases match the selected filters")
         if job_fingerprint is not None and job_fingerprint.command != "benchmark.run":
             raise ValueError("benchmark execution requires a benchmark.run job fingerprint")
-        if (
-            job_fingerprint is not None
-            and preflight_plan_hash != job_fingerprint.plan_hash
-        ):
-            raise ValueError(
-                "benchmark job fingerprint does not match preflight_plan_hash"
-            )
-
-        session_id = _make_session_id(model_id)
-        session_directory = output_root.resolve() / session_id
-        session_directory.mkdir(parents=True, exist_ok=False)
-        session = BenchmarkSessionRecord(
-            session_id=session_id,
-            created_at=datetime.now(UTC),
-            model_id=model_id,
-            corpus_manifest=str(manifest_path),
-            corpus_sha256=sha256_file(manifest_path),
-            device=device,
-            dtype=dtype,
-            requested_dtype=dtype,
-            seed=seed,
-            parameters=parameters,
-            model_path=str(model_path.resolve()) if model_path else None,
-            selected_families=families or [],
-            selected_cases=case_ids or [],
-        )
-        _write_session(session_directory, session)
+        if job_fingerprint is not None and preflight_plan_hash != job_fingerprint.plan_hash:
+            raise ValueError("benchmark job fingerprint does not match preflight_plan_hash")
 
         job_journal: JobJournal | None = None
-        if job_fingerprint is not None:
+        resumed = resume_session is not None
+        model_session_history: list[dict[str, Any]] = []
+        case_attempts: dict[str, list[dict[str, Any]]] = {}
+        if resumed:
+            if job_fingerprint is None:
+                raise ValueError("benchmark resume requires a job fingerprint")
+            session_directory = resume_session.expanduser().resolve()
+            session_path = session_directory / "session.json"
+            journal_path = session_directory / "job.json"
+            if not session_path.is_file() or not journal_path.is_file():
+                raise ValueError(
+                    f"resume session requires both session.json and job.json: {session_directory}"
+                )
+            try:
+                session = BenchmarkSessionRecord.model_validate_json(
+                    session_path.read_text(encoding="utf-8")
+                )
+            except (OSError, ValueError) as exc:
+                raise ValueError(f"invalid resume session {session_path}: {exc}") from exc
+            if session_directory.parent != output_root.expanduser().resolve():
+                raise ValueError("resume session parent does not match the benchmark output root")
+            try:
+                job_journal = JobJournal.open(journal_path)
+                job_journal.resume(job_fingerprint)
+            except JobJournalError as exc:
+                raise ValueError(f"benchmark resume refused: {exc}") from exc
+            previous_model_session = dict(session.model_session)
+            model_session_history = _extend_model_session_history(previous_model_session)
+            raw_attempts = previous_model_session.get("case_attempts") or {}
+            if isinstance(raw_attempts, dict):
+                case_attempts = {
+                    str(key): list(value) if isinstance(value, list) else []
+                    for key, value in raw_attempts.items()
+                }
+            session.completed_at = None
+            session.error = None
+        else:
+            session_id = _make_session_id(model_id)
+            session_directory = output_root.resolve() / session_id
+            session_directory.mkdir(parents=True, exist_ok=False)
+            session = BenchmarkSessionRecord(
+                session_id=session_id,
+                created_at=datetime.now(UTC),
+                model_id=model_id,
+                corpus_manifest=str(manifest_path),
+                corpus_sha256=sha256_file(manifest_path),
+                device=device,
+                dtype=dtype,
+                requested_dtype=dtype,
+                seed=seed,
+                parameters=parameters,
+                model_path=str(model_path.resolve()) if model_path else None,
+                selected_families=families or [],
+                selected_cases=case_ids or [],
+            )
+            _write_session(session_directory, session)
+
+        if job_fingerprint is not None and job_journal is None:
             job_journal = JobJournal.create(session_directory / "job.json", job_fingerprint)
             job_journal.start()
+        if job_journal is not None:
             session.model_session["job"] = {
                 "job_id": job_journal.record.job_id,
                 "journal": "job.json",
-                "fingerprint": job_fingerprint.value,
+                "fingerprint": job_journal.record.fingerprint.value,
             }
-            _write_session(session_directory, session)
+        _write_session(session_directory, session)
         progress_tracker = ProgressTracker(
             progress,
             operation_id=job_journal.record.job_id if job_journal is not None else None,
         )
+        try:
+            results_by_id, pending_cases = _prepare_case_selection(
+                session_directory=session_directory,
+                session=session,
+                selected=selected,
+                resumed=resumed,
+                rerun_failed=rerun_failed or retry > 0,
+                case_attempts=case_attempts,
+            )
+        except Exception as exc:
+            if job_journal is not None and job_journal.record.state is JobState.RUNNING:
+                with suppress(Exception):
+                    job_journal.fail(
+                        exc,
+                        code="benchmark.resume-validation",
+                        details={"session_id": session.session_id},
+                    )
+            raise
+        session.results = _ordered_results(selected, results_by_id)
+        session.model_session["case_attempts"] = case_attempts
+        if resumed:
+            session.model_session["resumed"] = True
+            session.model_session["resume_count"] = (
+                int(session.model_session.get("resume_count") or 0) + 1
+            )
+        _write_session(session_directory, session)
+
+        if not pending_cases:
+            _finalize_benchmark(
+                session_directory=session_directory,
+                session=session,
+                progress_tracker=progress_tracker,
+                job_journal=job_journal,
+                cancellation=cancellation,
+            )
+            return session, session_directory
 
         model_session: ModelSession | None = None
         try:
@@ -131,9 +210,14 @@ class BenchmarkRunner:
                 unit="model",
                 message=f"Loading {model_id}; this phase can take several minutes",
             )
+            model_session_directory = session_directory / "model-session"
+            if resumed and job_journal is not None:
+                model_session_directory = session_directory / (
+                    f"model-session-attempt-{len(job_journal.record.attempts)}"
+                )
             model_session = self.orchestrator.open_session(
                 model_id=model_id,
-                session_directory=session_directory / "model-session",
+                session_directory=model_session_directory,
                 device=device,
                 dtype=dtype,
                 seed=seed,
@@ -170,29 +254,39 @@ class BenchmarkRunner:
                 "runtime_cache": model_session.runtime_cache.model_dump(mode="json"),
                 "preflight_plan_hash": preflight_plan_hash,
                 "job": session.model_session.get("job"),
+                "case_attempts": case_attempts,
+                "resumed": resumed,
+                "resume_count": int(session.model_session.get("resume_count") or 0),
+                "history": model_session_history,
             }
             _write_session(session_directory, session)
             progress_tracker.update(
                 1,
                 message=(
-                    f"{model_id} ready; runtime cache "
-                    f"{model_session.runtime_cache.status.value}"
+                    f"{model_id} ready; runtime cache {model_session.runtime_cache.status.value}"
                 ),
             )
             _check_cancellation(cancellation)
             if require_qualified and session.reproducibility_status != "qualified":
                 reasons = "; ".join(session.provenance.reasons) or "unknown reason"
-                raise ValueError(
-                    "benchmark requires qualified reproducibility: " + reasons
-                )
+                raise ValueError("benchmark requires qualified reproducibility: " + reasons)
 
             progress_tracker.begin(
                 "cases",
                 total=len(selected),
                 unit="cases",
-                message=f"Running {len(selected)} benchmark cases",
+                message=(
+                    f"Running {len(pending_cases)} cases; "
+                    f"reusing {len(results_by_id)} existing results"
+                ),
             )
-            for case in selected:
+            if results_by_id:
+                progress_tracker.update(
+                    len(results_by_id),
+                    message=f"Reused {len(results_by_id)} verified case results",
+                )
+            retry_immediately = False
+            for case in pending_cases:
                 _check_cancellation(cancellation)
                 run_directory: Path | None = None
                 record: RunRecord | None = None
@@ -247,57 +341,86 @@ class BenchmarkRunner:
                         # ROI/report failures are part of the case contract.
                         _mark_run_failed(run_directory, record, post_exc)
                         raise
-                    session.results.append(
-                        CaseBenchmarkRecord(
-                            case_id=case.id,
-                            family=case.family,
-                            status=CaseBenchmarkStatus.SUCCEEDED,
-                            run_id=record.run_id,
-                            run_directory=str(run_directory.relative_to(session_directory)),
-                            quality_metrics=record.quality_metrics,
-                            total_seconds=record.timings.total_seconds,
-                        )
+                    case_result = CaseBenchmarkRecord(
+                        case_id=case.id,
+                        family=case.family,
+                        status=CaseBenchmarkStatus.SUCCEEDED,
+                        run_id=record.run_id,
+                        run_directory=str(run_directory.relative_to(session_directory)),
+                        quality_metrics=record.quality_metrics,
+                        total_seconds=record.timings.total_seconds,
                     )
+                    results_by_id[case.id] = case_result
                 except JobInterrupted:
                     raise
                 except RunExecutionError as exc:
-                    session.results.append(
-                        CaseBenchmarkRecord(
-                            case_id=case.id,
-                            family=case.family,
-                            status=CaseBenchmarkStatus.FAILED,
-                            run_directory=str(exc.run_directory.relative_to(session_directory)),
-                            error=str(exc),
-                        )
+                    case_result = CaseBenchmarkRecord(
+                        case_id=case.id,
+                        family=case.family,
+                        status=CaseBenchmarkStatus.FAILED,
+                        run_directory=str(exc.run_directory.relative_to(session_directory)),
+                        error=str(exc),
                     )
+                    results_by_id[case.id] = case_result
                     if not continue_on_error:
-                        _write_session(session_directory, session)
-                        raise
+                        if retry > 0:
+                            retry_immediately = True
+                        else:
+                            session.results = _ordered_results(selected, results_by_id)
+                            _record_case_attempt(
+                                case_attempts,
+                                case_result,
+                                attempt_status=case_result.status.value,
+                                reason=case_result.error,
+                            )
+                            session.model_session["case_attempts"] = case_attempts
+                            _write_session(session_directory, session)
+                            raise
                 except (OSError, ValueError, RuntimeError) as exc:
                     relative_directory = (
                         str(run_directory.relative_to(session_directory))
                         if run_directory is not None
                         else None
                     )
-                    session.results.append(
-                        CaseBenchmarkRecord(
-                            case_id=case.id,
-                            family=case.family,
-                            status=CaseBenchmarkStatus.FAILED,
-                            run_directory=relative_directory,
-                            error=f"{type(exc).__name__}: {exc}",
-                        )
+                    case_result = CaseBenchmarkRecord(
+                        case_id=case.id,
+                        family=case.family,
+                        status=CaseBenchmarkStatus.FAILED,
+                        run_directory=relative_directory,
+                        error=f"{type(exc).__name__}: {exc}",
                     )
+                    results_by_id[case.id] = case_result
                     if not continue_on_error:
-                        _write_session(session_directory, session)
-                        raise
+                        if retry > 0:
+                            retry_immediately = True
+                        else:
+                            session.results = _ordered_results(selected, results_by_id)
+                            _record_case_attempt(
+                                case_attempts,
+                                case_result,
+                                attempt_status=case_result.status.value,
+                                reason=case_result.error,
+                            )
+                            session.model_session["case_attempts"] = case_attempts
+                            _write_session(session_directory, session)
+                            raise
+                session.results = _ordered_results(selected, results_by_id)
+                _record_case_attempt(
+                    case_attempts,
+                    results_by_id[case.id],
+                    attempt_status=results_by_id[case.id].status.value,
+                    reason=results_by_id[case.id].error,
+                )
+                session.model_session["case_attempts"] = case_attempts
                 session.model_session["reuse_count"] = model_session.reuse_count
                 _write_session(session_directory, session)
                 progress_tracker.update(
-                    len(session.results),
-                    message=f"{case.id}: {session.results[-1].status.value}",
+                    len(results_by_id),
+                    message=f"{case.id}: {results_by_id[case.id].status.value}",
                 )
                 _check_cancellation(cancellation)
+                if retry_immediately:
+                    break
         except JobInterrupted as exc:
             exc.details.setdefault("session_directory", str(session_directory))
             exc.details.setdefault("session_id", session.session_id)
@@ -338,10 +461,7 @@ class BenchmarkRunner:
                     model_session.close()
                 except Exception as exc:
                     session.error = f"{type(exc).__name__}: {exc}"
-                    if (
-                        job_journal is not None
-                        and job_journal.record.state is JobState.RUNNING
-                    ):
+                    if job_journal is not None and job_journal.record.state is JobState.RUNNING:
                         with suppress(Exception):
                             job_journal.fail(
                                 exc,
@@ -354,74 +474,296 @@ class BenchmarkRunner:
                     session.model_session["unload_seconds"] = model_session.unload_seconds
                     _write_session(session_directory, session)
 
-        try:
-            _check_cancellation(cancellation)
-            progress_tracker.begin(
-                "report",
-                total=1,
-                unit="report",
-                message="Building benchmark exports and report",
+        _finalize_benchmark(
+            session_directory=session_directory,
+            session=session,
+            progress_tracker=progress_tracker,
+            job_journal=job_journal,
+            cancellation=cancellation,
+        )
+        failed = any(result.status is CaseBenchmarkStatus.FAILED for result in session.results)
+        if failed and retry > 0:
+            return self.run(
+                corpus_manifest=corpus_manifest,
+                model_id=model_id,
+                output_root=output_root,
+                device=device,
+                dtype=dtype,
+                seed=seed,
+                parameters=parameters,
+                model_path=model_path,
+                families=families,
+                case_ids=case_ids,
+                limit=limit,
+                continue_on_error=continue_on_error,
+                preflight_plan_hash=preflight_plan_hash,
+                require_qualified=require_qualified,
+                job_fingerprint=job_fingerprint,
+                progress=progress,
+                cancellation=cancellation,
+                resume_session=session_directory,
+                rerun_failed=True,
+                retry=retry - 1,
             )
-            session.completed_at = datetime.now(UTC)
-            session.artifacts.update(write_benchmark_exports(session_directory, session))
-            session.artifacts["report"] = "report.html"
-            build_benchmark_report(session_directory, session)
-            _write_session(session_directory, session)
-            progress_tracker.update(1, message="Benchmark report written")
-            _check_cancellation(cancellation)
-            if job_journal is not None:
-                succeeded = sum(
-                    result.status is CaseBenchmarkStatus.SUCCEEDED
-                    for result in session.results
-                )
-                outcome = {
-                    "session_id": session.session_id,
-                    "session_record": "session.json",
-                    "session_record_sha256": sha256_file(
-                        session_directory / "session.json"
-                    ),
-                    "succeeded": succeeded,
-                    "failed": len(session.results) - succeeded,
-                    "reproducibility_status": session.reproducibility_status,
-                }
-                if succeeded == len(session.results):
-                    job_journal.succeed(outcome)
-                else:
-                    job_journal.partial(outcome)
-        except JobInterrupted as exc:
-            exc.details.setdefault("session_directory", str(session_directory))
-            exc.details.setdefault("session_id", session.session_id)
-            session.completed_at = None
-            session.error = f"{type(exc).__name__}: {exc}"
-            _write_session(session_directory, session)
-            if job_journal is not None and job_journal.record.state is JobState.RUNNING:
-                with suppress(Exception):
-                    job_journal.interrupt(
-                        reason=str(exc),
-                        details={
-                            "session_id": session.session_id,
-                            "source": exc.source,
-                            "phase": "report",
-                        },
-                    )
-            raise
-        except Exception as exc:
-            session.error = f"{type(exc).__name__}: {exc}"
-            _write_session(session_directory, session)
-            if job_journal is not None and job_journal.record.state is JobState.RUNNING:
-                with suppress(Exception):
-                    job_journal.fail(
-                        exc,
-                        code="benchmark.postprocess",
-                        details={"session_id": session.session_id},
-                    )
-            raise
         return session, session_directory
+
+
+def validate_reusable_benchmark_session(
+    session_directory: Path,
+    fingerprint: JobFingerprint,
+) -> BenchmarkSessionRecord:
+    """Return a completed session only when its journal and outputs remain exact."""
+    directory = session_directory.expanduser().resolve()
+    try:
+        session = BenchmarkSessionRecord.model_validate_json(
+            (directory / "session.json").read_text(encoding="utf-8")
+        )
+        journal = load_job_journal(directory / "job.json")
+    except (OSError, ValueError, JobJournalError) as exc:
+        raise ValueError(f"benchmark session evidence is unreadable: {exc}") from exc
+    if journal.fingerprint != fingerprint:
+        raise ValueError("benchmark session fingerprint differs from the campaign plan")
+    if journal.state is not JobState.SUCCEEDED:
+        raise ValueError(f"benchmark job state is {journal.state.value}, not succeeded")
+    if session.completed_at is None or session.error is not None:
+        raise ValueError("benchmark session is not cleanly completed")
+    expected_session_hash = journal.result.get("session_record_sha256")
+    if (
+        not isinstance(expected_session_hash, str)
+        or sha256_file(directory / "session.json") != expected_session_hash
+    ):
+        raise ValueError("benchmark session SHA-256 differs from its job journal")
+    if not session.results:
+        raise ValueError("benchmark session contains no results")
+    for result in session.results:
+        if result.status is not CaseBenchmarkStatus.SUCCEEDED:
+            raise ValueError(f"benchmark case {result.case_id} is not succeeded")
+        invalid_reason = _invalid_reusable_success(directory, result)
+        if invalid_reason is not None:
+            raise ValueError(f"benchmark case {result.case_id} is invalid: {invalid_reason}")
+    for relative in session.artifacts.values():
+        artifact = (directory / relative).resolve()
+        try:
+            artifact.relative_to(directory)
+        except ValueError as exc:
+            raise ValueError("benchmark session artifact escapes its directory") from exc
+        if not artifact.is_file():
+            raise ValueError(f"benchmark session artifact is missing: {relative}")
+    return session
 
 
 def _check_cancellation(cancellation: CancellationToken | None) -> None:
     if cancellation is not None:
         cancellation.raise_if_requested()
+
+
+def _finalize_benchmark(
+    *,
+    session_directory: Path,
+    session: BenchmarkSessionRecord,
+    progress_tracker: ProgressTracker,
+    job_journal: JobJournal | None,
+    cancellation: CancellationToken | None,
+) -> None:
+    try:
+        _check_cancellation(cancellation)
+        progress_tracker.begin(
+            "report",
+            total=1,
+            unit="report",
+            message="Building benchmark exports and report",
+        )
+        session.completed_at = datetime.now(UTC)
+        session.artifacts.update(write_benchmark_exports(session_directory, session))
+        session.artifacts["report"] = "report.html"
+        build_benchmark_report(session_directory, session)
+        _write_session(session_directory, session)
+        progress_tracker.update(1, message="Benchmark report written")
+        _check_cancellation(cancellation)
+        if job_journal is not None:
+            succeeded = sum(
+                result.status is CaseBenchmarkStatus.SUCCEEDED for result in session.results
+            )
+            outcome = {
+                "session_id": session.session_id,
+                "session_record": "session.json",
+                "session_record_sha256": sha256_file(session_directory / "session.json"),
+                "succeeded": succeeded,
+                "failed": len(session.results) - succeeded,
+                "reproducibility_status": session.reproducibility_status,
+            }
+            if succeeded == len(session.results):
+                job_journal.succeed(outcome)
+            else:
+                job_journal.partial(outcome)
+    except JobInterrupted as exc:
+        exc.details.setdefault("session_directory", str(session_directory))
+        exc.details.setdefault("session_id", session.session_id)
+        session.completed_at = None
+        session.error = f"{type(exc).__name__}: {exc}"
+        _write_session(session_directory, session)
+        if job_journal is not None and job_journal.record.state is JobState.RUNNING:
+            with suppress(Exception):
+                job_journal.interrupt(
+                    reason=str(exc),
+                    details={
+                        "session_id": session.session_id,
+                        "source": exc.source,
+                        "phase": "report",
+                    },
+                )
+        raise
+    except Exception as exc:
+        session.error = f"{type(exc).__name__}: {exc}"
+        _write_session(session_directory, session)
+        if job_journal is not None and job_journal.record.state is JobState.RUNNING:
+            with suppress(Exception):
+                job_journal.fail(
+                    exc,
+                    code="benchmark.postprocess",
+                    details={"session_id": session.session_id},
+                )
+        raise
+
+
+def _extend_model_session_history(
+    previous: dict[str, Any],
+) -> list[dict[str, Any]]:
+    raw_history = previous.get("history")
+    history = (
+        [dict(item) for item in raw_history if isinstance(item, dict)]
+        if isinstance(raw_history, list)
+        else []
+    )
+    snapshot = {
+        key: value
+        for key, value in previous.items()
+        if key not in {"case_attempts", "history", "job"}
+    }
+    if snapshot:
+        history.append(snapshot)
+    return history
+
+
+def _prepare_case_selection(
+    *,
+    session_directory: Path,
+    session: BenchmarkSessionRecord,
+    selected: list[CorpusCase],
+    resumed: bool,
+    rerun_failed: bool,
+    case_attempts: dict[str, list[dict[str, Any]]],
+) -> tuple[dict[str, CaseBenchmarkRecord], list[CorpusCase]]:
+    if not resumed:
+        return {}, list(selected)
+    selected_by_id = {case.id: case for case in selected}
+    results: dict[str, CaseBenchmarkRecord] = {}
+    pending_ids: set[str] = set(selected_by_id)
+    for result in session.results:
+        if result.case_id not in selected_by_id:
+            raise ValueError(f"resume session contains an unselected case: {result.case_id}")
+        if result.case_id in results:
+            raise ValueError(f"resume session contains duplicate case results: {result.case_id}")
+        if result.status is CaseBenchmarkStatus.SUCCEEDED:
+            invalid_reason = _invalid_reusable_success(
+                session_directory,
+                result,
+            )
+            if invalid_reason is None:
+                results[result.case_id] = result
+                pending_ids.discard(result.case_id)
+                continue
+            _record_case_attempt(
+                case_attempts,
+                result,
+                attempt_status="invalidated",
+                reason=invalid_reason,
+            )
+            continue
+        if rerun_failed:
+            _record_case_attempt(
+                case_attempts,
+                result,
+                attempt_status="failed",
+                reason=result.error,
+            )
+            continue
+        results[result.case_id] = result
+        pending_ids.discard(result.case_id)
+    return results, [case for case in selected if case.id in pending_ids]
+
+
+def _invalid_reusable_success(
+    session_directory: Path,
+    result: CaseBenchmarkRecord,
+) -> str | None:
+    if result.run_directory is None:
+        return "successful case has no run directory"
+    run_directory = (session_directory / result.run_directory).resolve()
+    try:
+        run_directory.relative_to(session_directory.resolve())
+    except ValueError:
+        return "run directory escapes the benchmark session"
+    record_path = run_directory / "run.json"
+    try:
+        record = RunRecord.model_validate_json(record_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return f"run record is unreadable: {exc}"
+    if record.status is not RunStatus.SUCCEEDED:
+        return f"run record status is {record.status.value}"
+    if result.run_id != record.run_id:
+        return "session and run ids disagree"
+    if record.context.get("case_id") != result.case_id:
+        return "run record case id differs from the session"
+    if record.quality_metrics != result.quality_metrics:
+        return "session and run quality metrics disagree"
+    output_relative = record.artifacts.get("output")
+    if not output_relative or record.output is None:
+        return "run record has no verified output"
+    output = (run_directory / output_relative).resolve()
+    try:
+        output.relative_to(run_directory)
+    except ValueError:
+        return "run output escapes its run directory"
+    if not output.is_file():
+        return "run output is missing"
+    expected_hash = record.output.get("sha256")
+    if not isinstance(expected_hash, str) or sha256_file(output) != expected_hash:
+        return "run output SHA-256 differs from run.json"
+    report_relative = record.artifacts.get("report")
+    if report_relative and not (run_directory / report_relative).is_file():
+        return "run report is missing"
+    return None
+
+
+def _record_case_attempt(
+    attempts: dict[str, list[dict[str, Any]]],
+    result: CaseBenchmarkRecord,
+    *,
+    attempt_status: str,
+    reason: str | None,
+) -> None:
+    history = attempts.setdefault(result.case_id, [])
+    entry = {
+        "attempt": len(history) + 1,
+        "status": attempt_status,
+        "run_id": result.run_id,
+        "run_directory": result.run_directory,
+        "error": reason,
+        "total_seconds": result.total_seconds,
+    }
+    if not history or any(
+        history[-1].get(key) != entry.get(key)
+        for key in ("status", "run_id", "run_directory", "error")
+    ):
+        history.append(entry)
+
+
+def _ordered_results(
+    selected: list[CorpusCase],
+    results: dict[str, CaseBenchmarkRecord],
+) -> list[CaseBenchmarkRecord]:
+    return [results[case.id] for case in selected if case.id in results]
 
 
 def _write_run(directory: Path, record: RunRecord) -> None:

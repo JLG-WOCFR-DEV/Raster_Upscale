@@ -2,16 +2,22 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from unittest.mock import patch
 
 from PIL import Image
 from typer.testing import CliRunner
 
 from raster_upscale import __version__
+from raster_upscale.benchmark.runner import BenchmarkRunner
 from raster_upscale.cli import app
 from raster_upscale.corpus.generate import generate_smoke_corpus
+from raster_upscale.jobs.fingerprint import build_job_fingerprint
 from raster_upscale.jobs.journal import load_job_journal
 from raster_upscale.jobs.schema import JobState
-from raster_upscale.planning.preflight import PreflightPlan
+from raster_upscale.planning.preflight import (
+    PreflightPlan,
+    build_benchmark_plan,
+)
 
 
 def _campaign_plan() -> PreflightPlan:
@@ -78,9 +84,7 @@ def test_version_and_models_have_stable_machine_envelopes() -> None:
         "pisasr",
         "realplksr-nomos-webphoto-4x",
     }
-    lanczos = next(
-        item for item in models["result"]["models"] if item["id"] == "lanczos"
-    )
+    lanczos = next(item for item in models["result"]["models"] if item["id"] == "lanczos")
     assert lanczos["runtime_contract"]["framework"] == "pillow"
     assert lanczos["runtime_contract"]["providers"][0]["id"] == "pillow-cpu"
     assert "general" in lanczos["model_contract"]["domains"]
@@ -115,9 +119,7 @@ def test_run_and_benchmark_json_do_not_mix_human_output(tmp_path: Path) -> None:
     assert dry_run["result"]["dry_run"] is True
     assert dry_run["result"]["plan"]["can_execute"] is True
     assert not (tmp_path / "runs").exists()
-    run = _payload(
-        runner.invoke(app, run_args)
-    )
+    run = _payload(runner.invoke(app, run_args))
     assert run["command"] == "run"
     assert run["result"]["status"] == "succeeded"
     assert Path(run["result"]["output"]).is_file()
@@ -131,9 +133,7 @@ def test_run_and_benchmark_json_do_not_mix_human_output(tmp_path: Path) -> None:
     assert run_job.state is JobState.SUCCEEDED
     assert run_record["context"]["job"]["fingerprint"] == run_job.fingerprint.value
 
-    _, corpus_path = generate_smoke_corpus(
-        tmp_path / "corpus", seed=3, cases_per_family=1
-    )
+    _, corpus_path = generate_smoke_corpus(tmp_path / "corpus", seed=3, cases_per_family=1)
     benchmark = _payload(
         runner.invoke(
             app,
@@ -161,19 +161,258 @@ def test_run_and_benchmark_json_do_not_mix_human_output(tmp_path: Path) -> None:
     assert benchmark["result"]["failed"] == 0
     assert Path(benchmark["result"]["artifacts"]["report"]).is_file()
     session_record = json.loads(
-        Path(benchmark["result"]["session_directory"], "session.json").read_text(
-            encoding="utf-8"
-        )
+        Path(benchmark["result"]["session_directory"], "session.json").read_text(encoding="utf-8")
     )
     assert (
-        session_record["model_session"]["preflight_plan_hash"]
-        == benchmark["result"]["plan_hash"]
+        session_record["model_session"]["preflight_plan_hash"] == benchmark["result"]["plan_hash"]
     )
     benchmark_job = load_job_journal(Path(benchmark["result"]["job_journal"]))
     assert benchmark_job.state is JobState.SUCCEEDED
     assert session_record["model_session"]["job"]["fingerprint"] == (
         benchmark_job.fingerprint.value
     )
+    terminal_resume = _failure_payload(
+        runner.invoke(
+            app,
+            [
+                "benchmark",
+                "run",
+                "--corpus",
+                str(corpus_path),
+                "--model",
+                "lanczos",
+                "--device",
+                "cpu",
+                "--dtype",
+                "uint8",
+                "--limit",
+                "1",
+                "--output-root",
+                str(tmp_path / "benchmarks"),
+                "--resume",
+                benchmark["result"]["session_directory"],
+                "--dry-run",
+                "--json",
+            ],
+        ),
+        exit_code=2,
+    )
+    assert terminal_resume["error"]["code"] == "benchmark.configuration"
+    assert "cannot be resumed" in terminal_resume["error"]["message"]
+
+
+def test_benchmark_cli_resumes_and_reruns_failed_cases(tmp_path: Path) -> None:
+    _, corpus_path = generate_smoke_corpus(
+        tmp_path / "resume-corpus",
+        seed=31,
+        cases_per_family=1,
+        include_technical=False,
+    )
+    output_root = tmp_path / "resume-benchmarks"
+    plan = build_benchmark_plan(
+        corpus_manifest=corpus_path,
+        model_id="lanczos",
+        output_root=output_root,
+        device="cpu",
+        dtype="uint8",
+        seed=42,
+        parameters={},
+        model_path=None,
+        families=None,
+        case_ids=None,
+        limit=1,
+        continue_on_error=True,
+    )
+    with patch(
+        "raster_upscale.benchmark.runner.attach_roi_artifacts",
+        side_effect=ValueError("first attempt failed"),
+    ):
+        _, session_directory = BenchmarkRunner().run(
+            corpus_manifest=corpus_path,
+            model_id="lanczos",
+            output_root=output_root,
+            device="cpu",
+            dtype="uint8",
+            seed=42,
+            parameters={},
+            limit=1,
+            preflight_plan_hash=plan.plan_hash,
+            job_fingerprint=build_job_fingerprint(plan),
+        )
+
+    resumed = _payload(
+        CliRunner().invoke(
+            app,
+            [
+                "benchmark",
+                "run",
+                "--corpus",
+                str(corpus_path),
+                "--model",
+                "lanczos",
+                "--device",
+                "cpu",
+                "--dtype",
+                "uint8",
+                "--limit",
+                "1",
+                "--output-root",
+                str(output_root),
+                "--resume",
+                str(session_directory),
+                "--rerun-failed",
+                "--json",
+            ],
+        )
+    )
+
+    assert resumed["result"]["resumed"] is True
+    assert resumed["result"]["attempts"] == 2
+    assert resumed["result"]["succeeded"] == 1
+    assert resumed["result"]["failed"] == 0
+    assert load_job_journal(session_directory / "job.json").state is JobState.SUCCEEDED
+
+
+def test_campaign_cli_resumes_partial_job_and_child_session(tmp_path: Path) -> None:
+    _, corpus_path = generate_smoke_corpus(
+        tmp_path / "campaign-resume-corpus",
+        seed=32,
+        cases_per_family=1,
+        include_technical=False,
+    )
+    campaign_path = tmp_path / "campaign-resume.json"
+    campaign_path.write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "id": "resume-campaign",
+                "title": "Resume campaign",
+                "corpus": str(corpus_path),
+                "benchmarks": [
+                    {
+                        "id": "lanczos-cpu",
+                        "model": "lanczos",
+                        "device": "cpu",
+                        "dtype": "uint8",
+                        "output_root": str(tmp_path / "campaign-resume-benchmarks"),
+                        "limit": 1,
+                    }
+                ],
+                "evaluation_output": str(tmp_path / "campaign-resume-evaluations"),
+            }
+        ),
+        encoding="utf-8",
+    )
+    base_args = [
+        "campaign",
+        "run",
+        str(campaign_path),
+        "--skip-judges",
+        "--json",
+    ]
+    runner = CliRunner()
+    with patch(
+        "raster_upscale.benchmark.runner.attach_roi_artifacts",
+        side_effect=ValueError("transient campaign failure"),
+    ):
+        first_result = runner.invoke(app, base_args)
+    assert first_result.exit_code == 1, first_result.output
+    first = json.loads(first_result.stdout)
+    assert first["status"] == "partial"
+    job_path = Path(first["result"]["benchmarks"]["job_journal"])
+    assert load_job_journal(job_path).state is JobState.PARTIAL
+
+    resumed = _payload(
+        runner.invoke(
+            app,
+            [
+                *base_args,
+                "--resume",
+                str(job_path),
+                "--rerun-failed",
+            ],
+        )
+    )
+
+    benchmarks = resumed["result"]["benchmarks"]
+    assert benchmarks["resumed"] is True
+    assert benchmarks["attempts"] == 2
+    assert benchmarks["benchmarks"]["lanczos-cpu"]["failed"] == 0
+    assert load_job_journal(job_path).state is JobState.SUCCEEDED
+
+
+def test_judge_cli_resumes_partial_job_and_passes_prior_results(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    import raster_upscale.campaign.judge_runner as judge_module
+    import raster_upscale.cli as cli_module
+
+    session = tmp_path / "judge-resume-session"
+    session.mkdir()
+    (session / "session.json").write_text("{}", encoding="utf-8")
+    output = tmp_path / "judge-resume-output"
+    monkeypatch.setattr(cli_module, "build_judge_plan", lambda **_kwargs: _judge_plan())
+    calls: list[dict] = []
+
+    def fake_run_judges(**kwargs):
+        calls.append(kwargs)
+        if len(calls) == 1:
+            return {
+                "judges": {
+                    "lpips": {
+                        "ok": False,
+                        "exit_code": 1,
+                        "output_dir": str(output / "lpips"),
+                    }
+                },
+                "all_ok": False,
+                "output": str(output),
+            }
+        return {
+            "judges": {
+                "lpips": {
+                    "ok": True,
+                    "exit_code": 0,
+                    "output_dir": str(output / "lpips"),
+                }
+            },
+            "all_ok": True,
+            "output": str(output),
+        }
+
+    monkeypatch.setattr(judge_module, "run_judges", fake_run_judges)
+    base_args = [
+        "judge",
+        "run",
+        "--session",
+        str(session),
+        "--output",
+        str(output),
+        "--lpips",
+        "--no-scoreboard",
+        "--no-matrix-slice",
+        "--no-summary",
+        "--json",
+    ]
+    runner = CliRunner()
+    first_result = runner.invoke(app, base_args)
+    assert first_result.exit_code == 1, first_result.output
+    first = json.loads(first_result.stdout)
+    job_path = Path(first["result"]["job_journal"])
+
+    resumed = _payload(
+        runner.invoke(
+            app,
+            [*base_args, "--resume", str(job_path), "--rerun-failed"],
+        )
+    )
+
+    assert calls[1]["resume_results"]["lpips"]["ok"] is False
+    assert calls[1]["rerun_failed"] is True
+    assert resumed["result"]["resumed"] is True
+    assert resumed["result"]["attempts"] == 2
+    assert load_job_journal(job_path).state is JobState.SUCCEEDED
 
 
 def test_explicit_plain_progress_keeps_json_stdout_clean(tmp_path: Path) -> None:
@@ -264,7 +503,9 @@ def test_evaluation_campaign_and_judge_json_envelopes(
         "run_campaign_benchmarks",
         lambda *_args, **_kwargs: bench_report,
     )
-    monkeypatch.setattr(cli_module, "build_campaign_plan", lambda *_args, **_kwargs: _campaign_plan())
+    monkeypatch.setattr(
+        cli_module, "build_campaign_plan", lambda *_args, **_kwargs: _campaign_plan()
+    )
     campaign = _payload(
         runner.invoke(
             app,
@@ -273,9 +514,7 @@ def test_evaluation_campaign_and_judge_json_envelopes(
     )
     assert campaign["command"] == "campaign.run"
     assert campaign["result"] == {"benchmarks": bench_report, "judges": None}
-    campaign_job = load_job_journal(
-        Path(campaign["result"]["benchmarks"]["job_journal"])
-    )
+    campaign_job = load_job_journal(Path(campaign["result"]["benchmarks"]["job_journal"]))
     assert campaign_job.state is JobState.SUCCEEDED
 
     campaign_judge_report = {
@@ -309,9 +548,9 @@ def test_evaluation_campaign_and_judge_json_envelopes(
         runner.invoke(app, ["campaign", "judge", str(campaign_path), "--json"])
     )
     assert campaign_judged["command"] == "campaign.judge"
-    assert load_job_journal(
-        Path(campaign_judged["result"]["job_journal"])
-    ).state is JobState.SUCCEEDED
+    assert (
+        load_job_journal(Path(campaign_judged["result"]["job_journal"])).state is JobState.SUCCEEDED
+    )
 
     session = tmp_path / "session"
     session.mkdir()
@@ -324,9 +563,7 @@ def test_evaluation_campaign_and_judge_json_envelopes(
         "run_judges",
         lambda **_kwargs: judge_report,
     )
-    monkeypatch.setattr(
-        cli_module, "build_judge_plan", lambda **_kwargs: _judge_plan()
-    )
+    monkeypatch.setattr(cli_module, "build_judge_plan", lambda **_kwargs: _judge_plan())
     judged = _payload(
         runner.invoke(
             app,
@@ -410,7 +647,9 @@ def test_json_failures_use_structured_errors_and_exit_taxonomy(
         raise CampaignError("invalid campaign")
 
     monkeypatch.setattr(campaign_module, "run_campaign_benchmarks", fail_campaign)
-    monkeypatch.setattr(cli_module, "build_campaign_plan", lambda *_args, **_kwargs: _campaign_plan())
+    monkeypatch.setattr(
+        cli_module, "build_campaign_plan", lambda *_args, **_kwargs: _campaign_plan()
+    )
     bad_campaign = _failure_payload(
         runner.invoke(app, ["campaign", "run", str(campaign_path), "--json"]),
         exit_code=2,
@@ -462,7 +701,9 @@ def test_partial_machine_results_exit_one_without_failed_envelope(
             }
         },
     )
-    monkeypatch.setattr(cli_module, "build_campaign_plan", lambda *_args, **_kwargs: _campaign_plan())
+    monkeypatch.setattr(
+        cli_module, "build_campaign_plan", lambda *_args, **_kwargs: _campaign_plan()
+    )
     runner = CliRunner()
     campaign = _failure_payload(
         runner.invoke(
@@ -473,9 +714,10 @@ def test_partial_machine_results_exit_one_without_failed_envelope(
     )
     assert campaign["status"] == "partial"
     assert campaign["error"] is None
-    assert load_job_journal(
-        Path(campaign["result"]["benchmarks"]["job_journal"])
-    ).state is JobState.PARTIAL
+    assert (
+        load_job_journal(Path(campaign["result"]["benchmarks"]["job_journal"])).state
+        is JobState.PARTIAL
+    )
 
     session = tmp_path / "session"
     session.mkdir()
@@ -487,9 +729,7 @@ def test_partial_machine_results_exit_one_without_failed_envelope(
             "judges": {"lpips": {"ok": False, "output_dir": None}},
         },
     )
-    monkeypatch.setattr(
-        cli_module, "build_judge_plan", lambda **_kwargs: _judge_plan()
-    )
+    monkeypatch.setattr(cli_module, "build_judge_plan", lambda **_kwargs: _judge_plan())
     judged = _failure_payload(
         runner.invoke(
             app,

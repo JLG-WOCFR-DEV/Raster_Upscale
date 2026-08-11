@@ -7,10 +7,10 @@ Cette roadmap ne traite pas chaque idée comme une obligation. Elle ordonne uniq
 options et améliorations qui renforcent le produit sans affaiblir sa reproductibilité.
 
 État d'exécution local au 11 août 2026 : `G0` et `G1` sont intégrés et validés ; `J1`, `J2`,
-`J3`, `J8` et `J10` sont implémentés. L'option GitHub « immutable releases » reste volontairement différée à la demande
+`J3`, `J4`, `J8` et `J10` sont implémentés. L'option GitHub « immutable releases » reste volontairement différée à la demande
 du propriétaire et ne remet pas en cause l'immuabilité des artefacts construits localement.
-La prochaine ligne d'exécution est la reprise `J4`, maintenant que l'annulation ferme les
-workers et publie un état `interrupted` durable.
+La prochaine ligne d'exécution est le batch utilisateur `J5`, construit sur les fingerprints,
+l'annulation et la reprise désormais validés de benchmark, campagne et juges.
 
 Elle s'appuie sur l'[état de l'art open source et commercial au 9 août
 2026](STATE_OF_THE_ART_2026.md). Une capacité décrite par un fournisseur ou un papier reste
@@ -270,5 +270,5 @@ workflows essentiels sont accessibles au clavier.
 - Content Credentials C2PA 2.4 signés ; conserver d'abord le sidecar de preuve, puis évaluer
   signature, identité et interopérabilité après stabilisation des exports.
 
-La prochaine action recommandée est J4 : reprise déterministe, nouvelles tentatives et refus
-de tout succès dont le fingerprint a divergé.
+La prochaine action recommandée est J5 : batch utilisateur déterministe et borné, avec une
+seule lane d'inférence et le même journal reprenable que les benchmarks.

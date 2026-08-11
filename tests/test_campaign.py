@@ -135,6 +135,90 @@ def test_judge_lpips_and_scoreboard(tmp_path: Path) -> None:
     assert all(update.operation_id == "judge-fixture" for update in updates)
 
 
+def test_judges_resume_reuses_only_unchanged_hashed_outputs(tmp_path: Path) -> None:
+    first = _tiny_session(tmp_path / "resume-A", model="model-a", psnr=30.0)
+    second = _tiny_session(tmp_path / "resume-B", model="model-b", psnr=25.0)
+    output = tmp_path / "resume-judges"
+    cancellation = CancellationToken()
+
+    def cancel_after_lpips(update) -> None:
+        if update.phase == "judges" and update.current == 1:
+            cancellation.cancel("stop after lpips", source="test")
+
+    with pytest.raises(JobInterrupted) as raised:
+        run_judges(
+            sessions=[first, second],
+            output_directory=output,
+            judges=["lpips", "redgradation"],
+            progress=cancel_after_lpips,
+            cancellation=cancellation,
+        )
+    completed = raised.value.details["completed_judges"]
+    assert completed["lpips"]["artifacts_sha256"]
+
+    resumed = run_judges(
+        sessions=[first, second],
+        output_directory=output,
+        judges=["lpips", "redgradation"],
+        resume_results=completed,
+    )
+    assert resumed["judges"]["lpips"]["reused"] is True
+    assert resumed["judges"]["redgradation"]["reused"] is False
+
+    lpips_artifact = next((output / "lpips").glob("*.json"))
+    lpips_artifact.write_text("{}", encoding="utf-8")
+    rerun = run_judges(
+        sessions=[first, second],
+        output_directory=output,
+        judges=["lpips"],
+        resume_results=resumed["judges"],
+    )
+    assert rerun["judges"]["lpips"]["reused"] is False
+
+
+def test_judge_retry_preserves_each_subprocess_attempt(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    session = tmp_path / "retry-session"
+    session.mkdir()
+    attempts = 0
+
+    def flaky_command(
+        command,
+        *,
+        cwd,
+        output_directory,
+        cancellation,
+    ):
+        nonlocal attempts
+        attempts += 1
+        return {
+            "command": command,
+            "exit_code": 0 if attempts == 3 else 1,
+            "output_dir": str(output_directory),
+            "stdout_tail": "",
+            "stderr_tail": "transient" if attempts < 3 else "",
+            "ok": attempts == 3,
+        }
+
+    monkeypatch.setattr(judge_runner, "_run_command", flaky_command)
+    result = run_judges(
+        sessions=[session],
+        output_directory=tmp_path / "retry-output",
+        judges=["lpips"],
+        retry=2,
+    )
+
+    assert attempts == 3
+    assert result["judges"]["lpips"]["ok"] is True
+    assert [attempt["exit_code"] for attempt in result["judges"]["lpips"]["attempts"]] == [
+        1,
+        1,
+        0,
+    ]
+
+
 def test_judge_subprocess_is_terminated_on_cancellation(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

@@ -83,6 +83,37 @@ def test_job_journal_records_attempts_recovery_and_retry(tmp_path: Path) -> None
     assert record.transitions[2].details == {"recovered": True}
 
 
+def test_job_resume_recovers_running_and_requires_exact_fingerprint(tmp_path: Path) -> None:
+    path = tmp_path / "resume-job.json"
+    fingerprint = _fingerprint(tmp_path, seed=42)
+    journal = JobJournal.create(path, fingerprint)
+    journal.start()
+
+    resumed = JobJournal.open(path)
+    resumed.resume(fingerprint)
+    assert resumed.record.state is JobState.RUNNING
+    assert [attempt.state for attempt in resumed.record.attempts] == [
+        JobState.INTERRUPTED,
+        JobState.RUNNING,
+    ]
+    assert resumed.record.transitions[-2].details == {"recovered": True}
+
+    resumed.interrupt()
+    with pytest.raises(JobJournalError, match="fingerprint differs"):
+        resumed.resume(_fingerprint(tmp_path, seed=43))
+
+
+def test_job_resume_refuses_terminal_states(tmp_path: Path) -> None:
+    path = tmp_path / "terminal-job.json"
+    fingerprint = _fingerprint(tmp_path)
+    journal = JobJournal.create(path, fingerprint)
+    journal.start()
+    journal.succeed({"run_id": "done"})
+
+    with pytest.raises(JobJournalError, match="cannot be resumed"):
+        journal.resume(fingerprint)
+
+
 def test_job_failure_before_first_attempt_preserves_structured_error(tmp_path: Path) -> None:
     path = tmp_path / "job.json"
     journal = JobJournal.create(path, _fingerprint(tmp_path))

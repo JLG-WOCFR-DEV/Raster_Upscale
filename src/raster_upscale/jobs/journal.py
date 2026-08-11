@@ -11,6 +11,7 @@ from pydantic import ValidationError
 
 from raster_upscale.jobs.schema import (
     ALLOWED_JOB_TRANSITIONS,
+    RETRYABLE_JOB_STATES,
     JobAttemptRecord,
     JobErrorRecord,
     JobFingerprint,
@@ -114,6 +115,29 @@ class JobJournal:
 
     def start(self, *, reason: str = "execution started") -> JobJournalRecord:
         return self._transition(JobState.RUNNING, reason=reason)
+
+    def resume(
+        self,
+        fingerprint: JobFingerprint,
+        *,
+        reason: str = "explicit resume",
+    ) -> JobJournalRecord:
+        disk = load_job_journal(self.path)
+        if disk.fingerprint != fingerprint:
+            raise JobJournalError(
+                "resume fingerprint differs from the journal; inputs, model, parameters, "
+                "destination or protocol changed"
+            )
+        self.record = disk
+        if self.record.state is JobState.RUNNING:
+            self.recover_running_as_interrupted(
+                reason="explicit resume recovered a job left running"
+            )
+        if self.record.state not in RETRYABLE_JOB_STATES:
+            raise JobJournalError(
+                f"job in state {self.record.state.value!r} cannot be resumed"
+            )
+        return self.start(reason=reason)
 
     def succeed(
         self,
