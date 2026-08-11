@@ -13,11 +13,12 @@ du propriétaire et ne remet pas en cause l'immuabilité des artefacts construit
 et les sept rankers partagent désormais le même chargement typé, les mêmes jointures et les
 mêmes exports atomiques. `run.json` est leur source de vérité ; `session.json` n'est qu'un index
 rétrocompatible. Les axes, profils, IC descriptifs, strates et fronts de Pareto sont versionnés,
-sans score global implicite. La prochaine ligne d'exécution est `M4`, la couche services et le
-split CLI progressif. Sa première tranche est intégrée pour les diagnostics et les lectures du
-catalogue de modèles. La seconde tranche déplace aussi toutes les mutations du cache de modèles
+sans score global implicite. La fondation `M4` est intégrée : diagnostics et lectures du catalogue
+de modèles constituent sa première tranche. La seconde déplace toutes les mutations du cache de modèles
 derrière un service typé ; la troisième fait de même pour l'export et la validation canonique des
-recettes. Les autres domaines restent à déplacer.
+recettes. Le rendu des enveloppes machine, erreurs, interruptions, preflights et conflits est
+également centralisé hors du monolithe. `M5` peut maintenant extraire les sous-apps une par une ;
+les services des autres domaines seront introduits au fil de ces extractions.
 
 Elle s'appuie sur l'[état de l'art open source et commercial au 9 août
 2026](STATE_OF_THE_ART_2026.md). Une capacité décrite par un fournisseur ou un papier reste
@@ -277,6 +278,6 @@ workflows essentiels sont accessibles au clavier.
 - Content Credentials C2PA 2.4 signés ; conserver d'abord le sidecar de preuve, puis évaluer
   signature, identité et interopérabilité après stabilisation des exports.
 
-La prochaine action recommandée reste M4 : poursuivre la couche services testable avec un autre
-domaine borné, puis déplacer les sous-commandes progressivement, sans big-bang ni changement de
-contrat CLI.
+La prochaine action recommandée passe à la première tranche M5 : extraire une sous-app déjà adossée
+à des services testés, puis vérifier ses snapshots `--help`, JSON et codes de sortie avant toute
+autre extraction.

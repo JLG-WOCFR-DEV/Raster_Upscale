@@ -1,0 +1,159 @@
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+import typer
+
+from raster_upscale.conflicts import (
+    ConflictPolicy,
+    ConflictResolution,
+    normalize_conflict_policy,
+    resolve_destination,
+)
+from raster_upscale.contracts.machine import (
+    MachineError,
+    MachineResultEnvelope,
+    MachineResultStatus,
+    write_machine_result,
+)
+from raster_upscale.jobs.cancellation import JobInterrupted
+from raster_upscale.planning.preflight import PreflightPlan
+
+
+def parse_parameters(values: list[str]) -> dict[str, Any]:
+    parsed: dict[str, Any] = {}
+    for item in values:
+        if "=" not in item:
+            raise ValueError(f"Invalid --param '{item}'; expected key=value")
+        key, raw = item.split("=", 1)
+        key = key.strip()
+        if not key:
+            raise ValueError("parameter key cannot be empty")
+        try:
+            value = json.loads(raw)
+        except json.JSONDecodeError:
+            value = raw
+        parsed[key] = value
+    return parsed
+
+
+def emit_machine_result(
+    command: str,
+    result: dict[str, Any],
+    *,
+    status: MachineResultStatus = MachineResultStatus.SUCCEEDED,
+) -> None:
+    write_machine_result(
+        sys.stdout,
+        MachineResultEnvelope(command=command, status=status, result=result),
+    )
+
+
+def exit_with_error(
+    *,
+    as_json: bool,
+    command: str,
+    code: str,
+    message: str,
+    exit_code: int,
+    details: dict[str, Any] | None = None,
+    retryable: bool = False,
+) -> None:
+    if exit_code not in {1, 2, 130}:
+        raise ValueError(f"unsupported CLI failure exit code: {exit_code}")
+    if as_json:
+        write_machine_result(
+            sys.stdout,
+            MachineResultEnvelope(
+                command=command,
+                status=MachineResultStatus.FAILED,
+                error=MachineError(
+                    code=code,
+                    message=message,
+                    details=details or {},
+                    retryable=retryable,
+                ),
+            ),
+        )
+    else:
+        typer.echo(f"Error [{code}]: {message}", err=True)
+        if details:
+            for name, value in details.items():
+                typer.echo(f"  {name}: {value}", err=True)
+    raise typer.Exit(exit_code)
+
+
+def exit_interrupted(
+    *,
+    as_json: bool,
+    command: str,
+    interruption: JobInterrupted,
+) -> None:
+    exit_with_error(
+        as_json=as_json,
+        command=command,
+        code=f"{command}.interrupted",
+        message=str(interruption),
+        details={"source": interruption.source, **interruption.details},
+        retryable=True,
+        exit_code=130,
+    )
+
+
+def handle_preflight(
+    plan: PreflightPlan,
+    *,
+    as_json: bool,
+    dry_run: bool,
+) -> bool:
+    payload = {"dry_run": dry_run, "plan": plan.model_dump(mode="json")}
+    if not plan.can_execute:
+        if as_json:
+            write_machine_result(
+                sys.stdout,
+                MachineResultEnvelope(
+                    command=plan.command,
+                    status=MachineResultStatus.FAILED,
+                    result=payload,
+                    error=MachineError(
+                        code="preflight.failed",
+                        message="Preflight checks failed",
+                        details={
+                            "failed_checks": [
+                                check.model_dump(mode="json")
+                                for check in plan.checks
+                                if check.status.value == "failed"
+                            ]
+                        },
+                    ),
+                ),
+            )
+        else:
+            typer.echo(f"Plan: {plan.plan_hash}")
+            for check in plan.checks:
+                typer.echo(f"  {check.status.value:<7} {check.code}: {check.detail}")
+            typer.echo("Error [preflight.failed]: preflight checks failed", err=True)
+        raise typer.Exit(2)
+    if not dry_run:
+        return False
+    if as_json:
+        emit_machine_result(plan.command, payload)
+    else:
+        typer.echo(f"Plan: {plan.plan_hash}")
+        for check in plan.checks:
+            typer.echo(f"  {check.status.value:<7} {check.code}: {check.detail}")
+        typer.echo("Dry-run only; no files were written and no model was loaded.")
+    return True
+
+
+def resolve_cli_conflict(
+    destination: Path,
+    policy: ConflictPolicy,
+    *,
+    overwrite: bool,
+) -> ConflictResolution:
+    effective = normalize_conflict_policy(policy, legacy_overwrite=overwrite)
+    return resolve_destination(destination, policy=effective)

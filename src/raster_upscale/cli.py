@@ -23,17 +23,26 @@ from raster_upscale.bundles.archive import (
     verify_session_bundle,
 )
 from raster_upscale.bundles.schema import BundlePrivacyProfile
-from raster_upscale.conflicts import (
-    ConflictPolicy,
-    normalize_conflict_policy,
-    resolve_destination,
+from raster_upscale.cli_support import (
+    emit_machine_result as _emit_machine_result,
 )
-from raster_upscale.contracts.machine import (
-    MachineError,
-    MachineResultEnvelope,
-    MachineResultStatus,
-    write_machine_result,
+from raster_upscale.cli_support import (
+    exit_interrupted as _exit_interrupted,
 )
+from raster_upscale.cli_support import (
+    exit_with_error as _exit_with_error,
+)
+from raster_upscale.cli_support import (
+    handle_preflight as _handle_preflight,
+)
+from raster_upscale.cli_support import (
+    parse_parameters as _parse_parameters,
+)
+from raster_upscale.cli_support import (
+    resolve_cli_conflict as _resolve_cli_conflict,
+)
+from raster_upscale.conflicts import ConflictPolicy
+from raster_upscale.contracts.machine import MachineResultStatus
 from raster_upscale.corpus.degradation_matrix import (
     DEFAULT_JPEG_QUALITIES,
     DEFAULT_SCALES,
@@ -64,7 +73,6 @@ from raster_upscale.jobs.schema import (
 from raster_upscale.manifests.repository import ManifestError
 from raster_upscale.models.cache import ModelAssetError
 from raster_upscale.planning.preflight import (
-    PreflightPlan,
     build_batch_plan,
     build_benchmark_plan,
     build_campaign_judge_plan,
@@ -2514,142 +2522,6 @@ def session_compare(
         typer.echo(format_compare_text(report), nl=False)
     if report.get("left_errors") or report.get("right_errors"):
         raise typer.Exit(1)
-
-
-def _parse_parameters(values: list[str]) -> dict[str, Any]:
-    parsed: dict[str, Any] = {}
-    for item in values:
-        if "=" not in item:
-            raise ValueError(f"Invalid --param '{item}'; expected key=value")
-        key, raw = item.split("=", 1)
-        key = key.strip()
-        if not key:
-            raise ValueError("parameter key cannot be empty")
-        try:
-            value = json.loads(raw)
-        except json.JSONDecodeError:
-            value = raw
-        parsed[key] = value
-    return parsed
-
-
-def _emit_machine_result(
-    command: str,
-    result: dict[str, Any],
-    *,
-    status: MachineResultStatus = MachineResultStatus.SUCCEEDED,
-) -> None:
-    write_machine_result(
-        sys.stdout,
-        MachineResultEnvelope(command=command, status=status, result=result),
-    )
-
-
-def _exit_with_error(
-    *,
-    as_json: bool,
-    command: str,
-    code: str,
-    message: str,
-    exit_code: int,
-    details: dict[str, Any] | None = None,
-    retryable: bool = False,
-) -> None:
-    if exit_code not in {1, 2, 130}:
-        raise ValueError(f"unsupported CLI failure exit code: {exit_code}")
-    if as_json:
-        write_machine_result(
-            sys.stdout,
-            MachineResultEnvelope(
-                command=command,
-                status=MachineResultStatus.FAILED,
-                error=MachineError(
-                    code=code,
-                    message=message,
-                    details=details or {},
-                    retryable=retryable,
-                ),
-            ),
-        )
-    else:
-        typer.echo(f"Error [{code}]: {message}", err=True)
-        if details:
-            for name, value in details.items():
-                typer.echo(f"  {name}: {value}", err=True)
-    raise typer.Exit(exit_code)
-
-
-def _exit_interrupted(
-    *,
-    as_json: bool,
-    command: str,
-    interruption: JobInterrupted,
-) -> None:
-    _exit_with_error(
-        as_json=as_json,
-        command=command,
-        code=f"{command}.interrupted",
-        message=str(interruption),
-        details={"source": interruption.source, **interruption.details},
-        retryable=True,
-        exit_code=130,
-    )
-
-
-def _handle_preflight(
-    plan: PreflightPlan,
-    *,
-    as_json: bool,
-    dry_run: bool,
-) -> bool:
-    payload = {"dry_run": dry_run, "plan": plan.model_dump(mode="json")}
-    if not plan.can_execute:
-        if as_json:
-            write_machine_result(
-                sys.stdout,
-                MachineResultEnvelope(
-                    command=plan.command,
-                    status=MachineResultStatus.FAILED,
-                    result=payload,
-                    error=MachineError(
-                        code="preflight.failed",
-                        message="Preflight checks failed",
-                        details={
-                            "failed_checks": [
-                                check.model_dump(mode="json")
-                                for check in plan.checks
-                                if check.status.value == "failed"
-                            ]
-                        },
-                    ),
-                ),
-            )
-        else:
-            typer.echo(f"Plan: {plan.plan_hash}")
-            for check in plan.checks:
-                typer.echo(f"  {check.status.value:<7} {check.code}: {check.detail}")
-            typer.echo("Error [preflight.failed]: preflight checks failed", err=True)
-        raise typer.Exit(2)
-    if not dry_run:
-        return False
-    if as_json:
-        _emit_machine_result(plan.command, payload)
-    else:
-        typer.echo(f"Plan: {plan.plan_hash}")
-        for check in plan.checks:
-            typer.echo(f"  {check.status.value:<7} {check.code}: {check.detail}")
-        typer.echo("Dry-run only; no files were written and no model was loaded.")
-    return True
-
-
-def _resolve_cli_conflict(
-    destination: Path,
-    policy: ConflictPolicy,
-    *,
-    overwrite: bool,
-):
-    effective = normalize_conflict_policy(policy, legacy_overwrite=overwrite)
-    return resolve_destination(destination, policy=effective)
 
 
 if __name__ == "__main__":

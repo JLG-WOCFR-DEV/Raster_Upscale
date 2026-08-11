@@ -5,10 +5,11 @@
 ### Application service boundary
 
 - environment diagnostics, model catalog/readiness queries, and managed model-asset mutations are
-  typed services with no Typer
+  typed services with no Typer dependency and direct unit tests;
 - recipe export, conflict handling, persistence, and canonical validation use the same typed
   service boundary
-  dependency and direct unit tests;
+- machine envelopes, structured failures, interruptions, preflight rendering, parameter parsing,
+  and compatibility conflict handling share one CLI presentation adapter
 - `doctor` now emits a stable accelerator shape even when optional runtimes are absent;
 - existing human output and machine envelopes remain CLI concerns and retain their contracts.
 

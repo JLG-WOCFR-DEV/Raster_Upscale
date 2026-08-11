@@ -65,7 +65,8 @@ the CLI and the future desktop controller consume the same records. Recipe expor
 resolution, persistence, and canonical validation follow the same boundary.
 
 CLI handlers retain option declarations and human rendering. Machine envelopes, exit codes and
-error rendering remain at the CLI boundary. Domain and service exceptions cross that boundary
+error rendering remain at the CLI boundary and share the centralized `cli_support` adapter rather
+than duplicating protocol logic in commands. Domain and service exceptions cross that boundary
 without being converted into presentation-specific errors inside the service.
 
 ## Ownership boundaries
