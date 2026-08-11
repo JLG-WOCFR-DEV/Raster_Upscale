@@ -9,7 +9,6 @@ import sys
 from pathlib import Path
 from typing import Any
 
-
 EXPECTED_REVISION = "9c76e12e261d1980148738a0cff41e5e27d18c9f"
 
 

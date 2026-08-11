@@ -14,7 +14,6 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
-
 DEFAULT_REPO_DIR = "models--numz--SeedVR2_comfyUI"
 DEFAULT_HUB = Path.home() / ".cache" / "huggingface" / "hub"
 
