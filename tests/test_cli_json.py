@@ -100,6 +100,12 @@ def test_version_and_models_have_stable_machine_envelopes() -> None:
     assert shown["result"]["model"]["id"] == "lanczos"
     assert shown["result"]["readiness"]["runtime_ready"] is True
 
+    backends = _payload(runner.invoke(app, ["models", "backends", "--json"]))
+    assert backends["command"] == "models.backends"
+    assert backends["result"]["catalog"]["bakeoff"]["status"] == "pending-hardware"
+    assert backends["result"]["probe"]["selection"] is None
+    assert backends["result"]["probe"]["environment_sha256"]
+
 
 def test_run_and_benchmark_json_do_not_mix_human_output(tmp_path: Path) -> None:
     source = tmp_path / "source.png"

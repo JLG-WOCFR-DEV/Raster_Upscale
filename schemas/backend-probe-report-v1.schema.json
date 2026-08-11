@@ -1,0 +1,208 @@
+{
+  "$defs": {
+    "BackendIntegrationStatus": {
+      "enum": [
+        "integrated",
+        "candidate",
+        "rejected"
+      ],
+      "title": "BackendIntegrationStatus",
+      "type": "string"
+    },
+    "BackendProbeRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "backend_id": {
+          "title": "Backend Id",
+          "type": "string"
+        },
+        "integration_status": {
+          "$ref": "#/$defs/BackendIntegrationStatus"
+        },
+        "notes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "package_versions": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Package Versions",
+          "type": "object"
+        },
+        "providers": {
+          "items": {
+            "$ref": "#/$defs/ProviderProbeRecord"
+          },
+          "title": "Providers",
+          "type": "array"
+        },
+        "qualification_status": {
+          "$ref": "#/$defs/BackendQualificationStatus"
+        }
+      },
+      "required": [
+        "backend_id",
+        "integration_status",
+        "qualification_status",
+        "package_versions",
+        "providers"
+      ],
+      "title": "BackendProbeRecord",
+      "type": "object"
+    },
+    "BackendQualificationStatus": {
+      "enum": [
+        "reference",
+        "probe-only",
+        "qualified",
+        "rejected"
+      ],
+      "title": "BackendQualificationStatus",
+      "type": "string"
+    },
+    "ProviderProbeRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "actual_provider": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Actual Provider"
+        },
+        "declared_provider": {
+          "title": "Declared Provider",
+          "type": "string"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        },
+        "requested_device": {
+          "title": "Requested Device",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/ProviderProbeStatus"
+        }
+      },
+      "required": [
+        "declared_provider",
+        "requested_device",
+        "status"
+      ],
+      "title": "ProviderProbeRecord",
+      "type": "object"
+    },
+    "ProviderProbeStatus": {
+      "enum": [
+        "available",
+        "unavailable",
+        "unverified"
+      ],
+      "title": "ProviderProbeStatus",
+      "type": "string"
+    }
+  },
+  "$id": "https://raster-upscale.local/schemas/backend-probe-report-v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "backends": {
+      "items": {
+        "$ref": "#/$defs/BackendProbeRecord"
+      },
+      "title": "Backends",
+      "type": "array"
+    },
+    "bakeoff_status": {
+      "enum": [
+        "pending-hardware",
+        "running",
+        "complete",
+        "rejected"
+      ],
+      "title": "Bakeoff Status",
+      "type": "string"
+    },
+    "environment_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Environment Sha256",
+      "type": "string"
+    },
+    "machine": {
+      "title": "Machine",
+      "type": "string"
+    },
+    "os": {
+      "title": "Os",
+      "type": "string"
+    },
+    "os_release": {
+      "title": "Os Release",
+      "type": "string"
+    },
+    "python": {
+      "title": "Python",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "selection": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Selection"
+    },
+    "selection_reason": {
+      "title": "Selection Reason",
+      "type": "string"
+    }
+  },
+  "required": [
+    "os",
+    "os_release",
+    "machine",
+    "python",
+    "environment_sha256",
+    "backends",
+    "bakeoff_status",
+    "selection_reason"
+  ],
+  "title": "BackendProbeReport",
+  "type": "object"
+}

@@ -1,0 +1,360 @@
+{
+  "$defs": {
+    "BackendBakeoffPlan": {
+      "additionalProperties": false,
+      "properties": {
+        "acceptance_thresholds_status": {
+          "enum": [
+            "calibration-required",
+            "frozen"
+          ],
+          "title": "Acceptance Thresholds Status",
+          "type": "string"
+        },
+        "candidate_backends": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "title": "Candidate Backends",
+          "type": "array"
+        },
+        "fixture_model_id": {
+          "title": "Fixture Model Id",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "invariants": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Invariants",
+          "type": "array"
+        },
+        "measured_runs": {
+          "minimum": 3,
+          "title": "Measured Runs",
+          "type": "integer"
+        },
+        "reference_backend": {
+          "title": "Reference Backend",
+          "type": "string"
+        },
+        "required_measurements": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Required Measurements",
+          "type": "array"
+        },
+        "required_targets": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Required Targets",
+          "type": "array"
+        },
+        "status": {
+          "enum": [
+            "pending-hardware",
+            "running",
+            "complete",
+            "rejected"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "warmup_runs": {
+          "minimum": 1,
+          "title": "Warmup Runs",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "reference_backend",
+        "candidate_backends",
+        "fixture_model_id",
+        "required_targets",
+        "warmup_runs",
+        "measured_runs",
+        "required_measurements",
+        "invariants",
+        "acceptance_thresholds_status",
+        "status"
+      ],
+      "title": "BackendBakeoffPlan",
+      "type": "object"
+    },
+    "BackendIntegrationStatus": {
+      "enum": [
+        "integrated",
+        "candidate",
+        "rejected"
+      ],
+      "title": "BackendIntegrationStatus",
+      "type": "string"
+    },
+    "BackendPackageSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "distribution": {
+          "title": "Distribution",
+          "type": "string"
+        },
+        "import_name": {
+          "title": "Import Name",
+          "type": "string"
+        },
+        "version_constraint": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version Constraint"
+        }
+      },
+      "required": [
+        "distribution",
+        "import_name"
+      ],
+      "title": "BackendPackageSpec",
+      "type": "object"
+    },
+    "BackendProviderSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "device": {
+          "title": "Device",
+          "type": "string"
+        },
+        "dtypes": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Dtypes",
+          "type": "array"
+        },
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "platforms": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Platforms",
+          "type": "array"
+        },
+        "upstream_provider": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Upstream Provider"
+        }
+      },
+      "required": [
+        "id",
+        "device",
+        "platforms",
+        "dtypes"
+      ],
+      "title": "BackendProviderSpec",
+      "type": "object"
+    },
+    "BackendQualificationStatus": {
+      "enum": [
+        "reference",
+        "probe-only",
+        "qualified",
+        "rejected"
+      ],
+      "title": "BackendQualificationStatus",
+      "type": "string"
+    },
+    "BackendSecuritySpec": {
+      "additionalProperties": false,
+      "properties": {
+        "arbitrary_model_loading": {
+          "title": "Arbitrary Model Loading",
+          "type": "boolean"
+        },
+        "isolation_required_for_risky_formats": {
+          "title": "Isolation Required For Risky Formats",
+          "type": "boolean"
+        },
+        "notes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "risky_model_formats": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Risky Model Formats",
+          "type": "array"
+        },
+        "safe_model_formats": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Safe Model Formats",
+          "type": "array"
+        }
+      },
+      "required": [
+        "arbitrary_model_loading",
+        "isolation_required_for_risky_formats"
+      ],
+      "title": "BackendSecuritySpec",
+      "type": "object"
+    },
+    "BackendSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "code_licenses": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Code Licenses",
+          "type": "array"
+        },
+        "conversion_formats": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Conversion Formats",
+          "type": "array"
+        },
+        "display_name": {
+          "title": "Display Name",
+          "type": "string"
+        },
+        "framework": {
+          "title": "Framework",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "integration_status": {
+          "$ref": "#/$defs/BackendIntegrationStatus"
+        },
+        "notes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "packages": {
+          "items": {
+            "$ref": "#/$defs/BackendPackageSpec"
+          },
+          "minItems": 1,
+          "title": "Packages",
+          "type": "array"
+        },
+        "probe_kind": {
+          "enum": [
+            "pillow",
+            "torch-spandrel",
+            "mlx",
+            "onnxruntime",
+            "ncnn"
+          ],
+          "title": "Probe Kind",
+          "type": "string"
+        },
+        "providers": {
+          "items": {
+            "$ref": "#/$defs/BackendProviderSpec"
+          },
+          "minItems": 1,
+          "title": "Providers",
+          "type": "array"
+        },
+        "qualification_status": {
+          "$ref": "#/$defs/BackendQualificationStatus"
+        },
+        "repository": {
+          "title": "Repository",
+          "type": "string"
+        },
+        "security": {
+          "$ref": "#/$defs/BackendSecuritySpec"
+        }
+      },
+      "required": [
+        "id",
+        "display_name",
+        "framework",
+        "integration_status",
+        "qualification_status",
+        "probe_kind",
+        "repository",
+        "code_licenses",
+        "packages",
+        "providers",
+        "security"
+      ],
+      "title": "BackendSpec",
+      "type": "object"
+    }
+  },
+  "$id": "https://raster-upscale.local/schemas/backend-catalog-v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "backends": {
+      "items": {
+        "$ref": "#/$defs/BackendSpec"
+      },
+      "minItems": 1,
+      "title": "Backends",
+      "type": "array"
+    },
+    "bakeoff": {
+      "$ref": "#/$defs/BackendBakeoffPlan"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "backends",
+    "bakeoff"
+  ],
+  "title": "BackendCatalog",
+  "type": "object"
+}

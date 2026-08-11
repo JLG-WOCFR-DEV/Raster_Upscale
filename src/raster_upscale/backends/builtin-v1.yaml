@@ -1,0 +1,146 @@
+schema_version: 1
+backends:
+  - id: pillow-cpu
+    display_name: Pillow Lanczos CPU
+    framework: pillow
+    integration_status: integrated
+    qualification_status: reference
+    probe_kind: pillow
+    repository: https://github.com/python-pillow/Pillow
+    code_licenses: [HPND]
+    packages:
+      - {distribution: Pillow, import_name: PIL, version_constraint: ">=12.1.1,<13"}
+    providers:
+      - {id: pillow-cpu, device: cpu, platforms: [linux, macos, windows], dtypes: [uint8]}
+    conversion_formats: []
+    security:
+      safe_model_formats: []
+      risky_model_formats: []
+      arbitrary_model_loading: false
+      isolation_required_for_risky_formats: false
+    notes:
+      - Deterministic non-neural reference; availability is not a quality claim.
+
+  - id: spandrel-pytorch
+    display_name: Spandrel on PyTorch
+    framework: pytorch-spandrel
+    integration_status: integrated
+    qualification_status: probe-only
+    probe_kind: torch-spandrel
+    repository: https://github.com/chaiNNer-org/spandrel
+    code_licenses: [MIT, BSD-3-Clause]
+    packages:
+      - {distribution: spandrel, import_name: spandrel, version_constraint: ">=0.4.2,<0.5"}
+      - {distribution: torch, import_name: torch, version_constraint: ">=2.13,<3"}
+    providers:
+      - {id: torch-cpu, device: cpu, platforms: [linux, macos, windows], dtypes: [fp32, bf16]}
+      - {id: torch-cuda, device: cuda, platforms: [linux, windows], dtypes: [fp16, fp32, bf16]}
+      - {id: torch-mps, device: mps, platforms: [macos], dtypes: [fp16, fp32]}
+    conversion_formats: [torch-module]
+    security:
+      safe_model_formats: [safetensors]
+      risky_model_formats: [pth, pt, ckpt, pickle]
+      arbitrary_model_loading: true
+      isolation_required_for_risky_formats: true
+      notes:
+        - Pickle-derived checkpoints are never promoted by package availability alone.
+
+  - id: mflux-mlx
+    display_name: MFLUX on MLX Metal
+    framework: mflux-mlx
+    integration_status: integrated
+    qualification_status: probe-only
+    probe_kind: mlx
+    repository: https://github.com/filipstrand/mflux
+    code_licenses: [MIT]
+    packages:
+      - {distribution: mlx, import_name: mlx, version_constraint: null}
+      - {distribution: mflux, import_name: mflux, version_constraint: "==0.18.0"}
+    providers:
+      - {id: mlx-metal, device: mlx, platforms: [macos], dtypes: [fp16, fp32, bf16]}
+    conversion_formats: [mlx-module]
+    security:
+      safe_model_formats: [safetensors]
+      risky_model_formats: []
+      arbitrary_model_loading: false
+      isolation_required_for_risky_formats: false
+      notes:
+        - Research dependencies remain in an isolated persistent worker environment.
+
+  - id: onnxruntime
+    display_name: ONNX Runtime
+    framework: onnxruntime
+    integration_status: candidate
+    qualification_status: probe-only
+    probe_kind: onnxruntime
+    repository: https://github.com/microsoft/onnxruntime
+    code_licenses: [MIT]
+    packages:
+      - {distribution: onnxruntime, import_name: onnxruntime, version_constraint: null}
+    providers:
+      - {id: ort-cpu, device: cpu, platforms: [linux, macos, windows], dtypes: [fp32], upstream_provider: CPUExecutionProvider}
+      - {id: ort-cuda, device: cuda, platforms: [linux, windows], dtypes: [fp16, fp32], upstream_provider: CUDAExecutionProvider}
+      - {id: ort-directml, device: directml, platforms: [windows], dtypes: [fp16, fp32], upstream_provider: DmlExecutionProvider}
+      - {id: ort-openvino, device: openvino, platforms: [linux, windows], dtypes: [fp16, fp32], upstream_provider: OpenVINOExecutionProvider}
+      - {id: ort-coreml, device: coreml, platforms: [macos], dtypes: [fp16, fp32], upstream_provider: CoreMLExecutionProvider}
+    conversion_formats: [onnx]
+    security:
+      safe_model_formats: [onnx]
+      risky_model_formats: [external-custom-op-library]
+      arbitrary_model_loading: true
+      isolation_required_for_risky_formats: true
+      notes:
+        - Requested and actual execution providers must match; CPU fallback is a failed qualification.
+
+  - id: ncnn
+    display_name: ncnn
+    framework: ncnn
+    integration_status: candidate
+    qualification_status: probe-only
+    probe_kind: ncnn
+    repository: https://github.com/Tencent/ncnn
+    code_licenses: [BSD-3-Clause]
+    packages:
+      - {distribution: ncnn, import_name: ncnn, version_constraint: null}
+    providers:
+      - {id: ncnn-cpu, device: cpu, platforms: [linux, macos, windows], dtypes: [fp32]}
+      - {id: ncnn-vulkan, device: vulkan, platforms: [linux, macos, windows], dtypes: [fp16, fp32]}
+    conversion_formats: [ncnn-param-bin]
+    security:
+      safe_model_formats: [ncnn-param-bin]
+      risky_model_formats: []
+      arbitrary_model_loading: true
+      isolation_required_for_risky_formats: false
+      notes:
+        - Package discovery alone cannot prove Vulkan device availability.
+
+bakeoff:
+  id: portable-runtime-v1
+  reference_backend: spandrel-pytorch
+  candidate_backends: [onnxruntime, ncnn]
+  fixture_model_id: realplksr-nomos-webphoto-4x
+  required_targets:
+    - windows-nvidia-cuda-vulkan
+    - windows-amd-directml-vulkan
+    - windows-intel-directml-openvino-vulkan
+    - macos-apple-silicon-coreml-vulkan-cpu
+    - linux-cpu
+  warmup_runs: 2
+  measured_runs: 5
+  required_measurements:
+    - requested-and-actual-provider
+    - output-dimensions-and-hash
+    - pixel-parity-vs-pytorch
+    - wall-time-and-throughput
+    - peak-host-memory
+    - peak-device-memory-when-available
+    - converted-artifact-hash-and-size
+    - runtime-driver-and-device-fingerprint
+  invariants:
+    - no-silent-provider-fallback
+    - identical-pinned-source-checkpoint-and-conversion-recipe
+    - identical-inputs-geometry-tiling-dtype-and-seed
+    - unsafe-or-unsigned-precompiled-artifacts-are-rebuilt-locally
+    - licence-and-attribution-reviewed-before-selection
+  acceptance_thresholds_status: calibration-required
+  status: pending-hardware

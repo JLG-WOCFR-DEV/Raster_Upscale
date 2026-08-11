@@ -28,6 +28,7 @@ dev = [
   "pytest>=9.1,<10",
   "pytest-cov>=7.1,<8",
   "ruff>=0.16,<1",
+  "types-PyYAML>=6.0.12.20260724,<7",
 ]
 release = [
   "build==1.5.0",
@@ -68,6 +69,7 @@ where = ["src"]
 "raster_upscale.reporting" = ["*.j2"]
 "raster_upscale.evaluation" = ["*.j2"]
 "raster_upscale.metrics.builtin" = ["*.yaml"]
+"raster_upscale.backends" = ["*.yaml"]
 
 [tool.pytest.ini_options]
 addopts = "-q"

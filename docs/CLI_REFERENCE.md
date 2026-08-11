@@ -15,6 +15,7 @@ This file is generated from the Typer command tree. Do not edit it manually; run
 | `raster-upscale report` | Regenerate the standalone report for an existing successful run. |
 | `raster-upscale models` | — |
 | `raster-upscale models list` | List built-in model slots, runtime availability, and managed assets. |
+| `raster-upscale models backends` | Probe declared inference backends without treating availability as qualification. |
 | `raster-upscale models validate` | Validate every built-in model manifest. |
 | `raster-upscale models show` | Print a model manifest as JSON. |
 | `raster-upscale models fetch` | Download one pinned checkpoint and verify its SHA-256 before installation. |
@@ -156,7 +157,7 @@ No description.
 
 Usage: `raster-upscale models COMMAND`
 
-Subcommands: `list`, `validate`, `show`, `fetch`, `install`, `install-asset`, `verify`, `path`, `remove`
+Subcommands: `list`, `backends`, `validate`, `show`, `fetch`, `install`, `install-asset`, `verify`, `path`, `remove`
 
 ## `raster-upscale models list`
 
@@ -167,6 +168,16 @@ Usage: `raster-upscale models list [OPTIONS]`
 | Parameter | Type | Requirement | Description |
 | --- | --- | --- | --- |
 | `--cache-dir` | path | optional | — |
+| `--json` | boolean | default: `false` | Emit a machine-result envelope. |
+
+## `raster-upscale models backends`
+
+Probe declared inference backends without treating availability as qualification.
+
+Usage: `raster-upscale models backends [OPTIONS]`
+
+| Parameter | Type | Requirement | Description |
+| --- | --- | --- | --- |
 | `--json` | boolean | default: `false` | Emit a machine-result envelope. |
 
 ## `raster-upscale models validate`

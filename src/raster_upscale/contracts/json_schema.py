@@ -6,6 +6,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
+from raster_upscale.backends.schema import BackendCatalog, BackendProbeReport
 from raster_upscale.batch.schema import BatchRecord
 from raster_upscale.benchmark.schema import BenchmarkSessionRecord
 from raster_upscale.bundles.schema import EvidenceBundleManifest
@@ -22,6 +23,8 @@ _SCHEMA_BASE = "https://raster-upscale.local/schemas"
 
 def exported_json_schemas() -> dict[str, dict[str, Any]]:
     models: dict[str, type[BaseModel]] = {
+        "backend-catalog-v1.schema.json": BackendCatalog,
+        "backend-probe-report-v1.schema.json": BackendProbeReport,
         "run-record-v5.schema.json": RunRecord,
         "benchmark-session-v5.schema.json": BenchmarkSessionRecord,
         "evidence-bundle-v3.schema.json": EvidenceBundleManifest,

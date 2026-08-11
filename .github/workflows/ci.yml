@@ -37,7 +37,8 @@ jobs:
       - name: Mypy strict contracts
         if: matrix.python-version == '3.12' && matrix.os == 'ubuntu-latest'
         run: >-
-          mypy src/raster_upscale/contracts
+          mypy src/raster_upscale/backends
+          src/raster_upscale/contracts
           src/raster_upscale/workers/protocol.py
           src/raster_upscale/services
       - name: Generated CLI reference

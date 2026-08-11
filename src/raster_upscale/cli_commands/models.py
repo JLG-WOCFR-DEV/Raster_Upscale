@@ -8,6 +8,7 @@ import typer
 from raster_upscale.cli_support import emit_machine_result, exit_with_error
 from raster_upscale.manifests.repository import ManifestError
 from raster_upscale.models.cache import ModelAssetError
+from raster_upscale.services.backends import BackendCatalogService
 from raster_upscale.services.models import ModelAssetService, ModelCatalogService
 
 models_app = typer.Typer(no_args_is_help=True)
@@ -41,6 +42,40 @@ def list_models(
     typer.echo("  ".join("-" * width for width in widths))
     for row in rows:
         typer.echo("  ".join(value.ljust(widths[index]) for index, value in enumerate(row)))
+
+
+@models_app.command("backends")
+def list_backends(
+    as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
+) -> None:
+    """Probe declared inference backends without treating availability as qualification."""
+    inventory = BackendCatalogService().inspect()
+    if as_json:
+        emit_machine_result("models.backends", inventory.model_dump(mode="json"))
+        return
+
+    rows = []
+    for backend, probe in zip(
+        inventory.catalog.backends,
+        inventory.probe.backends,
+        strict=True,
+    ):
+        available = sum(provider.status.value == "available" for provider in probe.providers)
+        rows.append(
+            (
+                backend.id,
+                backend.integration_status.value,
+                backend.qualification_status.value,
+                f"{available}/{len(probe.providers)}",
+            )
+        )
+    header = ("BACKEND", "INTEGRATION", "QUALIFICATION", "PROVIDERS")
+    widths = [max(len(row[index]) for row in rows + [header]) for index in range(len(header))]
+    typer.echo("  ".join(value.ljust(widths[index]) for index, value in enumerate(header)))
+    for row in rows:
+        typer.echo("  ".join(value.ljust(widths[index]) for index, value in enumerate(row)))
+    typer.echo(f"Bakeoff: {inventory.probe.bakeoff_status}")
+    typer.echo(inventory.probe.selection_reason)
 
 
 @models_app.command("validate")

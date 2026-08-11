@@ -231,6 +231,7 @@ Juges auto : [docs/lab-auto-judges.md](docs/lab-auto-judges.md)
 |-----|---------|
 | [docs/architecture.md](docs/architecture.md) | Architecture |
 | [docs/CLI_REFERENCE.md](docs/CLI_REFERENCE.md) | Référence CLI générée depuis le code |
+| [docs/backend-qualification.md](docs/backend-qualification.md) | Backends, providers et bakeoff portable |
 | [docs/benchmark-v0.md](docs/benchmark-v0.md) | Protocole benchmark |
 | [docs/worker-protocol.md](docs/worker-protocol.md) | Workers isolés |
 | [docs/evidence-bundles.md](docs/evidence-bundles.md) | Evidence ZIP |

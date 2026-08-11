@@ -7,6 +7,8 @@
 ╭─ Commands ───────────────────────────────────────────────────────────────────╮
 │ list           List built-in model slots, runtime availability, and managed  │
 │                assets.                                                       │
+│ backends       Probe declared inference backends without treating            │
+│                availability as qualification.                                │
 │ validate       Validate every built-in model manifest.                       │
 │ show           Print a model manifest as JSON.                               │
 │ fetch          Download one pinned checkpoint and verify its SHA-256 before  │

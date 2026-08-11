@@ -36,6 +36,10 @@ aide publique.
 `M6` est également terminé : mypy 2.x vérifie en mode strict les contrats, migrations, services et
 le protocole worker sur Python 3.12, sans ignore global. La référence complète des commandes est
 générée depuis l'arbre Typer, versionnée et contrôlée par les tests, la CI et le gate de release.
+La tranche locale de `M7` est intégrée : catalogue et rapports de probes versionnés, providers
+demandés/réels, licences, formats à risque et plan de bakeoff ncnn/ONNX Runtime sont exposés sans
+transformer une disponibilité en qualification. `M7` reste ouvert tant que les seuils ne sont pas
+gelés et que les lanes Windows NVIDIA/AMD/Intel, Apple Silicon et CPU ne sont pas mesurées.
 
 Elle s'appuie sur l'[état de l'art open source et commercial au 9 août
 2026](STATE_OF_THE_ART_2026.md). Une capacité décrite par un fournisseur ou un papier reste
