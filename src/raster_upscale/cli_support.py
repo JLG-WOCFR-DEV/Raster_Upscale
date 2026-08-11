@@ -20,6 +20,8 @@ from raster_upscale.contracts.machine import (
     write_machine_result,
 )
 from raster_upscale.jobs.cancellation import JobInterrupted
+from raster_upscale.jobs.journal import JobJournalError, load_job_journal
+from raster_upscale.jobs.schema import RETRYABLE_JOB_STATES, JobFingerprint, JobState
 from raster_upscale.planning.preflight import PreflightPlan
 
 
@@ -157,3 +159,14 @@ def resolve_cli_conflict(
 ) -> ConflictResolution:
     effective = normalize_conflict_policy(policy, legacy_overwrite=overwrite)
     return resolve_destination(destination, policy=effective)
+
+
+def validate_resume_job(path: Path, fingerprint: JobFingerprint) -> None:
+    record = load_job_journal(path)
+    if record.fingerprint != fingerprint:
+        raise JobJournalError(
+            "resume fingerprint differs from the journal; inputs, parameters, destination "
+            "or protocol changed"
+        )
+    if record.state is not JobState.RUNNING and record.state not in RETRYABLE_JOB_STATES:
+        raise JobJournalError(f"job in state {record.state.value!r} cannot be resumed")

@@ -26,6 +26,8 @@ avec les contrats de synthèse JSON et de conflit préservés. La cinquième iso
 `session inspect/compare`, sans déplacer de logique de calcul ; la sixième regroupe les exports
 challenge commercial et NVIDIA avec leur résolution de conflits inchangée. La septième isole les
 cinq commandes `corpus`, y compris l'extraction FUNSD confinée et les valeurs de matrice versionnées.
+La huitième déplace `batch run` comme une unité, avec géométrie, recette, livraison, reprise,
+annulation et résultat partiel inchangés.
 
 Elle s'appuie sur l'[état de l'art open source et commercial au 9 août
 2026](STATE_OF_THE_ART_2026.md). Une capacité décrite par un fournisseur ou un papier reste

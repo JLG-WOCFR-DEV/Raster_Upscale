@@ -76,6 +76,9 @@ while human output, machine envelopes, and exit codes continue to be exercised t
 application.
 Corpus generation, controlled degradation, external research-dataset import, and validation now
 follow the same command-module boundary without moving their deterministic generators.
+The user-batch adapter is also isolated as one unit: geometry, delivery, recipe, fingerprint,
+preflight, resume, cancellation, progress, and partial-result rendering stay one public command
+contract while execution remains in `batch.runner`.
 
 ## Ownership boundaries
 

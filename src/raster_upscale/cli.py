@@ -9,12 +9,9 @@ from typing import Any
 import typer
 
 from raster_upscale import __version__
-from raster_upscale.batch.delivery import resolve_delivery_spec
-from raster_upscale.batch.geometry import PhysicalUnit, build_geometry_request
-from raster_upscale.batch.runner import BatchRunner
-from raster_upscale.batch.schema import BatchItemStatus, BatchRecord, DeliveryFormat
 from raster_upscale.benchmark.runner import BenchmarkRunner
 from raster_upscale.benchmark.schema import CaseBenchmarkStatus
+from raster_upscale.cli_commands.batches import batch_app
 from raster_upscale.cli_commands.bundles import bundle_app
 from raster_upscale.cli_commands.corpora import corpus_app
 from raster_upscale.cli_commands.evaluations import evaluation_app
@@ -37,7 +34,9 @@ from raster_upscale.cli_support import (
 from raster_upscale.cli_support import (
     parse_parameters as _parse_parameters,
 )
-from raster_upscale.conflicts import ConflictPolicy
+from raster_upscale.cli_support import (
+    validate_resume_job as _validate_resume_job,
+)
 from raster_upscale.contracts.machine import MachineResultStatus
 from raster_upscale.corpus.repository import CorpusError
 from raster_upscale.jobs.cancellation import (
@@ -48,14 +47,11 @@ from raster_upscale.jobs.cancellation import (
 from raster_upscale.jobs.fingerprint import build_job_fingerprint
 from raster_upscale.jobs.journal import JobJournal, JobJournalError, load_job_journal
 from raster_upscale.jobs.schema import (
-    RETRYABLE_JOB_STATES,
-    JobFingerprint,
     JobJournalRecord,
     JobState,
 )
 from raster_upscale.manifests.repository import ManifestError
 from raster_upscale.planning.preflight import (
-    build_batch_plan,
     build_benchmark_plan,
     build_campaign_judge_plan,
     build_campaign_plan,
@@ -63,8 +59,6 @@ from raster_upscale.planning.preflight import (
     build_run_plan,
 )
 from raster_upscale.progress import ProgressMode, resolve_plain_progress
-from raster_upscale.recipes.repository import load_recipe, resolve_recipe
-from raster_upscale.recipes.schema import RecipeDomain, UpscaleIntent
 from raster_upscale.reporting.html import build_report
 from raster_upscale.runs.importer import ExternalResultImporter
 from raster_upscale.runs.orchestrator import RunExecutionError, RunOrchestrator
@@ -74,7 +68,6 @@ from raster_upscale.storage import write_json_atomic
 
 app = typer.Typer(no_args_is_help=True, pretty_exceptions_show_locals=False)
 benchmark_app = typer.Typer(no_args_is_help=True)
-batch_app = typer.Typer(no_args_is_help=True)
 campaign_app = typer.Typer(no_args_is_help=True)
 judge_app = typer.Typer(no_args_is_help=True)
 app.add_typer(models_app, name="models")
@@ -382,291 +375,6 @@ def import_result(
         raise typer.Exit(2) from exc
     typer.echo(f"Imported run: {record.run_id}")
     typer.echo(f"Report:       {run_directory / record.artifacts['report']}")
-
-
-@batch_app.command("run")
-def run_batch(
-    input_specifications: list[str] = typer.Argument(
-        ...,
-        metavar="INPUT...",
-        help="Image files, directories, or glob patterns.",
-    ),
-    model: str | None = typer.Option(None, "--model", "-m", help="Model manifest id."),
-    intent: UpscaleIntent | None = typer.Option(
-        None,
-        "--intent",
-        case_sensitive=False,
-        help="faithful, restore, or creative-experimental. Default: restore.",
-    ),
-    domain: RecipeDomain | None = typer.Option(
-        None,
-        "--domain",
-        case_sensitive=False,
-        help="Explicit content domain. Default: photo.",
-    ),
-    recipe_path: Path | None = typer.Option(
-        None,
-        "--recipe",
-        exists=True,
-        file_okay=True,
-        dir_okay=False,
-        readable=True,
-        help="Import an exact versioned processing recipe.",
-    ),
-    output_root: Path = typer.Option(
-        Path("batch-runs"),
-        "--output-root",
-        help="Canonical evidence store containing batch.json and run records.",
-    ),
-    output_directory: Path = typer.Option(
-        Path("outputs"),
-        "--output-dir",
-        help="Explicit destination for derived delivery files.",
-    ),
-    scale: float | None = typer.Option(None, "--scale", min=0.01),
-    width: int | None = typer.Option(None, "--width", min=1),
-    height: int | None = typer.Option(None, "--height", min=1),
-    long_edge: int | None = typer.Option(None, "--long-edge", min=1),
-    megapixels: float | None = typer.Option(None, "--megapixels", min=0.000001),
-    physical_width: float | None = typer.Option(None, "--physical-width", min=0.000001),
-    physical_height: float | None = typer.Option(None, "--physical-height", min=0.000001),
-    physical_unit: PhysicalUnit | None = typer.Option(
-        None,
-        "--physical-unit",
-        case_sensitive=False,
-        help="Physical unit: in, cm, or mm. Default for physical sizing: cm.",
-    ),
-    ppi: float | None = typer.Option(None, "--ppi", min=0.000001),
-    restore_1x: bool = typer.Option(
-        False,
-        "--restore-1x",
-        help="Run restoration at the source pixel dimensions without upscaling.",
-    ),
-    device: str = typer.Option("auto", "--device"),
-    dtype: str = typer.Option("auto", "--dtype"),
-    seed: int | None = typer.Option(42, "--seed"),
-    model_path: Path | None = typer.Option(None, "--model-path", exists=True, dir_okay=False),
-    param: list[str] | None = typer.Option(None, "--param"),
-    preserve_tree: bool = typer.Option(
-        False,
-        "--preserve-tree/--flatten",
-        help="Preserve paths relative to each input directory or glob root.",
-    ),
-    name_suffix: str = typer.Option(
-        "-upscaled",
-        "--name-suffix",
-        help="Suffix inserted before the delivery format extension.",
-    ),
-    output_format: DeliveryFormat = typer.Option(
-        DeliveryFormat.PNG,
-        "--output-format",
-        case_sensitive=False,
-        help="Derived delivery format: png, jpeg, webp, or tiff.",
-    ),
-    quality: int | None = typer.Option(
-        None,
-        "--quality",
-        min=1,
-        max=100,
-        help="JPEG/WebP quality; defaults to 95 and is rejected for lossless formats.",
-    ),
-    bit_depth: int = typer.Option(
-        8,
-        "--bit-depth",
-        help="Delivery bit depth. Only verified 8-bit delivery is currently enabled.",
-    ),
-    conflict_policy: ConflictPolicy = typer.Option(
-        ConflictPolicy.FAIL,
-        "--on-conflict",
-        case_sensitive=False,
-        help="Destination policy: fail, skip, rename, or overwrite.",
-    ),
-    continue_on_error: bool = typer.Option(
-        True,
-        "--continue-on-error/--fail-fast",
-    ),
-    resume: Path | None = typer.Option(
-        None,
-        "--resume",
-        exists=True,
-        file_okay=False,
-        dir_okay=True,
-        readable=True,
-        help="Resume a batch evidence directory after exact fingerprint verification.",
-    ),
-    rerun_failed: bool = typer.Option(False, "--rerun-failed"),
-    retry: int = typer.Option(0, "--retry", min=0),
-    as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
-    dry_run: bool = typer.Option(False, "--dry-run", help="Resolve and hash without mutation."),
-    progress_mode: ProgressMode = typer.Option(
-        ProgressMode.AUTO,
-        "--progress",
-        case_sensitive=False,
-        help="Progress display: auto, plain, or off.",
-    ),
-) -> None:
-    """Upscale files, directories, or globs with one bounded model session."""
-    try:
-        parameters = _parse_parameters(param or [])
-        geometry_request = build_geometry_request(
-            scale=scale,
-            width=width,
-            height=height,
-            long_edge=long_edge,
-            megapixels=megapixels,
-            physical_width=physical_width,
-            physical_height=physical_height,
-            physical_unit=physical_unit,
-            ppi=ppi,
-            restore_1x=restore_1x,
-        )
-        if recipe_path is not None:
-            recipe = load_recipe(recipe_path)
-            if model is not None and model != recipe.model_id:
-                raise ValueError("--model differs from the imported recipe")
-            if intent is not None and intent is not recipe.intent:
-                raise ValueError("--intent differs from the imported recipe")
-            if domain is not None and domain is not recipe.domain:
-                raise ValueError("--domain differs from the imported recipe")
-            if param:
-                raise ValueError("--param cannot override an imported recipe")
-            model = recipe.model_id
-            parameters = recipe.parameters
-        else:
-            if model is None:
-                raise ValueError("--model is required unless --recipe is provided")
-            recipe = resolve_recipe(
-                model_id=model,
-                intent=intent or UpscaleIntent.RESTORE,
-                domain=domain or RecipeDomain.PHOTO,
-                parameters=parameters,
-            )
-        delivery_spec = resolve_delivery_spec(
-            output_format=output_format,
-            quality=quality,
-            bit_depth=bit_depth,
-        )
-        frozen_items = None
-        if resume is not None:
-            frozen_record = BatchRecord.model_validate_json(
-                (resume / "batch.json").read_text(encoding="utf-8")
-            )
-            frozen_items = [
-                item.input.model_dump(mode="json") for item in frozen_record.items
-            ]
-        plan = build_batch_plan(
-            input_specifications=input_specifications,
-            model_id=model,
-            output_root=output_root,
-            output_directory=output_directory,
-            geometry_request=geometry_request,
-            device=device,
-            dtype=dtype,
-            seed=seed,
-            parameters=parameters,
-            model_path=model_path,
-            preserve_tree=preserve_tree,
-            name_suffix=name_suffix,
-            conflict_policy=conflict_policy,
-            continue_on_error=continue_on_error,
-            delivery_spec=delivery_spec,
-            recipe=recipe,
-            frozen_items=frozen_items,
-        )
-        fingerprint = build_job_fingerprint(plan)
-        if resume is not None:
-            if resume.expanduser().resolve().parent != output_root.expanduser().resolve():
-                raise ValueError("resume batch parent does not match --output-root")
-            _validate_resume_job(resume / "job.json", fingerprint)
-        if _handle_preflight(plan, as_json=as_json, dry_run=dry_run):
-            return
-        progress = resolve_plain_progress(
-            progress_mode,
-            stream=sys.stderr,
-            machine_result=as_json,
-        )
-        cancellation = CancellationToken()
-        with capture_sigint(cancellation):
-            record, batch_directory = BatchRunner().run(
-                plan=plan,
-                job_fingerprint=fingerprint,
-                progress=progress,
-                cancellation=cancellation,
-                resume_batch=resume,
-                rerun_failed=rerun_failed,
-                retry=retry,
-            )
-    except JobInterrupted as exc:
-        _exit_interrupted(
-            as_json=as_json,
-            command="batch.run",
-            interruption=exc,
-        )
-    except (JobJournalError, ManifestError, OSError, ValueError) as exc:
-        _exit_with_error(
-            as_json=as_json,
-            command="batch.run",
-            code="batch.configuration",
-            message=str(exc),
-            exit_code=2,
-        )
-    except (RunExecutionError, RuntimeError) as exc:
-        _exit_with_error(
-            as_json=as_json,
-            command="batch.run",
-            code="batch.execution",
-            message=str(exc),
-            exit_code=1,
-        )
-
-    succeeded = sum(item.status is BatchItemStatus.SUCCEEDED for item in record.items)
-    failed = sum(item.status is BatchItemStatus.FAILED for item in record.items)
-    skipped = sum(item.status is BatchItemStatus.SKIPPED for item in record.items)
-    result = {
-        "batch_id": record.batch_id,
-        "batch_directory": str(batch_directory),
-        "job_journal": str(batch_directory / "job.json"),
-        "plan_hash": plan.plan_hash,
-        "succeeded": succeeded,
-        "failed": failed,
-        "skipped": skipped,
-        "resumed": resume is not None,
-        "attempts": len(load_job_journal(batch_directory / "job.json").attempts),
-        "delivery_spec": record.delivery_spec.model_dump(mode="json"),
-        "geometry_request": record.geometry_request.model_dump(
-            mode="json",
-            exclude_none=True,
-        ),
-        "recipe": record.model_session["recipe"],
-        "outputs": [
-            item.delivered_output
-            for item in record.items
-            if item.status is BatchItemStatus.SUCCEEDED
-        ],
-    }
-    if as_json:
-        _emit_machine_result(
-            "batch.run",
-            result,
-            status=(MachineResultStatus.PARTIAL if failed else MachineResultStatus.SUCCEEDED),
-        )
-    else:
-        typer.echo(f"Batch:     {record.batch_id}")
-        typer.echo(f"Evidence:  {batch_directory}")
-        typer.echo(f"Output:    {record.output_directory}")
-        typer.echo(
-            f"Delivery:  {record.delivery_spec.format.value} / "
-            f"{record.delivery_spec.bit_depth}-bit"
-        )
-        typer.echo(
-            f"Recipe:    {recipe.recipe_id} / {recipe.intent.value} / {recipe.domain.value}"
-        )
-        typer.echo(f"Geometry:  {record.geometry_request.mode.value}")
-        typer.echo(f"Succeeded: {succeeded}")
-        typer.echo(f"Failed:    {failed}")
-        typer.echo(f"Skipped:   {skipped}")
-    if failed:
-        raise typer.Exit(1)
 
 
 @benchmark_app.command("run")
@@ -1139,17 +847,6 @@ def _fail_running_job(
         return
     with suppress(Exception):
         journal.fail(error, code=code)
-
-
-def _validate_resume_job(path: Path, fingerprint: JobFingerprint) -> None:
-    record = load_job_journal(path)
-    if record.fingerprint != fingerprint:
-        raise JobJournalError(
-            "resume fingerprint differs from the journal; inputs, parameters, destination "
-            "or protocol changed"
-        )
-    if record.state is not JobState.RUNNING and record.state not in RETRYABLE_JOB_STATES:
-        raise JobJournalError(f"job in state {record.state.value!r} cannot be resumed")
 
 
 def _campaign_resume_benchmarks(record: JobJournalRecord) -> dict[str, Any]:
