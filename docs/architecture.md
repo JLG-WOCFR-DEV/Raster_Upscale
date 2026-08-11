@@ -87,8 +87,10 @@ The user batch follows the same lifecycle outside a benchmark corpus. Its determ
 preflight freezes hashes and destinations, then one bounded lane feeds the shared session.
 Canonical PNGs remain inside individual run directories while separately encoded delivery
 artifacts are published under the explicit output directory. `batch.json` records format,
-quality, bit depth, ICC/EXIF policy, transformations and per-file hashes; the job journal makes
-interruptions resumable.
+quality, bit depth, ICC/EXIF policy, transformations and per-file hashes. Its versioned
+geometry contract resolves scale, exact/single dimensions, long edge, megapixels, physical
+size/PPI or restoration 1x per source, and records effective X/Y scales plus rounding. The job
+journal makes interruptions resumable.
 
 ## Recipes and intent
 

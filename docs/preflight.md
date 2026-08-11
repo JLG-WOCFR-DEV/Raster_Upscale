@@ -23,7 +23,9 @@ Le plan vérifie notamment :
 - espace libre estimé et collision de l'output root avec un fichier.
 - pour un batch, expansion déterministe des fichiers/dossiers/globs, hashes, dimensions,
   destinations, format/qualité/profondeur et politique de conflit de chaque item ; JPEG est
-  refusé si une source porte un canal alpha.
+  refusé si une source porte un canal alpha ; une seule cible géométrique est résolue par
+  image et confrontée aux scales natifs/capacités arbitraires du manifeste ; WebP est refusé
+  lorsqu'une taille physique exige une PPI vérifiable.
 - identité, hash, domaine, paramètres et sémantique du moteur de la recette ; un moteur
   génératif sous intention `faithful` ou `restore` est refusé.
 

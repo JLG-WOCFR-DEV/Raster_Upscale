@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import shutil
 from enum import StrEnum
 from pathlib import Path
@@ -11,8 +12,14 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from raster_upscale.adapters.base import RuntimeContext
 from raster_upscale.adapters.registry import AdapterRegistry
+from raster_upscale.batch.geometry import (
+    BatchGeometryRequest,
+    GeometryMode,
+    ResolvedBatchGeometry,
+    resolve_batch_geometry,
+)
 from raster_upscale.batch.inputs import output_relative_path, resolve_batch_inputs
-from raster_upscale.batch.schema import DeliverySpec
+from raster_upscale.batch.schema import DeliveryFormat, DeliverySpec
 from raster_upscale.benchmark.schema import BenchmarkSessionRecord
 from raster_upscale.campaign.io import load_campaign, resolve_campaign_path
 from raster_upscale.campaign.judge_runner import KNOWN_JUDGES
@@ -137,7 +144,7 @@ def build_batch_plan(
     model_id: str,
     output_root: Path,
     output_directory: Path,
-    scale: float,
+    geometry_request: BatchGeometryRequest,
     device: str,
     dtype: str,
     seed: int | None,
@@ -151,8 +158,11 @@ def build_batch_plan(
     recipe: UpscaleRecipe,
     frozen_items: list[dict[str, Any]] | None = None,
 ) -> PreflightPlan:
-    if scale <= 0:
-        raise ValueError("batch scale must be positive")
+    if (
+        geometry_request.mode is GeometryMode.PHYSICAL
+        and delivery_spec.format is DeliveryFormat.WEBP
+    ):
+        raise ValueError("Physical sizing requires PNG, JPEG, or TIFF delivery with PPI metadata")
     inputs = resolve_batch_inputs(
         input_specifications,
         preserve_tree=preserve_tree,
@@ -198,6 +208,12 @@ def build_batch_plan(
                 status=CheckStatus.PASSED,
                 detail=f"{len(inputs)} unique images resolved in deterministic order",
             ),
+            PreflightCheck(
+                code="batch.geometry",
+                status=CheckStatus.PASSED,
+                detail=f"exclusive geometry mode: {geometry_request.mode.value}",
+                data=geometry_request.model_dump(mode="json", exclude_none=True),
+            ),
             _output_root_check(evidence_root),
             _output_root_check(delivery_root),
         ]
@@ -217,8 +233,14 @@ def build_batch_plan(
             name_suffix=name_suffix,
             extension=delivery_spec.extension,
         )
-        target_width = max(1, round(item.width * scale))
-        target_height = max(1, round(item.height * scale))
+        geometry = resolve_batch_geometry(
+            geometry_request,
+            source_width=item.width,
+            source_height=item.height,
+        )
+        _validate_model_geometry(manifest, geometry)
+        target_width = geometry.target_width
+        target_height = geometry.target_height
         if frozen is not None:
             if (
                 frozen.get("source_sha256") != item.source_sha256
@@ -226,6 +248,7 @@ def build_batch_plan(
                 or frozen.get("relative_output") != relative_output.as_posix()
                 or frozen.get("target_width") != target_width
                 or frozen.get("target_height") != target_height
+                or frozen.get("geometry") != geometry.model_dump(mode="json")
             ):
                 raise ValueError(f"resume batch item changed: {item.source}")
             destination = Path(str(frozen["destination"]))
@@ -259,6 +282,7 @@ def build_batch_plan(
                 "source_has_alpha": item.has_alpha,
                 "target_width": target_width,
                 "target_height": target_height,
+                "geometry": geometry.model_dump(mode="json"),
                 "relative_output": relative_output.as_posix(),
                 "destination": str(destination),
                 "conflict_action": conflict_action,
@@ -275,7 +299,12 @@ def build_batch_plan(
         "model_asset": model_asset,
         "output_root": str(evidence_root),
         "output_directory": str(delivery_root),
-        "scale": scale,
+        "scale": (
+            geometry_request.scale
+            if geometry_request.mode is GeometryMode.SCALE
+            else None
+        ),
+        "geometry_request": geometry_request.model_dump(mode="json"),
         "device": device,
         "dtype": dtype,
         "seed": seed,
@@ -295,7 +324,7 @@ def build_batch_plan(
         },
         "protocol_versions": {
             **_protocol_versions(manifest),
-            "batch_record": 2,
+            "batch_record": 3,
             "upscale_recipe": 1,
         },
     }
@@ -546,6 +575,30 @@ def build_campaign_judge_plan(
         },
     }
     return _plan("campaign.judge", intent, checks, estimated)
+
+
+def _validate_model_geometry(manifest, geometry: ResolvedBatchGeometry) -> None:
+    if manifest.model.arbitrary_target_size:
+        return
+    for native_scale in manifest.model.native_scales:
+        if math.isclose(
+            geometry.effective_scale_x,
+            native_scale,
+            rel_tol=1e-9,
+            abs_tol=1e-9,
+        ) and math.isclose(
+            geometry.effective_scale_y,
+            native_scale,
+            rel_tol=1e-9,
+            abs_tol=1e-9,
+        ):
+            return
+    raise ValueError(
+        f"Model {manifest.id!r} does not declare arbitrary target sizing; "
+        f"{geometry.target_width}x{geometry.target_height} resolves to "
+        f"{geometry.effective_scale_x:.6g}x{geometry.effective_scale_y:.6g}, "
+        f"outside native scales {manifest.model.native_scales}"
+    )
 
 
 def _model_checks(*, manifest, model_path: Path | None, output_root: Path, device: str, dtype: str):

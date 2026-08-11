@@ -7,6 +7,13 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from raster_upscale.batch.geometry import (
+    BatchGeometryRequest,
+    GeometryMode,
+    ResolvedBatchGeometry,
+    resolve_batch_geometry,
+)
+
 
 class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -76,7 +83,7 @@ class DeliverySpec(StrictModel):
                 DeliveryFormat.TIFF: {"compression": "tiff_deflate"},
             }[self.format]
             if self.encoding_parameters != encoding:
-                raise ValueError("delivery encoding parameters do not match the v2 contract")
+                raise ValueError("delivery encoding parameters do not match the delivery contract")
         return self
 
 
@@ -102,6 +109,8 @@ class DeliveryArtifact(StrictModel):
         pattern=r"^[0-9a-f]{64}$",
     )
     output_icc_profile_bytes: int = Field(ge=0)
+    requested_resolution_ppi: float | None = Field(default=None, gt=0)
+    output_resolution_ppi: float | None = Field(default=None, gt=0)
     metadata_policy: Literal["safe", "copy-legacy"]
     exif_present: bool | None
     alpha_policy: Literal["preserve", "reject"]
@@ -126,6 +135,10 @@ class DeliveryArtifact(StrictModel):
                 raise ValueError("verified delivery requires a checked safe metadata policy")
             if self.source_icc_profile_sha256 != self.output_icc_profile_sha256:
                 raise ValueError("verified delivery must preserve the canonical ICC identity")
+            if (self.requested_resolution_ppi is None) != (
+                self.output_resolution_ppi is None
+            ):
+                raise ValueError("verified delivery resolution metadata is incomplete")
         return self
 
 
@@ -138,6 +151,7 @@ class BatchInputRecord(StrictModel):
     source_has_alpha: bool | None = None
     target_width: int = Field(ge=1)
     target_height: int = Field(ge=1)
+    geometry: ResolvedBatchGeometry
     relative_output: str
     destination: str
     conflict_action: Literal["use", "skip", "rename", "overwrite"]
@@ -199,7 +213,7 @@ class BatchItemRecord(StrictModel):
 
 
 class BatchRecord(StrictModel):
-    schema_version: Literal[2] = 2
+    schema_version: Literal[3] = 3
     document_type: Literal["user-batch"] = "user-batch"
     batch_id: str = Field(pattern=r"^[a-z0-9][a-z0-9_-]*$")
     created_at: datetime
@@ -210,7 +224,8 @@ class BatchRecord(StrictModel):
     dtype: str
     actual_dtype: str | None = None
     seed: int | None
-    scale: float = Field(gt=0)
+    scale: float | None = Field(default=None, gt=0)
+    geometry_request: BatchGeometryRequest
     parameters: dict[str, Any] = Field(default_factory=dict)
     output_root: str
     output_directory: str
@@ -235,59 +250,81 @@ class BatchRecord(StrictModel):
     def migrate_legacy_schema(cls, value: Any) -> Any:
         if not isinstance(value, dict):
             return value
-        version = value.get("schema_version", 2)
+        version = value.get("schema_version", 3)
         if isinstance(version, bool) or not isinstance(version, int):
             raise ValueError("user-batch schema_version must be an integer")
-        if version > 2:
-            raise ValueError(f"user-batch schema version {version} is newer than supported 2")
+        if version > 3:
+            raise ValueError(f"user-batch schema version {version} is newer than supported 3")
         if version < 1:
             raise ValueError(f"unsupported user-batch schema_version {version}")
-        if version == 2:
+        if version == 3:
             return value
         migrated = deepcopy(value)
-        migrated["schema_version"] = 2
-        migrated["delivery_spec"] = {
-            "format": "png",
-            "extension": ".png",
-            "media_type": "image/png",
-            "bit_depth": 8,
-            "quality": None,
-            "color_transform": "none",
-            "icc_profile_policy": "preserve",
-            "metadata_policy": "copy-legacy",
-            "alpha_policy": "preserve",
-            "encoding_parameters": {"legacy": "byte-identical-copy"},
-        }
-        for item in migrated.get("items", []):
-            source = item.get("input")
-            if isinstance(source, dict):
-                source.setdefault("source_has_alpha", None)
-            if item.get("status") != "succeeded":
-                item["delivery"] = None
-                continue
-            item["delivery"] = {
-                "path": item["delivered_output"],
-                "sha256": item["delivered_output_sha256"],
+        if version == 1:
+            migrated["schema_version"] = 2
+            migrated["delivery_spec"] = {
                 "format": "png",
+                "extension": ".png",
                 "media_type": "image/png",
-                "width": item["input"]["target_width"],
-                "height": item["input"]["target_height"],
-                "mode": None,
-                "has_alpha": None,
-                "bit_depth": None,
+                "bit_depth": 8,
                 "quality": None,
                 "color_transform": "none",
                 "icc_profile_policy": "preserve",
-                "source_icc_profile_sha256": None,
-                "output_icc_profile_sha256": None,
-                "output_icc_profile_bytes": 0,
                 "metadata_policy": "copy-legacy",
-                "exif_present": None,
                 "alpha_policy": "preserve",
-                "transformations": [{"operation": "legacy-byte-identical-copy"}],
-                "encoding_parameters": {"legacy": "unverified"},
-                "verification_status": "legacy-unverified",
+                "encoding_parameters": {"legacy": "byte-identical-copy"},
             }
+            for item in migrated.get("items", []):
+                source = item.get("input")
+                if isinstance(source, dict):
+                    source.setdefault("source_has_alpha", None)
+                if item.get("status") != "succeeded":
+                    item["delivery"] = None
+                    continue
+                item["delivery"] = {
+                    "path": item["delivered_output"],
+                    "sha256": item["delivered_output_sha256"],
+                    "format": "png",
+                    "media_type": "image/png",
+                    "width": item["input"]["target_width"],
+                    "height": item["input"]["target_height"],
+                    "mode": None,
+                    "has_alpha": None,
+                    "bit_depth": None,
+                    "quality": None,
+                    "color_transform": "none",
+                    "icc_profile_policy": "preserve",
+                    "source_icc_profile_sha256": None,
+                    "output_icc_profile_sha256": None,
+                    "output_icc_profile_bytes": 0,
+                    "requested_resolution_ppi": None,
+                    "output_resolution_ppi": None,
+                    "metadata_policy": "copy-legacy",
+                    "exif_present": None,
+                    "alpha_policy": "preserve",
+                    "transformations": [{"operation": "legacy-byte-identical-copy"}],
+                    "encoding_parameters": {"legacy": "unverified"},
+                    "verification_status": "legacy-unverified",
+                }
+            version = 2
+        if version == 2:
+            scale = migrated.get("scale")
+            request = BatchGeometryRequest(mode=GeometryMode.SCALE, scale=scale)
+            migrated["geometry_request"] = request.model_dump(mode="json")
+            for item in migrated.get("items", []):
+                source = item["input"]
+                geometry = resolve_batch_geometry(
+                    request,
+                    source_width=source["source_width"],
+                    source_height=source["source_height"],
+                )
+                if (
+                    geometry.target_width != source["target_width"]
+                    or geometry.target_height != source["target_height"]
+                ):
+                    raise ValueError("legacy batch geometry does not match its recorded scale")
+                source["geometry"] = geometry.model_dump(mode="json")
+            migrated["schema_version"] = 3
         return migrated
 
     @model_validator(mode="after")
@@ -298,4 +335,19 @@ class BatchRecord(StrictModel):
         destinations = [item.input.destination for item in self.items]
         if len(destinations) != len(set(destinations)):
             raise ValueError("batch destinations must be unique")
+        for item in self.items:
+            geometry = item.input.geometry
+            if (
+                geometry.source_width != item.input.source_width
+                or geometry.source_height != item.input.source_height
+                or geometry.target_width != item.input.target_width
+                or geometry.target_height != item.input.target_height
+                or geometry.mode is not self.geometry_request.mode
+            ):
+                raise ValueError("batch item geometry disagrees with its input or request")
+        if self.geometry_request.mode is GeometryMode.SCALE:
+            if self.scale != self.geometry_request.scale:
+                raise ValueError("legacy scale alias disagrees with geometry request")
+        elif self.scale is not None:
+            raise ValueError("non-scale geometry cannot populate the legacy scale alias")
         return self

@@ -6,11 +6,11 @@ de durcissement présent dans le worktree.
 Cette roadmap ne traite pas chaque idée comme une obligation. Elle ordonne uniquement les
 options et améliorations qui renforcent le produit sans affaiblir sa reproductibilité.
 
-État d'exécution local au 11 août 2026 : `G0` et `G1` sont intégrés et validés ; `J1`, `J2`,
-`J3`, `J4`, `J5`, `J6`, `J7`, `J8` et `J10` sont implémentés. L'option GitHub « immutable releases » reste volontairement différée à la demande
+État d'exécution local au 11 août 2026 : `G0`, `G1` et `G2` sont intégrés et validés ; `J1` à
+`J10` sont implémentés. L'option GitHub « immutable releases » reste volontairement différée à la demande
 du propriétaire et ne remet pas en cause l'immuabilité des artefacts construits localement.
-La prochaine ligne d'exécution est `J9`, qui unifie les cibles géométriques du produit sans
-interpolation ni conversion d'unité cachée.
+La prochaine ligne d'exécution est `M1`, le noyau fonctionnel commun des workers, derrière les
+contrats de session et d'I/O désormais gelés.
 
 Elle s'appuie sur l'[état de l'art open source et commercial au 9 août
 2026](STATE_OF_THE_ART_2026.md). Une capacité décrite par un fournisseur ou un papier reste
@@ -135,8 +135,8 @@ Options CLI cibles pour cette version :
 - `--intent faithful|restore|creative-experimental` et
   `--domain photo|portrait|document-text|illustration-screen|archive`, résolus en recette
   avant exécution ;
-- une seule cible parmi `--scale`, `--width/--height`, `--long-edge`, `--megapixels` ou
-  `--physical-size` + `--ppi` ;
+- une seule cible parmi `--scale`, `--width/--height`, `--long-edge`, `--megapixels`,
+  `--physical-width/--physical-height` + `--physical-unit` + `--ppi`, ou `--restore-1x` ;
 - `--output-dir` pour les livrables, distinct du store de preuves ;
 - `--output-format`, `--quality` et `--bit-depth`, validés selon le format et enregistrés ;
 - `--metadata safe|strip|copy` et `--color preserve|srgb` seulement après validation J6 et S5 ;
@@ -270,5 +270,5 @@ workflows essentiels sont accessibles au clavier.
 - Content Credentials C2PA 2.4 signés ; conserver d'abord le sidecar de preuve, puis évaluer
   signature, identité et interopérabilité après stabilisation des exports.
 
-La prochaine action recommandée est J9 : rendre exclusives et vérifiables les cibles scale,
-dimensions, côté long, mégapixels, taille physique/PPI et restauration 1x.
+La prochaine action recommandée est M1 : extraire la boucle fonctionnelle commune des workers
+persistants par callbacks, sans mixin et avec parité de protocole reference/MFLUX/PiSA.

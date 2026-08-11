@@ -252,7 +252,7 @@ def test_batch_cli_dry_run_and_machine_result_are_stable(tmp_path: Path) -> None
     batch_directory = Path(result["result"]["batch_directory"])
     record = json.loads((batch_directory / "batch.json").read_text(encoding="utf-8"))
     assert record["document_type"] == "user-batch"
-    assert record["schema_version"] == 2
+    assert record["schema_version"] == 3
     assert record["delivery_spec"]["quality"] == 90
     assert record["model_session"]["reuse_count"] == 2
     assert (outputs / "a-upscaled.jpg").is_file()
@@ -269,6 +269,81 @@ def test_batch_cli_dry_run_and_machine_result_are_stable(tmp_path: Path) -> None
     )
     assert terminal_resume["error"]["code"] == "batch.configuration"
     assert "cannot be resumed" in terminal_resume["error"]["message"]
+
+
+def test_batch_cli_physical_target_records_pixels_and_verified_ppi(tmp_path: Path) -> None:
+    source = tmp_path / "input.png"
+    Image.new("RGB", (40, 20), (10, 20, 30)).save(source)
+    evidence = tmp_path / "batch-runs"
+    outputs = tmp_path / "outputs"
+    result = _payload(
+        CliRunner().invoke(
+            app,
+            [
+                "batch",
+                "run",
+                str(source),
+                "--model",
+                "lanczos",
+                "--device",
+                "cpu",
+                "--dtype",
+                "uint8",
+                "--physical-width",
+                "2.54",
+                "--physical-unit",
+                "cm",
+                "--ppi",
+                "100",
+                "--output-root",
+                str(evidence),
+                "--output-dir",
+                str(outputs),
+                "--json",
+            ],
+        )
+    )
+
+    record = json.loads(
+        (Path(result["result"]["batch_directory"]) / "batch.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    item = record["items"][0]
+    assert record["geometry_request"]["mode"] == "physical"
+    assert (item["input"]["target_width"], item["input"]["target_height"]) == (100, 50)
+    assert item["delivery"]["requested_resolution_ppi"] == 100
+    assert abs(item["delivery"]["output_resolution_ppi"] - 100) < 0.02
+    with Image.open(item["delivered_output"]) as delivered:
+        assert delivered.size == (100, 50)
+        assert abs(delivered.info["dpi"][0] - 100) < 0.02
+
+
+def test_batch_cli_rejects_ambiguous_geometry_targets(tmp_path: Path) -> None:
+    source = tmp_path / "input.png"
+    Image.new("RGB", (8, 6), (10, 20, 30)).save(source)
+
+    payload = _failure_payload(
+        CliRunner().invoke(
+            app,
+            [
+                "batch",
+                "run",
+                str(source),
+                "--model",
+                "lanczos",
+                "--scale",
+                "2",
+                "--long-edge",
+                "100",
+                "--json",
+            ],
+        ),
+        exit_code=2,
+    )
+
+    assert payload["error"]["code"] == "batch.configuration"
+    assert "exactly one geometry target" in payload["error"]["message"]
 
 
 def test_benchmark_cli_resumes_and_reruns_failed_cases(tmp_path: Path) -> None:

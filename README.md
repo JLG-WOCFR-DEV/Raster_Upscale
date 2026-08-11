@@ -104,7 +104,9 @@ raster-upscale batch run photos/ "imports/**/*.jpg" \
 
 Le batch accepte fichiers, dossiers et globs, les trie de façon déterministe et ne charge le
 modèle qu'une fois. Les PNG canoniques restent dans le store de preuves ; `--output-dir`
-reçoit des livrables PNG/JPEG/WebP/TIFF dérivés, décrits et hashés. Détails :
+reçoit des livrables PNG/JPEG/WebP/TIFF dérivés, décrits et hashés. La cible exclusive peut
+être un facteur, une largeur/hauteur, un côté long, des mégapixels, une taille physique avec
+PPI vérifiée, ou une restauration `--restore-1x`. Détails :
 [docs/user-batch.md](docs/user-batch.md).
 
 Une recette explicite peut être exportée, auditée puis réimportée sans sélection silencieuse

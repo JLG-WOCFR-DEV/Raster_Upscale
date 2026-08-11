@@ -10,6 +10,7 @@ from raster_upscale.batch.delivery import (
     encode_delivery_atomic,
     recover_matching_delivery,
 )
+from raster_upscale.batch.geometry import BatchGeometryRequest, GeometryMode
 from raster_upscale.batch.schema import (
     BatchInputRecord,
     BatchItemAttempt,
@@ -88,7 +89,10 @@ class BatchRunner:
                 device=str(intent["device"]),
                 dtype=str(intent["dtype"]),
                 seed=intent.get("seed"),
-                scale=float(intent["scale"]),
+                scale=(float(intent["scale"]) if intent.get("scale") is not None else None),
+                geometry_request=BatchGeometryRequest.model_validate(
+                    intent["geometry_request"]
+                ),
                 parameters=dict(intent.get("parameters") or {}),
                 output_root=str(output_root),
                 output_directory=str(output_directory),
@@ -207,9 +211,21 @@ class BatchRunner:
                         model_id=record.model_id,
                         source_path=Path(item.input.source_path),
                         output_root=batch_directory / "runs",
-                        scale=record.scale,
-                        target_width=None,
-                        target_height=None,
+                        scale=(
+                            record.geometry_request.scale
+                            if record.geometry_request.mode is GeometryMode.SCALE
+                            else None
+                        ),
+                        target_width=(
+                            None
+                            if record.geometry_request.mode is GeometryMode.SCALE
+                            else item.input.target_width
+                        ),
+                        target_height=(
+                            None
+                            if record.geometry_request.mode is GeometryMode.SCALE
+                            else item.input.target_height
+                        ),
                         device=record.device,
                         dtype=record.dtype,
                         seed=record.seed,
@@ -256,6 +272,11 @@ class BatchRunner:
                         canonical,
                         destination,
                         record.delivery_spec,
+                        resolution_ppi=(
+                            record.geometry_request.ppi
+                            if record.geometry_request.mode is GeometryMode.PHYSICAL
+                            else None
+                        ),
                     )
                     item.status = BatchItemStatus.SUCCEEDED
                     item.delivered_output = str(destination)
@@ -477,6 +498,11 @@ def _recover_running_delivery(
             canonical,
             destination,
             delivery_spec,
+            resolution_ppi=(
+                item.input.geometry.requested.get("ppi")
+                if item.input.geometry.mode is GeometryMode.PHYSICAL
+                else None
+            ),
         )
         if delivery is None:
             return False
@@ -486,7 +512,16 @@ def _recover_running_delivery(
             delivery_root=delivery_root,
             conflict_action=item.input.conflict_action,
         )
-        delivery = encode_delivery_atomic(canonical, destination, delivery_spec)
+        delivery = encode_delivery_atomic(
+            canonical,
+            destination,
+            delivery_spec,
+            resolution_ppi=(
+                item.input.geometry.requested.get("ppi")
+                if item.input.geometry.mode is GeometryMode.PHYSICAL
+                else None
+            ),
+        )
     item.status = BatchItemStatus.SUCCEEDED
     item.delivered_output = str(destination)
     item.delivered_output_sha256 = delivery.sha256

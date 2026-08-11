@@ -9,7 +9,7 @@ Les preuves canoniques ont chacune leur propre contrat :
 | `evidence-manifest.json` | `document_type: evidence-bundle` | `schemas/evidence-bundle-v3.schema.json` |
 | manifeste modèle | — | `schemas/model-manifest-v2.schema.json` |
 | `job.json` | `document_type: job-journal` | `schemas/job-journal-v1.schema.json` |
-| `batch.json` | `document_type: user-batch` | `schemas/user-batch-v2.schema.json` |
+| `batch.json` | `document_type: user-batch` | `schemas/user-batch-v3.schema.json` |
 | recette | `document_type: upscale-recipe` | `schemas/upscale-recipe-v1.schema.json` |
 
 Les enveloppes de résultat CLI utilisent un contrat indépendant v1. Les événements courants
@@ -23,7 +23,10 @@ de transitions validé. Son contrat et ses règles de reprise sont documentés d
 Le batch utilisateur v1 reste lisible. Sa migration v1 → v2 ajoute une recette de livraison
 historique `copy-legacy` et marque son artefact `legacy-unverified` : elle ne prétend pas
 reconstruire après coup mode, profondeur, ICC ou EXIF. Les nouveaux batches v2 enregistrent
-ces valeurs après encodage.
+ces valeurs après encodage. La migration v2 → v3 transforme le `scale` historique en demande
+géométrique explicite et recalcule chaque cible à partir des dimensions source ; elle refuse le
+record si ce calcul ne correspond pas aux dimensions déjà enregistrées. Les nouveaux batches
+v3 figent aussi les échelles effectives, ratios, règle d'arrondi et éventuelle taille/PPI.
 
 La recette v1 lie son digest au modèle, au hash du manifeste, aux paramètres résolus, à
 l'intention, au domaine, à chaque passe et à son statut de qualification. Elle n'embarque ni

@@ -15,6 +15,7 @@ from raster_upscale import __version__
 from raster_upscale.adapters.base import RuntimeContext
 from raster_upscale.adapters.registry import AdapterRegistry
 from raster_upscale.batch.delivery import resolve_delivery_spec
+from raster_upscale.batch.geometry import PhysicalUnit, build_geometry_request
 from raster_upscale.batch.runner import BatchRunner
 from raster_upscale.batch.schema import BatchItemStatus, BatchRecord, DeliveryFormat
 from raster_upscale.benchmark.runner import BenchmarkRunner
@@ -1197,7 +1198,25 @@ def run_batch(
         "--output-dir",
         help="Explicit destination for derived delivery files.",
     ),
-    scale: float = typer.Option(4.0, "--scale", min=0.01),
+    scale: float | None = typer.Option(None, "--scale", min=0.01),
+    width: int | None = typer.Option(None, "--width", min=1),
+    height: int | None = typer.Option(None, "--height", min=1),
+    long_edge: int | None = typer.Option(None, "--long-edge", min=1),
+    megapixels: float | None = typer.Option(None, "--megapixels", min=0.000001),
+    physical_width: float | None = typer.Option(None, "--physical-width", min=0.000001),
+    physical_height: float | None = typer.Option(None, "--physical-height", min=0.000001),
+    physical_unit: PhysicalUnit | None = typer.Option(
+        None,
+        "--physical-unit",
+        case_sensitive=False,
+        help="Physical unit: in, cm, or mm. Default for physical sizing: cm.",
+    ),
+    ppi: float | None = typer.Option(None, "--ppi", min=0.000001),
+    restore_1x: bool = typer.Option(
+        False,
+        "--restore-1x",
+        help="Run restoration at the source pixel dimensions without upscaling.",
+    ),
     device: str = typer.Option("auto", "--device"),
     dtype: str = typer.Option("auto", "--dtype"),
     seed: int | None = typer.Option(42, "--seed"),
@@ -1264,6 +1283,18 @@ def run_batch(
     """Upscale files, directories, or globs with one bounded model session."""
     try:
         parameters = _parse_parameters(param or [])
+        geometry_request = build_geometry_request(
+            scale=scale,
+            width=width,
+            height=height,
+            long_edge=long_edge,
+            megapixels=megapixels,
+            physical_width=physical_width,
+            physical_height=physical_height,
+            physical_unit=physical_unit,
+            ppi=ppi,
+            restore_1x=restore_1x,
+        )
         if recipe_path is not None:
             recipe = load_recipe(recipe_path)
             if model is not None and model != recipe.model_id:
@@ -1303,7 +1334,7 @@ def run_batch(
             model_id=model,
             output_root=output_root,
             output_directory=output_directory,
-            scale=scale,
+            geometry_request=geometry_request,
             device=device,
             dtype=dtype,
             seed=seed,
@@ -1377,6 +1408,10 @@ def run_batch(
         "resumed": resume is not None,
         "attempts": len(load_job_journal(batch_directory / "job.json").attempts),
         "delivery_spec": record.delivery_spec.model_dump(mode="json"),
+        "geometry_request": record.geometry_request.model_dump(
+            mode="json",
+            exclude_none=True,
+        ),
         "recipe": record.model_session["recipe"],
         "outputs": [
             item.delivered_output
@@ -1401,6 +1436,7 @@ def run_batch(
         typer.echo(
             f"Recipe:    {recipe.recipe_id} / {recipe.intent.value} / {recipe.domain.value}"
         )
+        typer.echo(f"Geometry:  {record.geometry_request.mode.value}")
         typer.echo(f"Succeeded: {succeeded}")
         typer.echo(f"Failed:    {failed}")
         typer.echo(f"Skipped:   {skipped}")

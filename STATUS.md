@@ -14,10 +14,14 @@
   repeating a completed inference.
 - canonical PNG evidence separated from derived PNG/JPEG/WebP/TIFF delivery; format, quality,
   bit depth, ICC, EXIF policy, encoder parameters and transformations are recorded in
-  `batch.json` v2.
+  `batch.json` v3.
 - explicit `faithful`, `restore` and `creative-experimental` intents plus content domains,
   resolved into hash-verified import/export recipes; generative or unverified recipes retain
   a separate Lanczos intermediate and remain experimental/non-recommended.
+- mutually exclusive product geometry targets: scale, exact or ratio-preserving dimensions,
+  long edge, megapixels, physical size with verified PPI, and restoration at 1x; every item
+  records realized dimensions, effective scales, ratios and rounding, while native-scale-only
+  engines reject incompatible targets during preflight.
 
 ### Reproducible benchmark core
 

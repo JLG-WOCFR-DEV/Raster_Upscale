@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 import os
 import tempfile
 from pathlib import Path
@@ -82,11 +83,19 @@ def encode_delivery_atomic(
     canonical: Path,
     destination: Path,
     spec: DeliverySpec,
+    *,
+    resolution_ppi: float | None = None,
 ) -> DeliveryArtifact:
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = _temporary_path(destination)
     try:
-        artifact = _encode_delivery(canonical, temporary, spec, recorded_path=destination)
+        artifact = _encode_delivery(
+            canonical,
+            temporary,
+            spec,
+            recorded_path=destination,
+            resolution_ppi=resolution_ppi,
+        )
         publish_file_atomic(temporary, destination)
         if sha256_file(destination) != artifact.sha256:
             raise RuntimeError("published delivery differs from its encoded temporary file")
@@ -100,13 +109,21 @@ def recover_matching_delivery(
     canonical: Path,
     destination: Path,
     spec: DeliverySpec,
+    *,
+    resolution_ppi: float | None = None,
 ) -> DeliveryArtifact | None:
     """Verify a crash-window output against a fresh deterministic encoding."""
     if destination.is_symlink() or not destination.is_file():
         return None
     temporary = _temporary_path(destination)
     try:
-        expected = _encode_delivery(canonical, temporary, spec, recorded_path=destination)
+        expected = _encode_delivery(
+            canonical,
+            temporary,
+            spec,
+            recorded_path=destination,
+            resolution_ppi=resolution_ppi,
+        )
         if sha256_file(destination) != expected.sha256:
             return None
         actual = inspect_image(destination)
@@ -127,6 +144,7 @@ def _encode_delivery(
     spec: DeliverySpec,
     *,
     recorded_path: Path,
+    resolution_ppi: float | None,
 ) -> DeliveryArtifact:
     transformations: list[dict[str, Any]] = []
     canonical_metadata = inspect_image(canonical)
@@ -154,11 +172,18 @@ def _encode_delivery(
         save_kwargs = dict(spec.encoding_parameters)
         if source_icc:
             save_kwargs["icc_profile"] = source_icc
+        if resolution_ppi is not None:
+            if spec.format is DeliveryFormat.WEBP:
+                raise ValueError("WebP delivery cannot carry verified PPI metadata")
+            save_kwargs["dpi"] = (resolution_ppi, resolution_ppi)
         _, _, pillow_format = _FORMAT_PROPERTIES[spec.format]
         image.save(destination, format=pillow_format, **save_kwargs)
 
     output = inspect_image(destination)
     application_exif_present = _application_exif_present(destination, spec.format)
+    output_resolution_ppi = (
+        _output_resolution_ppi(destination) if resolution_ppi is not None else None
+    )
     if (
         output.width != canonical_metadata.width
         or output.height != canonical_metadata.height
@@ -170,6 +195,16 @@ def _encode_delivery(
         raise RuntimeError("delivery encoder did not preserve the canonical alpha channel")
     if spec.metadata_policy == "safe" and application_exif_present:
         raise RuntimeError("safe delivery unexpectedly retained EXIF metadata")
+    if resolution_ppi is not None and (
+        output_resolution_ppi is None
+        or not math.isclose(
+            output_resolution_ppi,
+            resolution_ppi,
+            rel_tol=0,
+            abs_tol=0.02,
+        )
+    ):
+        raise RuntimeError("delivery encoder did not preserve requested PPI metadata")
     transformations.extend(
         [
             {
@@ -187,6 +222,7 @@ def _encode_delivery(
                     "policy": spec.metadata_policy,
                     "exif": "strip",
                     "icc_profile": spec.icc_profile_policy,
+                    "resolution_ppi": resolution_ppi,
                 },
             },
         ]
@@ -207,6 +243,8 @@ def _encode_delivery(
         source_icc_profile_sha256=canonical_metadata.icc_profile_sha256,
         output_icc_profile_sha256=output.icc_profile_sha256,
         output_icc_profile_bytes=output.icc_profile_bytes,
+        requested_resolution_ppi=resolution_ppi,
+        output_resolution_ppi=output_resolution_ppi,
         metadata_policy=spec.metadata_policy,
         exif_present=application_exif_present,
         alpha_policy=spec.alpha_policy,
@@ -250,3 +288,14 @@ def _application_exif_present(path: Path, output_format: DeliveryFormat) -> bool
     if output_format is DeliveryFormat.TIFF:
         tags -= _TIFF_STRUCTURAL_TAGS
     return bool(tags)
+
+
+def _output_resolution_ppi(path: Path) -> float | None:
+    with Image.open(path) as image:
+        dpi = image.info.get("dpi")
+    if not isinstance(dpi, tuple) or len(dpi) < 2:
+        return None
+    horizontal, vertical = float(dpi[0]), float(dpi[1])
+    if not math.isclose(horizontal, vertical, rel_tol=0, abs_tol=0.02):
+        raise RuntimeError("delivery encoder produced asymmetric resolution metadata")
+    return (horizontal + vertical) / 2

@@ -8,6 +8,7 @@ import pytest
 from PIL import Image, ImageCms
 
 from raster_upscale.batch.delivery import encode_delivery_atomic, resolve_delivery_spec
+from raster_upscale.batch.geometry import build_geometry_request
 from raster_upscale.batch.inputs import output_relative_path, resolve_batch_inputs
 from raster_upscale.batch.runner import BatchRunner
 from raster_upscale.batch.schema import BatchItemStatus, BatchRecord, DeliveryFormat, DeliverySpec
@@ -80,7 +81,18 @@ def test_batch_plan_freezes_hashes_geometry_destinations_and_conflicts(
         model_id="lanczos",
         output_root=tmp_path / "batch-runs",
         output_directory=delivery,
-        scale=2,
+        geometry_request=build_geometry_request(
+            scale=2,
+            width=None,
+            height=None,
+            long_edge=None,
+            megapixels=None,
+            physical_width=None,
+            physical_height=None,
+            physical_unit=None,
+            ppi=None,
+            restore_1x=False,
+        ),
         device="cpu",
         dtype="uint8",
         seed=42,
@@ -420,13 +432,16 @@ def test_user_batch_v1_migrates_without_claiming_delivery_verification(
     legacy = record.model_dump(mode="json")
     legacy["schema_version"] = 1
     legacy.pop("delivery_spec")
+    legacy.pop("geometry_request")
     for item in legacy["items"]:
         item["input"].pop("source_has_alpha")
+        item["input"].pop("geometry")
         item.pop("delivery")
 
     migrated = BatchRecord.model_validate(legacy)
 
-    assert migrated.schema_version == 2
+    assert migrated.schema_version == 3
+    assert migrated.geometry_request.mode.value == "scale"
     assert migrated.delivery_spec.metadata_policy == "copy-legacy"
     assert migrated.items[0].delivery is not None
     assert migrated.items[0].delivery.verification_status == "legacy-unverified"
@@ -487,7 +502,18 @@ def _batch_plan(
         model_id="lanczos",
         output_root=tmp_path / "batch-runs",
         output_directory=tmp_path / "outputs",
-        scale=2,
+        geometry_request=build_geometry_request(
+            scale=2,
+            width=None,
+            height=None,
+            long_edge=None,
+            megapixels=None,
+            physical_width=None,
+            physical_height=None,
+            physical_unit=None,
+            ppi=None,
+            restore_1x=False,
+        ),
         device="cpu",
         dtype="uint8",
         seed=42,

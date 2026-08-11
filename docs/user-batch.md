@@ -28,12 +28,36 @@ produit un run autonome sous `<batch>/runs/` ; son livrable dérivé est publié
 sous `--output-dir`. La politique de conflit porte uniquement sur ce livrable et ne modifie
 jamais le PNG canonique.
 
-`batch.json` version 2 conserve le plan, le dtype demandé et réel, l'identité runtime, le
+`batch.json` version 3 conserve le plan, le dtype demandé et réel, l'identité runtime, le
 statut et l'historique de chaque item, ainsi que les chemins et SHA-256 du PNG canonique et du
 livrable. Format, qualité, profondeur, mode, profil ICC, politique EXIF, paramètres d'encodeur
-et transformations sont enregistrés. `job.json` conserve les transitions du job. Les schémas
-publics sont `schemas/user-batch-v1.schema.json` (historique) et
-`schemas/user-batch-v2.schema.json` (courant).
+et transformations sont enregistrés. La demande géométrique et sa résolution par image sont
+figées séparément. `job.json` conserve les transitions du job. Les schémas publics sont
+`schemas/user-batch-v1.schema.json` et `schemas/user-batch-v2.schema.json` (historiques), puis
+`schemas/user-batch-v3.schema.json` (courant).
+
+## Cibles géométriques
+
+Une seule famille de cible est acceptée par commande :
+
+- `--scale N` multiplie les deux dimensions ; sans cible, sa valeur explicite par défaut est 4 ;
+- `--width W` ou `--height H` fixe un axe et préserve le ratio dans la limite de l'arrondi au
+  pixel entier ; les deux ensemble imposent les dimensions exactes et peuvent changer le ratio ;
+- `--long-edge N` fixe le côté le plus long en préservant le ratio ;
+- `--megapixels N` vise une aire en pixels en préservant le ratio ;
+- `--physical-width W` et/ou `--physical-height H`, avec `--physical-unit in|cm|mm` et
+  `--ppi N`, convertissent la taille d'impression en pixels ;
+- `--restore-1x` conserve les dimensions pixel de la source pour une passe de restauration.
+
+La règle d'arrondi est `nearest-ties-to-even`. Pour chaque image, le record contient dimensions
+source/cible, facteurs effectifs X/Y, ratios, mégapixels réels, règle appliquée et, le cas
+échéant, taille physique demandée et réellement obtenue après arrondi. Une largeur et une
+hauteur exactes ne sont donc jamais présentées comme une conservation implicite du ratio.
+
+Une taille physique écrit et relit la résolution dans le livrable PNG, JPEG ou TIFF ; WebP est
+refusé pour ce mode, faute de PPI vérifiable dans le contrat actuel. Un moteur qui ne déclare
+pas les tailles arbitraires n'accepte que ses facteurs natifs exacts : le préflight refuse les
+autres géométries avant tout chargement de poids.
 
 Le modèle seul ne constitue plus une intention implicite. Sans `--recipe`, le batch résout
 `--intent` (défaut `restore`) et `--domain` (défaut `photo`) en recette versionnée. Une recette
