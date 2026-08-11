@@ -2,6 +2,17 @@
 
 ## Implemented and tested
 
+### Durable jobs and user batch
+
+- versioned, atomically published job journals for direct runs, benchmarks, campaigns,
+  judges and user batches;
+- cooperative SIGINT cancellation plus exact-fingerprint `--resume`, `--rerun-failed` and
+  bounded retry for long jobs;
+- deterministic files/directories/globs batch input with optional tree preservation;
+- one bounded inference lane and one shared model load per batch;
+- per-file canonical and delivered hashes, conflict policy and crash-window recovery without
+  repeating a completed inference.
+
 ### Reproducible benchmark core
 
 - installable Python package and cross-platform CLI;

@@ -9,6 +9,7 @@ Les preuves canoniques ont chacune leur propre contrat :
 | `evidence-manifest.json` | `document_type: evidence-bundle` | `schemas/evidence-bundle-v3.schema.json` |
 | manifeste modèle | — | `schemas/model-manifest-v2.schema.json` |
 | `job.json` | `document_type: job-journal` | `schemas/job-journal-v1.schema.json` |
+| `batch.json` | `document_type: user-batch` | `schemas/user-batch-v1.schema.json` |
 
 Les enveloppes de résultat CLI utilisent un contrat indépendant v1. Les événements courants
 sont en v2 et le lecteur/schéma v1 est conservé pour l'historique ; les détails de transport
@@ -17,6 +18,9 @@ sont documentés dans [machine-contract.md](machine-contract.md).
 Le journal de job v1 possède son propre lecteur fermé aux versions futures et son historique
 de transitions validé. Son contrat et ses règles de reprise sont documentés dans
 [job-journals.md](job-journals.md).
+
+Le batch utilisateur v1 est un nouveau contrat sans version historique à migrer. Il reste
+strict et refuse les champs inconnus ; une évolution non additive créera une v2 et sa fixture.
 
 Les writers publient uniquement la version courante. Les readers acceptent les fixtures v1,
 les migrent en mémoire par étapes déterministes, puis appliquent le modèle strict courant. Ils ne

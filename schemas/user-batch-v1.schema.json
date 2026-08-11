@@ -1,0 +1,435 @@
+{
+  "$defs": {
+    "BatchInputRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "conflict_action": {
+          "enum": [
+            "use",
+            "skip",
+            "rename",
+            "overwrite"
+          ],
+          "title": "Conflict Action",
+          "type": "string"
+        },
+        "destination": {
+          "title": "Destination",
+          "type": "string"
+        },
+        "item_id": {
+          "pattern": "^item-[0-9]{6}$",
+          "title": "Item Id",
+          "type": "string"
+        },
+        "relative_output": {
+          "title": "Relative Output",
+          "type": "string"
+        },
+        "source_height": {
+          "minimum": 1,
+          "title": "Source Height",
+          "type": "integer"
+        },
+        "source_path": {
+          "title": "Source Path",
+          "type": "string"
+        },
+        "source_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Source Sha256",
+          "type": "string"
+        },
+        "source_width": {
+          "minimum": 1,
+          "title": "Source Width",
+          "type": "integer"
+        },
+        "target_height": {
+          "minimum": 1,
+          "title": "Target Height",
+          "type": "integer"
+        },
+        "target_width": {
+          "minimum": 1,
+          "title": "Target Width",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "item_id",
+        "source_path",
+        "source_sha256",
+        "source_width",
+        "source_height",
+        "target_width",
+        "target_height",
+        "relative_output",
+        "destination",
+        "conflict_action"
+      ],
+      "title": "BatchInputRecord",
+      "type": "object"
+    },
+    "BatchItemAttempt": {
+      "additionalProperties": false,
+      "properties": {
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        },
+        "number": {
+          "minimum": 1,
+          "title": "Number",
+          "type": "integer"
+        },
+        "output_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Output Sha256"
+        },
+        "run_directory": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Run Directory"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Run Id"
+        },
+        "status": {
+          "enum": [
+            "succeeded",
+            "failed",
+            "skipped",
+            "interrupted",
+            "invalidated"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "number",
+        "status"
+      ],
+      "title": "BatchItemAttempt",
+      "type": "object"
+    },
+    "BatchItemRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "attempts": {
+          "items": {
+            "$ref": "#/$defs/BatchItemAttempt"
+          },
+          "title": "Attempts",
+          "type": "array"
+        },
+        "canonical_output": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Canonical Output"
+        },
+        "canonical_output_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Canonical Output Sha256"
+        },
+        "delivered_output": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Delivered Output"
+        },
+        "delivered_output_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Delivered Output Sha256"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        },
+        "input": {
+          "$ref": "#/$defs/BatchInputRecord"
+        },
+        "run_directory": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Run Directory"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Run Id"
+        },
+        "status": {
+          "$ref": "#/$defs/BatchItemStatus",
+          "default": "pending"
+        }
+      },
+      "required": [
+        "input"
+      ],
+      "title": "BatchItemRecord",
+      "type": "object"
+    },
+    "BatchItemStatus": {
+      "enum": [
+        "pending",
+        "running",
+        "succeeded",
+        "failed",
+        "skipped"
+      ],
+      "title": "BatchItemStatus",
+      "type": "string"
+    }
+  },
+  "$id": "https://raster-upscale.local/schemas/user-batch-v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "actual_dtype": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Actual Dtype"
+    },
+    "batch_id": {
+      "pattern": "^[a-z0-9][a-z0-9_-]*$",
+      "title": "Batch Id",
+      "type": "string"
+    },
+    "completed_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Completed At"
+    },
+    "conflict_policy": {
+      "default": "fail",
+      "enum": [
+        "fail",
+        "skip",
+        "rename",
+        "overwrite"
+      ],
+      "title": "Conflict Policy",
+      "type": "string"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "device": {
+      "title": "Device",
+      "type": "string"
+    },
+    "document_type": {
+      "const": "user-batch",
+      "default": "user-batch",
+      "title": "Document Type",
+      "type": "string"
+    },
+    "dtype": {
+      "title": "Dtype",
+      "type": "string"
+    },
+    "error": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Error"
+    },
+    "items": {
+      "items": {
+        "$ref": "#/$defs/BatchItemRecord"
+      },
+      "title": "Items",
+      "type": "array"
+    },
+    "model_id": {
+      "title": "Model Id",
+      "type": "string"
+    },
+    "model_session": {
+      "additionalProperties": true,
+      "title": "Model Session",
+      "type": "object"
+    },
+    "name_suffix": {
+      "default": "-upscaled",
+      "title": "Name Suffix",
+      "type": "string"
+    },
+    "output_directory": {
+      "title": "Output Directory",
+      "type": "string"
+    },
+    "output_root": {
+      "title": "Output Root",
+      "type": "string"
+    },
+    "parameters": {
+      "additionalProperties": true,
+      "title": "Parameters",
+      "type": "object"
+    },
+    "pipeline": {
+      "additionalProperties": true,
+      "title": "Pipeline",
+      "type": "object"
+    },
+    "plan_hash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Plan Hash",
+      "type": "string"
+    },
+    "preserve_tree": {
+      "default": false,
+      "title": "Preserve Tree",
+      "type": "boolean"
+    },
+    "scale": {
+      "exclusiveMinimum": 0,
+      "title": "Scale",
+      "type": "number"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "seed": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Seed"
+    }
+  },
+  "required": [
+    "batch_id",
+    "created_at",
+    "plan_hash",
+    "model_id",
+    "device",
+    "dtype",
+    "seed",
+    "scale",
+    "output_root",
+    "output_directory",
+    "items"
+  ],
+  "title": "BatchRecord",
+  "type": "object"
+}

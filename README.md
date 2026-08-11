@@ -82,6 +82,26 @@ raster-upscale run \
   --target-height 1080
 ```
 
+### Batch utilisateur reprenable
+
+```bash
+raster-upscale batch run photos/ "imports/**/*.jpg" \
+  --model lanczos --device cpu --dtype uint8 --scale 4 \
+  --output-root batch-runs --output-dir exports \
+  --preserve-tree --on-conflict rename
+
+# Après une interruption, avec exactement les mêmes entrées et options
+raster-upscale batch run photos/ "imports/**/*.jpg" \
+  --model lanczos --device cpu --dtype uint8 --scale 4 \
+  --output-root batch-runs --output-dir exports \
+  --preserve-tree --on-conflict rename \
+  --resume batch-runs/BATCH --rerun-failed --retry 1
+```
+
+Le batch accepte fichiers, dossiers et globs, les trie de façon déterministe et ne charge le
+modèle qu'une fois. Les PNG canoniques restent dans le store de preuves ; `--output-dir`
+reçoit les copies livrées. Détails : [docs/user-batch.md](docs/user-batch.md).
+
 ### Corpus smoke synthétique
 
 ```bash
@@ -199,6 +219,7 @@ Juges auto : [docs/lab-auto-judges.md](docs/lab-auto-judges.md)
 | [docs/machine-contract.md](docs/machine-contract.md) | Sorties machine et événements JSONL |
 | [docs/preflight.md](docs/preflight.md) | Préflight hashé et `--dry-run` |
 | [docs/conflict-policy.md](docs/conflict-policy.md) | Conflits, overwrite et confirmation |
+| [docs/user-batch.md](docs/user-batch.md) | Batch utilisateur, sorties et reprise |
 | [docs/blind-evaluation.md](docs/blind-evaluation.md) | A/B à l’aveugle |
 | [docs/nvidia-export.md](docs/nvidia-export.md) | Pack RTX |
 | [docs/mflux-setup.md](docs/mflux-setup.md) | SeedVR2 sur Apple Silicon |

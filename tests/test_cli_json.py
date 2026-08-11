@@ -201,6 +201,69 @@ def test_run_and_benchmark_json_do_not_mix_human_output(tmp_path: Path) -> None:
     assert "cannot be resumed" in terminal_resume["error"]["message"]
 
 
+def test_batch_cli_dry_run_and_machine_result_are_stable(tmp_path: Path) -> None:
+    inputs = tmp_path / "inputs"
+    (inputs / "nested").mkdir(parents=True)
+    Image.new("RGB", (8, 6), (10, 20, 30)).save(inputs / "a.png")
+    Image.new("RGB", (5, 7), (40, 50, 60)).save(inputs / "nested" / "b.jpg")
+    evidence = tmp_path / "batch-runs"
+    outputs = tmp_path / "outputs"
+    arguments = [
+        "batch",
+        "run",
+        str(inputs),
+        "--model",
+        "lanczos",
+        "--device",
+        "cpu",
+        "--dtype",
+        "uint8",
+        "--scale",
+        "2",
+        "--preserve-tree",
+        "--output-root",
+        str(evidence),
+        "--output-dir",
+        str(outputs),
+        "--json",
+    ]
+    runner = CliRunner()
+
+    dry_run = _payload(runner.invoke(app, [*arguments, "--dry-run"]))
+
+    assert dry_run["command"] == "batch.run"
+    assert dry_run["result"]["dry_run"] is True
+    assert dry_run["result"]["plan"]["intent"]["pipeline"]["inference_lanes"] == 1
+    assert not evidence.exists()
+    assert not outputs.exists()
+
+    result = _payload(runner.invoke(app, arguments))
+
+    assert result["command"] == "batch.run"
+    assert result["result"]["plan_hash"] == dry_run["result"]["plan"]["plan_hash"]
+    assert result["result"]["succeeded"] == 2
+    assert result["result"]["failed"] == 0
+    assert result["result"]["skipped"] == 0
+    batch_directory = Path(result["result"]["batch_directory"])
+    record = json.loads((batch_directory / "batch.json").read_text(encoding="utf-8"))
+    assert record["document_type"] == "user-batch"
+    assert record["model_session"]["reuse_count"] == 2
+    assert (outputs / "a-upscaled.png").is_file()
+    assert (outputs / "nested" / "b-upscaled.png").is_file()
+    assert all(Path(path).is_file() for path in result["result"]["outputs"])
+    assert load_job_journal(batch_directory / "job.json").state is JobState.SUCCEEDED
+
+    terminal_resume = _failure_payload(
+        runner.invoke(
+            app,
+            [*arguments, "--resume", str(batch_directory), "--dry-run"],
+        ),
+        exit_code=2,
+    )
+    assert terminal_resume["error"]["code"] == "batch.configuration"
+    assert "cannot be resumed" in terminal_resume["error"]["message"]
+
+
 def test_benchmark_cli_resumes_and_reruns_failed_cases(tmp_path: Path) -> None:
     _, corpus_path = generate_smoke_corpus(
         tmp_path / "resume-corpus",

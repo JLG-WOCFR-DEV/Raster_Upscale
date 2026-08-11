@@ -1,6 +1,6 @@
 # Journaux de jobs
 
-`run`, `benchmark run`, `campaign run`, `campaign judge` et `judge run` créent un
+`run`, `batch run`, `benchmark run`, `campaign run`, `campaign judge` et `judge run` créent un
 `job.json` versionné dès que leur préflight a réussi et avant l'exécution coûteuse. Le
 journal est la source d'état durable
 destinée à la reprise ; `run.json` et `session.json` restent les preuves scientifiques de
@@ -58,6 +58,7 @@ fingerprint diffère ou si le journal est déjà terminal.
 
 Les commandes longues acceptent maintenant :
 
+- `batch run --resume BATCH` ;
 - `benchmark run --resume SESSION` ;
 - `campaign run --resume JOB_JSON` ;
 - `campaign judge --resume JOB_JSON` et `judge run --resume JOB_JSON` ;
@@ -70,7 +71,9 @@ sélection, modèle, paramètres, seed, device/dtype, destination et versions de
 doivent produire exactement le même fingerprint. Les options opérationnelles de reprise ne
 modifient pas cette identité.
 
-Un benchmark ne réutilise un succès qu'après relecture de `run.json`, concordance du case et
+Un batch relit chaque `run.json`, puis vérifie les hashes du PNG canonique et du livrable.
+Un livrable absent ou modifié invalide seulement cet item et provoque un nouveau run sans
+effacer la preuve précédente. Un benchmark ne réutilise un succès qu'après relecture de `run.json`, concordance du case et
 des métriques, confinement des chemins, présence du rapport et vérification du SHA-256 de
 l'output canonique. Un hash divergent invalide l'ancien succès et crée un nouveau run sans
 effacer la preuve précédente. Une campagne vérifie en plus le journal enfant, le hash de
@@ -94,6 +97,7 @@ laisse le nouveau JSON entier.
 Emplacements actuels :
 
 - run direct : `<run>/job.json` ;
+- batch : `<batch-runs>/<batch-id>/job.json`, avec l'état par fichier dans `batch.json` ;
 - benchmark : `<session>/job.json` ;
 - campagne : `<evaluation_output>/<campaign-id>/jobs/<job-id>/job.json` ;
 - juges directs : `<output>/jobs/<job-id>/job.json` ; `campaign judge` partage le store de

@@ -49,7 +49,9 @@ version qu'il accepte. Les schémas publics sont :
 - `schemas/machine-result-v1.schema.json` ;
 - `schemas/machine-event-v1.schema.json` (historique) ;
 - `schemas/machine-event-v2.schema.json` (courant) ;
-- `schemas/model-readiness-v1.schema.json` (objet `readiness` des commandes modèles).
+- `schemas/model-readiness-v1.schema.json` (objet `readiness` des commandes modèles) ;
+- `schemas/job-journal-v1.schema.json` ;
+- `schemas/user-batch-v1.schema.json`.
 
 Ils sont régénérés avec `scripts/export_json_schemas.py` et contrôlés en CI. Le câblage des
 commandes CLI est progressif ; les codes de sortie uniformes relèvent d'A4.
@@ -64,6 +66,7 @@ Les commandes suivantes produisent l'enveloppe finale avec `--json` :
 | `models list` | `models.list` |
 | `models show` | `models.show` |
 | `run` | `run` |
+| `batch run` | `batch.run` |
 | `benchmark run` | `benchmark.run` |
 | `evaluation summarize` | `evaluation.summarize` |
 | `campaign run` | `campaign.run` |
@@ -89,7 +92,7 @@ compteurs `succeeded`/`failed`. Le texte tabulaire historique reste identique sa
 
 ## Progression humaine
 
-Les opérations longues `run`, `benchmark run`, `campaign run`, `campaign judge` et `judge run`
+Les opérations longues `run`, `batch run`, `benchmark run`, `campaign run`, `campaign judge` et `judge run`
 acceptent `--progress auto|plain|off`. `auto` écrit sur stderr uniquement sur un terminal
 interactif ; il reste silencieux lorsqu'une sortie est redirigée ou quand `--json` est actif.
 `plain` force un journal ligne par ligne sur stderr, y compris avec `--json`, sans polluer le
@@ -102,9 +105,9 @@ fiable n'est encore calculable.
 
 ## Reprise déterministe
 
-`benchmark run`, `campaign run`, `campaign judge` et `judge run` exposent
+`batch run`, `benchmark run`, `campaign run`, `campaign judge` et `judge run` exposent
 `--resume`, `--rerun-failed` et `--retry N`. Pour un benchmark, `--resume` vise le dossier de
-session ; pour une campagne ou des juges, il vise le `job.json` publié par la première
+session ; pour un batch, il vise son dossier de preuves ; pour une campagne ou des juges, il vise le `job.json` publié par la première
 tentative. Une reprise conserve le même `plan_hash` et refuse toute divergence d'entrée,
 de paramètres, de destination ou de protocole avec le code de configuration `2`.
 
@@ -130,6 +133,7 @@ avec un code stable ; une exécution qui a conservé des résultats utiles produ
 quitte avec 1.
 
 Codes structurés initiaux : `models.not-found`, `run.configuration`, `run.execution`,
+`batch.configuration`, `batch.execution`,
 `benchmark.configuration`, `benchmark.execution`, `evaluation.configuration`,
 `campaign.configuration`, `campaign.judge-configuration`,
 `campaign.no-successful-sessions` et `judge.selection`. Leur message peut être amélioré ou

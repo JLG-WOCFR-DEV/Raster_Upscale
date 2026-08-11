@@ -14,6 +14,8 @@ import typer
 from raster_upscale import __version__
 from raster_upscale.adapters.base import RuntimeContext
 from raster_upscale.adapters.registry import AdapterRegistry
+from raster_upscale.batch.runner import BatchRunner
+from raster_upscale.batch.schema import BatchItemStatus, BatchRecord
 from raster_upscale.benchmark.runner import BenchmarkRunner
 from raster_upscale.benchmark.schema import CaseBenchmarkStatus
 from raster_upscale.bundles.archive import (
@@ -75,6 +77,7 @@ from raster_upscale.models.readiness import (
 )
 from raster_upscale.planning.preflight import (
     PreflightPlan,
+    build_batch_plan,
     build_benchmark_plan,
     build_campaign_judge_plan,
     build_campaign_plan,
@@ -92,6 +95,7 @@ app = typer.Typer(no_args_is_help=True, pretty_exceptions_show_locals=False)
 models_app = typer.Typer(no_args_is_help=True)
 corpus_app = typer.Typer(no_args_is_help=True)
 benchmark_app = typer.Typer(no_args_is_help=True)
+batch_app = typer.Typer(no_args_is_help=True)
 evaluation_app = typer.Typer(no_args_is_help=True)
 bundle_app = typer.Typer(no_args_is_help=True)
 session_app = typer.Typer(no_args_is_help=True)
@@ -101,6 +105,7 @@ export_app = typer.Typer(no_args_is_help=True)
 app.add_typer(models_app, name="models")
 app.add_typer(corpus_app, name="corpus")
 app.add_typer(benchmark_app, name="benchmark")
+app.add_typer(batch_app, name="batch")
 app.add_typer(evaluation_app, name="evaluation")
 app.add_typer(bundle_app, name="bundle")
 app.add_typer(session_app, name="session")
@@ -1039,6 +1044,180 @@ def validate_corpus(
             typer.echo(f"- {error}", err=True)
         raise typer.Exit(1)
     typer.echo(f"Validated {len(manifest.cases)} cases in '{manifest.id}'.")
+
+
+@batch_app.command("run")
+def run_batch(
+    input_specifications: list[str] = typer.Argument(
+        ...,
+        metavar="INPUT...",
+        help="Image files, directories, or glob patterns.",
+    ),
+    model: str = typer.Option(..., "--model", "-m", help="Model manifest id."),
+    output_root: Path = typer.Option(
+        Path("batch-runs"),
+        "--output-root",
+        help="Canonical evidence store containing batch.json and run records.",
+    ),
+    output_directory: Path = typer.Option(
+        Path("outputs"),
+        "--output-dir",
+        help="Explicit destination for delivered PNG files.",
+    ),
+    scale: float = typer.Option(4.0, "--scale", min=0.01),
+    device: str = typer.Option("auto", "--device"),
+    dtype: str = typer.Option("auto", "--dtype"),
+    seed: int | None = typer.Option(42, "--seed"),
+    model_path: Path | None = typer.Option(None, "--model-path", exists=True, dir_okay=False),
+    param: list[str] | None = typer.Option(None, "--param"),
+    preserve_tree: bool = typer.Option(
+        False,
+        "--preserve-tree/--flatten",
+        help="Preserve paths relative to each input directory or glob root.",
+    ),
+    name_suffix: str = typer.Option(
+        "-upscaled",
+        "--name-suffix",
+        help="Suffix inserted before the fixed .png delivery extension.",
+    ),
+    conflict_policy: ConflictPolicy = typer.Option(
+        ConflictPolicy.FAIL,
+        "--on-conflict",
+        case_sensitive=False,
+        help="Destination policy: fail, skip, rename, or overwrite.",
+    ),
+    continue_on_error: bool = typer.Option(
+        True,
+        "--continue-on-error/--fail-fast",
+    ),
+    resume: Path | None = typer.Option(
+        None,
+        "--resume",
+        exists=True,
+        file_okay=False,
+        dir_okay=True,
+        readable=True,
+        help="Resume a batch evidence directory after exact fingerprint verification.",
+    ),
+    rerun_failed: bool = typer.Option(False, "--rerun-failed"),
+    retry: int = typer.Option(0, "--retry", min=0),
+    as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Resolve and hash without mutation."),
+    progress_mode: ProgressMode = typer.Option(
+        ProgressMode.AUTO,
+        "--progress",
+        case_sensitive=False,
+        help="Progress display: auto, plain, or off.",
+    ),
+) -> None:
+    """Upscale files, directories, or globs with one bounded model session."""
+    try:
+        parameters = _parse_parameters(param or [])
+        frozen_items = None
+        if resume is not None:
+            frozen_record = BatchRecord.model_validate_json(
+                (resume / "batch.json").read_text(encoding="utf-8")
+            )
+            frozen_items = [
+                item.input.model_dump(mode="json") for item in frozen_record.items
+            ]
+        plan = build_batch_plan(
+            input_specifications=input_specifications,
+            model_id=model,
+            output_root=output_root,
+            output_directory=output_directory,
+            scale=scale,
+            device=device,
+            dtype=dtype,
+            seed=seed,
+            parameters=parameters,
+            model_path=model_path,
+            preserve_tree=preserve_tree,
+            name_suffix=name_suffix,
+            conflict_policy=conflict_policy,
+            continue_on_error=continue_on_error,
+            frozen_items=frozen_items,
+        )
+        fingerprint = build_job_fingerprint(plan)
+        if resume is not None:
+            if resume.expanduser().resolve().parent != output_root.expanduser().resolve():
+                raise ValueError("resume batch parent does not match --output-root")
+            _validate_resume_job(resume / "job.json", fingerprint)
+        if _handle_preflight(plan, as_json=as_json, dry_run=dry_run):
+            return
+        progress = resolve_plain_progress(
+            progress_mode,
+            stream=sys.stderr,
+            machine_result=as_json,
+        )
+        cancellation = CancellationToken()
+        with capture_sigint(cancellation):
+            record, batch_directory = BatchRunner().run(
+                plan=plan,
+                job_fingerprint=fingerprint,
+                progress=progress,
+                cancellation=cancellation,
+                resume_batch=resume,
+                rerun_failed=rerun_failed,
+                retry=retry,
+            )
+    except JobInterrupted as exc:
+        _exit_interrupted(
+            as_json=as_json,
+            command="batch.run",
+            interruption=exc,
+        )
+    except (JobJournalError, ManifestError, OSError, ValueError) as exc:
+        _exit_with_error(
+            as_json=as_json,
+            command="batch.run",
+            code="batch.configuration",
+            message=str(exc),
+            exit_code=2,
+        )
+    except (RunExecutionError, RuntimeError) as exc:
+        _exit_with_error(
+            as_json=as_json,
+            command="batch.run",
+            code="batch.execution",
+            message=str(exc),
+            exit_code=1,
+        )
+
+    succeeded = sum(item.status is BatchItemStatus.SUCCEEDED for item in record.items)
+    failed = sum(item.status is BatchItemStatus.FAILED for item in record.items)
+    skipped = sum(item.status is BatchItemStatus.SKIPPED for item in record.items)
+    result = {
+        "batch_id": record.batch_id,
+        "batch_directory": str(batch_directory),
+        "job_journal": str(batch_directory / "job.json"),
+        "plan_hash": plan.plan_hash,
+        "succeeded": succeeded,
+        "failed": failed,
+        "skipped": skipped,
+        "resumed": resume is not None,
+        "attempts": len(load_job_journal(batch_directory / "job.json").attempts),
+        "outputs": [
+            item.delivered_output
+            for item in record.items
+            if item.status is BatchItemStatus.SUCCEEDED
+        ],
+    }
+    if as_json:
+        _emit_machine_result(
+            "batch.run",
+            result,
+            status=(MachineResultStatus.PARTIAL if failed else MachineResultStatus.SUCCEEDED),
+        )
+    else:
+        typer.echo(f"Batch:     {record.batch_id}")
+        typer.echo(f"Evidence:  {batch_directory}")
+        typer.echo(f"Output:    {record.output_directory}")
+        typer.echo(f"Succeeded: {succeeded}")
+        typer.echo(f"Failed:    {failed}")
+        typer.echo(f"Skipped:   {skipped}")
+    if failed:
+        raise typer.Exit(1)
 
 
 @benchmark_app.command("run")

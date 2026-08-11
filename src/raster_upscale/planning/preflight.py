@@ -11,9 +11,11 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from raster_upscale.adapters.base import RuntimeContext
 from raster_upscale.adapters.registry import AdapterRegistry
+from raster_upscale.batch.inputs import output_relative_path, resolve_batch_inputs
 from raster_upscale.benchmark.schema import BenchmarkSessionRecord
 from raster_upscale.campaign.io import load_campaign, resolve_campaign_path
 from raster_upscale.campaign.judge_runner import KNOWN_JUDGES
+from raster_upscale.conflicts import ConflictPolicy, resolve_destination
 from raster_upscale.corpus.repository import load_corpus, validate_corpus_files
 from raster_upscale.debug.judge_readiness import probe_judge_readiness
 from raster_upscale.image.geometry import resolve_target_geometry
@@ -49,6 +51,7 @@ class PreflightPlan(StrictModel):
         "campaign.run",
         "campaign.judge",
         "judge.run",
+        "batch.run",
     ]
     plan_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
     intent: dict[str, Any]
@@ -106,9 +109,7 @@ def build_run_plan(
         "model_asset": model_asset,
         "input": {"path": str(source), "sha256": sha256_file(source)},
         "reference": (
-            {"path": str(reference), "sha256": sha256_file(reference)}
-            if reference
-            else None
+            {"path": str(reference), "sha256": sha256_file(reference)} if reference else None
         ),
         "output_root": str(output_root.expanduser().resolve()),
         "geometry": {
@@ -125,6 +126,147 @@ def build_run_plan(
         "protocol_versions": _protocol_versions(manifest),
     }
     return _plan("run", intent, checks, estimated)
+
+
+def build_batch_plan(
+    *,
+    input_specifications: list[str],
+    model_id: str,
+    output_root: Path,
+    output_directory: Path,
+    scale: float,
+    device: str,
+    dtype: str,
+    seed: int | None,
+    parameters: dict[str, Any],
+    model_path: Path | None,
+    preserve_tree: bool,
+    name_suffix: str,
+    conflict_policy: ConflictPolicy,
+    continue_on_error: bool,
+    frozen_items: list[dict[str, Any]] | None = None,
+) -> PreflightPlan:
+    if scale <= 0:
+        raise ValueError("batch scale must be positive")
+    inputs = resolve_batch_inputs(
+        input_specifications,
+        preserve_tree=preserve_tree,
+    )
+    evidence_root = output_root.expanduser().resolve()
+    delivery_root = output_directory.expanduser().resolve()
+    if delivery_root.is_symlink():
+        raise ValueError(f"Batch output directory cannot be a symbolic link: {delivery_root}")
+    manifest = ManifestRepository().get(model_id)
+    resolved_parameters = resolve_parameters(manifest, parameters)
+    checks = list(
+        _model_checks(
+            manifest=manifest,
+            model_path=model_path,
+            output_root=evidence_root,
+            device=device,
+            dtype=dtype,
+        )
+    )
+    checks.extend(
+        [
+            PreflightCheck(
+                code="batch.inputs",
+                status=CheckStatus.PASSED,
+                detail=f"{len(inputs)} unique images resolved in deterministic order",
+            ),
+            _output_root_check(evidence_root),
+            _output_root_check(delivery_root),
+        ]
+    )
+    planned_items: list[dict[str, Any]] = []
+    destinations: set[str] = set()
+    estimated = 0
+    frozen_by_source = {str(item.get("source_path")): dict(item) for item in (frozen_items or [])}
+    if frozen_items is not None and len(frozen_by_source) != len(inputs):
+        raise ValueError("resume batch inputs differ from the frozen item set")
+    for index, item in enumerate(inputs, start=1):
+        frozen = frozen_by_source.get(str(item.source)) if frozen_items is not None else None
+        if frozen_items is not None and frozen is None:
+            raise ValueError(f"resume batch contains a different source: {item.source}")
+        relative_output = output_relative_path(item, name_suffix=name_suffix)
+        target_width = max(1, round(item.width * scale))
+        target_height = max(1, round(item.height * scale))
+        if frozen is not None:
+            if (
+                frozen.get("source_sha256") != item.source_sha256
+                or frozen.get("relative_output") != relative_output.as_posix()
+                or frozen.get("target_width") != target_width
+                or frozen.get("target_height") != target_height
+            ):
+                raise ValueError(f"resume batch item changed: {item.source}")
+            destination = Path(str(frozen["destination"]))
+            conflict_action = str(frozen["conflict_action"])
+            if conflict_action not in {"use", "skip", "rename", "overwrite"}:
+                raise ValueError(f"invalid frozen conflict action: {conflict_action}")
+        else:
+            requested_destination = delivery_root.joinpath(*relative_output.parts)
+            resolution = resolve_destination(
+                requested_destination,
+                policy=conflict_policy,
+            )
+            destination = resolution.destination
+            conflict_action = resolution.action.value
+        try:
+            destination.absolute().relative_to(delivery_root.absolute())
+        except ValueError as exc:
+            raise ValueError(f"Batch destination escapes output directory: {destination}") from exc
+        destination_key = str(destination).casefold()
+        if destination_key in destinations:
+            raise ValueError(f"Batch destination collision: {destination}")
+        destinations.add(destination_key)
+        estimated += target_width * target_height * 4 * 3
+        planned_items.append(
+            {
+                "item_id": f"item-{index:06d}",
+                "source_path": str(item.source),
+                "source_sha256": item.source_sha256,
+                "source_width": item.width,
+                "source_height": item.height,
+                "target_width": target_width,
+                "target_height": target_height,
+                "relative_output": relative_output.as_posix(),
+                "destination": str(destination),
+                "conflict_action": conflict_action,
+            }
+        )
+    checks.append(_disk_check(evidence_root, estimated))
+    checks.append(_disk_check(delivery_root, estimated // 3))
+    model_asset = _check_data(checks, "model.asset")
+    intent = {
+        "command": "batch.run",
+        "inputs": planned_items,
+        "model_id": model_id,
+        "model_manifest_sha256": _manifest_fingerprint(manifest),
+        "model_asset": model_asset,
+        "output_root": str(evidence_root),
+        "output_directory": str(delivery_root),
+        "scale": scale,
+        "device": device,
+        "dtype": dtype,
+        "seed": seed,
+        "parameters": resolved_parameters,
+        "model_path": str(model_path.expanduser().resolve()) if model_path else None,
+        "preserve_tree": preserve_tree,
+        "name_suffix": name_suffix,
+        "conflict_policy": conflict_policy.value,
+        "continue_on_error": continue_on_error,
+        "pipeline": {
+            "decode_capacity": 1,
+            "inference_lanes": 1,
+            "encode_capacity": 1,
+            "backpressure": "sequential",
+        },
+        "protocol_versions": {
+            **_protocol_versions(manifest),
+            "batch_record": 1,
+        },
+    }
+    return _plan("batch.run", intent, checks, estimated)
 
 
 def build_benchmark_plan(
@@ -150,7 +292,9 @@ def build_benchmark_plan(
         PreflightCheck(
             code="corpus.integrity",
             status=CheckStatus.FAILED if corpus_errors else CheckStatus.PASSED,
-            detail=("; ".join(corpus_errors) if corpus_errors else f"{len(corpus.cases)} cases verified"),
+            detail=(
+                "; ".join(corpus_errors) if corpus_errors else f"{len(corpus.cases)} cases verified"
+            ),
         )
     ]
     requested = set(case_ids or [])
@@ -167,8 +311,7 @@ def build_benchmark_plan(
     selected = [
         case
         for case in corpus.cases
-        if (not families or case.family in families)
-        and (not requested or case.id in requested)
+        if (not families or case.family in families) and (not requested or case.id in requested)
     ]
     if limit is not None:
         selected = selected[:limit]
@@ -271,9 +414,7 @@ def build_campaign_plan(
         "judges": [] if skip_judges else list(campaign.judges),
         "job_root": str(
             (
-                resolve_campaign_path(path, campaign.evaluation_output)
-                / campaign.id
-                / "jobs"
+                resolve_campaign_path(path, campaign.evaluation_output) / campaign.id / "jobs"
             ).resolve()
         ),
         "protocol_versions": {
@@ -339,9 +480,7 @@ def build_campaign_judge_plan(
             root = resolve_campaign_path(path, benchmark.output_root)
             session = _latest_benchmark_session(root)
             if session is None:
-                raise ValueError(
-                    f"No session for benchmark {benchmark.id!r} under {root}"
-                )
+                raise ValueError(f"No session for benchmark {benchmark.id!r} under {root}")
         session_map[benchmark.id] = str(session.resolve())
         directories.append(session)
 
@@ -384,8 +523,7 @@ def _model_checks(*, manifest, model_path: Path | None, output_root: Path, devic
         else [
             provider
             for provider in manifest.runtime.providers
-            if provider.device.split(":", maxsplit=1)[0]
-            == device.split(":", maxsplit=1)[0]
+            if provider.device.split(":", maxsplit=1)[0] == device.split(":", maxsplit=1)[0]
         ]
     )
     if device != "auto" and not provider_candidates:
@@ -398,17 +536,12 @@ def _model_checks(*, manifest, model_path: Path | None, output_root: Path, devic
         )
     else:
         checks.append(PreflightCheck(code="runtime.device", status="passed", detail=device))
-    if dtype != "auto" and not any(
-        dtype in provider.dtypes for provider in provider_candidates
-    ):
+    if dtype != "auto" and not any(dtype in provider.dtypes for provider in provider_candidates):
         checks.append(
             PreflightCheck(
                 code="runtime.dtype",
                 status=CheckStatus.FAILED,
-                detail=(
-                    f"Dtype {dtype!r} is not declared by {manifest.id} "
-                    f"for device {device!r}"
-                ),
+                detail=(f"Dtype {dtype!r} is not declared by {manifest.id} for device {device!r}"),
             )
         )
     else:
@@ -481,10 +614,14 @@ def _judge_checks(judges: list[str]) -> list[PreflightCheck]:
     checks: list[PreflightCheck] = []
     for judge in judges:
         key = mapping.get(judge)
-        info = readiness.get(key, {"ready": True, "detail": "built-in"}) if key else {
-            "ready": True,
-            "detail": "built-in",
-        }
+        info = (
+            readiness.get(key, {"ready": True, "detail": "built-in"})
+            if key
+            else {
+                "ready": True,
+                "detail": "built-in",
+            }
+        )
         checks.append(
             PreflightCheck(
                 code=f"judge.{judge}",

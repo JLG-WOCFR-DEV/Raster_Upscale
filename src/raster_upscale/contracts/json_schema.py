@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from raster_upscale.batch.schema import BatchRecord
 from raster_upscale.benchmark.schema import BenchmarkSessionRecord
 from raster_upscale.bundles.schema import EvidenceBundleManifest
 from raster_upscale.contracts.machine import MACHINE_EVENT_ADAPTER, MachineResultEnvelope
@@ -23,6 +24,7 @@ def exported_json_schemas() -> dict[str, dict[str, Any]]:
         "model-manifest-v2.schema.json": ModelManifest,
         "model-readiness-v1.schema.json": ModelReadiness,
         "job-journal-v1.schema.json": JobJournalRecord,
+        "user-batch-v1.schema.json": BatchRecord,
     }
     schemas: dict[str, dict[str, Any]] = {}
     for filename, model in models.items():

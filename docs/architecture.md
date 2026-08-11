@@ -13,6 +13,13 @@ CLI / future Tauri desktop shell
           |                         +---- opens one ModelSession
           |                         +---- reuses model across cases
           |                         +---- closes model once
+          |
+          +---------------- user batch runner
+          |                         |
+          |                         +---- resolves files / directories / globs
+          |                         +---- bounded sequential pipeline
+          |                         +---- one ModelSession + one run per image
+          |                         +---- batch.json + atomic delivery copies
           v
    Run orchestrator -------- one self-contained run per case
           |
@@ -70,6 +77,12 @@ A model adapter owns only:
 A benchmark calls `load` once and reuses the returned opaque model handle. Individual runs retain zero per-image load/unload durations and link to a shared session id, load duration and use index. The session records final reuse count and unload duration.
 
 This is required for large diffusion pipelines: reloading SD 2.1, its VAE and LoRA state for every corpus image would make timing results meaningless.
+
+The user batch follows the same lifecycle outside a benchmark corpus. Its deterministic
+preflight freezes hashes and destinations, then one bounded lane feeds the shared session.
+Canonical PNGs remain inside individual run directories while byte-identical delivery copies
+are published under the explicit output directory. `batch.json` records per-file outcomes and
+the job journal makes interruptions resumable.
 
 ## Spandrel path
 

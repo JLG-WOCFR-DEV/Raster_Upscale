@@ -23,15 +23,11 @@ class JobState(StrEnum):
     CANCELLED = "cancelled"
 
 
-RETRYABLE_JOB_STATES = frozenset(
-    {JobState.INTERRUPTED, JobState.PARTIAL, JobState.FAILED}
-)
+RETRYABLE_JOB_STATES = frozenset({JobState.INTERRUPTED, JobState.PARTIAL, JobState.FAILED})
 TERMINAL_JOB_STATES = frozenset({JobState.SUCCEEDED, JobState.CANCELLED})
 
 ALLOWED_JOB_TRANSITIONS: dict[JobState, frozenset[JobState]] = {
-    JobState.PLANNED: frozenset(
-        {JobState.RUNNING, JobState.FAILED, JobState.CANCELLED}
-    ),
+    JobState.PLANNED: frozenset({JobState.RUNNING, JobState.FAILED, JobState.CANCELLED}),
     JobState.RUNNING: frozenset(
         {
             JobState.INTERRUPTED,
@@ -71,6 +67,7 @@ class JobFingerprint(StrictModel):
         "campaign.run",
         "campaign.judge",
         "judge.run",
+        "batch.run",
     ]
     plan_schema_version: int = Field(ge=1)
     plan_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
@@ -79,9 +76,7 @@ class JobFingerprint(StrictModel):
 
     @model_validator(mode="after")
     def validate_digest(self) -> JobFingerprint:
-        material = self.model_dump(
-            mode="json", exclude={"schema_version", "algorithm", "value"}
-        )
+        material = self.model_dump(mode="json", exclude={"schema_version", "algorithm", "value"})
         expected = fingerprint_sha256(material)
         if self.value != expected:
             raise ValueError("job fingerprint does not match its canonical identity")

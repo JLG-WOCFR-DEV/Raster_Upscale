@@ -117,7 +117,8 @@
             "benchmark.run",
             "campaign.run",
             "campaign.judge",
-            "judge.run"
+            "judge.run",
+            "batch.run"
           ],
           "title": "Command",
           "type": "string"

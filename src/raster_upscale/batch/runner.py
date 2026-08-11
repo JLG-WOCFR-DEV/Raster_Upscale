@@ -1,0 +1,628 @@
+from __future__ import annotations
+
+import os
+import shutil
+import tempfile
+import uuid
+from contextlib import suppress
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from raster_upscale.batch.schema import (
+    BatchInputRecord,
+    BatchItemAttempt,
+    BatchItemRecord,
+    BatchItemStatus,
+    BatchRecord,
+)
+from raster_upscale.image.io import sha256_file
+from raster_upscale.jobs.cancellation import CancellationToken, JobInterrupted
+from raster_upscale.jobs.journal import JobJournal, JobJournalError
+from raster_upscale.jobs.schema import JobFingerprint, JobState
+from raster_upscale.planning.preflight import PreflightPlan
+from raster_upscale.progress import ProgressCallback, ProgressTracker
+from raster_upscale.runs.orchestrator import RunExecutionError, RunOrchestrator
+from raster_upscale.runs.schema import RunRecord, RunStatus
+from raster_upscale.runs.session import ModelSession
+from raster_upscale.storage import publish_file_atomic, write_json_atomic
+
+
+class BatchRunner:
+    def __init__(self, orchestrator: RunOrchestrator | None = None) -> None:
+        self.orchestrator = orchestrator or RunOrchestrator()
+
+    def run(
+        self,
+        *,
+        plan: PreflightPlan,
+        job_fingerprint: JobFingerprint,
+        progress: ProgressCallback | None = None,
+        cancellation: CancellationToken | None = None,
+        resume_batch: Path | None = None,
+        rerun_failed: bool = False,
+        retry: int = 0,
+    ) -> tuple[BatchRecord, Path]:
+        if plan.command != "batch.run" or job_fingerprint.command != "batch.run":
+            raise ValueError("batch execution requires a batch.run plan and fingerprint")
+        if plan.plan_hash != job_fingerprint.plan_hash:
+            raise ValueError("batch fingerprint does not match the plan hash")
+        if retry < 0:
+            raise ValueError("retry cannot be negative")
+        intent = plan.intent
+        output_root = Path(str(intent["output_root"])).expanduser().resolve()
+        output_directory = Path(str(intent["output_directory"])).expanduser().resolve()
+        _validate_planned_sources(intent)
+        resumed = resume_batch is not None
+        journal: JobJournal
+        if resumed:
+            batch_directory = resume_batch.expanduser().resolve()
+            if batch_directory.parent != output_root:
+                raise ValueError("resume batch parent does not match the evidence output root")
+            try:
+                record = BatchRecord.model_validate_json(
+                    (batch_directory / "batch.json").read_text(encoding="utf-8")
+                )
+                journal = JobJournal.open(batch_directory / "job.json")
+                journal.resume(job_fingerprint)
+            except (OSError, ValueError, JobJournalError) as exc:
+                raise ValueError(f"batch resume refused: {exc}") from exc
+            if record.plan_hash != plan.plan_hash:
+                raise ValueError("batch record plan hash differs from the resume plan")
+            record.completed_at = None
+            record.error = None
+        else:
+            batch_id = _make_batch_id()
+            batch_directory = output_root / batch_id
+            batch_directory.mkdir(parents=True, exist_ok=False)
+            record = BatchRecord(
+                batch_id=batch_id,
+                created_at=datetime.now(UTC),
+                plan_hash=plan.plan_hash,
+                model_id=str(intent["model_id"]),
+                device=str(intent["device"]),
+                dtype=str(intent["dtype"]),
+                seed=intent.get("seed"),
+                scale=float(intent["scale"]),
+                parameters=dict(intent.get("parameters") or {}),
+                output_root=str(output_root),
+                output_directory=str(output_directory),
+                preserve_tree=bool(intent.get("preserve_tree")),
+                name_suffix=str(intent.get("name_suffix") or ""),
+                conflict_policy=str(intent["conflict_policy"]),
+                pipeline=dict(intent["pipeline"]),
+                items=[
+                    BatchItemRecord(input=BatchInputRecord.model_validate(item))
+                    for item in intent["inputs"]
+                ],
+            )
+            _write_batch(batch_directory, record)
+            journal = JobJournal.create(batch_directory / "job.json", job_fingerprint)
+            journal.start()
+
+        record.model_session["job"] = {
+            "job_id": journal.record.job_id,
+            "journal": "job.json",
+            "fingerprint": journal.record.fingerprint.value,
+        }
+        pending = _prepare_items_for_attempt(
+            record,
+            batch_directory=batch_directory,
+            delivery_root=output_directory,
+            rerun_failed=rerun_failed or retry > 0,
+        )
+        record.model_session["resumed"] = resumed
+        record.model_session["resume_count"] = len(journal.record.attempts) - 1
+        _write_batch(batch_directory, record)
+        tracker = ProgressTracker(progress, operation_id=journal.record.job_id)
+        tracker.begin(
+            "batch-files",
+            total=len(record.items),
+            unit="files",
+            message=(
+                f"Processing {len(pending)} files; "
+                f"reusing {len(record.items) - len(pending)} durable outcomes"
+            ),
+        )
+        completed = len(record.items) - len(pending)
+        if completed:
+            tracker.update(completed, message=f"Reused {completed} durable outcomes")
+
+        inference_items: list[BatchItemRecord] = []
+        for item in pending:
+            if item.input.conflict_action == "skip":
+                item.status = BatchItemStatus.SKIPPED
+                item.error = None
+                _append_attempt(item, status="skipped")
+                completed += 1
+                _write_batch(batch_directory, record)
+                tracker.update(completed, message=f"{item.input.item_id}: skipped")
+            else:
+                inference_items.append(item)
+
+        model_session: ModelSession | None = None
+        try:
+            _check_cancellation(cancellation)
+            if inference_items:
+                tracker.begin(
+                    "model-load",
+                    total=1,
+                    unit="model",
+                    message=f"Loading {record.model_id} once for {len(inference_items)} files",
+                )
+                model_session = self.orchestrator.open_session(
+                    model_id=record.model_id,
+                    session_directory=batch_directory
+                    / f"model-session-attempt-{len(journal.record.attempts)}",
+                    device=record.device,
+                    dtype=record.dtype,
+                    seed=record.seed,
+                    parameters=record.parameters,
+                    model_path=(
+                        Path(str(intent["model_path"])) if intent.get("model_path") else None
+                    ),
+                    cancellation=cancellation,
+                )
+                record.parameters = model_session.parameters
+                record.actual_dtype = model_session.actual_dtype
+                record.model_session.update(
+                    {
+                        "session_id": model_session.session_id,
+                        "load_seconds": model_session.load_seconds,
+                        "reuse_count": 0,
+                        "unload_seconds": 0.0,
+                        "reproducibility_status": model_session.reproducibility_status,
+                        "runtime": model_session.runtime.model_dump(mode="json"),
+                        "runtime_cache": model_session.runtime_cache.model_dump(mode="json"),
+                    }
+                )
+                _write_batch(batch_directory, record)
+                tracker.update(1, message=f"{record.model_id} ready")
+                tracker.begin(
+                    "batch-files",
+                    total=len(record.items),
+                    unit="files",
+                    message=f"Running {len(inference_items)} inference items sequentially",
+                )
+                if completed:
+                    tracker.update(completed, message=f"{completed} outcomes already durable")
+
+            for item in inference_items:
+                _check_cancellation(cancellation)
+                item.status = BatchItemStatus.RUNNING
+                item.error = None
+                _write_batch(batch_directory, record)
+                run_directory: Path | None = None
+                run_record: RunRecord | None = None
+                try:
+                    run_record, run_directory = self.orchestrator.run(
+                        model_id=record.model_id,
+                        source_path=Path(item.input.source_path),
+                        output_root=batch_directory / "runs",
+                        scale=record.scale,
+                        target_width=None,
+                        target_height=None,
+                        device=record.device,
+                        dtype=record.dtype,
+                        seed=record.seed,
+                        parameters=model_session.parameters,
+                        model_path=model_session.model_path,
+                        context={
+                            "batch_id": record.batch_id,
+                            "batch_item_id": item.input.item_id,
+                            "batch_plan_hash": record.plan_hash,
+                            "batch_job_fingerprint": job_fingerprint.value,
+                        },
+                        generate_report=False,
+                        model_session=model_session,
+                        progress=progress,
+                        cancellation=cancellation,
+                    )
+                    canonical = run_directory / run_record.artifacts["output"]
+                    canonical_hash = sha256_file(canonical)
+                    item.run_id = run_record.run_id
+                    item.run_directory = str(run_directory.relative_to(batch_directory))
+                    item.canonical_output = str(canonical.relative_to(batch_directory))
+                    item.canonical_output_sha256 = canonical_hash
+                    _write_batch(batch_directory, record)
+                    destination = Path(item.input.destination)
+                    _publish_delivery(
+                        canonical,
+                        destination,
+                        delivery_root=output_directory,
+                        conflict_action=(
+                            "overwrite"
+                            if any(attempt.status == "invalidated" for attempt in item.attempts)
+                            else item.input.conflict_action
+                        ),
+                    )
+                    delivered_hash = sha256_file(destination)
+                    if canonical_hash != delivered_hash:
+                        raise RuntimeError("delivered output differs from the canonical output")
+                    item.status = BatchItemStatus.SUCCEEDED
+                    item.delivered_output = str(destination)
+                    item.delivered_output_sha256 = delivered_hash
+                    item.error = None
+                    _append_attempt(item, status="succeeded")
+                except JobInterrupted:
+                    item.status = BatchItemStatus.PENDING
+                    item.error = None
+                    _append_attempt(
+                        item,
+                        status="interrupted",
+                        run_record=run_record,
+                        run_directory=run_directory,
+                        error="batch execution interrupted",
+                    )
+                    raise
+                except RunExecutionError as exc:
+                    item.status = BatchItemStatus.FAILED
+                    item.run_directory = str(exc.run_directory.relative_to(batch_directory))
+                    item.error = str(exc)
+                    _append_attempt(item, status="failed", error=item.error)
+                except (OSError, ValueError, RuntimeError) as exc:
+                    item.status = BatchItemStatus.FAILED
+                    item.error = f"{type(exc).__name__}: {exc}"
+                    if run_record is not None and run_directory is not None:
+                        item.run_id = run_record.run_id
+                        item.run_directory = str(run_directory.relative_to(batch_directory))
+                        canonical = run_directory / run_record.artifacts["output"]
+                        item.canonical_output = str(canonical.relative_to(batch_directory))
+                        item.canonical_output_sha256 = sha256_file(canonical)
+                    _append_attempt(item, status="failed", error=item.error)
+                completed += 1
+                record.model_session["reuse_count"] = (
+                    model_session.reuse_count if model_session is not None else 0
+                )
+                _write_batch(batch_directory, record)
+                tracker.update(completed, message=f"{item.input.item_id}: {item.status.value}")
+                _check_cancellation(cancellation)
+                if item.status is BatchItemStatus.FAILED and not bool(
+                    intent.get("continue_on_error", True)
+                ):
+                    if retry > 0:
+                        break
+                    raise RuntimeError(item.error or "batch item failed")
+        except JobInterrupted as exc:
+            exc.details.setdefault("batch_directory", str(batch_directory))
+            exc.details.setdefault("batch_id", record.batch_id)
+            record.error = f"{type(exc).__name__}: {exc}"
+            _write_batch(batch_directory, record)
+            if journal.record.state is JobState.RUNNING:
+                with suppress(Exception):
+                    journal.interrupt(
+                        reason=str(exc),
+                        details={
+                            "batch_id": record.batch_id,
+                            "completed": sum(
+                                item.status in {BatchItemStatus.SUCCEEDED, BatchItemStatus.SKIPPED}
+                                for item in record.items
+                            ),
+                        },
+                    )
+            raise
+        except Exception as exc:
+            record.error = f"{type(exc).__name__}: {exc}"
+            _write_batch(batch_directory, record)
+            if journal.record.state is JobState.RUNNING:
+                with suppress(Exception):
+                    journal.fail(exc, code="batch.execution", retryable=True)
+            raise
+        finally:
+            if model_session is not None:
+                try:
+                    model_session.close()
+                except Exception as exc:
+                    record.error = f"{type(exc).__name__}: {exc}"
+                    if journal.record.state is JobState.RUNNING:
+                        with suppress(Exception):
+                            journal.fail(exc, code="batch.worker-close", retryable=True)
+                    raise
+                finally:
+                    record.model_session["reuse_count"] = model_session.reuse_count
+                    record.model_session["unload_seconds"] = model_session.unload_seconds
+                    _write_batch(batch_directory, record)
+
+        try:
+            _finalize_batch(batch_directory, record, journal, tracker, cancellation)
+        except JobInterrupted as exc:
+            exc.details.setdefault("batch_directory", str(batch_directory))
+            exc.details.setdefault("batch_id", record.batch_id)
+            record.completed_at = None
+            record.error = f"{type(exc).__name__}: {exc}"
+            _write_batch(batch_directory, record)
+            if journal.record.state is JobState.RUNNING:
+                with suppress(Exception):
+                    journal.interrupt(
+                        reason=str(exc),
+                        details={"batch_id": record.batch_id, "phase": "finalize"},
+                    )
+            raise
+        except Exception as exc:
+            record.error = f"{type(exc).__name__}: {exc}"
+            _write_batch(batch_directory, record)
+            if journal.record.state is JobState.RUNNING:
+                with suppress(Exception):
+                    journal.fail(exc, code="batch.finalize", retryable=True)
+            raise
+        failed = any(item.status is BatchItemStatus.FAILED for item in record.items)
+        if failed and retry > 0:
+            return self.run(
+                plan=plan,
+                job_fingerprint=job_fingerprint,
+                progress=progress,
+                cancellation=cancellation,
+                resume_batch=batch_directory,
+                rerun_failed=True,
+                retry=retry - 1,
+            )
+        return record, batch_directory
+
+
+def _validate_planned_sources(intent: dict[str, Any]) -> None:
+    inputs = intent.get("inputs")
+    if not isinstance(inputs, list) or not inputs:
+        raise ValueError("batch plan contains no inputs")
+    for raw in inputs:
+        item = BatchInputRecord.model_validate(raw)
+        source = Path(item.source_path)
+        if (
+            source.is_symlink()
+            or not source.is_file()
+            or source.resolve(strict=True) != source.absolute()
+        ):
+            raise ValueError(f"batch source is missing or unsafe: {source}")
+        if sha256_file(source) != item.source_sha256:
+            raise ValueError(f"batch source SHA-256 changed: {source}")
+
+
+def _prepare_items_for_attempt(
+    record: BatchRecord,
+    *,
+    batch_directory: Path,
+    delivery_root: Path,
+    rerun_failed: bool,
+) -> list[BatchItemRecord]:
+    pending: list[BatchItemRecord] = []
+    for item in record.items:
+        if item.status is BatchItemStatus.SUCCEEDED:
+            invalid = _invalid_success(item, batch_directory)
+            if invalid is None:
+                continue
+            _append_attempt(item, status="invalidated", error=invalid)
+            _reset_item(item)
+            pending.append(item)
+        elif item.status is BatchItemStatus.FAILED:
+            if rerun_failed:
+                _reset_item(item)
+                pending.append(item)
+        elif item.status is BatchItemStatus.SKIPPED:
+            continue
+        else:
+            if item.status is BatchItemStatus.RUNNING:
+                if _recover_running_delivery(
+                    item,
+                    batch_directory=batch_directory,
+                    delivery_root=delivery_root,
+                ):
+                    continue
+                _append_attempt(
+                    item,
+                    status="interrupted",
+                    error="previous process stopped while item was running",
+                )
+                _reset_item(item)
+            pending.append(item)
+    return pending
+
+
+def _recover_running_delivery(
+    item: BatchItemRecord,
+    *,
+    batch_directory: Path,
+    delivery_root: Path,
+) -> bool:
+    """Finish the durable publish window without repeating inference after a hard crash."""
+    if (
+        not item.run_id
+        or not item.run_directory
+        or not item.canonical_output
+        or not item.canonical_output_sha256
+    ):
+        return False
+    run_directory = (batch_directory / item.run_directory).resolve()
+    canonical = (batch_directory / item.canonical_output).resolve()
+    try:
+        run_directory.relative_to(batch_directory.resolve())
+        canonical.relative_to(run_directory)
+        run = RunRecord.model_validate_json(
+            (run_directory / "run.json").read_text(encoding="utf-8")
+        )
+    except (OSError, ValueError):
+        return False
+    if (
+        run.status is not RunStatus.SUCCEEDED
+        or run.run_id != item.run_id
+        or not canonical.is_file()
+        or sha256_file(canonical) != item.canonical_output_sha256
+    ):
+        return False
+    destination = Path(item.input.destination)
+    if destination.exists() or destination.is_symlink():
+        if (
+            destination.is_symlink()
+            or not destination.is_file()
+            or not _delivery_is_confined(destination, delivery_root)
+            or sha256_file(destination) != item.canonical_output_sha256
+        ):
+            return False
+    else:
+        _publish_delivery(
+            canonical,
+            destination,
+            delivery_root=delivery_root,
+            conflict_action=item.input.conflict_action,
+        )
+    item.status = BatchItemStatus.SUCCEEDED
+    item.delivered_output = str(destination)
+    item.delivered_output_sha256 = item.canonical_output_sha256
+    item.error = None
+    _append_attempt(item, status="succeeded")
+    return True
+
+
+def _invalid_success(item: BatchItemRecord, batch_directory: Path) -> str | None:
+    if not item.run_directory or not item.canonical_output or not item.delivered_output:
+        return "successful item has incomplete output paths"
+    run_directory = (batch_directory / item.run_directory).resolve()
+    canonical = (batch_directory / item.canonical_output).resolve()
+    try:
+        run_directory.relative_to(batch_directory.resolve())
+        canonical.relative_to(run_directory)
+    except ValueError:
+        return "successful item path escapes the batch directory"
+    try:
+        run = RunRecord.model_validate_json(
+            (run_directory / "run.json").read_text(encoding="utf-8")
+        )
+    except (OSError, ValueError) as exc:
+        return f"run evidence is unreadable: {exc}"
+    if run.status is not RunStatus.SUCCEEDED or run.run_id != item.run_id:
+        return "run evidence status or id differs"
+    if not canonical.is_file() or sha256_file(canonical) != item.canonical_output_sha256:
+        return "canonical output SHA-256 differs"
+    delivered = Path(item.delivered_output)
+    if not delivered.is_file() or sha256_file(delivered) != item.delivered_output_sha256:
+        return "delivered output SHA-256 differs"
+    if item.canonical_output_sha256 != item.delivered_output_sha256:
+        return "canonical and delivered hashes disagree"
+    return None
+
+
+def _publish_delivery(
+    source: Path,
+    destination: Path,
+    *,
+    delivery_root: Path,
+    conflict_action: str,
+) -> None:
+    target = destination.expanduser().absolute()
+    root = delivery_root.expanduser().resolve()
+    if not _delivery_is_confined(target, root):
+        raise ValueError(f"batch destination escapes its output directory: {target}")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if _path_below_root_has_symlink(target.parent, delivery_root):
+        raise ValueError(f"batch destination traverses a symbolic link: {target}")
+    occupied = target.exists() or target.is_symlink()
+    if conflict_action in {"use", "rename"} and occupied:
+        raise ValueError(f"batch destination became occupied after preflight: {target}")
+    descriptor, temporary_name = tempfile.mkstemp(
+        dir=target.parent,
+        prefix=f".{target.name}.",
+        suffix=".tmp",
+    )
+    os.close(descriptor)
+    temporary = Path(temporary_name)
+    try:
+        shutil.copyfile(source, temporary)
+        publish_file_atomic(temporary, target)
+    except BaseException:
+        temporary.unlink(missing_ok=True)
+        raise
+
+
+def _delivery_is_confined(destination: Path, delivery_root: Path) -> bool:
+    try:
+        destination.expanduser().absolute().parent.resolve().relative_to(
+            delivery_root.expanduser().resolve()
+        )
+    except ValueError:
+        return False
+    return not _path_below_root_has_symlink(destination.parent, delivery_root)
+
+
+def _path_below_root_has_symlink(path: Path, root: Path) -> bool:
+    current = path.absolute()
+    boundary = root.absolute()
+    while current != boundary and current != current.parent:
+        if current.is_symlink():
+            return True
+        current = current.parent
+    return boundary.is_symlink()
+
+
+def _append_attempt(
+    item: BatchItemRecord,
+    *,
+    status: str,
+    run_record: RunRecord | None = None,
+    run_directory: Path | None = None,
+    error: str | None = None,
+) -> None:
+    item.attempts.append(
+        BatchItemAttempt(
+            number=len(item.attempts) + 1,
+            status=status,
+            run_id=(run_record.run_id if run_record is not None else item.run_id),
+            run_directory=(str(run_directory) if run_directory is not None else item.run_directory),
+            output_sha256=item.canonical_output_sha256,
+            error=error,
+        )
+    )
+
+
+def _reset_item(item: BatchItemRecord) -> None:
+    item.status = BatchItemStatus.PENDING
+    item.run_id = None
+    item.run_directory = None
+    item.canonical_output = None
+    item.canonical_output_sha256 = None
+    item.delivered_output = None
+    item.delivered_output_sha256 = None
+    item.error = None
+
+
+def _finalize_batch(
+    batch_directory: Path,
+    record: BatchRecord,
+    journal: JobJournal,
+    tracker: ProgressTracker,
+    cancellation: CancellationToken | None,
+) -> None:
+    _check_cancellation(cancellation)
+    tracker.begin(
+        "batch-finalize",
+        total=1,
+        unit="record",
+        message="Publishing batch evidence",
+    )
+    record.completed_at = datetime.now(UTC)
+    record.error = None
+    _write_batch(batch_directory, record)
+    outcome = {
+        "batch_id": record.batch_id,
+        "batch_record": "batch.json",
+        "batch_record_sha256": sha256_file(batch_directory / "batch.json"),
+        "succeeded": sum(item.status is BatchItemStatus.SUCCEEDED for item in record.items),
+        "failed": sum(item.status is BatchItemStatus.FAILED for item in record.items),
+        "skipped": sum(item.status is BatchItemStatus.SKIPPED for item in record.items),
+    }
+    if outcome["failed"]:
+        journal.partial(outcome)
+    else:
+        journal.succeed(outcome)
+    tracker.update(1, message="Batch evidence published")
+
+
+def _check_cancellation(cancellation: CancellationToken | None) -> None:
+    if cancellation is not None:
+        cancellation.raise_if_requested()
+
+
+def _write_batch(directory: Path, record: BatchRecord) -> None:
+    write_json_atomic(directory / "batch.json", record.model_dump(mode="json"))
+
+
+def _make_batch_id() -> str:
+    timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    return f"{timestamp}_batch_{uuid.uuid4().hex[:8]}".lower()

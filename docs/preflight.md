@@ -1,11 +1,12 @@
 # Préflight et dry-run
 
-`run`, `benchmark run`, `campaign run`, `campaign judge` et `judge run` exécutent le même
+`run`, `batch run`, `benchmark run`, `campaign run`, `campaign judge` et `judge run` exécutent le même
 préflight avant toute création de dossier ou chargement de modèle. `--dry-run` s'arrête après
 cette phase :
 
 ```bash
 raster-upscale run --model lanczos --input image.png --scale 4 --dry-run
+raster-upscale batch run images/ --model lanczos --output-dir exports --dry-run --json
 raster-upscale benchmark run --corpus corpus.json --model lanczos --dry-run --json
 raster-upscale campaign run campaign.yaml --skip-judges --dry-run
 raster-upscale judge run --session benchmarks/example --lpips --dry-run
@@ -20,6 +21,8 @@ Le plan vérifie notamment :
 - état de licence (un terme `review-required` reste un warning visible) ;
 - disponibilité des juges demandés par une campagne ;
 - espace libre estimé et collision de l'output root avec un fichier.
+- pour un batch, expansion déterministe des fichiers/dossiers/globs, hashes, dimensions,
+  destinations et politique de conflit de chaque item.
 
 Un check `failed` produit le code de sortie 2 et interdit l'exécution. Un warning n'est jamais
 transformé silencieusement en succès qualifié : il reste dans le plan pour les gates de
