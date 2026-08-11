@@ -8,6 +8,7 @@ from typer.testing import CliRunner
 
 import raster_upscale.cli as cli_module
 from raster_upscale.cli import app
+from raster_upscale.cli_commands import bundles as bundle_commands
 
 
 def test_bundle_conflict_skip_and_rename_are_applied_before_service(
@@ -29,7 +30,7 @@ def test_bundle_conflict_skip_and_rename_are_applied_before_service(
             privacy_profile_version=1,
         ), kwargs["output_path"]
 
-    monkeypatch.setattr(cli_module, "create_session_bundle", fake_create)
+    monkeypatch.setattr(bundle_commands, "create_session_bundle", fake_create)
     runner = CliRunner()
     skipped = runner.invoke(
         app,

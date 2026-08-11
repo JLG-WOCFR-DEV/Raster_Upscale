@@ -1,0 +1,14 @@
+                                                                                
+ Usage: root bundle [OPTIONS] COMMAND [ARGS]...                                 
+                                                                                
+╭─ Options ────────────────────────────────────────────────────────────────────╮
+│ --help          Show this message and exit.                                  │
+╰──────────────────────────────────────────────────────────────────────────────╯
+╭─ Commands ───────────────────────────────────────────────────────────────────╮
+│ audit    Audit one benchmark session before transfer or archival.            │
+│ create   Create a portable benchmark evidence ZIP without model weights.     │
+│ verify   Verify archive safety, schema, declared members, sizes, and SHA-256 │
+│          hashes.                                                             │
+│ extract  Verify and safely extract a benchmark evidence bundle.              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+

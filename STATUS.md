@@ -13,6 +13,7 @@
 - the `models` Typer sub-app is isolated under `cli_commands`, with a golden public-help snapshot
   and unchanged machine-envelope/exit-code coverage;
 - the `recipe` sub-app follows the same extraction and golden-help contract;
+- the `bundle` sub-app is isolated without duplicating archive safety or transaction logic;
 - `doctor` now emits a stable accelerator shape even when optional runtimes are absent;
 - existing human output and machine envelopes remain CLI concerns and retain their contracts.
 
