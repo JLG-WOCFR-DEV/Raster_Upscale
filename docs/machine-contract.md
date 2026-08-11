@@ -52,7 +52,8 @@ version qu'il accepte. Les schémas publics sont :
 - `schemas/model-readiness-v1.schema.json` (objet `readiness` des commandes modèles) ;
 - `schemas/job-journal-v1.schema.json` ;
 - `schemas/user-batch-v1.schema.json` (historique) ;
-- `schemas/user-batch-v2.schema.json` (courant).
+- `schemas/user-batch-v2.schema.json` (courant) ;
+- `schemas/upscale-recipe-v1.schema.json`.
 
 Ils sont régénérés avec `scripts/export_json_schemas.py` et contrôlés en CI. Le câblage des
 commandes CLI est progressif ; les codes de sortie uniformes relèvent d'A4.
@@ -68,6 +69,8 @@ Les commandes suivantes produisent l'enveloppe finale avec `--json` :
 | `models show` | `models.show` |
 | `run` | `run` |
 | `batch run` | `batch.run` |
+| `recipe export` | `recipe.export` |
+| `recipe validate` | `recipe.validate` |
 | `benchmark run` | `benchmark.run` |
 | `evaluation summarize` | `evaluation.summarize` |
 | `campaign run` | `campaign.run` |
@@ -135,6 +138,7 @@ quitte avec 1.
 
 Codes structurés initiaux : `models.not-found`, `run.configuration`, `run.execution`,
 `batch.configuration`, `batch.execution`,
+`recipe.configuration`, `recipe.invalid`,
 `benchmark.configuration`, `benchmark.execution`, `evaluation.configuration`,
 `campaign.configuration`, `campaign.judge-configuration`,
 `campaign.no-successful-sessions` et `judge.selection`. Leur message peut être amélioré ou

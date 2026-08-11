@@ -24,6 +24,8 @@ Le plan vérifie notamment :
 - pour un batch, expansion déterministe des fichiers/dossiers/globs, hashes, dimensions,
   destinations, format/qualité/profondeur et politique de conflit de chaque item ; JPEG est
   refusé si une source porte un canal alpha.
+- identité, hash, domaine, paramètres et sémantique du moteur de la recette ; un moteur
+  génératif sous intention `faithful` ou `restore` est refusé.
 
 Un check `failed` produit le code de sortie 2 et interdit l'exécution. Un warning n'est jamais
 transformé silencieusement en succès qualifié : il reste dans le plan pour les gates de

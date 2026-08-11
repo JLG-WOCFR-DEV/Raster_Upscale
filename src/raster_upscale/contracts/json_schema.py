@@ -11,6 +11,7 @@ from raster_upscale.contracts.machine import MACHINE_EVENT_ADAPTER, MachineResul
 from raster_upscale.jobs.schema import JobJournalRecord
 from raster_upscale.manifests.schema import ModelManifest
 from raster_upscale.models.readiness import ModelReadiness
+from raster_upscale.recipes.schema import UpscaleRecipe
 from raster_upscale.runs.schema import RunRecord
 
 _SCHEMA_BASE = "https://raster-upscale.local/schemas"
@@ -25,6 +26,7 @@ def exported_json_schemas() -> dict[str, dict[str, Any]]:
         "model-readiness-v1.schema.json": ModelReadiness,
         "job-journal-v1.schema.json": JobJournalRecord,
         "user-batch-v2.schema.json": BatchRecord,
+        "upscale-recipe-v1.schema.json": UpscaleRecipe,
     }
     schemas: dict[str, dict[str, Any]] = {}
     for filename, model in models.items():

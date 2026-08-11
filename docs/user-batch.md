@@ -7,7 +7,7 @@ dimensions, sa cible et sa destination.
 
 ```bash
 raster-upscale batch run photos/ "imports/**/*.jpg" \
-  --model lanczos --scale 4 \
+  --model lanczos --intent faithful --domain archive --scale 4 \
   --output-root batch-runs --output-dir exports \
   --preserve-tree --on-conflict rename --progress plain \
   --output-format jpeg --quality 95
@@ -35,6 +35,11 @@ et transformations sont enregistrés. `job.json` conserve les transitions du job
 publics sont `schemas/user-batch-v1.schema.json` (historique) et
 `schemas/user-batch-v2.schema.json` (courant).
 
+Le modèle seul ne constitue plus une intention implicite. Sans `--recipe`, le batch résout
+`--intent` (défaut `restore`) et `--domain` (défaut `photo`) en recette versionnée. Une recette
+importée fournit modèle, intention, domaine et paramètres exacts ; `--param` ne peut pas la
+modifier silencieusement. Voir [recipes.md](recipes.md).
+
 La livraison actuelle reste volontairement 8 bits. Elle ne réalise aucune conversion
 colorimétrique, conserve le profil ICC du PNG canonique et supprime l'EXIF applicatif. Une
 demande 16 bits est refusée jusqu'à validation du pipeline couleur S5 ; le programme n'étend
@@ -50,7 +55,7 @@ Après une interruption, relancer les mêmes entrées et options avec :
 
 ```bash
 raster-upscale batch run photos/ "imports/**/*.jpg" \
-  --model lanczos --scale 4 \
+  --model lanczos --intent faithful --domain archive --scale 4 \
   --output-root batch-runs --output-dir exports \
   --preserve-tree --on-conflict rename \
   --output-format jpeg --quality 95 \

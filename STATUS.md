@@ -15,6 +15,9 @@
 - canonical PNG evidence separated from derived PNG/JPEG/WebP/TIFF delivery; format, quality,
   bit depth, ICC, EXIF policy, encoder parameters and transformations are recorded in
   `batch.json` v2.
+- explicit `faithful`, `restore` and `creative-experimental` intents plus content domains,
+  resolved into hash-verified import/export recipes; generative or unverified recipes retain
+  a separate Lanczos intermediate and remain experimental/non-recommended.
 
 ### Reproducible benchmark core
 

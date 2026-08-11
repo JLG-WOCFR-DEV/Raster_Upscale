@@ -24,6 +24,8 @@ from raster_upscale.jobs.journal import JobJournal, JobJournalError
 from raster_upscale.jobs.schema import JobFingerprint, JobState
 from raster_upscale.planning.preflight import PreflightPlan
 from raster_upscale.progress import ProgressCallback, ProgressTracker
+from raster_upscale.recipes.artifacts import attach_recipe_artifacts
+from raster_upscale.recipes.schema import UpscaleRecipe
 from raster_upscale.runs.orchestrator import RunExecutionError, RunOrchestrator
 from raster_upscale.runs.schema import RunRecord, RunStatus
 from raster_upscale.runs.session import ModelSession
@@ -52,6 +54,7 @@ class BatchRunner:
         if retry < 0:
             raise ValueError("retry cannot be negative")
         intent = plan.intent
+        recipe = UpscaleRecipe.model_validate(intent["recipe"])
         output_root = Path(str(intent["output_root"])).expanduser().resolve()
         output_directory = Path(str(intent["output_directory"])).expanduser().resolve()
         _validate_planned_sources(intent)
@@ -108,6 +111,7 @@ class BatchRunner:
             "journal": "job.json",
             "fingerprint": journal.record.fingerprint.value,
         }
+        record.model_session["recipe"] = recipe.model_dump(mode="json")
         pending = _prepare_items_for_attempt(
             record,
             batch_directory=batch_directory,
@@ -216,11 +220,20 @@ class BatchRunner:
                             "batch_item_id": item.input.item_id,
                             "batch_plan_hash": record.plan_hash,
                             "batch_job_fingerprint": job_fingerprint.value,
+                            "recipe_id": recipe.recipe_id,
+                            "recipe_hash": recipe.recipe_hash,
                         },
                         generate_report=False,
                         model_session=model_session,
                         progress=progress,
                         cancellation=cancellation,
+                        prepare_hook=lambda prepared_record, prepared_directory: (
+                            attach_recipe_artifacts(
+                                record=prepared_record,
+                                run_directory=prepared_directory,
+                                recipe=recipe,
+                            )
+                        ),
                     )
                     canonical = run_directory / run_record.artifacts["output"]
                     canonical_hash = sha256_file(canonical)

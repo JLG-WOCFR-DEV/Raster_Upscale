@@ -24,6 +24,8 @@ from raster_upscale.image.io import inspect_image, sha256_file
 from raster_upscale.manifests.parameters import resolve_parameters
 from raster_upscale.manifests.repository import ManifestRepository
 from raster_upscale.models.cache import AssetState, ModelAssetStore
+from raster_upscale.recipes.repository import resolve_recipe
+from raster_upscale.recipes.schema import UpscaleRecipe
 from raster_upscale.runs.orchestrator import _resolve_model_path
 
 
@@ -146,6 +148,7 @@ def build_batch_plan(
     conflict_policy: ConflictPolicy,
     continue_on_error: bool,
     delivery_spec: DeliverySpec,
+    recipe: UpscaleRecipe,
     frozen_items: list[dict[str, Any]] | None = None,
 ) -> PreflightPlan:
     if scale <= 0:
@@ -167,6 +170,18 @@ def build_batch_plan(
         raise ValueError(f"Batch output directory cannot be a symbolic link: {delivery_root}")
     manifest = ManifestRepository().get(model_id)
     resolved_parameters = resolve_parameters(manifest, parameters)
+    if recipe.model_id != model_id or recipe.parameters != resolved_parameters:
+        raise ValueError("resolved recipe does not match the selected model and parameters")
+    if recipe.model_manifest_sha256 != _manifest_fingerprint(manifest):
+        raise ValueError("resolved recipe manifest hash differs from the selected model")
+    expected_recipe = resolve_recipe(
+        model_id=model_id,
+        intent=recipe.intent,
+        domain=recipe.domain,
+        parameters=resolved_parameters,
+    )
+    if recipe != expected_recipe:
+        raise ValueError("imported recipe differs from the canonical local resolver")
     checks = list(
         _model_checks(
             manifest=manifest,
@@ -271,6 +286,7 @@ def build_batch_plan(
         "conflict_policy": conflict_policy.value,
         "continue_on_error": continue_on_error,
         "delivery": delivery_spec.model_dump(mode="json"),
+        "recipe": recipe.model_dump(mode="json"),
         "pipeline": {
             "decode_capacity": 1,
             "inference_lanes": 1,
@@ -280,6 +296,7 @@ def build_batch_plan(
         "protocol_versions": {
             **_protocol_versions(manifest),
             "batch_record": 2,
+            "upscale_recipe": 1,
         },
     }
     return _plan("batch.run", intent, checks, estimated)

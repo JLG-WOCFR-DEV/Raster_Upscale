@@ -20,6 +20,11 @@ CLI / future Tauri desktop shell
           |                         +---- bounded sequential pipeline
           |                         +---- one ModelSession + one run per image
           |                         +---- batch.json + atomic delivery copies
+          |
+          +---------------- recipe resolver
+          |                         +---- explicit intent + content domain
+          |                         +---- model family/domain validation
+          |                         +---- hashed passes, risks and qualification state
           v
    Run orchestrator -------- one self-contained run per case
           |
@@ -84,6 +89,19 @@ Canonical PNGs remain inside individual run directories while separately encoded
 artifacts are published under the explicit output directory. `batch.json` records format,
 quality, bit depth, ICC/EXIF policy, transformations and per-file hashes; the job journal makes
 interruptions resumable.
+
+## Recipes and intent
+
+A recipe never auto-detects content or silently selects a model. The user supplies an intent,
+a domain and a model; the resolver checks the manifest domain and an explicit family-to-risk
+table, resolves model parameters, then hashes the complete pass list. `faithful` accepts only
+the deterministic class, `restore` accepts deterministic and convolutional restoration, and
+diffusion/unverified engines require `creative-experimental`.
+
+For a generative or unverified recipe, the run retains a target-size Lanczos intermediate as
+`artifacts/faithful-intermediate.png`; the selected engine output remains a distinct canonical
+artifact and the product delivery remains separately derived. Such recipes are always marked
+`experimental` and `not-evaluated`, never recommended.
 
 ## Spandrel path
 

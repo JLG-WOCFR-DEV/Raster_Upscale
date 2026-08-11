@@ -17,6 +17,13 @@ from raster_upscale.jobs.fingerprint import build_job_fingerprint
 from raster_upscale.jobs.journal import load_job_journal
 from raster_upscale.jobs.schema import JobState
 from raster_upscale.planning import build_batch_plan
+from raster_upscale.recipes.repository import resolve_recipe
+from raster_upscale.recipes.schema import (
+    EngineBehavior,
+    RecipeDomain,
+    UpscaleIntent,
+    UpscaleRecipe,
+)
 
 
 def _image(path: Path, color: tuple[int, int, int]) -> Path:
@@ -87,6 +94,12 @@ def test_batch_plan_freezes_hashes_geometry_destinations_and_conflicts(
             output_format=DeliveryFormat.PNG,
             quality=None,
             bit_depth=8,
+        ),
+        recipe=resolve_recipe(
+            model_id="lanczos",
+            intent=UpscaleIntent.RESTORE,
+            domain=RecipeDomain.PHOTO,
+            parameters={},
         ),
     )
 
@@ -419,12 +432,55 @@ def test_user_batch_v1_migrates_without_claiming_delivery_verification(
     assert migrated.items[0].delivery.verification_status == "legacy-unverified"
 
 
+def test_creative_faithful_intermediate_exists_before_selected_inference(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    import raster_upscale.recipes.repository as recipe_module
+
+    _image(tmp_path / "inputs" / "a.png", (10, 20, 30))
+    monkeypatch.setitem(
+        recipe_module._BEHAVIOR_BY_FAMILY,
+        "deterministic-resampler",
+        EngineBehavior.GENERATIVE,
+    )
+    recipe = resolve_recipe(
+        model_id="lanczos",
+        intent=UpscaleIntent.CREATIVE_EXPERIMENTAL,
+        domain=RecipeDomain.PHOTO,
+        parameters={},
+    )
+    plan = _batch_plan(tmp_path, recipe=recipe)
+    runner = BatchRunner()
+    adapter = runner.orchestrator.adapters.get(
+        runner.orchestrator.manifests.get("lanczos").adapter
+    )
+    original_infer = adapter.infer
+
+    def assert_intermediate_before_infer(*args, **kwargs):
+        request = args[-1]
+        assert (request.output_path.parent / "faithful-intermediate.png").is_file()
+        return original_infer(*args, **kwargs)
+
+    with patch.object(adapter, "infer", side_effect=assert_intermediate_before_infer):
+        record, batch_directory = runner.run(
+            plan=plan,
+            job_fingerprint=build_job_fingerprint(plan),
+        )
+
+    run_directory = batch_directory / str(record.items[0].run_directory)
+    stored = json.loads((run_directory / "run.json").read_text(encoding="utf-8"))
+    assert stored["context"]["recipe"]["intent"] == "creative-experimental"
+    assert stored["context"]["recipe"]["faithful_intermediate"]["sha256"]
+
+
 def _batch_plan(
     tmp_path: Path,
     *,
     preserve_tree: bool = False,
     conflict_policy: ConflictPolicy = ConflictPolicy.FAIL,
     delivery_spec: DeliverySpec | None = None,
+    recipe: UpscaleRecipe | None = None,
 ):
     return build_batch_plan(
         input_specifications=[str(tmp_path / "inputs")],
@@ -446,5 +502,12 @@ def _batch_plan(
             output_format=DeliveryFormat.PNG,
             quality=None,
             bit_depth=8,
+        ),
+        recipe=recipe
+        or resolve_recipe(
+            model_id="lanczos",
+            intent=UpscaleIntent.RESTORE,
+            domain=RecipeDomain.PHOTO,
+            parameters={},
         ),
     )

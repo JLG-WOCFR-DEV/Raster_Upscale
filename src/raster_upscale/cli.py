@@ -86,6 +86,8 @@ from raster_upscale.planning.preflight import (
     build_run_plan,
 )
 from raster_upscale.progress import ProgressMode, resolve_plain_progress
+from raster_upscale.recipes.repository import load_recipe, resolve_recipe, save_recipe
+from raster_upscale.recipes.schema import RecipeDomain, UpscaleIntent
 from raster_upscale.reporting.html import build_report
 from raster_upscale.runs.importer import ExternalResultImporter
 from raster_upscale.runs.orchestrator import RunExecutionError, RunOrchestrator
@@ -97,6 +99,7 @@ models_app = typer.Typer(no_args_is_help=True)
 corpus_app = typer.Typer(no_args_is_help=True)
 benchmark_app = typer.Typer(no_args_is_help=True)
 batch_app = typer.Typer(no_args_is_help=True)
+recipe_app = typer.Typer(no_args_is_help=True)
 evaluation_app = typer.Typer(no_args_is_help=True)
 bundle_app = typer.Typer(no_args_is_help=True)
 session_app = typer.Typer(no_args_is_help=True)
@@ -107,6 +110,7 @@ app.add_typer(models_app, name="models")
 app.add_typer(corpus_app, name="corpus")
 app.add_typer(benchmark_app, name="benchmark")
 app.add_typer(batch_app, name="batch")
+app.add_typer(recipe_app, name="recipe")
 app.add_typer(evaluation_app, name="evaluation")
 app.add_typer(bundle_app, name="bundle")
 app.add_typer(session_app, name="session")
@@ -1047,6 +1051,113 @@ def validate_corpus(
     typer.echo(f"Validated {len(manifest.cases)} cases in '{manifest.id}'.")
 
 
+@recipe_app.command("export")
+def export_recipe(
+    model: str = typer.Option(..., "--model", "-m"),
+    intent: UpscaleIntent = typer.Option(
+        UpscaleIntent.RESTORE,
+        "--intent",
+        case_sensitive=False,
+    ),
+    domain: RecipeDomain = typer.Option(
+        RecipeDomain.PHOTO,
+        "--domain",
+        case_sensitive=False,
+    ),
+    param: list[str] | None = typer.Option(None, "--param"),
+    output: Path = typer.Option(..., "--output", "-o"),
+    on_conflict: ConflictPolicy = typer.Option(
+        ConflictPolicy.FAIL,
+        "--on-conflict",
+        case_sensitive=False,
+    ),
+    dry_run: bool = typer.Option(False, "--dry-run"),
+    as_json: bool = typer.Option(False, "--json"),
+) -> None:
+    """Export an explicit, unhashed-by-path processing recipe."""
+    try:
+        recipe = resolve_recipe(
+            model_id=model,
+            intent=intent,
+            domain=domain,
+            parameters=_parse_parameters(param or []),
+        )
+        resolution = resolve_destination(output, policy=on_conflict)
+        destination = resolution.destination.expanduser().resolve()
+        if not dry_run and not resolution.skipped:
+            save_recipe(destination, recipe)
+    except (ManifestError, OSError, ValueError) as exc:
+        _exit_with_error(
+            as_json=as_json,
+            command="recipe.export",
+            code="recipe.configuration",
+            message=str(exc),
+            exit_code=2,
+        )
+    result = {
+        "dry_run": dry_run,
+        "skipped": resolution.skipped,
+        "path": str(destination),
+        "recipe": recipe.model_dump(mode="json"),
+    }
+    if as_json:
+        _emit_machine_result("recipe.export", result)
+    else:
+        typer.echo(f"Recipe: {recipe.recipe_id}")
+        typer.echo(f"Hash:   {recipe.recipe_hash}")
+        typer.echo(f"Path:   {destination}")
+        if dry_run:
+            typer.echo("Dry-run: no file written")
+        elif resolution.skipped:
+            typer.echo("Skipped: destination already exists")
+
+
+@recipe_app.command("validate")
+def validate_recipe(
+    recipe_path: Path = typer.Argument(
+        ...,
+        exists=True,
+        file_okay=True,
+        dir_okay=False,
+        readable=True,
+    ),
+    as_json: bool = typer.Option(False, "--json"),
+) -> None:
+    """Validate the recipe schema, digest, model manifest, domain and parameters."""
+    try:
+        recipe = load_recipe(recipe_path)
+        resolved = resolve_recipe(
+            model_id=recipe.model_id,
+            intent=recipe.intent,
+            domain=recipe.domain,
+            parameters=recipe.parameters,
+        )
+        if resolved != recipe:
+            raise ValueError("recipe differs from the canonical local resolver")
+    except (ManifestError, OSError, ValueError) as exc:
+        _exit_with_error(
+            as_json=as_json,
+            command="recipe.validate",
+            code="recipe.invalid",
+            message=str(exc),
+            exit_code=2,
+        )
+    result = {
+        "path": str(recipe_path.expanduser().resolve()),
+        "recipe_id": recipe.recipe_id,
+        "recipe_hash": recipe.recipe_hash,
+        "intent": recipe.intent.value,
+        "domain": recipe.domain.value,
+        "model_id": recipe.model_id,
+        "qualification_status": recipe.qualification_status,
+        "recommendation_status": recipe.recommendation_status,
+    }
+    if as_json:
+        _emit_machine_result("recipe.validate", result)
+    else:
+        typer.echo(f"Validated recipe {recipe.recipe_id} ({recipe.recipe_hash}).")
+
+
 @batch_app.command("run")
 def run_batch(
     input_specifications: list[str] = typer.Argument(
@@ -1054,7 +1165,28 @@ def run_batch(
         metavar="INPUT...",
         help="Image files, directories, or glob patterns.",
     ),
-    model: str = typer.Option(..., "--model", "-m", help="Model manifest id."),
+    model: str | None = typer.Option(None, "--model", "-m", help="Model manifest id."),
+    intent: UpscaleIntent | None = typer.Option(
+        None,
+        "--intent",
+        case_sensitive=False,
+        help="faithful, restore, or creative-experimental. Default: restore.",
+    ),
+    domain: RecipeDomain | None = typer.Option(
+        None,
+        "--domain",
+        case_sensitive=False,
+        help="Explicit content domain. Default: photo.",
+    ),
+    recipe_path: Path | None = typer.Option(
+        None,
+        "--recipe",
+        exists=True,
+        file_okay=True,
+        dir_okay=False,
+        readable=True,
+        help="Import an exact versioned processing recipe.",
+    ),
     output_root: Path = typer.Option(
         Path("batch-runs"),
         "--output-root",
@@ -1063,7 +1195,7 @@ def run_batch(
     output_directory: Path = typer.Option(
         Path("outputs"),
         "--output-dir",
-        help="Explicit destination for delivered PNG files.",
+        help="Explicit destination for derived delivery files.",
     ),
     scale: float = typer.Option(4.0, "--scale", min=0.01),
     device: str = typer.Option("auto", "--device"),
@@ -1132,6 +1264,27 @@ def run_batch(
     """Upscale files, directories, or globs with one bounded model session."""
     try:
         parameters = _parse_parameters(param or [])
+        if recipe_path is not None:
+            recipe = load_recipe(recipe_path)
+            if model is not None and model != recipe.model_id:
+                raise ValueError("--model differs from the imported recipe")
+            if intent is not None and intent is not recipe.intent:
+                raise ValueError("--intent differs from the imported recipe")
+            if domain is not None and domain is not recipe.domain:
+                raise ValueError("--domain differs from the imported recipe")
+            if param:
+                raise ValueError("--param cannot override an imported recipe")
+            model = recipe.model_id
+            parameters = recipe.parameters
+        else:
+            if model is None:
+                raise ValueError("--model is required unless --recipe is provided")
+            recipe = resolve_recipe(
+                model_id=model,
+                intent=intent or UpscaleIntent.RESTORE,
+                domain=domain or RecipeDomain.PHOTO,
+                parameters=parameters,
+            )
         delivery_spec = resolve_delivery_spec(
             output_format=output_format,
             quality=quality,
@@ -1161,6 +1314,7 @@ def run_batch(
             conflict_policy=conflict_policy,
             continue_on_error=continue_on_error,
             delivery_spec=delivery_spec,
+            recipe=recipe,
             frozen_items=frozen_items,
         )
         fingerprint = build_job_fingerprint(plan)
@@ -1223,6 +1377,7 @@ def run_batch(
         "resumed": resume is not None,
         "attempts": len(load_job_journal(batch_directory / "job.json").attempts),
         "delivery_spec": record.delivery_spec.model_dump(mode="json"),
+        "recipe": record.model_session["recipe"],
         "outputs": [
             item.delivered_output
             for item in record.items
@@ -1242,6 +1397,9 @@ def run_batch(
         typer.echo(
             f"Delivery:  {record.delivery_spec.format.value} / "
             f"{record.delivery_spec.bit_depth}-bit"
+        )
+        typer.echo(
+            f"Recipe:    {recipe.recipe_id} / {recipe.intent.value} / {recipe.domain.value}"
         )
         typer.echo(f"Succeeded: {succeeded}")
         typer.echo(f"Failed:    {failed}")

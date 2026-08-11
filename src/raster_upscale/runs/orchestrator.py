@@ -4,6 +4,7 @@ import re
 import time
 import traceback
 import uuid
+from collections.abc import Callable
 from contextlib import suppress
 from datetime import UTC, datetime
 from pathlib import Path
@@ -212,6 +213,7 @@ class RunOrchestrator:
         job_fingerprint: JobFingerprint | None = None,
         progress: ProgressCallback | None = None,
         cancellation: CancellationToken | None = None,
+        prepare_hook: Callable[[RunRecord, Path], None] | None = None,
     ) -> tuple[RunRecord, Path]:
         manifest = self.manifests.get(model_id)
         effective_parameters = resolve_parameters(manifest, parameters)
@@ -394,6 +396,8 @@ class RunOrchestrator:
                     record.artifacts["reference_normalized"] = str(
                         prepared_reference.path.relative_to(run_directory)
                     )
+                if prepare_hook is not None:
+                    prepare_hook(record, run_directory)
                 progress_tracker.update(1, message="Input geometry resolved")
                 _check_cancellation(cancellation)
 

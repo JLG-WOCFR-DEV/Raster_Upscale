@@ -10,6 +10,7 @@ Les preuves canoniques ont chacune leur propre contrat :
 | manifeste modèle | — | `schemas/model-manifest-v2.schema.json` |
 | `job.json` | `document_type: job-journal` | `schemas/job-journal-v1.schema.json` |
 | `batch.json` | `document_type: user-batch` | `schemas/user-batch-v2.schema.json` |
+| recette | `document_type: upscale-recipe` | `schemas/upscale-recipe-v1.schema.json` |
 
 Les enveloppes de résultat CLI utilisent un contrat indépendant v1. Les événements courants
 sont en v2 et le lecteur/schéma v1 est conservé pour l'historique ; les détails de transport
@@ -23,6 +24,11 @@ Le batch utilisateur v1 reste lisible. Sa migration v1 → v2 ajoute une recette
 historique `copy-legacy` et marque son artefact `legacy-unverified` : elle ne prétend pas
 reconstruire après coup mode, profondeur, ICC ou EXIF. Les nouveaux batches v2 enregistrent
 ces valeurs après encodage.
+
+La recette v1 lie son digest au modèle, au hash du manifeste, aux paramètres résolus, à
+l'intention, au domaine, à chaque passe et à son statut de qualification. Elle n'embarque ni
+chemin de fichier, ni device, ni destination : ces éléments opérationnels restent dans le
+préflight et le journal de job.
 
 Les writers publient uniquement la version courante. Les readers acceptent les fixtures v1,
 les migrent en mémoire par étapes déterministes, puis appliquent le modèle strict courant. Ils ne

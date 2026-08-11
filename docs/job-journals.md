@@ -13,6 +13,7 @@ Le fingerprint SHA-256 lie ensemble :
 - la version de Raster_Upscale ;
 - la commande et le `plan_hash` du préflight ;
 - les hashes d'entrée, de corpus, de manifeste et d'assets ;
+- pour un batch, le hash de recette, son intention, son domaine et ses passes résolues ;
 - la géométrie ou sélection, les paramètres résolus, le device, le dtype et la seed ;
 - les versions des contrats préflight, job, manifeste, run, session et worker.
 

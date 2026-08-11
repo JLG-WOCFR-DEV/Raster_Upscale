@@ -1,0 +1,190 @@
+{
+  "$defs": {
+    "EngineBehavior": {
+      "enum": [
+        "deterministic",
+        "restoration",
+        "generative",
+        "unverified"
+      ],
+      "title": "EngineBehavior",
+      "type": "string"
+    },
+    "RecipeDomain": {
+      "enum": [
+        "photo",
+        "portrait",
+        "document-text",
+        "illustration-screen",
+        "archive"
+      ],
+      "title": "RecipeDomain",
+      "type": "string"
+    },
+    "RecipePass": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_role": {
+          "enum": [
+            "faithful-intermediate",
+            "faithful-output",
+            "restored-output",
+            "creative-output"
+          ],
+          "title": "Artifact Role",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "invention_allowed": {
+          "default": false,
+          "title": "Invention Allowed",
+          "type": "boolean"
+        },
+        "model_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Id"
+        },
+        "operation": {
+          "enum": [
+            "lanczos-faithful-intermediate",
+            "model-inference"
+          ],
+          "title": "Operation",
+          "type": "string"
+        },
+        "parameters": {
+          "additionalProperties": true,
+          "title": "Parameters",
+          "type": "object"
+        },
+        "reversible": {
+          "const": true,
+          "default": true,
+          "title": "Reversible",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "operation",
+        "artifact_role"
+      ],
+      "title": "RecipePass",
+      "type": "object"
+    },
+    "UpscaleIntent": {
+      "enum": [
+        "faithful",
+        "restore",
+        "creative-experimental"
+      ],
+      "title": "UpscaleIntent",
+      "type": "string"
+    }
+  },
+  "$id": "https://raster-upscale.local/schemas/upscale-recipe-v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "document_type": {
+      "const": "upscale-recipe",
+      "default": "upscale-recipe",
+      "title": "Document Type",
+      "type": "string"
+    },
+    "domain": {
+      "$ref": "#/$defs/RecipeDomain"
+    },
+    "engine_behavior": {
+      "$ref": "#/$defs/EngineBehavior"
+    },
+    "intent": {
+      "$ref": "#/$defs/UpscaleIntent"
+    },
+    "model_id": {
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "title": "Model Id",
+      "type": "string"
+    },
+    "model_manifest_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Model Manifest Sha256",
+      "type": "string"
+    },
+    "parameters": {
+      "additionalProperties": true,
+      "title": "Parameters",
+      "type": "object"
+    },
+    "passes": {
+      "items": {
+        "$ref": "#/$defs/RecipePass"
+      },
+      "minItems": 1,
+      "title": "Passes",
+      "type": "array"
+    },
+    "qualification_status": {
+      "enum": [
+        "unqualified",
+        "experimental"
+      ],
+      "title": "Qualification Status",
+      "type": "string"
+    },
+    "recipe_hash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Recipe Hash",
+      "type": "string"
+    },
+    "recipe_id": {
+      "pattern": "^[a-z0-9][a-z0-9_-]*$",
+      "title": "Recipe Id",
+      "type": "string"
+    },
+    "recommendation_status": {
+      "const": "not-evaluated",
+      "default": "not-evaluated",
+      "title": "Recommendation Status",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    }
+  },
+  "required": [
+    "recipe_id",
+    "recipe_hash",
+    "intent",
+    "domain",
+    "model_id",
+    "model_manifest_sha256",
+    "engine_behavior",
+    "passes",
+    "qualification_status"
+  ],
+  "title": "UpscaleRecipe",
+  "type": "object"
+}

@@ -10,6 +10,7 @@ from raster_upscale.batch.schema import BatchRecord
 from raster_upscale.benchmark.schema import BenchmarkSessionRecord
 from raster_upscale.bundles.schema import EvidenceBundleManifest
 from raster_upscale.contracts.json_schema import exported_json_schemas
+from raster_upscale.recipes.schema import UpscaleRecipe
 from raster_upscale.runs.schema import RunRecord
 
 _FIXTURES = Path(__file__).parent / "fixtures" / "schema-v1"
@@ -123,3 +124,8 @@ def test_checked_in_json_schemas_match_models() -> None:
 def test_future_user_batch_version_fails_closed() -> None:
     with pytest.raises(ValidationError, match="newer than supported"):
         BatchRecord.model_validate({"schema_version": 999})
+
+
+def test_future_recipe_version_fails_closed() -> None:
+    with pytest.raises(ValidationError):
+        UpscaleRecipe.model_validate({"schema_version": 999})

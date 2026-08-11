@@ -86,14 +86,16 @@ raster-upscale run \
 
 ```bash
 raster-upscale batch run photos/ "imports/**/*.jpg" \
-  --model lanczos --device cpu --dtype uint8 --scale 4 \
+  --model lanczos --intent faithful --domain archive \
+  --device cpu --dtype uint8 --scale 4 \
   --output-root batch-runs --output-dir exports \
   --preserve-tree --on-conflict rename \
   --output-format jpeg --quality 95
 
 # Après une interruption, avec exactement les mêmes entrées et options
 raster-upscale batch run photos/ "imports/**/*.jpg" \
-  --model lanczos --device cpu --dtype uint8 --scale 4 \
+  --model lanczos --intent faithful --domain archive \
+  --device cpu --dtype uint8 --scale 4 \
   --output-root batch-runs --output-dir exports \
   --preserve-tree --on-conflict rename \
   --output-format jpeg --quality 95 \
@@ -104,6 +106,17 @@ Le batch accepte fichiers, dossiers et globs, les trie de façon déterministe e
 modèle qu'une fois. Les PNG canoniques restent dans le store de preuves ; `--output-dir`
 reçoit des livrables PNG/JPEG/WebP/TIFF dérivés, décrits et hashés. Détails :
 [docs/user-batch.md](docs/user-batch.md).
+
+Une recette explicite peut être exportée, auditée puis réimportée sans sélection silencieuse
+du moteur :
+
+```bash
+raster-upscale recipe export --model lanczos --intent faithful --domain archive \
+  --output recipes/archive-faithful.json
+raster-upscale recipe validate recipes/archive-faithful.json
+raster-upscale batch run photos/ --recipe recipes/archive-faithful.json \
+  --device cpu --dtype uint8 --scale 4
+```
 
 ### Corpus smoke synthétique
 
@@ -223,6 +236,7 @@ Juges auto : [docs/lab-auto-judges.md](docs/lab-auto-judges.md)
 | [docs/preflight.md](docs/preflight.md) | Préflight hashé et `--dry-run` |
 | [docs/conflict-policy.md](docs/conflict-policy.md) | Conflits, overwrite et confirmation |
 | [docs/user-batch.md](docs/user-batch.md) | Batch utilisateur, sorties et reprise |
+| [docs/recipes.md](docs/recipes.md) | Intentions, domaines et recettes versionnées |
 | [docs/blind-evaluation.md](docs/blind-evaluation.md) | A/B à l’aveugle |
 | [docs/nvidia-export.md](docs/nvidia-export.md) | Pack RTX |
 | [docs/mflux-setup.md](docs/mflux-setup.md) | SeedVR2 sur Apple Silicon |
