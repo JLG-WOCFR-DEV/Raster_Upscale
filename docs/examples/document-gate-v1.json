@@ -1,0 +1,255 @@
+{
+  "schema_version": 1,
+  "kind": "document-gate",
+  "metric_key": "ocr_cer_gt",
+  "lower_is_better": true,
+  "skipped_rows": 0,
+  "global_aggregate_forbidden": true,
+  "strata": [
+    {
+      "language": "en",
+      "ocr": "doctr",
+      "kind": "real",
+      "scale": 2,
+      "severity": "jpeg50",
+      "seed_wins": 0,
+      "lanczos_wins": 12,
+      "ties": 0,
+      "n": 12,
+      "mean_seed": 0.79345275,
+      "mean_lanczos": 0.6396465,
+      "verdict": "lanczos",
+      "worst_decile": {
+        "seedvr2-q8": {
+          "n": 2,
+          "mean": 0.8680515
+        },
+        "lanczos": {
+          "n": 2,
+          "mean": 0.7965635
+        }
+      }
+    },
+    {
+      "language": "en",
+      "ocr": "doctr",
+      "kind": "real",
+      "scale": 4,
+      "severity": "jpeg50",
+      "seed_wins": 12,
+      "lanczos_wins": 0,
+      "ties": 0,
+      "n": 12,
+      "mean_seed": 0.8138219166666666,
+      "mean_lanczos": 0.930602,
+      "verdict": "seedvr2-q8",
+      "worst_decile": {
+        "seedvr2-q8": {
+          "n": 2,
+          "mean": 0.8717205
+        },
+        "lanczos": {
+          "n": 2,
+          "mean": 0.9834785
+        }
+      }
+    },
+    {
+      "language": "en",
+      "ocr": "paddle",
+      "kind": "real",
+      "scale": 2,
+      "severity": "jpeg50",
+      "seed_wins": 0,
+      "lanczos_wins": 12,
+      "ties": 0,
+      "n": 12,
+      "mean_seed": 0.7756703333333334,
+      "mean_lanczos": 0.616855,
+      "verdict": "lanczos",
+      "worst_decile": {
+        "seedvr2-q8": {
+          "n": 2,
+          "mean": 0.857827
+        },
+        "lanczos": {
+          "n": 2,
+          "mean": 0.802706
+        }
+      }
+    },
+    {
+      "language": "en",
+      "ocr": "paddle",
+      "kind": "real",
+      "scale": 4,
+      "severity": "jpeg50",
+      "seed_wins": 12,
+      "lanczos_wins": 0,
+      "ties": 0,
+      "n": 12,
+      "mean_seed": 0.7898068333333333,
+      "mean_lanczos": 0.9593880833333334,
+      "verdict": "seedvr2-q8",
+      "worst_decile": {
+        "seedvr2-q8": {
+          "n": 2,
+          "mean": 0.849703
+        },
+        "lanczos": {
+          "n": 2,
+          "mean": 0.99475
+        }
+      }
+    },
+    {
+      "language": "fr",
+      "ocr": "doctr",
+      "kind": "real",
+      "scale": 2,
+      "severity": "jpeg50",
+      "seed_wins": 0,
+      "lanczos_wins": 8,
+      "ties": 0,
+      "n": 8,
+      "mean_seed": 0.39484199999999997,
+      "mean_lanczos": 0.28052625000000003,
+      "verdict": "lanczos",
+      "worst_decile": {
+        "seedvr2-q8": {
+          "n": 1,
+          "mean": 0.790868
+        },
+        "lanczos": {
+          "n": 1,
+          "mean": 0.700457
+        }
+      }
+    },
+    {
+      "language": "fr",
+      "ocr": "doctr",
+      "kind": "real",
+      "scale": 4,
+      "severity": "jpeg50",
+      "seed_wins": 8,
+      "lanczos_wins": 0,
+      "ties": 0,
+      "n": 8,
+      "mean_seed": 0.480913625,
+      "mean_lanczos": 0.72026825,
+      "verdict": "seedvr2-q8",
+      "worst_decile": {
+        "seedvr2-q8": {
+          "n": 1,
+          "mean": 0.798782
+        },
+        "lanczos": {
+          "n": 1,
+          "mean": 0.962861
+        }
+      }
+    },
+    {
+      "language": "fr",
+      "ocr": "paddle",
+      "kind": "real",
+      "scale": 2,
+      "severity": "jpeg50",
+      "seed_wins": 0,
+      "lanczos_wins": 8,
+      "ties": 0,
+      "n": 8,
+      "mean_seed": 0.39277775,
+      "mean_lanczos": 0.264213375,
+      "verdict": "lanczos",
+      "worst_decile": {
+        "seedvr2-q8": {
+          "n": 1,
+          "mean": 0.774734
+        },
+        "lanczos": {
+          "n": 1,
+          "mean": 0.673364
+        }
+      }
+    },
+    {
+      "language": "fr",
+      "ocr": "paddle",
+      "kind": "real",
+      "scale": 4,
+      "severity": "jpeg50",
+      "seed_wins": 8,
+      "lanczos_wins": 0,
+      "ties": 0,
+      "n": 8,
+      "mean_seed": 0.485928125,
+      "mean_lanczos": 0.682295875,
+      "verdict": "seedvr2-q8",
+      "worst_decile": {
+        "seedvr2-q8": {
+          "n": 1,
+          "mean": 0.776256
+        },
+        "lanczos": {
+          "n": 1,
+          "mean": 0.954642
+        }
+      }
+    }
+  ],
+  "ocr_agreement": [
+    {
+      "language": "en",
+      "kind": "real",
+      "scale": 2,
+      "severity": "jpeg50",
+      "verdicts": {
+        "doctr": "lanczos",
+        "paddle": "lanczos"
+      },
+      "agree": true
+    },
+    {
+      "language": "en",
+      "kind": "real",
+      "scale": 4,
+      "severity": "jpeg50",
+      "verdicts": {
+        "doctr": "seedvr2-q8",
+        "paddle": "seedvr2-q8"
+      },
+      "agree": true
+    },
+    {
+      "language": "fr",
+      "kind": "real",
+      "scale": 2,
+      "severity": "jpeg50",
+      "verdicts": {
+        "doctr": "lanczos",
+        "paddle": "lanczos"
+      },
+      "agree": true
+    },
+    {
+      "language": "fr",
+      "kind": "real",
+      "scale": 4,
+      "severity": "jpeg50",
+      "verdicts": {
+        "doctr": "seedvr2-q8",
+        "paddle": "seedvr2-q8"
+      },
+      "agree": true
+    }
+  ],
+  "limitations": [
+    "Claims are valid only inside a named stratum.",
+    "No overall winner is defined or permitted.",
+    "Native LR (no upscale) is absent until scored explicitly.",
+    "Synthetic R10 severities appear only when those ranks are supplied.",
+    "Exploratory / uncalibrated OCR. Not a product badge."
+  ]
+}

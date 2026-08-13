@@ -181,6 +181,42 @@ metrics:
     calibration: uncalibrated
     protocol: doctr-annotation-ground-truth-v1
     display_digits: 4
+  - id: ocr_field_exact_rate
+    label: Field exact-match rate
+    axis: task
+    unit: ratio
+    direction: higher
+    domains: [document-text]
+    calibration: uncalibrated
+    protocol: ocr-annotation-ground-truth-v1
+    display_digits: 4
+  - id: ocr_digit_cer
+    label: Digit-only CER
+    axis: task
+    unit: ratio
+    direction: lower
+    domains: [document-text]
+    calibration: uncalibrated
+    protocol: ocr-annotation-ground-truth-v1
+    display_digits: 4
+  - id: doctr_field_exact_rate
+    label: docTR field exact-match rate
+    axis: task
+    unit: ratio
+    direction: higher
+    domains: [document-text]
+    calibration: uncalibrated
+    protocol: doctr-annotation-ground-truth-v1
+    display_digits: 4
+  - id: doctr_digit_cer
+    label: docTR digit-only CER
+    axis: task
+    unit: ratio
+    direction: lower
+    domains: [document-text]
+    calibration: uncalibrated
+    protocol: doctr-annotation-ground-truth-v1
+    display_digits: 4
   - id: face_cosine_similarity
     label: Face identity cosine
     axis: task
@@ -385,6 +421,8 @@ profiles:
     metrics:
       - {metric_id: ocr_cer_gt, primary: true, required: true, pareto: true}
       - {metric_id: ocr_wer_gt, pareto: true}
+      - {metric_id: ocr_field_exact_rate, pareto: true}
+      - {metric_id: ocr_digit_cer, pareto: true}
       - {metric_id: total_seconds, pareto: true}
   - id: portrait-identity-v1
     title: Portrait identity proxy

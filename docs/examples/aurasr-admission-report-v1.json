@@ -1,0 +1,192 @@
+{
+  "schema_version": 1,
+  "document_type": "model-admission-report",
+  "model_id": "aurasr-v2",
+  "manifest_sha256": "15ea38a23e34dec16766c064b06154624b6383fdec54e36dafa1aa605ed736a6",
+  "assessment_sha256": "82cae821527fda664e668be0fd01c13975fe4c4580c5a516c4cb54b19e35f858",
+  "checks": [
+    {
+      "id": "product.need",
+      "category": "product",
+      "status": "passed",
+      "detail": "Product need is evidenced and its domains are supported by the manifest.",
+      "evidence": {
+        "declared_domains": [
+          "photo"
+        ],
+        "supported_domains": [
+          "general",
+          "photo"
+        ],
+        "evidence_status": "documented"
+      }
+    },
+    {
+      "id": "code.provenance",
+      "category": "code",
+      "status": "passed",
+      "detail": "Implementation source, immutable revision, and code licence are explicit.",
+      "evidence": {
+        "repository": "https://github.com/fal-ai/aura-sr",
+        "revision": "fb48e354c8c3ec4b747c859bc728293aa86b2efa",
+        "code_license": "CC-BY-SA-4.0",
+        "internal": false
+      }
+    },
+    {
+      "id": "assets.provenance",
+      "category": "assets",
+      "status": "failed",
+      "detail": "Required assets have incomplete provenance or a risky serialization.",
+      "evidence": {
+        "required_count": 1,
+        "missing": [
+          {
+            "asset_id": "checkpoint",
+            "role": "checkpoint",
+            "missing": [
+              "revision",
+              "sha256",
+              "filename",
+              "size_bytes"
+            ]
+          }
+        ],
+        "risky_serialization": []
+      }
+    },
+    {
+      "id": "training-data.provenance",
+      "category": "training-data",
+      "status": "failed",
+      "detail": "Learned-model training data is partial or undisclosed.",
+      "evidence": {
+        "model_family": "gan-super-resolution",
+        "disclosure_status": "partial",
+        "source_count": 1
+      }
+    },
+    {
+      "id": "platforms.providers",
+      "category": "platforms",
+      "status": "failed",
+      "detail": "One or more target/provider pairs are undeclared or untested.",
+      "evidence": {
+        "targets": [
+          {
+            "platform": "linux-cuda",
+            "provider_id": "torch-cuda",
+            "device": "cuda",
+            "evidence_status": "documented",
+            "evidence_reference": "https://github.com/fal-ai/aura-sr/blob/fb48e354c8c3ec4b747c859bc728293aa86b2efa/README.md"
+          },
+          {
+            "platform": "portable-cpu",
+            "provider_id": "torch-cpu",
+            "device": "cpu",
+            "evidence_status": "documented",
+            "evidence_reference": "https://github.com/fal-ai/aura-sr (PyTorch; not measured in this lab)"
+          }
+        ],
+        "invalid": [
+          "linux-cuda:torch-cuda",
+          "portable-cpu:torch-cpu"
+        ]
+      }
+    },
+    {
+      "id": "resources.budget",
+      "category": "resources",
+      "status": "failed",
+      "detail": "Resource budgets are incomplete, unmeasured, or smaller than declared assets.",
+      "evidence": {
+        "required_asset_bytes": 0,
+        "non_cpu_target": true,
+        "assessment": {
+          "max_disk_bytes": 3000000000,
+          "peak_host_ram_bytes": 16000000000,
+          "peak_vram_bytes": 8000000000,
+          "largest_tested_pixels": null,
+          "evidence_status": "documented",
+          "evidence_reference": "Hugging Face fal/AuraSR-v2 ~600M F32 safetensors; not measured here"
+        }
+      }
+    },
+    {
+      "id": "tiling.capacity",
+      "category": "tiling",
+      "status": "failed",
+      "detail": "Tiling strategy or maximum tested image size is unresolved.",
+      "evidence": {
+        "manifest": {
+          "pixel": true,
+          "latent": false,
+          "vae": false
+        },
+        "assessment": {
+          "strategy": "pixel",
+          "max_tested_pixels": null,
+          "evidence_status": "documented",
+          "protocol": "upstream-nonoverlap-tiles-plus-optional-overlapped-pass"
+        }
+      }
+    },
+    {
+      "id": "determinism.evidence",
+      "category": "determinism",
+      "status": "passed",
+      "detail": "The determinism claim is backed by repeated measurements.",
+      "evidence": {
+        "manifest_claim": false,
+        "assessment": {
+          "evidence_status": "not-applicable",
+          "repeat_count": null,
+          "equality": "not-applicable",
+          "protocol": "gan-one-pass-seed-not-applicable"
+        }
+      }
+    },
+    {
+      "id": "hallucination.risk",
+      "category": "hallucination",
+      "status": "failed",
+      "detail": "Hallucination risk is unknown or lacks a measured protocol.",
+      "evidence": {
+        "model_family": "gan-super-resolution",
+        "assessment": {
+          "level": "medium",
+          "evidence_status": "documented",
+          "protocol": "gan-texture-not-lab-measured",
+          "rationale": "GAN one-pass models invent texture. That risk is documentary until S6 charts run on real AuraSR outputs. No outputs exist in this lab.\n"
+        }
+      }
+    },
+    {
+      "id": "distribution.rights",
+      "category": "distribution",
+      "status": "failed",
+      "detail": "Assessment intentionally limits the model to external research.",
+      "evidence": {
+        "intent": "research-only",
+        "required_assets": [
+          "checkpoint"
+        ]
+      }
+    }
+  ],
+  "outcome": "research-external-only",
+  "automatic_admission": false,
+  "blocking_checks": [
+    "assets.provenance",
+    "training-data.provenance",
+    "platforms.providers",
+    "resources.budget",
+    "tiling.capacity",
+    "hallucination.risk",
+    "distribution.rights"
+  ],
+  "limitations": [
+    "Eligibility does not admit, bundle, download, recommend, or qualify a model.",
+    "Legal review, frozen quality gates, platform measurements, and human approval remain separate decisions."
+  ]
+}

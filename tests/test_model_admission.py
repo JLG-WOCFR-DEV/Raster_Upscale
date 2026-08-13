@@ -116,6 +116,31 @@ def test_checked_in_vosr_assessment_is_research_external_only() -> None:
     assert report.blocking_checks == published.blocking_checks
 
 
+def test_checked_in_aurasr_assessment_is_research_external_only() -> None:
+    root = Path(__file__).resolve().parents[1]
+    assessment, assessment_sha256 = load_admission_assessment(
+        root / "docs" / "examples" / "aurasr-admission-v1.yaml"
+    )
+    report = evaluate_model_admission(
+        ManifestRepository().get("aurasr-v2"),
+        assessment,
+        assessment_sha256=assessment_sha256,
+    )
+    published = ModelAdmissionReport.model_validate_json(
+        (root / "docs" / "examples" / "aurasr-admission-report-v1.json").read_text(
+            encoding="utf-8"
+        )
+    )
+
+    assert report.outcome == "research-external-only"
+    assert report.automatic_admission is False
+    assert "assets.provenance" in report.blocking_checks
+    assert "distribution.rights" in report.blocking_checks
+    assert report.assessment_sha256 == published.assessment_sha256
+    assert report.manifest_sha256 == published.manifest_sha256
+    assert report.blocking_checks == published.blocking_checks
+
+
 def test_checked_in_lanczos_assessment_is_eligible() -> None:
     root = Path(__file__).resolve().parents[1]
     assessment, assessment_sha256 = load_admission_assessment(

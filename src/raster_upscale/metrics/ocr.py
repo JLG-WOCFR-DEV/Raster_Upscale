@@ -156,6 +156,7 @@ def compute_ocr_consistency_metrics(
 
     cer = character_error_rate(reference_text, output_text)
     wer = word_error_rate(reference_text, output_text)
+    digit_cer = compute_page_digit_cer(reference_text, output_text)
     backend = getattr(active, "backend", type(active).__name__)
     prefix = metric_prefix_for_backend(backend)
     lang = str(getattr(active, "lang", None) or "und")
@@ -163,6 +164,8 @@ def compute_ocr_consistency_metrics(
     base = {
         f"{prefix}_cer": round(cer, 6),
         f"{prefix}_wer": round(wer, 6),
+        f"{prefix}_digit_cer": None if digit_cer is None else round(digit_cer, 6),
+        f"{prefix}_digit_n": len(digit_only(reference_text)),
         f"{prefix}_reference_chars": len(reference_text),
         f"{prefix}_output_chars": len(output_text),
         f"{prefix}_reference_words": len(_words(reference_text)),
@@ -208,6 +211,98 @@ def word_error_rate(reference: str, hypothesis: str) -> float:
         return 1.0
     distance = _levenshtein(ref_words, hyp_words)
     return distance / len(ref_words)
+
+
+@dataclass(frozen=True)
+class AnnotationField:
+    id: str
+    text: str
+    box: tuple[int, int, int, int]
+    label: str = ""
+
+
+def normalize_field_text(text: str) -> str:
+    return _normalize_text(text).casefold()
+
+
+def digit_only(text: str) -> str:
+    return "".join(character for character in text if character.isdigit())
+
+
+def field_exact_match(reference: str, hypothesis: str) -> bool:
+    return normalize_field_text(reference) == normalize_field_text(hypothesis)
+
+
+def parse_form_fields(payload: dict[str, Any]) -> list[AnnotationField]:
+    """Extract FUNSD/XFUND entity boxes. ``box`` is ``[x0, y0, x1, y1]``."""
+    fields: list[AnnotationField] = []
+    for index, entity in enumerate(payload.get("form") or []):
+        if not isinstance(entity, dict):
+            continue
+        text = str(entity.get("text") or "").strip()
+        box = entity.get("box")
+        if not text or not isinstance(box, (list, tuple)) or len(box) != 4:
+            continue
+        try:
+            x0, y0, x1, y1 = (int(box[0]), int(box[1]), int(box[2]), int(box[3]))
+        except (TypeError, ValueError):
+            continue
+        if x1 <= x0 or y1 <= y0:
+            continue
+        entity_id = entity.get("id")
+        field_id = str(entity_id) if entity_id is not None else f"field-{index}"
+        fields.append(
+            AnnotationField(
+                id=field_id,
+                text=text,
+                box=(x0, y0, x1, y1),
+                label=str(entity.get("label") or ""),
+            )
+        )
+    return fields
+
+
+def compute_structured_task_metrics(
+    fields: list[AnnotationField],
+    hypotheses: list[str],
+    *,
+    backend: str = "paddleocr",
+) -> dict[str, Any]:
+    """Per-box exact-match and digit-only CER. ``axis`` is task; no product score."""
+    if len(fields) != len(hypotheses):
+        raise ValueError("fields and hypotheses must have the same length")
+    prefix = metric_prefix_for_backend(backend)
+    hits = 0
+    digit_refs: list[str] = []
+    digit_hyps: list[str] = []
+    for field, hypothesis in zip(fields, hypotheses, strict=True):
+        if field_exact_match(field.text, hypothesis):
+            hits += 1
+        digits = digit_only(field.text)
+        if digits:
+            digit_refs.append(digits)
+            digit_hyps.append(digit_only(hypothesis))
+    count = len(fields)
+    rate = (hits / count) if count else 0.0
+    digit_ref = "".join(digit_refs)
+    digit_hyp = "".join(digit_hyps)
+    payload = {
+        f"{prefix}_field_exact_rate": round(rate, 6),
+        f"{prefix}_field_exact_hits": hits,
+        f"{prefix}_field_exact_n": count,
+        f"{prefix}_digit_cer": round(character_error_rate(digit_ref, digit_hyp), 6)
+        if digit_ref
+        else None,
+        f"{prefix}_digit_n": len(digit_ref),
+    }
+    return payload
+
+
+def compute_page_digit_cer(reference: str, hypothesis: str) -> float | None:
+    digits = digit_only(reference)
+    if not digits:
+        return None
+    return character_error_rate(digits, digit_only(hypothesis))
 
 
 def ocr_enabled() -> bool:

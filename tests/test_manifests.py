@@ -17,6 +17,7 @@ def test_all_builtin_manifests_validate() -> None:
         "realplksr-spandrel",
         "osediff",
         "vosr",
+        "aurasr-v2",
         "pisasr",
         "mflux-seedvr2-3b",
         "mflux-seedvr2-7b",
@@ -24,6 +25,7 @@ def test_all_builtin_manifests_validate() -> None:
     } <= set(manifests)
     assert manifests["lanczos"].status is ModelStatus.READY
     assert manifests["vosr"].status is ModelStatus.PLANNED
+    assert manifests["aurasr-v2"].status is ModelStatus.PLANNED
     assert manifests["lanczos"].adapter is AdapterKind.LANCZOS
     assert all(manifest.schema_version == 2 for manifest in manifests.values())
     assert all(

@@ -3,9 +3,14 @@ from pathlib import Path
 import pytest
 
 from raster_upscale.metrics.ocr import (
+    AnnotationField,
     character_error_rate,
     compute_ocr_consistency_metrics,
+    compute_structured_task_metrics,
+    digit_only,
+    field_exact_match,
     metric_prefix_for_backend,
+    parse_form_fields,
     resolve_ocr_engine,
     word_error_rate,
 )
@@ -61,6 +66,40 @@ def test_ocr_consistency_detects_errors(tmp_path: Path) -> None:
     metrics = compute_ocr_consistency_metrics(output, reference, engine=engine)
     assert metrics["ocr_cer"] > 0.0
     assert metrics["ocr_output_text"] == "HELLO W0RLD"
+
+
+def test_field_exact_and_digit_cer() -> None:
+    assert field_exact_match("Invoice 12", "invoice  12")
+    assert not field_exact_match("Invoice 12", "Invoice 13")
+    assert digit_only("A-12 / B-3") == "123"
+    fields = [
+        AnnotationField(id="a", text="INV-100", box=(0, 0, 10, 10)),
+        AnnotationField(id="b", text="Name", box=(0, 0, 10, 10)),
+    ]
+    metrics = compute_structured_task_metrics(fields, ["INV-100", "Name"])
+    assert metrics["ocr_field_exact_rate"] == 1.0
+    assert metrics["ocr_field_exact_n"] == 2
+    assert metrics["ocr_digit_cer"] == 0.0
+    miss = compute_structured_task_metrics(fields, ["INV-109", "Nom"])
+    assert miss["ocr_field_exact_hits"] == 0
+    assert miss["ocr_digit_cer"] > 0.0
+    doctr = compute_structured_task_metrics(fields, ["INV-100", "Name"], backend="doctr")
+    assert "ocr_field_exact_rate" not in doctr
+    assert doctr["doctr_field_exact_rate"] == 1.0
+
+
+def test_parse_form_fields_skips_empty_and_invalid_boxes() -> None:
+    fields = parse_form_fields(
+        {
+            "form": [
+                {"id": 1, "text": "OK", "box": [1, 2, 8, 9], "label": "answer"},
+                {"text": "", "box": [0, 0, 4, 4]},
+                {"text": "bad", "box": [5, 5, 1, 1]},
+            ]
+        }
+    )
+    assert len(fields) == 1
+    assert fields[0].text == "OK"
 
 
 def test_doctr_backend_emits_prefixed_keys(tmp_path: Path) -> None:

@@ -497,7 +497,7 @@ this file or `docs/ROADMAP_TERRA_LUNA.md`. Week-1 hygiene started in this sessio
   2/2 cases succeeded, bundle verified, A/B vs 3B q8 created (unvoted). 7B is not
   a recommendation. 11-case grid not run. Metal cache still `unqualified`.
 - **R16 done:** `docs/roadmap-state.yaml` is the only item-status source
-  (34 done / 10 partial / 15 open / 1 deferred). `STATUS.md` table is generated;
+  (counts live in the generated table below). `STATUS.md` table is generated;
   `docs/ROADMAP_TERRA_LUNA.md` is normative. CI:
   `python scripts/generate_roadmap_state.py --check`.
 - **R15 done:** frozen identifier `hallucination-charts-v1` in
@@ -505,6 +505,19 @@ this file or `docs/ROADMAP_TERRA_LUNA.md`. Week-1 hygiene started in this sessio
   Lanczos evidence walkthrough, executed here: bundle verified,
   glyph far-field/counter-fill/stroke-deletion = 0, near-field 0.169 (resample).
   Exploratory only.
+- **R11 partial (local tranche, not an S8 claim):** `field_exact_*` / `digit_cer_*`
+  registry keys + pure functions. `document-gate-v1` report from existing FUNSD/XFUND
+  annotation ranks: EN/FR × Paddle/docTR × {2,4} × JPEG50. Both OCR engines agree
+  (×2 Lanczos, ×4 SeedVR2). No native-LR session, no R10 synthetic severities, no
+  per-box field-exact execution. No global winner.
+- **R12 tooling only:** preregistration
+  `docs/preregistrations/2026-08-document-x2x4.md` committed before further
+  collection. `human_bt_model.py` tested on synthetic known-winner data. No new
+  raters. Not S4, not G4.
+- **R8 S0 only:** `aurasr-v2` planned manifest + assessment. Outcome
+  `research-external-only` (`docs/examples/aurasr-admission-report-v1.json`).
+  Code CC-BY-SA-4.0; HF card lists apache-2.0 — licences not inferred. No
+  download, no Spandrel slot, no CUDA smoke. Never rent a GPU.
 - **R10 partial:** `degradation-distribution-v1` spec, JSON Schema, deterministic
   generator, CLI `corpus generate-degradation-distribution`, and campaign YAML.
   8 families × {2,4} × {mild,moderate,severe} × 1 medoid = 48 cases.
@@ -530,7 +543,7 @@ this file or `docs/ROADMAP_TERRA_LUNA.md`. Week-1 hygiene started in this sessio
 <!-- roadmap-state:start -->
 Source: `docs/roadmap-state.yaml` (updated 2026-08-13).
 This table is generated. Edit the YAML, then run `python scripts/generate_roadmap_state.py`.
-Counts: done 34, partial 11, open 14, deferred 1.
+Counts: done 34, partial 12, open 13, deferred 1.
 
 
 | ID | Status | Date | Note |
@@ -576,15 +589,15 @@ Counts: done 34, partial 11, open 14, deferred 1.
 | P2 | `done` | 2026-08-11 | Reference-free postprocess sidecar. |
 | P3 | `partial` | 2026-08-13 | Safe 8-bit delivery + gain-map detect/strip. libvips and 16-bit delivery still gated. |
 | P4 | `open` | 2026-08-13 | Explainable advisor waits for G4. |
-| S0 | `done` | 2026-08-13 | Admission gate live. VOSR report is research-external-only. |
+| S0 | `done` | 2026-08-13 | Admission gate live. VOSR and AuraSR-v2 reports are research-external-only. |
 | S1 | `partial` | 2026-08-13 | q8 and 7B q8 smokes exist. Controlled fp16/bf16/q8 replay still open. |
 | S2 | `open` | 2026-08-13 | Waits for local RTX 4080 last. Never rent. |
 | S3 | `open` | 2026-08-13 | Seam calibration needs real tiled CUDA outputs. |
-| S4 | `open` | 2026-08-13 | One rater locally; not a claim-grade study. |
+| S4 | `partial` | 2026-08-13 | Document ×2/×4 preregistration committed. BT script tested. No independent raters yet. Not S4. |
 | S5 | `partial` | 2026-08-13 | float64 ICC protocol + Mac SeedVR2 chart. No 16-bit delivery, no CUDA colour. |
 | S6 | `partial` | 2026-08-13 | Glyph and line charts published as hallucination-charts-v1. Faces/textures/human missing. |
 | S7 | `partial` | 2026-08-13 | Spec + deterministic generator + Lanczos campaign YAML. Holdout reserved empty. SeedVR2 grid not executed. |
-| S8 | `partial` | 2026-08-13 | Paddle + docTR tooling; FUNSD/XFUND scale-gate seen. Full EN/FR ×2/×4 grid open. |
+| S8 | `partial` | 2026-08-13 | Document-gate-v1 strata EN/FR ×2/×4 JPEG50, Paddle+docTR agree. No native-LR, no R10 severities, no field-exact run. |
 | S9 | `open` | 2026-08-13 | Face proxies exist; not a portrait gate. |
 | S10 | `open` | 2026-08-13 | No target-hardware Pareto. 4080 last; Mac timings are not S10. |
 | S11 | `open` | 2026-08-13 | Commercial-challenge export exists; no imported Topaz session. |

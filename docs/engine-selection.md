@@ -30,6 +30,17 @@ Use Lanczos when the goal is **faithful resampling** or **mild-document OCR**.
 
 Disagreeing judges are expected: neural detail improves perception but is not LR-invertible.
 
+## Document gate (S8, local tranche)
+
+From `evaluations/document-gate-v1/` (page-level annotation CER, FUNSD EN + XFUND FR, JPEG 50 only):
+
+| Language | OCR | ×2 | ×4 |
+|----------|-----|----|----|
+| EN (FUNSD) | Paddle and docTR | Lanczos | SeedVR2 q8 |
+| FR (XFUND) | Paddle and docTR | Lanczos | SeedVR2 q8 |
+
+Both OCR engines agree on the scale-gate. That is **not** a generic document claim: no native-LR baseline, no R10 synthetic severities, no field-exact execution on these sessions yet. Do not average ×2 with ×4.
+
 ## Degradation matrix rules of thumb
 
 From `evaluations/campaigns/degradation-matrix-v1/matrix-slice/`:

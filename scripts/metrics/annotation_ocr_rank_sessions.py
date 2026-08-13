@@ -127,6 +127,7 @@ def _session_rows(
                 "ocr_engine": prefix,
                 "ocr_cer_gt": metrics.get(f"{prefix}_cer"),
                 "ocr_wer_gt": metrics.get(f"{prefix}_wer"),
+                "ocr_digit_cer": metrics.get(f"{prefix}_digit_cer"),
                 "ocr_reference_chars": metrics.get(f"{prefix}_reference_chars"),
                 "ocr_output_chars": metrics.get(f"{prefix}_output_chars"),
                 "ocr_reference_source": metrics.get(f"{prefix}_reference_source"),

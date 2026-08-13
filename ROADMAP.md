@@ -84,6 +84,11 @@ définitions de done et amendements soumis au propriétaire, est dans
 - [x] face-artifact rank on portrait ROIs (SeedVR2 12–0);
 - [x] session inspect/compare debug CLI + doctor judge readiness;
 - [x] multi-session additive recompute (redgrad+text persisted on 86 Mac runs);
+- [x] document-gate-v1 strata report (EN/FR ×2/×4 JPEG50, bi-OCR agree);
+- [x] field_exact / digit_cer metric keys (not yet executed on sessions);
+- [x] document ×2/×4 human study preregistration + Bradley-Terry script;
+- [ ] document study raters (5–10; not started);
+- [x] AuraSR-v2 S0 research-external-only (no product slot);
 - [x] degradation-distribution-v1 spec + deterministic generator + CLI;
 - [x] matrix_slice strata (scale × severity × family) + worst decile;
 - [ ] degradation-distribution SeedVR2 q8 campaign (listed, not executed);

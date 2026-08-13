@@ -1,0 +1,63 @@
+schema_version: 1
+document_type: model-admission-assessment
+model_id: aurasr-v2
+product_need:
+  problem: >
+    Measure a one-pass GAN ×4 perceptual lane between Lanczos and diffusion
+    (SeedVR2), on photo content, without claiming a product default.
+  target_users:
+    - benchmark authors
+  domains:
+    - photo
+  current_gap: >
+    The lab has Lanczos (faithful resample) and SeedVR2 (diffusion). A faster
+    GAN candidate is unmeasured here. Confronted with proposed ADR 0001
+    (document wedge) this is a photo-lane research candidate, not the 1.0 wedge.
+  evidence_status: documented
+training_data:
+  status: partial
+  sources:
+    - name: GigaGAN-class / in-the-wild upscaling (upstream description)
+      source: https://github.com/fal-ai/aura-sr
+      revision: fb48e354c8c3ec4b747c859bc728293aa86b2efa
+      license: review-required
+      license_url: https://github.com/fal-ai/aura-sr/blob/main/README.md
+  rationale: >
+    Training images are only partially described (GigaGAN variation, real-world
+    upscaling). File-by-file dataset licences are not published. Not fully-documented.
+target_platforms:
+  - platform: linux-cuda
+    provider_id: torch-cuda
+    device: cuda
+    evidence_status: documented
+    evidence_reference: https://github.com/fal-ai/aura-sr/blob/fb48e354c8c3ec4b747c859bc728293aa86b2efa/README.md
+  - platform: portable-cpu
+    provider_id: torch-cpu
+    device: cpu
+    evidence_status: documented
+    evidence_reference: https://github.com/fal-ai/aura-sr (PyTorch; not measured in this lab)
+resources:
+  max_disk_bytes: 3000000000
+  peak_host_ram_bytes: 16000000000
+  peak_vram_bytes: 8000000000
+  largest_tested_pixels: null
+  evidence_status: documented
+  evidence_reference: Hugging Face fal/AuraSR-v2 ~600M F32 safetensors; not measured here
+tiling:
+  strategy: pixel
+  max_tested_pixels: null
+  evidence_status: documented
+  protocol: upstream-nonoverlap-tiles-plus-optional-overlapped-pass
+determinism:
+  evidence_status: not-applicable
+  repeat_count: null
+  equality: not-applicable
+  protocol: gan-one-pass-seed-not-applicable
+hallucination_risk:
+  level: medium
+  evidence_status: documented
+  protocol: gan-texture-not-lab-measured
+  rationale: >
+    GAN one-pass models invent texture. That risk is documentary until S6 charts
+    run on real AuraSR outputs. No outputs exist in this lab.
+distribution_intent: research-only

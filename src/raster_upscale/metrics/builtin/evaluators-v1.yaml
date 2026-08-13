@@ -163,7 +163,7 @@ evaluators:
       - PaddleOCR detection, recognition, and classification assets are selected/downloaded dynamically and lack recorded SHA-256 pins.
       - A frozen official-wrapper parity fixture and human task calibration are absent.
     protocol_ids: [ocr-reference-consistency-v1, ocr-annotation-ground-truth-v1]
-    metric_ids: [ocr_cer, ocr_wer, ocr_cer_gt, ocr_wer_gt]
+    metric_ids: [ocr_cer, ocr_wer, ocr_cer_gt, ocr_wer_gt, ocr_field_exact_rate, ocr_digit_cer]
     source_module: raster_upscale.metrics.ocr
     source_revision: raster-upscale-0.5.0
     packages:
@@ -203,7 +203,7 @@ evaluators:
       - docTR detector and recognizer weights are downloaded on first use; SHA-256 pins are recorded after that download, not before.
       - A frozen official-wrapper parity fixture and human task calibration are absent.
     protocol_ids: [doctr-reference-consistency-v1, doctr-annotation-ground-truth-v1]
-    metric_ids: [doctr_cer, doctr_wer, doctr_cer_gt, doctr_wer_gt]
+    metric_ids: [doctr_cer, doctr_wer, doctr_cer_gt, doctr_wer_gt, doctr_field_exact_rate, doctr_digit_cer]
     source_module: raster_upscale.metrics.ocr
     source_revision: raster-upscale-0.5.0
     packages:

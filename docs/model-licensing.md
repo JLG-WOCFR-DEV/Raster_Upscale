@@ -33,6 +33,8 @@ Application code may remain permissively licensed while a model slot is download
 
 The built-in PiSA-SR and OSEDiff manifests remain capability and integration records, not legal approval. The managed Real-PLKSR checkpoint has explicit metadata in its model card, but users should still inspect the linked licence before acquisition.
 
+AuraSR / AuraSR-v2 is **S0 research-external-only**. Code at `fal-ai/aura-sr` is CC-BY-SA-4.0. The Hugging Face model card for `fal/AuraSR-v2` currently lists apache-2.0. Those are separate artefacts; the lab does not infer the weight licence from the code licence. Weights are not downloaded, not hashed, and not a product slot. ShareAlike would apply if weights were redistributed — the lab does not redistribute.
+
 ## SeedVR2 / MFLUX (Apple)
 
 See [seedvr2-licensing.md](seedvr2-licensing.md) for the full note. Summary:

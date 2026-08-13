@@ -1,0 +1,57 @@
+schema_version: 2
+id: aurasr-v2
+display_name: AuraSR v2
+status: planned
+model:
+  family: gan-super-resolution
+  task: image-super-resolution
+  domains: [general, photo]
+  native_scales: [4]
+  arbitrary_target_size: false
+  channels: {input: [rgb], output: [rgb], alpha: unsupported}
+  deterministic_seed: false
+  tiling: {pixel: true, latent: false, vae: false}
+  implementation:
+    repository: https://github.com/fal-ai/aura-sr
+    revision: fb48e354c8c3ec4b747c859bc728293aa86b2efa
+    code_license: CC-BY-SA-4.0
+    python: ">=3.8"
+  checkpoint:
+    source: https://huggingface.co/fal/AuraSR-v2
+    revision: null
+    sha256: null
+    filename: null
+    size_bytes: null
+    license: review-required
+    license_url: https://huggingface.co/fal/AuraSR-v2
+    attribution: fal — AuraSR / AuraSR-v2
+    redistributable: false
+    commercial_use: null
+    serialization: safetensors
+runtime:
+  id: aurasr-external
+  framework: pytorch
+  adapter: external
+  execution: external-one-shot
+  providers:
+    - {id: torch-cuda, device: cuda, dtypes: [fp16, fp32]}
+    - {id: torch-cpu, device: cpu, dtypes: [fp32]}
+  conversion: {mode: load-time, format: torch-module, cacheable: true}
+  cache:
+    mode: hybrid
+    scope: global
+    key_fields: [weights, runtime, provider, device, dtype, tiling, shapes]
+  external_worker:
+    protocol_version: 1
+    mode: one-shot
+    command: null
+    environment: env-aurasr
+  contract_status: declared
+notes:
+  - S0 research-external gate only. Not a product slot. No worker, no download, no Spandrel load.
+  - Code at fal-ai/aura-sr is CC-BY-SA-4.0 (LICENSE.md). The Hugging Face model card for
+    fal/AuraSR-v2 currently lists apache-2.0. Licences of code and weights are separate;
+    they are not inferred from each other. Weight licence stays review-required until hashed.
+  - Upstream tiles without overlap by default (seams); overlapped pass is a second full pass.
+  - ShareAlike applies if weights or derivatives are redistributed. The lab does not redistribute.
+  - CUDA smoke waits for the local RTX 4080. Never rent a GPU.
