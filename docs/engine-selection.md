@@ -41,7 +41,7 @@ Page CER, Paddle + docTR, FUNSD EN + XFUND FR, JPEG 50:
 | EN (FUNSD) | Paddle and docTR | Lanczos | SeedVR2 q8 |
 | FR (XFUND) | Paddle and docTR | Lanczos | SeedVR2 q8 |
 
-Native LR (Paddle): at EN ×2 Seed **loses to the LR**; at FR ×2 **LR beats both**. At ×4 both upscalers beat LR. Digit CER does **not** flip to Seed at ×4 (EN tie / FR Lanczos). Do not average ×2 with ×4, or page CER with digits.
+Native LR (both OCR engines): Seed **loses to the LR at ×2** every time. At ×4 both upscalers beat LR. Digit CER is **not** stable at ×4 (Paddle and docTR disagree). Do not average ×2 with ×4, or page CER with digits.
 
 ## Degradation matrix rules of thumb
 

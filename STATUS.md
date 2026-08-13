@@ -507,9 +507,9 @@ this file or `docs/ROADMAP_TERRA_LUNA.md`. Week-1 hygiene started in this sessio
   Exploratory only.
 - **R11 partial (OCR is the document judge):** owner deferred human raters for
   this task. Page CER: EN/FR ×2 Lanczos / ×4 Seed, Paddle and docTR agree.
-  Native LR (Paddle): Seed loses to LR at EN ×2; LR beats both at FR ×2; both
-  beat LR at ×4. Digit CER does not follow the ×4 Seed flip. Field presence is
-  page-substring, not per-box crop. No R10 synthetic. No global winner.
+  Native LR now on **both** OCR engines: Seed loses to LR at every ×2 cell.
+  ×4 both beat LR. Digit CER unstable at ×4 (Paddle ≠ docTR). Field presence
+  is page-substring, not per-box crop. No R10 synthetic. No global winner.
 - **R12 tooling only:** preregistration
   `docs/preregistrations/2026-08-document-x2x4.md` committed before further
   collection. `human_bt_model.py` tested on synthetic known-winner data. No new
@@ -597,7 +597,7 @@ Counts: done 34, partial 12, open 13, deferred 1.
 | S5 | `partial` | 2026-08-13 | float64 ICC protocol + Mac SeedVR2 chart. No 16-bit delivery, no CUDA colour. |
 | S6 | `partial` | 2026-08-13 | Glyph and line charts published as hallucination-charts-v1. Faces/textures/human missing. |
 | S7 | `partial` | 2026-08-13 | Spec + deterministic generator + Lanczos campaign YAML. Holdout reserved empty. SeedVR2 grid not executed. |
-| S8 | `partial` | 2026-08-13 | OCR-led gate: EN/FR ×2 Lanczos / ×4 Seed (bi-OCR). Native LR and digits measured on Paddle. No R10 synthetic. |
+| S8 | `partial` | 2026-08-13 | OCR-led gate: EN/FR ×2 Lanczos / ×4 Seed. Native LR on both OCR: Seed loses ×2. Digits disagree at ×4. No R10 synthetic. |
 | S9 | `open` | 2026-08-13 | Face proxies exist; not a portrait gate. |
 | S10 | `open` | 2026-08-13 | No target-hardware Pareto. 4080 last; Mac timings are not S10. |
 | S11 | `open` | 2026-08-13 | Commercial-challenge export exists; no imported Topaz session. |

@@ -19,32 +19,36 @@
       "n": 12,
       "mean_seed": 0.79345275,
       "mean_lanczos": 0.6396465,
-      "mean_native_lr": null,
+      "mean_native_lr": 0.64021525,
       "verdict": "lanczos",
       "vs_native_lr": {
         "lanczos": {
           "a": "lanczos",
           "b": "native-lr",
-          "a_wins": 0,
-          "b_wins": 0,
-          "ties": 0,
-          "n": 0,
-          "verdict": "missing"
+          "a_wins": 5,
+          "b_wins": 6,
+          "ties": 1,
+          "n": 12,
+          "verdict": "native-lr"
         },
         "seedvr2-q8": {
           "a": "seedvr2-q8",
           "b": "native-lr",
           "a_wins": 0,
-          "b_wins": 0,
+          "b_wins": 12,
           "ties": 0,
-          "n": 0,
-          "verdict": "missing"
+          "n": 12,
+          "verdict": "native-lr"
         }
       },
       "worst_decile": {
         "lanczos": {
           "n": 2,
           "mean": 0.7965635
+        },
+        "native-lr": {
+          "n": 2,
+          "mean": 0.7992855
         },
         "seedvr2-q8": {
           "n": 2,
@@ -64,32 +68,36 @@
       "n": 12,
       "mean_seed": 0.8138219166666666,
       "mean_lanczos": 0.930602,
-      "mean_native_lr": null,
+      "mean_native_lr": 0.9611845,
       "verdict": "seedvr2-q8",
       "vs_native_lr": {
         "lanczos": {
           "a": "lanczos",
           "b": "native-lr",
-          "a_wins": 0,
+          "a_wins": 12,
           "b_wins": 0,
           "ties": 0,
-          "n": 0,
-          "verdict": "missing"
+          "n": 12,
+          "verdict": "lanczos"
         },
         "seedvr2-q8": {
           "a": "seedvr2-q8",
           "b": "native-lr",
-          "a_wins": 0,
+          "a_wins": 12,
           "b_wins": 0,
           "ties": 0,
-          "n": 0,
-          "verdict": "missing"
+          "n": 12,
+          "verdict": "seedvr2-q8"
         }
       },
       "worst_decile": {
         "lanczos": {
           "n": 2,
           "mean": 0.9834785
+        },
+        "native-lr": {
+          "n": 2,
+          "mean": 0.9940515
         },
         "seedvr2-q8": {
           "n": 2,
@@ -207,32 +215,36 @@
       "n": 8,
       "mean_seed": 0.39484199999999997,
       "mean_lanczos": 0.28052625000000003,
-      "mean_native_lr": null,
+      "mean_native_lr": 0.27825275,
       "verdict": "lanczos",
       "vs_native_lr": {
         "lanczos": {
           "a": "lanczos",
           "b": "native-lr",
-          "a_wins": 0,
-          "b_wins": 0,
+          "a_wins": 6,
+          "b_wins": 2,
           "ties": 0,
-          "n": 0,
-          "verdict": "missing"
+          "n": 8,
+          "verdict": "lanczos"
         },
         "seedvr2-q8": {
           "a": "seedvr2-q8",
           "b": "native-lr",
           "a_wins": 0,
-          "b_wins": 0,
+          "b_wins": 8,
           "ties": 0,
-          "n": 0,
-          "verdict": "missing"
+          "n": 8,
+          "verdict": "native-lr"
         }
       },
       "worst_decile": {
         "lanczos": {
           "n": 1,
           "mean": 0.700457
+        },
+        "native-lr": {
+          "n": 1,
+          "mean": 0.707763
         },
         "seedvr2-q8": {
           "n": 1,
@@ -252,32 +264,36 @@
       "n": 8,
       "mean_seed": 0.480913625,
       "mean_lanczos": 0.72026825,
-      "mean_native_lr": null,
+      "mean_native_lr": 0.7747118749999999,
       "verdict": "seedvr2-q8",
       "vs_native_lr": {
         "lanczos": {
           "a": "lanczos",
           "b": "native-lr",
-          "a_wins": 0,
-          "b_wins": 0,
+          "a_wins": 7,
+          "b_wins": 1,
           "ties": 0,
-          "n": 0,
-          "verdict": "missing"
+          "n": 8,
+          "verdict": "lanczos"
         },
         "seedvr2-q8": {
           "a": "seedvr2-q8",
           "b": "native-lr",
-          "a_wins": 0,
+          "a_wins": 8,
           "b_wins": 0,
           "ties": 0,
-          "n": 0,
-          "verdict": "missing"
+          "n": 8,
+          "verdict": "seedvr2-q8"
         }
       },
       "worst_decile": {
         "lanczos": {
           "n": 1,
           "mean": 0.962861
+        },
+        "native-lr": {
+          "n": 1,
+          "mean": 0.975342
         },
         "seedvr2-q8": {
           "n": 1,
