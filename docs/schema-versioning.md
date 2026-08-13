@@ -9,9 +9,14 @@ Les preuves canoniques ont chacune leur propre contrat :
 | `evidence-manifest.json` | `document_type: evidence-bundle` | `schemas/evidence-bundle-v3.schema.json` |
 | manifeste modèle | — | `schemas/model-manifest-v2.schema.json` |
 | `job.json` | `document_type: job-journal` | `schemas/job-journal-v1.schema.json` |
-| `batch.json` | `document_type: user-batch` | `schemas/user-batch-v4.schema.json` |
+| `batch.json` | `document_type: user-batch` | `schemas/user-batch-v5.schema.json` |
 | benchmark I/O | `document_type: image-io-benchmark` | `schemas/image-io-benchmark-v1.schema.json` |
-| évaluation couleur | `document_type: color-reference-evaluation` | `schemas/color-reference-evaluation-v1.schema.json` |
+| évaluation couleur | `document_type: color-reference-evaluation` | `schemas/color-reference-evaluation-v2.schema.json` |
+| aller-retour couleur moteur | `document_type: color-engine-roundtrip` | `schemas/color-engine-roundtrip-v1.schema.json` |
+| comparaison d'aller-retours couleur | `document_type: color-engine-roundtrip-comparison` | `schemas/color-engine-roundtrip-comparison-v1.schema.json` |
+| hallucination de glyphes | `document_type: glyph-hallucination-evaluation` | `schemas/glyph-hallucination-evaluation-v2.schema.json` |
+| étude multi-seeds glyphes | `document_type: glyph-hallucination-seed-study` | `schemas/glyph-hallucination-seed-study-v1.schema.json` |
+| hallucination de traits | `document_type: line-hallucination-evaluation` | `schemas/line-hallucination-evaluation-v2.schema.json` |
 | recette | `document_type: upscale-recipe` | `schemas/upscale-recipe-v1.schema.json` |
 | catalogue de métriques | — | `schemas/metric-catalog-v1.schema.json` |
 | catalogue d'évaluateurs | — | `schemas/evaluator-catalog-v1.schema.json` |
@@ -98,9 +103,37 @@ orientées, ICC, EXIF, GPS, thumbnail et résolution. Les anciens artefacts aupa
 deviennent `legacy-partial` pour cette extension du contrat ; les observations absentes restent
 `null`. Les garanties déjà vérifiées par v3 ne sont pas inventées ni supprimées.
 
-`color-reference-evaluation-v1` est une preuve dérivée exploratoire. Elle lie images, profils ICC,
-moteur de transformation, intent, précision et limites du protocole. Son schéma ne contient ni
-seuil d'acceptation, ni verdict, ni conversion implicite d'une image non profilée.
+La migration du batch v4 → v5 ajoute le bloc `gain_map` (marqueurs JPEG ISO 21496-1,
+`hdrgm:Version`, MPF). Les observations absentes restent `null` ; un livrable v4 auparavant
+`verified` devient `legacy-partial` pour cette extension. La politique émise est `strip` :
+aucune préservation ni resynthèse. PNG/TIFF/WebP/HEIC restent hors périmètre.
+
+`color-reference-evaluation-v1` reste lisible. Sa migration v1 → v2 conserve le protocole
+`icc-lab-d50-deltae00-v1`, la précision `quantized-8-bit` et les métriques sRGB 8 bits, et laisse
+`xyz_d50_*` à `null` : elle ne reconstruit pas une comparaison XYZ. Les nouveaux rapports v2
+utilisent un transformateur matrice float64 vers CIELAB D50, acceptent le RGB 8 ou 16 bits, et
+restent exploratoires, sans seuil ni verdict.
+
+`color-engine-roundtrip-v1` est une preuve dérivée séparée : transport ICC/profondeur et Delta-E
+d'intérieurs de pastilles après un vrai run. Une version future inconnue est refusée.
+
+`color-engine-roundtrip-comparison-v1` joint deux à quatre rapports d'aller-retour qui
+partagent profil, échelle, profondeur et pastilles. Il conserve les ΔE par candidat et
+n'introduit ni gagnant ni score global.
+
+`glyph-hallucination-evaluation-v1` reste lisible. Sa migration v1 → v2 ajoute
+`counter_fill_fraction` à `null` : elle ne reconstruit pas un remplissage de contrepoinçon.
+La v2 sépare aussi le remplissage des trous (0, 4, 6, 8, 9) de l'ajout lointain.
+
+`glyph-hallucination-seed-study-v1` agrège plusieurs seeds : taux de seeds avec ajout
+lointain > 0 et maximum observé. Ce n'est pas une probabilité calibrée, et `best-of-n`
+reste interdit.
+
+`line-hallucination-evaluation-v1` reste lisible. Sa migration v1 → v2 ajoute
+`stroke_bead_fraction` et `junction_halo_fraction` à `null` : elle ne reconstruit
+pas un perlage ou un halo. La v2 localise aussi les baisses de luma le long du
+fût et l'encre de corridor près des croisements. Une version future inconnue est
+refusée. Ce n'est pas un score d'hallucination produit.
 
 Les contrats d'admission v1 séparent les affirmations fournies par l'évaluateur du rapport calculé.
 Le rapport lie par SHA-256 l'évaluation et le manifeste courant, conserve chaque check et interdit

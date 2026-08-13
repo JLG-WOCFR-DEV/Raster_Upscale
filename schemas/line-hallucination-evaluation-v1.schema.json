@@ -1,0 +1,149 @@
+{
+  "$defs": {
+    "LineRegionObservation": {
+      "additionalProperties": false,
+      "properties": {
+        "corridor_addition_fraction": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Corridor Addition Fraction",
+          "type": "number"
+        },
+        "kind": {
+          "minLength": 1,
+          "title": "Kind",
+          "type": "string"
+        },
+        "line_id": {
+          "minLength": 1,
+          "title": "Line Id",
+          "type": "string"
+        },
+        "stroke_break_fraction": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Stroke Break Fraction",
+          "type": "number"
+        }
+      },
+      "required": [
+        "line_id",
+        "kind",
+        "stroke_break_fraction",
+        "corridor_addition_fraction"
+      ],
+      "title": "LineRegionObservation",
+      "type": "object"
+    }
+  },
+  "$id": "https://raster-upscale.local/schemas/line-hallucination-evaluation-v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "artifacts": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Artifacts",
+      "type": "object"
+    },
+    "calibration": {
+      "const": "uncalibrated",
+      "default": "uncalibrated",
+      "title": "Calibration",
+      "type": "string"
+    },
+    "corridor_addition_fraction": {
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Corridor Addition Fraction",
+      "type": "number"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "document_type": {
+      "const": "line-hallucination-evaluation",
+      "default": "line-hallucination-evaluation",
+      "title": "Document Type",
+      "type": "string"
+    },
+    "far_field_addition_fraction": {
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Far Field Addition Fraction",
+      "type": "number"
+    },
+    "ink_threshold": {
+      "maximum": 255,
+      "minimum": 0,
+      "title": "Ink Threshold",
+      "type": "integer"
+    },
+    "limitations": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Limitations",
+      "type": "array"
+    },
+    "lines": {
+      "items": {
+        "$ref": "#/$defs/LineRegionObservation"
+      },
+      "minItems": 1,
+      "title": "Lines",
+      "type": "array"
+    },
+    "margin_px": {
+      "minimum": 0,
+      "title": "Margin Px",
+      "type": "integer"
+    },
+    "protocol": {
+      "const": "line-addition-break-v1",
+      "default": "line-addition-break-v1",
+      "title": "Protocol",
+      "type": "string"
+    },
+    "qualification_status": {
+      "const": "exploratory",
+      "default": "exploratory",
+      "title": "Qualification Status",
+      "type": "string"
+    },
+    "scale": {
+      "minimum": 1,
+      "title": "Scale",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "stroke_break_fraction": {
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Stroke Break Fraction",
+      "type": "number"
+    }
+  },
+  "required": [
+    "created_at",
+    "scale",
+    "ink_threshold",
+    "margin_px",
+    "far_field_addition_fraction",
+    "stroke_break_fraction",
+    "corridor_addition_fraction",
+    "lines",
+    "limitations"
+  ],
+  "title": "LineHallucinationEvaluation",
+  "type": "object"
+}

@@ -4,6 +4,7 @@ import glob
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
+from raster_upscale.image.gainmap import GainMapObservation, observe_jpeg_gain_map
 from raster_upscale.image.io import inspect_image, sha256_file
 
 SUPPORTED_IMAGE_SUFFIXES = frozenset({".bmp", ".jpeg", ".jpg", ".png", ".tif", ".tiff", ".webp"})
@@ -24,6 +25,7 @@ class ResolvedBatchInput:
     gps_present: bool
     thumbnail_present: bool
     icc_profile_sha256: str | None
+    gain_map: GainMapObservation
     relative_source: PurePosixPath
 
 
@@ -79,6 +81,7 @@ def resolve_batch_inputs(
                 gps_present=metadata.gps_present,
                 thumbnail_present=metadata.thumbnail_present,
                 icc_profile_sha256=metadata.icc_profile_sha256,
+                gain_map=observe_jpeg_gain_map(source),
                 relative_source=relative,
             )
         )

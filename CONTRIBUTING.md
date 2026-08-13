@@ -10,3 +10,45 @@
 8. Quality changes require corpus evidence by family, not a single attractive image.
 9. Keep best-of-n and output-altering safeguards out of baseline model comparisons.
 10. Add a non-regression test for every schema or execution-contract change.
+11. Never spend money on this project: no rented GPU, no paid cloud, no paid API.
+    CUDA waits for the owner's local RTX 4080 and runs last.
+
+## Reproduce one evidence chain in 30 minutes
+
+Use a fresh venv. Do not download neural weights. Lanczos only.
+
+```bash
+python3.12 -m venv .venv && source .venv/bin/activate
+python -m pip install --upgrade pip
+pip install -e ".[dev]"
+
+raster-upscale version
+raster-upscale doctor --json >/tmp/raster-doctor.json
+
+raster-upscale corpus generate-smoke --output corpus/smoke-v0.2
+raster-upscale benchmark run \
+  --corpus corpus/smoke-v0.2/corpus.json \
+  --model lanczos --device cpu --dtype uint8 \
+  --case clean-photo-01 --case technical-seams \
+  --output-root benchmarks/lanczos-contributing-smoke
+```
+
+Locate the session directory printed by the command (or the newest folder under
+`benchmarks/lanczos-contributing-smoke/`), then:
+
+```bash
+SESSION=benchmarks/lanczos-contributing-smoke/<session-id>
+raster-upscale bundle audit "$SESSION"
+raster-upscale bundle create --session "$SESSION" \
+  --output evidence/lanczos-contributing-smoke.zip
+raster-upscale bundle verify evidence/lanczos-contributing-smoke.zip
+
+python scripts/evaluate_glyph_hallucination.py \
+  --output-dir evaluations/glyph-hallucination-contributing \
+  --model lanczos --scale 2
+```
+
+Read `evaluations/glyph-hallucination-contributing/glyph-hallucination.json`. Far-field
+addition and counter-fill on Lanczos are expected near 0; near-field addition is
+resample blur, not a product score. See
+[docs/benchmarks/hallucination-charts-v1.md](docs/benchmarks/hallucination-charts-v1.md).

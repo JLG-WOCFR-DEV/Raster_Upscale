@@ -8,6 +8,8 @@ from typing import Any
 
 from PIL import ExifTags, Image, ImageOps
 
+from raster_upscale.image.png16 import declared_png_bit_depth
+
 
 @dataclass(frozen=True)
 class ImageMetadata:
@@ -91,7 +93,7 @@ def inspect_image(path: Path, *, orientation_applied: bool = False) -> ImageMeta
             display_width=display_width,
             display_height=display_height,
             mode=image.mode,
-            bit_depth=_mode_bit_depth(image.mode),
+            bit_depth=_inspect_bit_depth(path, image),
             bands=tuple(image.getbands()),
             has_alpha="A" in image.getbands(),
             icc_profile_sha256=hashlib.sha256(icc).hexdigest() if icc else None,
@@ -112,6 +114,16 @@ def _ifd_present(exif: Image.Exif, ifd: ExifTags.IFD) -> bool:
         return False
 
 
+def _inspect_bit_depth(path: Path, image: Image.Image) -> int | None:
+    try:
+        declared = declared_png_bit_depth(path)
+    except ValueError:
+        declared = None
+    if declared in {8, 16}:
+        return declared
+    return _mode_bit_depth(image.mode)
+
+
 def _mode_bit_depth(mode: str) -> int | None:
     if mode == "1":
         return 1
@@ -124,9 +136,23 @@ def _mode_bit_depth(mode: str) -> int | None:
     return None
 
 
+EXECUTION_BIT_DEPTH_LIMIT = 8
+
+
+def assert_execution_bit_depth(bit_depth: int | None, *, path: Path | None = None) -> None:
+    if bit_depth is None or bit_depth <= EXECUTION_BIT_DEPTH_LIMIT:
+        return
+    location = f" ({path})" if path is not None else ""
+    raise ValueError(
+        "16-bit source pixels are not accepted on the execution path"
+        f"{location}; the current pipeline would silently quantize them to 8-bit"
+    )
+
+
 def prepare_input(source: Path, destination: Path) -> PreparedImage:
     if not source.is_file():
         raise FileNotFoundError(source)
+    assert_execution_bit_depth(inspect_image(source).bit_depth, path=source)
 
     destination.parent.mkdir(parents=True, exist_ok=True)
     with Image.open(source) as raw:

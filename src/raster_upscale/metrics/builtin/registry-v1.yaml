@@ -145,6 +145,42 @@ metrics:
     calibration: descriptive
     protocol: ocr-annotation-ground-truth-v1
     display_digits: 4
+  - id: doctr_cer
+    label: docTR CER
+    axis: task
+    unit: ratio
+    direction: lower
+    domains: [document-text]
+    calibration: uncalibrated
+    protocol: doctr-reference-consistency-v1
+    display_digits: 4
+  - id: doctr_wer
+    label: docTR WER
+    axis: task
+    unit: ratio
+    direction: lower
+    domains: [document-text]
+    calibration: uncalibrated
+    protocol: doctr-reference-consistency-v1
+    display_digits: 4
+  - id: doctr_cer_gt
+    label: docTR CER vs ground truth
+    axis: task
+    unit: ratio
+    direction: lower
+    domains: [document-text]
+    calibration: uncalibrated
+    protocol: doctr-annotation-ground-truth-v1
+    display_digits: 4
+  - id: doctr_wer_gt
+    label: docTR WER vs ground truth
+    axis: task
+    unit: ratio
+    direction: lower
+    domains: [document-text]
+    calibration: uncalibrated
+    protocol: doctr-annotation-ground-truth-v1
+    display_digits: 4
   - id: face_cosine_similarity
     label: Face identity cosine
     axis: task

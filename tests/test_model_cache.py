@@ -308,3 +308,25 @@ def test_stale_lock_is_cleared_for_dead_pid(tmp_path: Path) -> None:
     lock_path.write_text(f"pid={__import__('os').getpid()} time={time.time()}\n", encoding="utf-8")
     assert store._clear_stale_lock(lock_path) is False
     assert lock_path.exists()
+
+
+def test_external_asset_directory_accepts_verified_files_and_symlinks(tmp_path: Path) -> None:
+    payload = _safetensors_payload()
+    manifest = _multi_asset_manifest(payload)
+    store = ModelAssetStore(tmp_path / "cache")
+    missing = tmp_path / "empty"
+    missing.mkdir()
+    with pytest.raises(ModelAssetError, match="not verified"):
+        store.verify_external_asset_directory(manifest, missing)
+
+    blobs = tmp_path / "blobs"
+    blobs.mkdir()
+    blob = blobs / "payload.safetensors"
+    blob.write_bytes(payload)
+    snapshot = tmp_path / "snapshot"
+    snapshot.mkdir()
+    for asset in manifest.assets:
+        assert asset.filename is not None
+        (snapshot / asset.filename).symlink_to(blob)
+
+    assert store.verify_external_asset_directory(manifest, snapshot) == snapshot.resolve()

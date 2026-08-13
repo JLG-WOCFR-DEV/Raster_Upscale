@@ -518,7 +518,7 @@ def test_user_batch_v1_migrates_without_claiming_delivery_verification(
 
     migrated = BatchRecord.model_validate(legacy)
 
-    assert migrated.schema_version == 4
+    assert migrated.schema_version == 5
     assert migrated.geometry_request.mode.value == "scale"
     assert migrated.delivery_spec.metadata_policy == "copy-legacy"
     assert migrated.items[0].delivery is not None
@@ -556,6 +556,7 @@ def test_user_batch_v3_migrates_metadata_detail_without_fabricating_evidence(
             "source_gps_present",
             "source_thumbnail_present",
             "source_icc_profile_sha256",
+            "source_gain_map",
         }:
             item["input"].pop(key)
         assert item["delivery"] is not None
@@ -569,17 +570,51 @@ def test_user_batch_v3_migrates_metadata_detail_without_fabricating_evidence(
             "output_gps_present",
             "output_thumbnail_present",
             "metadata_detail_status",
+            "source_gain_map",
+            "output_gain_map",
         }:
             item["delivery"].pop(key)
 
     migrated = BatchRecord.model_validate(legacy)
 
-    assert migrated.schema_version == 4
+    assert migrated.schema_version == 5
     assert migrated.delivery_spec.gps_policy == "strip"
     assert migrated.items[0].input.source_gps_present is None
+    assert migrated.items[0].input.source_gain_map is None
     assert migrated.items[0].delivery is not None
     assert migrated.items[0].delivery.verification_status == "legacy-partial"
     assert migrated.items[0].delivery.metadata_detail_status == "legacy-unverified"
+    assert migrated.items[0].delivery.source_gain_map is None
+    assert migrated.items[0].delivery.output_gain_map is None
+
+
+def test_user_batch_v4_migrates_gain_map_without_fabricating_evidence(
+    tmp_path: Path,
+) -> None:
+    _image(tmp_path / "inputs" / "a.png", (10, 20, 30))
+    plan = _batch_plan(tmp_path)
+    record, _ = BatchRunner().run(
+        plan=plan,
+        job_fingerprint=build_job_fingerprint(plan),
+    )
+    legacy = record.model_dump(mode="json")
+    legacy["schema_version"] = 4
+    legacy["delivery_spec"].pop("gain_map_policy")
+    for item in legacy["items"]:
+        item["input"].pop("source_gain_map")
+        assert item["delivery"] is not None
+        item["delivery"].pop("source_gain_map")
+        item["delivery"].pop("output_gain_map")
+
+    migrated = BatchRecord.model_validate(legacy)
+
+    assert migrated.schema_version == 5
+    assert migrated.delivery_spec.gain_map_policy == "strip"
+    assert migrated.items[0].input.source_gain_map is None
+    assert migrated.items[0].delivery is not None
+    assert migrated.items[0].delivery.source_gain_map is None
+    assert migrated.items[0].delivery.output_gain_map is None
+    assert migrated.items[0].delivery.verification_status == "legacy-partial"
 
 
 def test_creative_faithful_intermediate_exists_before_selected_inference(

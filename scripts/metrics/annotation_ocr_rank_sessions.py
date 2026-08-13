@@ -17,7 +17,11 @@ import re
 from pathlib import Path
 from typing import Any
 
-from raster_upscale.metrics.ocr import compute_ocr_consistency_metrics, get_default_ocr_engine
+from raster_upscale.metrics.ocr import (
+    compute_ocr_consistency_metrics,
+    metric_prefix_for_backend,
+    resolve_ocr_engine,
+)
 from raster_upscale.metrics.ranking import (
     load_ranked_runs,
     mean_metric,
@@ -90,6 +94,7 @@ def _session_rows(
         out_path = ranked.resolve_artifact(out_rel)
         if not out_path.is_file():
             continue
+        prefix = metric_prefix_for_backend(getattr(engine, "backend", "paddleocr"))
         try:
             metrics = compute_ocr_consistency_metrics(
                 out_path,
@@ -119,11 +124,12 @@ def _session_rows(
                 "scale": int(parsed.group("scale")) if parsed else None,
                 "jpeg": int(parsed.group("jpeg")) if parsed else None,
                 "annotation_file": ann_path.name,
-                "ocr_cer_gt": metrics.get("ocr_cer"),
-                "ocr_wer_gt": metrics.get("ocr_wer"),
-                "ocr_reference_chars": metrics.get("ocr_reference_chars"),
-                "ocr_output_chars": metrics.get("ocr_output_chars"),
-                "ocr_reference_source": metrics.get("ocr_reference_source"),
+                "ocr_engine": prefix,
+                "ocr_cer_gt": metrics.get(f"{prefix}_cer"),
+                "ocr_wer_gt": metrics.get(f"{prefix}_wer"),
+                "ocr_reference_chars": metrics.get(f"{prefix}_reference_chars"),
+                "ocr_output_chars": metrics.get(f"{prefix}_output_chars"),
+                "ocr_reference_source": metrics.get(f"{prefix}_reference_source"),
             }
         )
     return rows
@@ -178,21 +184,28 @@ def main() -> int:
         type=Path,
         default=Path("corpus/scanned-forms-v1/source-annotations"),
     )
+    parser.add_argument(
+        "--engine",
+        choices=("paddle", "doctr"),
+        default="paddle",
+        help="OCR engine (default paddle). Use doctr only in the isolated OCR2 env.",
+    )
     args = parser.parse_args()
     annotations = args.annotations.resolve()
     if not annotations.is_dir():
         raise SystemExit(f"Annotations directory not found: {annotations}")
 
-    engine = get_default_ocr_engine()
+    engine = resolve_ocr_engine(args.engine)
     rows: list[dict[str, Any]] = []
     for path in args.session:
         rows.extend(_session_rows(path.resolve(), annotations_dir=annotations, engine=engine))
     summary = _aggregate(rows)
     report = {
         "schema_version": 1,
-        "judge": "annotation-ocr-cer",
+        "judge": f"annotation-ocr-cer-{args.engine}",
+        "engine": args.engine,
         "note": (
-            "OCR of upscaled output vs dataset annotation ground-truth text "
+            f"OCR ({args.engine}) of upscaled output vs dataset annotation ground-truth text "
             "(FUNSD/XFUND form entities — not OCR-of-reference). Lower CER better."
         ),
         "annotations": str(annotations),

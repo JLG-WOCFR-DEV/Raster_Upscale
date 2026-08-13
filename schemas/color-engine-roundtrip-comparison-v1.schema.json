@@ -1,0 +1,222 @@
+{
+  "$defs": {
+    "ColorPatchComparison": {
+      "additionalProperties": false,
+      "properties": {
+        "delta_e_2000_max": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 2,
+          "title": "Delta E 2000 Max",
+          "type": "array"
+        },
+        "delta_e_2000_mean": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 2,
+          "title": "Delta E 2000 Mean",
+          "type": "array"
+        },
+        "encoded_rgb": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "title": "Encoded Rgb",
+          "type": "array"
+        },
+        "patch_id": {
+          "minLength": 1,
+          "title": "Patch Id",
+          "type": "string"
+        },
+        "xyz_d50_mae": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "maxItems": 4,
+          "minItems": 2,
+          "title": "Xyz D50 Mae",
+          "type": "array"
+        }
+      },
+      "required": [
+        "patch_id",
+        "encoded_rgb",
+        "delta_e_2000_mean",
+        "delta_e_2000_max",
+        "xyz_d50_mae"
+      ],
+      "title": "ColorPatchComparison",
+      "type": "object"
+    },
+    "ColorRoundtripCandidate": {
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "minLength": 1,
+          "title": "Engine",
+          "type": "string"
+        },
+        "icc_preserved": {
+          "title": "Icc Preserved",
+          "type": "boolean"
+        },
+        "interior_delta_e_2000_max": {
+          "minimum": 0,
+          "title": "Interior Delta E 2000 Max",
+          "type": "number"
+        },
+        "interior_delta_e_2000_mean": {
+          "minimum": 0,
+          "title": "Interior Delta E 2000 Mean",
+          "type": "number"
+        },
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "report_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Report Sha256",
+          "type": "string"
+        },
+        "run_id": {
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "engine",
+        "run_id",
+        "report_sha256",
+        "interior_delta_e_2000_mean",
+        "interior_delta_e_2000_max",
+        "icc_preserved"
+      ],
+      "title": "ColorRoundtripCandidate",
+      "type": "object"
+    }
+  },
+  "$id": "https://raster-upscale.local/schemas/color-engine-roundtrip-comparison-v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "calibration": {
+      "const": "uncalibrated",
+      "default": "uncalibrated",
+      "title": "Calibration",
+      "type": "string"
+    },
+    "candidates": {
+      "items": {
+        "$ref": "#/$defs/ColorRoundtripCandidate"
+      },
+      "maxItems": 4,
+      "minItems": 2,
+      "title": "Candidates",
+      "type": "array"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "document_type": {
+      "const": "color-engine-roundtrip-comparison",
+      "default": "color-engine-roundtrip-comparison",
+      "title": "Document Type",
+      "type": "string"
+    },
+    "limitations": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Limitations",
+      "type": "array"
+    },
+    "patches": {
+      "items": {
+        "$ref": "#/$defs/ColorPatchComparison"
+      },
+      "minItems": 1,
+      "title": "Patches",
+      "type": "array"
+    },
+    "profile_name": {
+      "enum": [
+        "srgb",
+        "display-p3",
+        "adobe-rgb"
+      ],
+      "title": "Profile Name",
+      "type": "string"
+    },
+    "protocol": {
+      "const": "engine-color-roundtrip-compare-v1",
+      "default": "engine-color-roundtrip-compare-v1",
+      "title": "Protocol",
+      "type": "string"
+    },
+    "qualification_status": {
+      "const": "exploratory",
+      "default": "exploratory",
+      "title": "Qualification Status",
+      "type": "string"
+    },
+    "scale": {
+      "minimum": 1,
+      "title": "Scale",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "source_bit_depth": {
+      "enum": [
+        8,
+        16
+      ],
+      "title": "Source Bit Depth",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "created_at",
+    "profile_name",
+    "source_bit_depth",
+    "scale",
+    "candidates",
+    "patches",
+    "limitations"
+  ],
+  "title": "ColorEngineRoundtripComparison",
+  "type": "object"
+}

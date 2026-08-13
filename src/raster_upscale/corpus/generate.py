@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import shutil
-import struct
 from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
@@ -11,6 +10,7 @@ import numpy as np
 from PIL import Image, ImageCms, ImageDraw, ImageFilter, ImageFont
 
 from raster_upscale import __version__
+from raster_upscale.color.icc import freeze_icc_creation_datetime
 from raster_upscale.corpus.degradations import apply_degradation
 from raster_upscale.corpus.report import build_corpus_report
 from raster_upscale.corpus.repository import save_corpus
@@ -494,9 +494,9 @@ def _font(size: int) -> ImageFont.ImageFont:
 
 @lru_cache(maxsize=1)
 def _srgb_icc_profile() -> bytes:
-    profile = bytearray(ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes())
-    profile[24:36] = struct.pack(">6H", 2026, 1, 1, 0, 0, 0)
-    return bytes(profile)
+    return freeze_icc_creation_datetime(
+        ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+    )
 
 
 def _family_title(family: str) -> str:

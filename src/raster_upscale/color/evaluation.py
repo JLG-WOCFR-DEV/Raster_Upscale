@@ -1,160 +1,95 @@
 from __future__ import annotations
 
-import io
+import hashlib
 import math
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal, cast
 
 import numpy as np
 from numpy.typing import NDArray
-from PIL import Image, ImageCms, features
+from PIL import Image
 
+from raster_upscale.color.icc import (
+    MatrixShaperProfile,
+    parse_matrix_shaper,
+    xyz_d50_to_lab,
+    xyz_d50_to_linear_srgb,
+)
 from raster_upscale.color.schema import (
     ColorImageEvidence,
     ColorReferenceEvaluation,
     ColorReferenceMetrics,
 )
 from raster_upscale.image.io import ImageMetadata, inspect_image
+from raster_upscale.image.png16 import read_rgb16_png
+
+_TRANSFORM_ENGINE_VERSION = "matrix-shaper-v1"
+
+
+@dataclass(frozen=True)
+class _LoadedColorImage:
+    role: Literal["output", "reference"]
+    metadata: ImageMetadata
+    pixels: NDArray[np.float64]
+    profile: MatrixShaperProfile
+    native_encoding: Literal["uint8", "uint16"]
 
 
 def evaluate_color_reference(
     output_path: Path,
     reference_path: Path,
 ) -> ColorReferenceEvaluation:
-    output_metadata = inspect_image(output_path)
-    reference_metadata = inspect_image(reference_path)
-    if (output_metadata.width, output_metadata.height) != (
-        reference_metadata.width,
-        reference_metadata.height,
-    ):
+    output = _load_color_image(output_path, role="output")
+    reference = _load_color_image(reference_path, role="reference")
+    if output.pixels.shape != reference.pixels.shape:
         raise ValueError("color evaluation requires identical output/reference geometry")
-    if output_metadata.mode != "RGB" or reference_metadata.mode != "RGB":
-        raise ValueError("color protocol v1 accepts explicit 8-bit RGB images only")
-    if output_metadata.bit_depth != 8 or reference_metadata.bit_depth != 8:
-        raise ValueError("color protocol v1 refuses quantization of non-8-bit source pixels")
 
-    with Image.open(output_path) as output_image, Image.open(reference_path) as reference_image:
-        output_image.load()
-        reference_image.load()
-        output_profile = _embedded_profile(output_image, role="output")
-        reference_profile = _embedded_profile(reference_image, role="reference")
-        output_rgb = output_image.copy()
-        reference_rgb = reference_image.copy()
-
-    lab_profile = ImageCms.ImageCmsProfile(ImageCms.createProfile("LAB", 5000))
-    srgb_profile = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB"))
-    output_lab = _transform(output_rgb, output_profile, lab_profile, output_mode="LAB")
-    reference_lab = _transform(reference_rgb, reference_profile, lab_profile, output_mode="LAB")
-    delta_e = delta_e_2000(_lab_array(output_lab), _lab_array(reference_lab))
-
-    output_srgb = _transform(output_rgb, output_profile, srgb_profile, output_mode="RGB")
-    reference_srgb = _transform(reference_rgb, reference_profile, srgb_profile, output_mode="RGB")
-    output_encoded = np.asarray(output_srgb, dtype=np.float64) / 255.0
-    reference_encoded = np.asarray(reference_srgb, dtype=np.float64) / 255.0
-    output_linear = _srgb_to_linear(output_encoded)
-    reference_linear = _srgb_to_linear(reference_encoded)
-    difference = output_linear - reference_linear
-    output_clip = float(np.mean(np.any((output_encoded <= 0) | (output_encoded >= 1), axis=2)))
+    output_xyz = output.profile.encoded_rgb_to_xyz_d50(output.pixels)
+    reference_xyz = reference.profile.encoded_rgb_to_xyz_d50(reference.pixels)
+    delta_e = delta_e_2000(xyz_d50_to_lab(output_xyz), xyz_d50_to_lab(reference_xyz))
+    xyz_difference = output_xyz - reference_xyz
+    output_srgb = xyz_d50_to_linear_srgb(output_xyz)
+    reference_srgb = xyz_d50_to_linear_srgb(reference_xyz)
+    srgb_difference = output_srgb - reference_srgb
+    output_clip = float(np.mean(np.any((output_srgb <= 0.0) | (output_srgb >= 1.0), axis=2)))
     reference_clip = float(
-        np.mean(np.any((reference_encoded <= 0) | (reference_encoded >= 1), axis=2))
+        np.mean(np.any((reference_srgb <= 0.0) | (reference_srgb >= 1.0), axis=2))
     )
 
     return ColorReferenceEvaluation(
         created_at=datetime.now(UTC),
-        transform_engine_version=features.version("littlecms2") or "unknown",
-        output=_image_evidence("output", output_metadata, output_profile),
-        reference=_image_evidence("reference", reference_metadata, reference_profile),
+        protocol="icc-lab-d50-deltae00-v2",
+        transform_engine="matrix-shaper-float64",
+        transform_engine_version=_TRANSFORM_ENGINE_VERSION,
+        rendering_intent="relative-colorimetric",
+        lab_connection_space="CIELAB-D50-float64",
+        linear_comparison_space="ICC-matrix-XYZ-D50-float64",
+        transform_precision_status="float64-lab",
+        output=_image_evidence(output),
+        reference=_image_evidence(reference),
         metrics=ColorReferenceMetrics(
             delta_e_2000_mean=round(float(np.mean(delta_e)), 6),
             delta_e_2000_median=round(float(np.median(delta_e)), 6),
             delta_e_2000_p95=round(float(np.percentile(delta_e, 95)), 6),
             delta_e_2000_max=round(float(np.max(delta_e)), 6),
-            linearized_srgb_mae=round(float(np.mean(np.abs(difference))), 8),
-            linearized_srgb_rmse=round(float(math.sqrt(np.mean(np.square(difference)))), 8),
+            xyz_d50_mae=round(float(np.mean(np.abs(xyz_difference))), 8),
+            xyz_d50_rmse=round(float(math.sqrt(np.mean(np.square(xyz_difference)))), 8),
+            linearized_srgb_mae=round(float(np.mean(np.abs(srgb_difference))), 8),
+            linearized_srgb_rmse=round(float(math.sqrt(np.mean(np.square(srgb_difference)))), 8),
             srgb_clip_fraction_delta=round(output_clip - reference_clip, 8),
         ),
         limitations=[
-            "The ImageCms transforms quantize their outputs to 8-bit Lab and sRGB.",
-            "The linear metric is computed after gamut mapping to sRGB; it is not a full "
-            "wide-gamut scene-linear comparison.",
-            "Delta-E 2000 is descriptive and has no product acceptance threshold or human "
-            "calibration in Raster_Upscale.",
+            "The primary comparison is a float64 matrix-shaper transform to CIELAB D50.",
+            "XYZ D50 is the wide-gamut linear metric; linearized sRGB remains a "
+            "display-referred diagnostic and may clip out-of-gamut colors.",
+            "Relative colorimetric is applied without black-point compensation.",
+            "LUT-only ICC profiles are refused. Delta-E 2000 is descriptive and has no "
+            "product acceptance threshold or human calibration in Raster_Upscale.",
             "Alpha is outside this color protocol and remains a separate transport metric.",
+            "16-bit delivery and --color preserve|srgb stay disabled.",
         ],
-    )
-
-
-def _embedded_profile(image: Image.Image, *, role: str) -> ImageCms.ImageCmsProfile:
-    payload = image.info.get("icc_profile")
-    if not isinstance(payload, bytes) or not payload:
-        raise ValueError(f"color protocol v1 requires an embedded ICC profile on {role}")
-    try:
-        return ImageCms.ImageCmsProfile(io.BytesIO(payload))
-    except (OSError, TypeError, ValueError) as exc:
-        raise ValueError(f"color protocol v1 cannot open the {role} ICC profile") from exc
-
-
-def _transform(
-    image: Image.Image,
-    source: ImageCms.ImageCmsProfile,
-    destination: ImageCms.ImageCmsProfile,
-    *,
-    output_mode: str,
-) -> Image.Image:
-    transform = ImageCms.buildTransform(
-        source,
-        destination,
-        "RGB",
-        output_mode,
-        renderingIntent=ImageCms.Intent.RELATIVE_COLORIMETRIC,
-        flags=ImageCms.Flags.BLACKPOINTCOMPENSATION,
-    )
-    result = ImageCms.applyTransform(image, transform)
-    if result is None:
-        raise RuntimeError("ImageCms unexpectedly returned no transformed image")
-    return result
-
-
-def _image_evidence(
-    role: Literal["output", "reference"],
-    metadata: ImageMetadata,
-    profile: ImageCms.ImageCmsProfile,
-) -> ColorImageEvidence:
-    if metadata.mode != "RGB" or metadata.bit_depth != 8 or metadata.icc_profile_sha256 is None:
-        raise ValueError("color image evidence requires checked 8-bit RGB and ICC metadata")
-    return ColorImageEvidence(
-        role=role,
-        sha256=metadata.sha256,
-        width=metadata.width,
-        height=metadata.height,
-        mode=cast(Literal["RGB"], metadata.mode),
-        bit_depth=cast(Literal[8], metadata.bit_depth),
-        icc_profile_sha256=metadata.icc_profile_sha256,
-        icc_profile_bytes=metadata.icc_profile_bytes,
-        profile_description=ImageCms.getProfileDescription(profile).strip(),
-        profile_color_space=str(profile.profile.xcolor_space).strip(),
-        profile_connection_space=str(profile.profile.connection_space).strip(),
-        profile_version=float(profile.profile.version),
-    )
-
-
-def _lab_array(image: Image.Image) -> np.ndarray:
-    encoded = np.asarray(image, dtype=np.float64)
-    result = np.empty_like(encoded)
-    result[..., 0] = encoded[..., 0] * (100.0 / 255.0)
-    # Pillow's NumPy representation for mode LAB exposes a/b as signed int8 stored in
-    # uint8 (two's complement), even though getpixel() presents the offset-128 encoding.
-    result[..., 1] = np.where(encoded[..., 1] < 128.0, encoded[..., 1], encoded[..., 1] - 256.0)
-    result[..., 2] = np.where(encoded[..., 2] < 128.0, encoded[..., 2], encoded[..., 2] - 256.0)
-    return result
-
-
-def _srgb_to_linear(encoded: np.ndarray) -> np.ndarray:
-    return np.where(
-        encoded <= 0.04045,
-        encoded / 12.92,
-        np.power((encoded + 0.055) / 1.055, 2.4),
     )
 
 
@@ -232,3 +167,68 @@ def delta_e_2000(
         np.square(l_term) + np.square(c_term) + np.square(h_term) + r_t * c_term * h_term
     )
     return cast(NDArray[np.float64], result)
+
+
+def _load_color_image(path: Path, *, role: Literal["output", "reference"]) -> _LoadedColorImage:
+    metadata = inspect_image(path)
+    if metadata.mode != "RGB":
+        raise ValueError("color protocol v2 accepts explicit RGB images only")
+    if metadata.bit_depth not in {8, 16}:
+        raise ValueError("color protocol v2 accepts 8-bit or 16-bit RGB images only")
+    if metadata.icc_profile_sha256 is None or metadata.icc_profile_bytes < 1:
+        raise ValueError(f"color protocol v2 requires an embedded ICC profile on {role}")
+
+    if metadata.bit_depth == 16:
+        png = read_rgb16_png(path)
+        if png.icc_profile is None:
+            raise ValueError(f"color protocol v2 requires an embedded ICC profile on {role}")
+        profile_bytes = png.icc_profile
+        encoded = png.pixels.astype(np.float64) / 65535.0
+        native_encoding: Literal["uint8", "uint16"] = "uint16"
+    else:
+        with Image.open(path) as image:
+            image.load()
+            payload = image.info.get("icc_profile")
+            if not isinstance(payload, bytes) or not payload:
+                raise ValueError(f"color protocol v2 requires an embedded ICC profile on {role}")
+            profile_bytes = payload
+            encoded = np.asarray(image, dtype=np.float64) / 255.0
+        native_encoding = "uint8"
+
+    if encoded.ndim != 3 or encoded.shape[2] != 3:
+        raise ValueError("color protocol v2 requires HxWx3 RGB samples")
+    digest = hashlib.sha256(profile_bytes).hexdigest()
+    if digest != metadata.icc_profile_sha256:
+        raise ValueError(f"embedded ICC hash disagrees with image metadata for {role}")
+    profile = parse_matrix_shaper(profile_bytes, sha256=digest)
+    return _LoadedColorImage(
+        role=role,
+        metadata=metadata,
+        pixels=encoded,
+        profile=profile,
+        native_encoding=native_encoding,
+    )
+
+
+def _image_evidence(image: _LoadedColorImage) -> ColorImageEvidence:
+    metadata = image.metadata
+    if metadata.mode != "RGB" or metadata.bit_depth not in {8, 16}:
+        raise ValueError("color image evidence requires checked RGB and bit depth")
+    if metadata.icc_profile_sha256 is None:
+        raise ValueError("color image evidence requires an ICC hash")
+    return ColorImageEvidence(
+        role=image.role,
+        sha256=metadata.sha256,
+        width=metadata.width,
+        height=metadata.height,
+        mode="RGB",
+        bit_depth=cast(Literal[8, 16], metadata.bit_depth),
+        native_encoding=image.native_encoding,
+        icc_profile_sha256=metadata.icc_profile_sha256,
+        icc_profile_bytes=metadata.icc_profile_bytes,
+        profile_description=image.profile.description,
+        profile_color_space=image.profile.color_space,
+        profile_connection_space=image.profile.connection_space,
+        profile_version=image.profile.version,
+        profile_class="matrix-shaper",
+    )

@@ -22,9 +22,15 @@ def test_builtin_backend_catalog_is_versioned_and_fail_closed() -> None:
         "spandrel-pytorch",
         "mflux-mlx",
         "onnxruntime",
+        "windows-ml",
         "ncnn",
     }
     assert catalog.bakeoff.candidate_backends == ["onnxruntime", "ncnn"]
+    assert "windows-nvidia-winml-cuda-vulkan" in catalog.bakeoff.required_targets
+    assert "windows-directml-legacy-control" in catalog.bakeoff.required_targets
+    windows_ml = next(backend for backend in catalog.backends if backend.id == "windows-ml")
+    assert windows_ml.qualification_status.value == "probe-only"
+    assert windows_ml.integration_status.value == "candidate"
     assert catalog.bakeoff.status == "pending-hardware"
     assert catalog.bakeoff.acceptance_thresholds_status == "calibration-required"
     assert not any(

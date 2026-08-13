@@ -196,6 +196,45 @@ evaluators:
       frozen_test_fixtures: []
       human_calibration_evidence: []
 
+  - id: doctr-text-v1
+    status: exploratory
+    reproducibility_status: incomplete
+    qualification_reasons:
+      - docTR detector and recognizer weights are downloaded on first use; SHA-256 pins are recorded after that download, not before.
+      - A frozen official-wrapper parity fixture and human task calibration are absent.
+    protocol_ids: [doctr-reference-consistency-v1, doctr-annotation-ground-truth-v1]
+    metric_ids: [doctr_cer, doctr_wer, doctr_cer_gt, doctr_wer_gt]
+    source_module: raster_upscale.metrics.ocr
+    source_revision: raster-upscale-0.5.0
+    packages:
+      - {distribution: raster-upscale, version_constraint: ">=0.5,<0.6", repository: "https://github.com/jeje99100/ChatGPT-Upscale_Lab", revision: "0.5.0", license: Apache-2.0}
+      - {distribution: python-doctr, version_constraint: "==1.0.1", repository: "https://github.com/mindee/doctr", revision: "1.0.1", license: Apache-2.0}
+      - {distribution: torch, version_constraint: ">=2.2,<3", repository: "https://github.com/pytorch/pytorch", revision: runtime-resolved-2.x, license: BSD-3-Clause-and-bundled-licenses}
+    assets:
+      - {id: doctr-db-resnet50, role: detector, source: "https://doctr-static.mindee.com/models?id=v0.7.0/db_resnet50-79bd7d70.pt", revision: v0.7.0, sha256: 79bd7d702506703b89cf11afa42d12aebf5cf25c3618e6ffd5f85772240ca483, size_bytes: 102021912, license: Apache-2.0, serialization: other}
+      - {id: doctr-crnn-vgg16-bn, role: recognizer, source: "https://doctr-static.mindee.com/models?id=v0.12.0/crnn_vgg16_bn-0417f351.pt", revision: v0.12.0, sha256: 0417f3511f5c75369bdcbe06539853b9c2d170aa3baceb2acc454c775ddac087, size_bytes: 63303144, license: Apache-2.0, serialization: other}
+    preprocessing:
+      exif_orientation: ignored
+      input_space: image file decoded by docTR DocumentFile
+      transfer: runtime-selected preprocessing; not fixed by Raster_Upscale
+      channels: runtime-selected by docTR
+      value_range: runtime-selected by docTR
+      resize: docTR detector/recognizer internal resizing
+      crop_alignment: full frame or caller-extracted ROI; no additional alignment
+      normalization: non-breaking spaces replaced and whitespace collapsed; case and Unicode form preserved
+    execution:
+      dtype: runtime-selected
+      device: runtime-selected isolated OCR2 environment
+      deterministic: not yet established by repeat-N evidence
+      aggregation: Levenshtein character/word distance divided by reference length; cases below eight reference characters excluded by ranker
+      missing_data: OCR failures remain per-row errors and are not imputed
+    validation:
+      official_reference: https://github.com/mindee/doctr
+      official_parity: pending
+      development_fixtures: [tests/test_ocr_metrics.py]
+      frozen_test_fixtures: []
+      human_calibration_evidence: []
+
   - id: facenet-vggface2-roi-v1
     status: exploratory
     reproducibility_status: declared-pins

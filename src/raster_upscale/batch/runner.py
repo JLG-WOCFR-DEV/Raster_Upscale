@@ -277,6 +277,7 @@ class BatchRunner:
                             if record.geometry_request.mode is GeometryMode.PHYSICAL
                             else None
                         ),
+                        source_gain_map=item.input.source_gain_map,
                     )
                     item.status = BatchItemStatus.SUCCEEDED
                     item.delivered_output = str(destination)
@@ -503,6 +504,7 @@ def _recover_running_delivery(
                 if item.input.geometry.mode is GeometryMode.PHYSICAL
                 else None
             ),
+            source_gain_map=item.input.source_gain_map,
         )
         if delivery is None:
             return False
@@ -521,6 +523,7 @@ def _recover_running_delivery(
                 if item.input.geometry.mode is GeometryMode.PHYSICAL
                 else None
             ),
+            source_gain_map=item.input.source_gain_map,
         )
     item.status = BatchItemStatus.SUCCEEDED
     item.delivered_output = str(destination)

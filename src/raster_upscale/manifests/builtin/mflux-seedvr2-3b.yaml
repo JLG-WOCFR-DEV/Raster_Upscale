@@ -118,7 +118,7 @@ runtime:
   contract_status: declared
 notes:
   - Apple-Silicon reference for milestone M3, pinned to the MFLUX 0.18.0 API.
-  - The 7B variant is excluded from the initial 24 GB Mac benchmark.
+  - The 7B variant is a separate exploratory slot (`mflux-seedvr2-7b`, R18).
   - MFLUX downloads weights from Hugging Face (numz/SeedVR2_comfyUI). Upscale Lab does not ship them.
   - Upstream SeedVR/SeedVR2 research code and weights are Apache-2.0 (ByteDance-Seed/SeedVR). Confirm current HF model card before redistribution.
   - Record local hashes after first download with scripts/mflux/record-provenance.py (see docs/seedvr2-licensing.md).

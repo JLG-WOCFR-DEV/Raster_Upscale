@@ -1,11 +1,11 @@
-"""Optional OCR consistency metrics (PaddleOCR).
+"""Optional OCR consistency metrics (PaddleOCR and docTR).
 
 Compares OCR transcription of the model output against OCR of the reference
 (or an explicit ground-truth string). Character Error Rate (CER) and Word Error
 Rate (WER) are reported. Lower is better.
 
-PaddleOCR is an optional heavy dependency. Install via the isolated environment
-created by ``scripts/ocr/setup.sh`` or ``pip install -e ".[ocr]"``.
+Each engine lives in its own isolated environment. PaddleOCR remains the
+default. docTR is the second engine required by S8 (keys ``doctr_cer_*``).
 """
 
 from __future__ import annotations
@@ -91,6 +91,48 @@ class PaddleOcrEngine:
         return _normalize_text(_extract_text(raw))
 
 
+class DoctrOcrEngine:
+    """Isolated Mindee docTR predictor with pinned detector/recognizer names."""
+
+    DET_ARCH = "db_resnet50"
+    RECO_ARCH = "crnn_vgg16_bn"
+
+    def __init__(self, *, lang: str = "en", device: str = "cpu") -> None:
+        try:
+            from doctr.models import ocr_predictor
+        except Exception as exc:  # pragma: no cover - optional dependency
+            raise RuntimeError(
+                "docTR is not installed. Run scripts/ocr/setup-doctr.sh and set "
+                "RASTER_UPSCALE_OCR2_PYTHON."
+            ) from exc
+        self._predictor = ocr_predictor(
+            det_arch=self.DET_ARCH,
+            reco_arch=self.RECO_ARCH,
+            pretrained=True,
+        )
+        if device == "cpu":
+            try:
+                self._predictor = self._predictor.cpu()
+            except Exception:
+                pass
+        self.backend = "doctr"
+        self.lang = lang
+        self.device = device
+        self.det_arch = self.DET_ARCH
+        self.reco_arch = self.RECO_ARCH
+
+    def transcribe(self, image_path: Path) -> str:
+        from doctr.io import DocumentFile
+
+        document = DocumentFile.from_images(str(image_path.resolve()))
+        result = self._predictor(document)
+        render = getattr(result, "render", None)
+        if callable(render):
+            return _normalize_text(str(render()))
+        export = result.export() if hasattr(result, "export") else result
+        return _normalize_text(_extract_doctr_text(export))
+
+
 def compute_ocr_consistency_metrics(
     output_path: Path,
     reference_path: Path,
@@ -115,35 +157,36 @@ def compute_ocr_consistency_metrics(
     cer = character_error_rate(reference_text, output_text)
     wer = word_error_rate(reference_text, output_text)
     backend = getattr(active, "backend", type(active).__name__)
+    prefix = metric_prefix_for_backend(backend)
     lang = str(getattr(active, "lang", None) or "und")
     suffix = re.sub(r"[^a-z0-9]+", "", lang.lower()) or "und"
     base = {
-        "ocr_cer": round(cer, 6),
-        "ocr_wer": round(wer, 6),
-        "ocr_reference_chars": len(reference_text),
-        "ocr_output_chars": len(output_text),
-        "ocr_reference_words": len(_words(reference_text)),
-        "ocr_output_words": len(_words(output_text)),
-        "ocr_reference_source": reference_source,
-        "ocr_backend": backend,
-        "ocr_lang": lang,
-        "ocr_reference_text": reference_text[:500],
-        "ocr_output_text": output_text[:500],
+        f"{prefix}_cer": round(cer, 6),
+        f"{prefix}_wer": round(wer, 6),
+        f"{prefix}_reference_chars": len(reference_text),
+        f"{prefix}_output_chars": len(output_text),
+        f"{prefix}_reference_words": len(_words(reference_text)),
+        f"{prefix}_output_words": len(_words(output_text)),
+        f"{prefix}_reference_source": reference_source,
+        f"{prefix}_backend": backend,
+        f"{prefix}_lang": lang,
+        f"{prefix}_reference_text": reference_text[:500],
+        f"{prefix}_output_text": output_text[:500],
     }
     # Language-suffixed copies so EN/FR runs can coexist in the same run.json.
     for key in (
-        "ocr_cer",
-        "ocr_wer",
-        "ocr_reference_chars",
-        "ocr_output_chars",
-        "ocr_reference_words",
-        "ocr_output_words",
-        "ocr_reference_text",
-        "ocr_output_text",
+        f"{prefix}_cer",
+        f"{prefix}_wer",
+        f"{prefix}_reference_chars",
+        f"{prefix}_output_chars",
+        f"{prefix}_reference_words",
+        f"{prefix}_output_words",
+        f"{prefix}_reference_text",
+        f"{prefix}_output_text",
     ):
         base[f"{key}_{suffix}"] = base[key]
-    base[f"ocr_backend_{suffix}"] = backend
-    base[f"ocr_reference_source_{suffix}"] = reference_source
+    base[f"{prefix}_backend_{suffix}"] = backend
+    base[f"{prefix}_reference_source_{suffix}"] = reference_source
     return base
 
 
@@ -176,14 +219,32 @@ def ocr_enabled() -> bool:
     }
 
 
+def metric_prefix_for_backend(backend: str) -> str:
+    return "doctr" if backend == "doctr" else "ocr"
+
+
+def resolve_ocr_engine(
+    name: str | None = None,
+    *,
+    lang: str = "en",
+    device: str = "cpu",
+) -> OcrEngine:
+    chosen = (name or getenv("RASTER_UPSCALE_OCR_ENGINE", "paddle") or "paddle").strip().lower()
+    env_lang = getenv("RASTER_UPSCALE_OCR_LANG", lang).strip() or lang
+    env_device = getenv("RASTER_UPSCALE_OCR_DEVICE", device).strip() or device
+    if chosen in {"doctr", "ocr2"}:
+        return DoctrOcrEngine(lang=env_lang, device=env_device)
+    if chosen in {"paddle", "paddleocr", ""}:
+        return PaddleOcrEngine(lang=env_lang, device=env_device)
+    raise ValueError(f"unknown OCR engine {chosen!r}; expected paddle or doctr")
+
+
 @lru_cache(maxsize=4)
 def get_default_ocr_engine(
     lang: str = "en",
     device: str = "cpu",
 ) -> OcrEngine:
-    env_lang = getenv("RASTER_UPSCALE_OCR_LANG", lang).strip() or lang
-    env_device = getenv("RASTER_UPSCALE_OCR_DEVICE", device).strip() or device
-    return PaddleOcrEngine(lang=env_lang, device=env_device)
+    return resolve_ocr_engine(None, lang=lang, device=device)
 
 
 def _words(text: str) -> list[str]:
@@ -193,6 +254,38 @@ def _words(text: str) -> list[str]:
 def _normalize_text(text: str) -> str:
     collapsed = re.sub(r"\s+", " ", text.replace("\u00a0", " ")).strip()
     return collapsed
+
+
+def _extract_doctr_text(raw: Any) -> str:
+    if raw is None:
+        return ""
+    if isinstance(raw, str):
+        return raw
+    lines: list[str] = []
+
+    def walk(node: Any) -> None:
+        if node is None:
+            return
+        if isinstance(node, str):
+            if node.strip():
+                lines.append(node)
+            return
+        if isinstance(node, dict):
+            value = node.get("value")
+            if isinstance(value, str) and value.strip():
+                lines.append(value)
+                return
+            for key in ("pages", "blocks", "lines", "words", "items"):
+                child = node.get(key)
+                if child is not None:
+                    walk(child)
+            return
+        if isinstance(node, (list, tuple)):
+            for item in node:
+                walk(item)
+
+    walk(raw)
+    return " ".join(lines)
 
 
 def _extract_text(raw: Any) -> str:

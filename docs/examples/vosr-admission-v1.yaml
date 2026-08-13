@@ -1,0 +1,61 @@
+schema_version: 1
+document_type: model-admission-assessment
+model_id: vosr
+product_need:
+  problem: >
+    Measure a vision-only one-step generative SR on screen and text-rich
+    content (ScreenSR) against the current SeedVR2 / PiSA / Lanczos set.
+  target_users:
+    - benchmark authors
+  domains:
+    - document-text
+    - illustration-screen
+  current_gap: >
+    No vision-only public one-step candidate has an S0 report. The paper's
+    screen/text claim is unmeasured here. Confronted with proposed ADR 0001
+    (document wedge) this is a research candidate, not a product gap.
+  evidence_status: documented
+training_data:
+  status: partial
+  sources:
+    - name: LSDIR
+      source: https://ofsoundandvision.github.io/lsdir/
+      revision: unpublished-in-lab
+      license: review-required
+      license_url: https://ofsoundandvision.github.io/lsdir/
+  rationale: >
+    Upstream describes HQ folders / WebDataset shards and cites LSDIR-class
+    training in the literature. File-by-file training-set licences are not
+    published in the VOSR repo. Not fully-documented.
+target_platforms:
+  - platform: linux-cuda
+    provider_id: torch-cuda
+    device: cuda
+    evidence_status: documented
+    evidence_reference: https://github.com/cswry/VOSR/blob/25fbf8e6cb9656b8991c24474f408bdce6fcb1b1/README.md
+resources:
+  max_disk_bytes: 20000000000
+  peak_host_ram_bytes: 32000000000
+  peak_vram_bytes: 24000000000
+  largest_tested_pixels: null
+  evidence_status: documented
+  evidence_reference: https://github.com/cswry/VOSR (README 0.5B/1.4B; not measured in this lab)
+tiling:
+  strategy: pixel
+  max_tested_pixels: null
+  evidence_status: documented
+  protocol: upstream-tile-size-512
+determinism:
+  evidence_status: unknown
+  repeat_count: null
+  equality: unknown
+  protocol: vosr-seed-unverified
+hallucination_risk:
+  level: medium
+  evidence_status: documented
+  protocol: paper-claim-not-lab-measured
+  rationale: >
+    The paper claims fewer hallucinations than prior generative SR. That is
+    documentary, not a lab measurement. Treat as medium risk until S6 charts
+    run on real outputs.
+distribution_intent: research-only

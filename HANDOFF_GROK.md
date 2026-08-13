@@ -36,7 +36,8 @@ Conséquences :
 - pas de best-of-n avant d’avoir validé qu’un scorer ne récompense pas l’invention séduisante ;
 - pas de nouveau modèle parce qu’il est récent ou populaire ;
 - aucune affirmation « meilleur que Topaz » sans protocole nommé, corpus verrouillé et préférence humaine stable ;
-- aucune licence déduite de la seule licence du dépôt : code, checkpoints, modèles de base et actifs externes sont distincts.
+- aucune licence déduite de la seule licence du dépôt : code, checkpoints, modèles de base et actifs externes sont distincts ;
+- **aucune dépense** : pas de GPU loué, pas de cloud payant, pas d'API payante. CUDA uniquement sur le RTX 4080 local, et seulement à la fin.
 
 ---
 

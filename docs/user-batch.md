@@ -28,14 +28,15 @@ produit un run autonome sous `<batch>/runs/` ; son livrable dérivé est publié
 sous `--output-dir`. La politique de conflit porte uniquement sur ce livrable et ne modifie
 jamais le PNG canonique.
 
-`batch.json` version 4 conserve le plan, le dtype demandé et réel, l'identité runtime, le
+`batch.json` version 5 conserve le plan, le dtype demandé et réel, l'identité runtime, le
 statut et l'historique de chaque item, ainsi que les chemins et SHA-256 du PNG canonique et du
 livrable. Format, qualité, profondeur, mode, profil ICC, politique EXIF, paramètres d'encodeur
 et transformations sont enregistrés. La demande géométrique et sa résolution par image sont
-figées séparément. `job.json` conserve les transitions du job. Les schémas publics sont
+figées séparément. Le bloc `gain_map` enregistre les marqueurs JPEG observés et la politique
+`strip`. `job.json` conserve les transitions du job. Les schémas publics sont
 `schemas/user-batch-v1.schema.json` et `schemas/user-batch-v2.schema.json` (historiques), puis
-`schemas/user-batch-v3.schema.json` (historique), puis
-`schemas/user-batch-v4.schema.json` (courant).
+`schemas/user-batch-v3.schema.json` et `schemas/user-batch-v4.schema.json` (historiques), puis
+`schemas/user-batch-v5.schema.json` (courant).
 
 ## Cibles géométriques
 

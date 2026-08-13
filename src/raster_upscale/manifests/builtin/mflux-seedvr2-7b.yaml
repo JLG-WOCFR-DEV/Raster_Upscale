@@ -1,0 +1,124 @@
+schema_version: 2
+id: mflux-seedvr2-7b
+display_name: MFLUX SeedVR2 7B
+status: experimental
+model:
+  family: diffusion-mlx
+  task: image-super-resolution
+  domains: [general, photo]
+  native_scales: [2, 3, 4]
+  arbitrary_target_size: true
+  channels: {input: [rgb, rgba], output: [rgb, rgba], alpha: passthrough}
+  deterministic_seed: true
+  tiling: {pixel: false, latent: false, vae: true}
+  controls:
+    softness:
+      type: number
+      default: 0.0
+      minimum: 0.0
+      maximum: 1.0
+      description: MFLUX input pre-downsampling control; 0 disables it and 1 is strongest.
+    quantize_bits:
+      type: enum
+      default: 8
+      choices: [0, 8]
+      description: Load the SeedVR2 transformer unquantized or with MFLUX 8-bit quantization.
+    mlx_cache_limit_gb:
+      type: number
+      default: 16.0
+      minimum: 0.0
+      maximum: 64.0
+      description: Optional MLX cache limit in GiB; zero leaves the runtime default unchanged.
+  implementation:
+    repository: https://github.com/filipstrand/mflux
+    revision: "0.18.0"
+    code_license: MIT
+    python: ">=3.11"
+  checkpoint:
+    source: https://huggingface.co/numz/SeedVR2_comfyUI
+    revision: 09ced71023636e9bc8cdf9cdecfb2625d1e691e8
+    sha256: null
+    filename: null
+    size_bytes: null
+    license: Apache-2.0
+    license_url: https://github.com/ByteDance-Seed/SeedVR/blob/main/LICENSE
+    attribution: >-
+      ByteDance Seed Team (SeedVR2 research assets, Apache-2.0).
+      Packaged for ComfyUI as numz/SeedVR2_comfyUI; consumed by MFLUX on Apple Silicon.
+    redistributable: true
+    commercial_use: true
+    required: false
+  base_models:
+    - source: https://huggingface.co/numz/SeedVR2_comfyUI
+      revision: 09ced71023636e9bc8cdf9cdecfb2625d1e691e8
+      sha256: null
+      filename: null
+      license: Apache-2.0
+      license_url: https://github.com/ByteDance-Seed/SeedVR/blob/main/LICENSE
+      attribution: SeedVR2 VAE weights via the same HF packaging (see provenance receipt)
+      redistributable: true
+      commercial_use: true
+      required: false
+  assets:
+    - id: seedvr2-transformer
+      role: checkpoint
+      source: https://huggingface.co/numz/SeedVR2_comfyUI
+      revision: 09ced71023636e9bc8cdf9cdecfb2625d1e691e8
+      sha256: 7b8241aa957606ab6cfb66edabc96d43234f9819c5392b44d2492d9f0b0bbe4a
+      filename: seedvr2_ema_7b_fp16.safetensors
+      size_bytes: 16479334424
+      license: Apache-2.0
+      license_url: https://github.com/ByteDance-Seed/SeedVR/blob/main/LICENSE
+      attribution: ByteDance Seed Team, packaged by numz for ComfyUI
+      redistributable: true
+      commercial_use: true
+      required: false
+      serialization: safetensors
+    - id: seedvr2-vae
+      role: vae
+      source: https://huggingface.co/numz/SeedVR2_comfyUI
+      revision: 09ced71023636e9bc8cdf9cdecfb2625d1e691e8
+      sha256: 20678548f420d98d26f11442d3528f8b8c94e57ee046ef93dbb7633da8612ca1
+      filename: ema_vae_fp16.safetensors
+      size_bytes: 501324814
+      license: Apache-2.0
+      license_url: https://github.com/ByteDance-Seed/SeedVR/blob/main/LICENSE
+      attribution: ByteDance Seed Team, packaged by numz for ComfyUI
+      redistributable: true
+      commercial_use: true
+      required: false
+      serialization: safetensors
+runtime:
+  id: mflux-seedvr2
+  framework: mflux-mlx
+  adapter: external
+  execution: external-persistent
+  providers:
+    - {id: mlx-metal, device: mlx, dtypes: [fp16, fp32, bf16]}
+  conversion: {mode: load-time, format: mlx-module, cacheable: true}
+  cache:
+    mode: hybrid
+    scope: session
+    key_fields: [weights, runtime, provider, device, driver, dtype, quantization, tiling, shapes]
+  external_worker:
+    protocol_version: 2
+    mode: persistent
+    command:
+      - "{env:RASTER_UPSCALE_MFLUX_PYTHON}"
+      - -m
+      - raster_upscale.workers.mflux_seedvr2_persistent
+    environment: env-mflux-seedvr2
+    environment_passthrough:
+      - RASTER_UPSCALE_ALLOW_NON_APPLE_MFLUX
+      - RASTER_UPSCALE_ALLOW_UNPINNED_MFLUX
+      - RASTER_UPSCALE_MFLUX_MODEL_PATH
+    timeout_seconds: 7200
+    startup_timeout_seconds: 3600
+    shutdown_timeout_seconds: 60
+  contract_status: declared
+notes:
+  - Exploratory S1-bis slot. Same MFLUX 0.18 worker as the 3B. Not a recommendation.
+  - Default q8 and 16 GiB MLX cache for a 24 GiB Apple Silicon host. Load aborts above 20 GiB peak.
+  - Transformer is ~16.5 GiB fp16. First use downloads from Hugging Face; Upscale Lab does not ship it.
+  - Same VAE as the 3B slot. 7B SHA-256 is the HF LFS oid; confirm with record-provenance.py after download.
+  - Persistent mode omits MFLUX low-ram offloading because it unloads model parts between images.

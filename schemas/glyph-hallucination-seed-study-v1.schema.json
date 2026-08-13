@@ -1,0 +1,178 @@
+{
+  "$defs": {
+    "GlyphSeedObservation": {
+      "additionalProperties": false,
+      "properties": {
+        "counter_fill_fraction": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Counter Fill Fraction"
+        },
+        "far_field_addition_fraction": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Far Field Addition Fraction",
+          "type": "number"
+        },
+        "near_field_addition_fraction": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Near Field Addition Fraction",
+          "type": "number"
+        },
+        "report_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Report Sha256",
+          "type": "string"
+        },
+        "seed": {
+          "title": "Seed",
+          "type": "integer"
+        },
+        "stroke_deletion_fraction": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Stroke Deletion Fraction",
+          "type": "number"
+        }
+      },
+      "required": [
+        "seed",
+        "far_field_addition_fraction",
+        "stroke_deletion_fraction",
+        "near_field_addition_fraction",
+        "report_sha256"
+      ],
+      "title": "GlyphSeedObservation",
+      "type": "object"
+    }
+  },
+  "$id": "https://raster-upscale.local/schemas/glyph-hallucination-seed-study-v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "artifacts": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Artifacts",
+      "type": "object"
+    },
+    "calibration": {
+      "const": "uncalibrated",
+      "default": "uncalibrated",
+      "title": "Calibration",
+      "type": "string"
+    },
+    "counter_fill_max": {
+      "anyOf": [
+        {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Counter Fill Max"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "document_type": {
+      "const": "glyph-hallucination-seed-study",
+      "default": "glyph-hallucination-seed-study",
+      "title": "Document Type",
+      "type": "string"
+    },
+    "engine": {
+      "minLength": 1,
+      "title": "Engine",
+      "type": "string"
+    },
+    "far_field_max": {
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Far Field Max",
+      "type": "number"
+    },
+    "far_field_positive_rate": {
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Far Field Positive Rate",
+      "type": "number"
+    },
+    "limitations": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Limitations",
+      "type": "array"
+    },
+    "observations": {
+      "items": {
+        "$ref": "#/$defs/GlyphSeedObservation"
+      },
+      "minItems": 1,
+      "title": "Observations",
+      "type": "array"
+    },
+    "protocol": {
+      "const": "glyph-seed-study-v1",
+      "default": "glyph-seed-study-v1",
+      "title": "Protocol",
+      "type": "string"
+    },
+    "qualification_status": {
+      "const": "exploratory",
+      "default": "exploratory",
+      "title": "Qualification Status",
+      "type": "string"
+    },
+    "scale": {
+      "minimum": 1,
+      "title": "Scale",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "seeds": {
+      "items": {
+        "type": "integer"
+      },
+      "minItems": 1,
+      "title": "Seeds",
+      "type": "array"
+    }
+  },
+  "required": [
+    "created_at",
+    "engine",
+    "scale",
+    "seeds",
+    "far_field_positive_rate",
+    "far_field_max",
+    "observations",
+    "limitations"
+  ],
+  "title": "GlyphHallucinationSeedStudy",
+  "type": "object"
+}

@@ -13,6 +13,7 @@ from raster_upscale.batch.geometry import (
     ResolvedBatchGeometry,
     resolve_batch_geometry,
 )
+from raster_upscale.image.gainmap import GainMapObservation
 
 
 class StrictModel(BaseModel):
@@ -52,6 +53,7 @@ class DeliverySpec(StrictModel):
     resolution_policy: Literal[
         "set-requested-only", "legacy-unverified"
     ] = "set-requested-only"
+    gain_map_policy: Literal["strip", "legacy-unverified"] = "strip"
     alpha_policy: Literal["preserve", "reject"] = "preserve"
     encoding_parameters: dict[str, Any] = Field(
         default_factory=lambda: {"compress_level": 9, "optimize": False}
@@ -81,6 +83,7 @@ class DeliverySpec(StrictModel):
                 or self.gps_policy != "strip"
                 or self.thumbnail_policy != "strip"
                 or self.resolution_policy != "set-requested-only"
+                or self.gain_map_policy != "strip"
             ):
                 raise ValueError("safe delivery metadata policies must use the verified contract")
             encoding = {
@@ -109,6 +112,7 @@ class DeliverySpec(StrictModel):
                 self.gps_policy,
                 self.thumbnail_policy,
                 self.resolution_policy,
+                self.gain_map_policy,
             )
         ):
             raise ValueError("legacy delivery metadata policies must remain unverified")
@@ -156,6 +160,8 @@ class DeliveryArtifact(StrictModel):
     output_orientation: int | None = Field(default=None, ge=1, le=8)
     output_gps_present: bool | None = None
     output_thumbnail_present: bool | None = None
+    source_gain_map: GainMapObservation | None = None
+    output_gain_map: GainMapObservation | None = None
     metadata_detail_status: Literal["complete", "legacy-unverified"]
     alpha_policy: Literal["preserve", "reject"]
     transformations: list[dict[str, Any]] = Field(default_factory=list)
@@ -188,6 +194,8 @@ class DeliveryArtifact(StrictModel):
                 or self.source_thumbnail_present is None
                 or self.output_gps_present is None
                 or self.output_thumbnail_present is None
+                or self.source_gain_map is None
+                or self.output_gain_map is None
             ):
                 raise ValueError("verified delivery metadata evidence cannot be unknown")
             if (
@@ -197,6 +205,8 @@ class DeliveryArtifact(StrictModel):
                 or self.output_thumbnail_present
             ):
                 raise ValueError("verified safe delivery must strip application EXIF metadata")
+            if self.output_gain_map.present or self.output_gain_map.policy != "strip":
+                raise ValueError("verified safe delivery must strip gain maps")
             if self.source_icc_profile_sha256 != self.output_icc_profile_sha256:
                 raise ValueError("verified delivery must preserve the canonical ICC identity")
             if (self.requested_resolution_ppi is None) != (
@@ -224,6 +234,7 @@ class BatchInputRecord(StrictModel):
         default=None,
         pattern=r"^[0-9a-f]{64}$",
     )
+    source_gain_map: GainMapObservation | None = None
     target_width: int = Field(ge=1)
     target_height: int = Field(ge=1)
     geometry: ResolvedBatchGeometry
@@ -288,7 +299,7 @@ class BatchItemRecord(StrictModel):
 
 
 class BatchRecord(StrictModel):
-    schema_version: Literal[4] = 4
+    schema_version: Literal[5] = 5
     document_type: Literal["user-batch"] = "user-batch"
     batch_id: str = Field(pattern=r"^[a-z0-9][a-z0-9_-]*$")
     created_at: datetime
@@ -325,14 +336,14 @@ class BatchRecord(StrictModel):
     def migrate_legacy_schema(cls, value: Any) -> Any:
         if not isinstance(value, dict):
             return value
-        version = value.get("schema_version", 4)
+        version = value.get("schema_version", 5)
         if isinstance(version, bool) or not isinstance(version, int):
             raise ValueError("user-batch schema_version must be an integer")
-        if version > 4:
-            raise ValueError(f"user-batch schema version {version} is newer than supported 4")
+        if version > 5:
+            raise ValueError(f"user-batch schema version {version} is newer than supported 5")
         if version < 1:
             raise ValueError(f"unsupported user-batch schema_version {version}")
-        if version == 4:
+        if version == 5:
             return value
         migrated = deepcopy(value)
         if version == 1:
@@ -453,6 +464,28 @@ class BatchRecord(StrictModel):
                 if artifact.get("verification_status") == "verified":
                     artifact["verification_status"] = "legacy-partial"
             migrated["schema_version"] = 4
+            version = 4
+        if version == 4:
+            delivery_spec = migrated.get("delivery_spec")
+            if isinstance(delivery_spec, dict):
+                if delivery_spec.get("metadata_policy") == "safe":
+                    delivery_spec.setdefault("gain_map_policy", "strip")
+                else:
+                    delivery_spec.setdefault("gain_map_policy", "legacy-unverified")
+            for item in migrated.get("items", []):
+                if not isinstance(item, dict):
+                    continue
+                source = item.get("input")
+                if isinstance(source, dict):
+                    source.setdefault("source_gain_map", None)
+                artifact = item.get("delivery")
+                if not isinstance(artifact, dict):
+                    continue
+                artifact.setdefault("source_gain_map", None)
+                artifact.setdefault("output_gain_map", None)
+                if artifact.get("verification_status") == "verified":
+                    artifact["verification_status"] = "legacy-partial"
+            migrated["schema_version"] = 5
         return migrated
 
     @model_validator(mode="after")

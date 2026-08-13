@@ -6,6 +6,11 @@ charge de réalisation et gates produit, est disponible dans
 Les décisions de portefeuille sont justifiées par l'[état de l'art open source,
 scientifique et commercial au 9 août 2026](docs/STATE_OF_THE_ART_2026.md).
 
+Le plan d'exécution daté des 90 prochains jours, découpé en paquets autoporteurs pour un
+agent de reprise (Grok 4.6, Codex ou équivalent), avec faits externes vérifiés, runbooks,
+définitions de done et amendements soumis au propriétaire, est dans
+[`docs/ROADMAP_EXECUTION_2026H2.md`](docs/ROADMAP_EXECUTION_2026H2.md) (13 août 2026).
+
 ## M0 — Reproducible core · complete in 0.1
 
 - [x] package and CLI;

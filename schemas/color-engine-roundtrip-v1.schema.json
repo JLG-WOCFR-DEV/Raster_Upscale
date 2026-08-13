@@ -1,0 +1,302 @@
+{
+  "$defs": {
+    "ColorPatchObservation": {
+      "additionalProperties": false,
+      "properties": {
+        "delta_e_2000_max": {
+          "minimum": 0,
+          "title": "Delta E 2000 Max",
+          "type": "number"
+        },
+        "delta_e_2000_mean": {
+          "minimum": 0,
+          "title": "Delta E 2000 Mean",
+          "type": "number"
+        },
+        "encoded_rgb": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "title": "Encoded Rgb",
+          "type": "array"
+        },
+        "height": {
+          "minimum": 1,
+          "title": "Height",
+          "type": "integer"
+        },
+        "patch_id": {
+          "minLength": 1,
+          "title": "Patch Id",
+          "type": "string"
+        },
+        "width": {
+          "minimum": 1,
+          "title": "Width",
+          "type": "integer"
+        },
+        "x": {
+          "minimum": 0,
+          "title": "X",
+          "type": "integer"
+        },
+        "xyz_d50_mae": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Xyz D50 Mae"
+        },
+        "y": {
+          "minimum": 0,
+          "title": "Y",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "patch_id",
+        "encoded_rgb",
+        "x",
+        "y",
+        "width",
+        "height",
+        "delta_e_2000_mean",
+        "delta_e_2000_max"
+      ],
+      "title": "ColorPatchObservation",
+      "type": "object"
+    },
+    "ColorTransportObservation": {
+      "additionalProperties": false,
+      "properties": {
+        "bit_depth_preserved": {
+          "title": "Bit Depth Preserved",
+          "type": "boolean"
+        },
+        "icc_preserved": {
+          "title": "Icc Preserved",
+          "type": "boolean"
+        },
+        "normalized_bit_depth": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Normalized Bit Depth"
+        },
+        "output_bit_depth": {
+          "enum": [
+            8,
+            16
+          ],
+          "title": "Output Bit Depth",
+          "type": "integer"
+        },
+        "output_icc_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Output Icc Sha256"
+        },
+        "quantization_16_to_8": {
+          "title": "Quantization 16 To 8",
+          "type": "boolean"
+        },
+        "source_bit_depth": {
+          "enum": [
+            8,
+            16
+          ],
+          "title": "Source Bit Depth",
+          "type": "integer"
+        },
+        "source_icc_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Source Icc Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_bit_depth",
+        "output_bit_depth",
+        "source_icc_sha256",
+        "icc_preserved",
+        "bit_depth_preserved",
+        "quantization_16_to_8"
+      ],
+      "title": "ColorTransportObservation",
+      "type": "object"
+    }
+  },
+  "$id": "https://raster-upscale.local/schemas/color-engine-roundtrip-v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "artifacts": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Artifacts",
+      "type": "object"
+    },
+    "calibration": {
+      "const": "uncalibrated",
+      "default": "uncalibrated",
+      "title": "Calibration",
+      "type": "string"
+    },
+    "color_protocol": {
+      "const": "icc-lab-d50-deltae00-v2",
+      "default": "icc-lab-d50-deltae00-v2",
+      "title": "Color Protocol",
+      "type": "string"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "document_type": {
+      "const": "color-engine-roundtrip",
+      "default": "color-engine-roundtrip",
+      "title": "Document Type",
+      "type": "string"
+    },
+    "engine": {
+      "minLength": 1,
+      "title": "Engine",
+      "type": "string"
+    },
+    "interior_delta_e_2000_max": {
+      "minimum": 0,
+      "title": "Interior Delta E 2000 Max",
+      "type": "number"
+    },
+    "interior_delta_e_2000_mean": {
+      "minimum": 0,
+      "title": "Interior Delta E 2000 Mean",
+      "type": "number"
+    },
+    "interior_xyz_d50_mae": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Interior Xyz D50 Mae"
+    },
+    "limitations": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Limitations",
+      "type": "array"
+    },
+    "patches": {
+      "items": {
+        "$ref": "#/$defs/ColorPatchObservation"
+      },
+      "minItems": 1,
+      "title": "Patches",
+      "type": "array"
+    },
+    "profile_name": {
+      "enum": [
+        "srgb",
+        "display-p3",
+        "adobe-rgb"
+      ],
+      "title": "Profile Name",
+      "type": "string"
+    },
+    "protocol": {
+      "const": "engine-color-roundtrip-v1",
+      "default": "engine-color-roundtrip-v1",
+      "title": "Protocol",
+      "type": "string"
+    },
+    "qualification_status": {
+      "const": "exploratory",
+      "default": "exploratory",
+      "title": "Qualification Status",
+      "type": "string"
+    },
+    "run_id": {
+      "minLength": 1,
+      "title": "Run Id",
+      "type": "string"
+    },
+    "scale": {
+      "minimum": 1,
+      "title": "Scale",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "source_bit_depth": {
+      "enum": [
+        8,
+        16
+      ],
+      "title": "Source Bit Depth",
+      "type": "integer"
+    },
+    "transport": {
+      "$ref": "#/$defs/ColorTransportObservation"
+    }
+  },
+  "required": [
+    "created_at",
+    "engine",
+    "run_id",
+    "profile_name",
+    "source_bit_depth",
+    "scale",
+    "transport",
+    "interior_delta_e_2000_mean",
+    "interior_delta_e_2000_max",
+    "patches",
+    "limitations"
+  ],
+  "title": "ColorEngineRoundtrip",
+  "type": "object"
+}

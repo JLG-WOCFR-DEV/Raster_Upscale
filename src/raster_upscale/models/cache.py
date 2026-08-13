@@ -170,6 +170,43 @@ class ModelAssetStore:
             )
         return self.root / manifest.id
 
+    def verify_external_asset_directory(self, manifest: ModelManifest, directory: Path) -> Path:
+        root = directory.expanduser().resolve()
+        if not root.is_dir():
+            raise ModelAssetError(f"Asset directory does not exist: {root}")
+        assets = [asset for asset in self.managed_assets(manifest)]
+        if not assets:
+            raise ModelAssetError(
+                f"Model '{manifest.id}' has no locally managed required assets"
+            )
+        failures: list[str] = []
+        for asset in assets:
+            if not asset.filename:
+                failures.append(f"{asset.id}: missing filename in manifest")
+                continue
+            relative = Path(asset.filename)
+            if relative.is_absolute() or ".." in relative.parts:
+                failures.append(f"{asset.id}: path escapes asset directory")
+                continue
+            declared = root / relative
+            if not declared.is_file():
+                failures.append(f"{asset.id}: missing ({declared})")
+                continue
+            status = self._inspect_path(
+                manifest.id,
+                declared.resolve(),
+                asset,
+                verify_hash=True,
+            )
+            if status.state is not AssetState.VALID:
+                failures.append(f"{asset.id}: {status.state.value} ({status.reason or 'invalid'})")
+        if failures:
+            raise ModelAssetError(
+                f"Required assets for '{manifest.id}' are not verified in {root}: "
+                + "; ".join(failures)
+            )
+        return root
+
     def install_asset(
         self,
         manifest: ModelManifest,

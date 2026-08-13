@@ -12,8 +12,9 @@ then computing:
 - **CER** — character error rate (lower is better)
 - **WER** — word error rate (lower is better)
 
-Default backend: **PaddleOCR** (open source, Apache-2.0 ecosystem). Tesseract is
-not required.
+Default backend: **PaddleOCR** (open source, Apache-2.0 ecosystem). The second
+engine is **docTR** (`docs/ocr-doctr.md`); it is never selected by default.
+Tesseract is only a packaging fallback if docTR cannot be installed.
 
 ## Install (isolated environment)
 

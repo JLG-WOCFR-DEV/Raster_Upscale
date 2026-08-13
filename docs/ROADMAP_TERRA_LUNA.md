@@ -1,78 +1,12 @@
 # Roadmap d’exécution Terra / Luna
 
-État de référence : 9 août 2026, branche `main` au commit `a0f4bb1`, complétée par le lot
-de durcissement présent dans le worktree.
+Cette roadmap est **normative** : items, gates, décisions et définitions de done.
+L'état d'exécution (`done` / `partial` / `open` / `deferred`) vit uniquement dans
+[`docs/roadmap-state.yaml`](roadmap-state.yaml) et le tableau généré de
+[`STATUS.md`](../STATUS.md).
 
-Cette roadmap ne traite pas chaque idée comme une obligation. Elle ordonne uniquement les
-options et améliorations qui renforcent le produit sans affaiblir sa reproductibilité.
-
-État d'exécution local au 11 août 2026 : `G0`, `G1` et `G2` sont intégrés et validés ; `J1` à
-`J10` sont implémentés. L'option GitHub « immutable releases » reste volontairement différée à la demande
-du propriétaire et ne remet pas en cause l'immuabilité des artefacts construits localement.
-`M1`, `M2` et `M3` sont implémentés : le noyau fonctionnel commun des workers est couvert directement,
-et les sept rankers partagent désormais le même chargement typé, les mêmes jointures et les
-mêmes exports atomiques. `run.json` est leur source de vérité ; `session.json` n'est qu'un index
-rétrocompatible. Les axes, profils, IC descriptifs, strates et fronts de Pareto sont versionnés,
-sans score global implicite. La fondation `M4` est intégrée : diagnostics et lectures du catalogue
-de modèles constituent sa première tranche. La seconde déplace toutes les mutations du cache de modèles
-derrière un service typé ; la troisième fait de même pour l'export et la validation canonique des
-recettes. Le rendu des enveloppes machine, erreurs, interruptions, preflights et conflits est
-également centralisé hors du monolithe. `M5` peut maintenant extraire les sous-apps une par une ;
-les services des autres domaines seront introduits au fil de ces extractions. Sa première tranche,
-la sous-app `models`, est extraite avec un snapshot golden de son aide et les contrats JSON/codes
-existants inchangés. La seconde applique le même contrat à `recipe`, la troisième à `bundle` sans
-dupliquer les opérations transactionnelles de `bundles.archive`, et la quatrième à `evaluation`
-avec les contrats de synthèse JSON et de conflit préservés. La cinquième isole les diagnostics
-`session inspect/compare`, sans déplacer de logique de calcul ; la sixième regroupe les exports
-challenge commercial et NVIDIA avec leur résolution de conflits inchangée. La septième isole les
-cinq commandes `corpus`, y compris l'extraction FUNSD confinée et les valeurs de matrice versionnées.
-La huitième déplace `batch run` comme une unité, avec géométrie, recette, livraison, reprise,
-annulation et résultat partiel inchangés. La neuvième isole `benchmark run` avec le même fingerprint,
-gate de provenance, reprise, annulation et résumé agrégé. Les dixième et onzième tranches isolent
-enfin `campaign` et `judge`, en partageant les opérations génériques de journal, interruption et
-reprise sans déplacer la planification métier. `M5` est donc terminé : `cli.py` ne conserve que le
-câblage des sous-apps et les commandes racine, et chaque sous-app possède un snapshot golden de son
-aide publique.
-`M6` est également terminé : mypy 2.x vérifie en mode strict les contrats, migrations, services et
-le protocole worker sur Python 3.12, sans ignore global. La référence complète des commandes est
-générée depuis l'arbre Typer, versionnée et contrôlée par les tests, la CI et le gate de release.
-La tranche locale de `M7` est intégrée : catalogue et rapports de probes versionnés, providers
-demandés/réels, licences, formats à risque et plan de bakeoff ncnn/ONNX Runtime sont exposés sans
-transformer une disponibilité en qualification. `M7` reste ouvert tant que les seuils ne sont pas
-gelés et que les lanes Windows NVIDIA/AMD/Intel, Apple Silicon et CPU ne sont pas mesurées.
-La tranche locale de `M8` est également intégrée : les 32 métriques enregistrées sont rattachées
-une seule fois à neuf manifestes d'évaluateurs, avec packages, poids connus, prétraitement,
-couleur/transfert, alignement, dtype/device, agrégation, licences et preuves de développement
-séparées d'un futur test gelé. Les rapports conservent versions résolues et hash du module source.
-`M8` reste ouvert pour la parité officielle LPIPS/DISTS/FaceNet/PaddleOCR, les pins de poids OCR et
-la calibration humaine ; aucun évaluateur n'est aujourd'hui `human-calibrated`.
-`P1` est intégré localement : `session workspace` construit transactionnellement un viewer HTML
-portable depuis deux à quatre sessions d'un même corpus. Il confine et re-hashe les artefacts de
-`run.json`, refuse les entrées ou géométries divergentes, et expose grille, split, différence,
-pan/zoom synchronisé, 100 %, ROI, filtres, métriques brutes et exports JSON/PNG sans classement ni
-score global. Son manifeste `comparison-workspace-v1` est versionné et exporté en JSON Schema.
-`P2` est intégré localement : chaque nouveau run émet un sidecar reference-free versionné pour la
-géométrie, l'alpha, l'ICC, le clipping RGB encodé, la redégradation et les raccords de tuiles. Les
-signaux gardent protocole, disponibilité, calibration et limite d'interprétation ; aucun verdict,
-badge pass/fail ni agrégat n'existe dans le schéma. Le rapport et le workspace v2 les présentent par
-catégorie, et les bundles contrôlent le hash du sidecar.
-La tranche locale de `P3` est intégrée : le batch v4 distingue dimensions encodées et orientées,
-fige profondeur/alpha/ICC/EXIF/GPS/thumbnail, applique une politique de livraison sûre vérifiée
-après encodage et migre l'historique en `legacy-partial` sans fabriquer d'observations. Le protocole
-`large-image-transport-v1` compare Pillow et libvips dans des processus séparés sur RGB+ICC, RGBA
-et 16 bits, sans champ de gagnant ni ajout automatique de dépendance. Le smoke Pillow est vert ;
-`P3` reste ouvert car pyvips/libvips n'est pas disponible localement et parce que S5 bloque encore
-l'activation du 16 bits.
-La fondation locale de `S5` est amorcée : un rapport versionné refuse les images RGB non profilées,
-transforme chaque profil vers Lab D50, calcule CIEDE2000 contre les paires de référence publiées et
-sépare une comparaison sRGB linéarisée. Il reste explicitement `exploratory`, `uncalibrated` et
-`quantized-8-bit` ; aucune sortie 16 bits, aucun seuil ni claim couleur n'est activé. S5 reste ouvert
-pour le chemin haute précision, les fixtures wide-gamut/16 bits portables et la calibration.
-`S0` est intégré localement : une évaluation stricte couvre besoin produit, code, assets, données
-d'entraînement, plateformes, ressources, tiling, déterminisme, hallucination et distribution. Le
-rapport lie manifeste et évaluation par SHA-256 et ne produit que `eligible-for-human-review` ou
-`research-external-only`, avec `automatic_admission: false` dans tous les cas. Le gate ne modifie
-jamais le manifeste, n'ajoute aucun moteur et ne remplace pas la décision humaine d'admission.
+Elle n'oblige pas chaque idée. Elle ordonne uniquement les options qui renforcent
+le produit sans affaiblir sa reproductibilité.
 
 Elle s'appuie sur l'[état de l'art open source et commercial au 9 août
 2026](STATE_OF_THE_ART_2026.md). Une capacité décrite par un fournisseur ou un papier reste
@@ -221,7 +155,7 @@ pendant que ses contrats changent.
 | M4 | Couche services puis split progressif de `cli.py` | Terra | high | XL | G2 | Commandes Typer minces, services testables sans `CliRunner`, erreurs/JSON centralisés ; déplacement domaine par domaine, jamais big-bang. |
 | M5 | Implémenter chaque extraction CLI bornée | Luna | high | M par sous-app | M4 | Snapshots `--help`, JSON et codes de sortie inchangés pour chaque sous-app déplacée. |
 | M6 | Type-check progressif et référence CLI générée | Luna | high | M | A1, M4 | Schémas/protocoles/services sous pyright ou mypy strict progressif ; docs de commandes générées et vérifiées en CI. |
-| M7 | Qualifier les backends d'inférence au lieu de les multiplier | Terra | xhigh | XL | A7, A9, G2 | Matrice Spandrel/PyTorch, CUDA, MLX et bakeoff ncnn vs ONNX Runtime sur Windows NVIDIA/AMD/Intel, macOS et CPU ; providers demandés/réels, parité, sécurité, licence et mémoire documentés ; au plus un runtime rapide portable retenu initialement. |
+| M7 | Qualifier les backends d'inférence au lieu de les multiplier | Terra | xhigh | XL | A7, A9, G2 | Matrice Spandrel/PyTorch, CUDA, MLX et bakeoff ncnn vs ONNX Runtime / Windows ML ; Windows = WinML/EP constructeur, ncnn/Vulkan, ORT/CUDA, CPU ; DirectML = mesure de contrôle héritée ; providers demandés/réels, parité, sécurité, licence et mémoire documentés ; au plus un runtime rapide portable retenu initialement. Aucune sélection tant que les ADR 0001/0002 restent `proposed`. |
 | M8 | Versionner les manifestes des évaluateurs | Terra puis Luna | xhigh puis high | L | A1, A7, M3 | Chaque métrique fixe package/commit, poids, prétraitement, espace couleur/transfert, recadrage/alignement, dtype/device, agrégation et licence ; fixtures golden contre l'implémentation officielle ; statut `exploratory\|human-calibrated\|rejected` ; développement et test final gelé sont séparés. |
 
 ## Version 0.8 — Produit visible avant Tauri
@@ -248,11 +182,11 @@ d’engager le packaging desktop.
 | S5 | Couleur scène-linéaire et politique EXIF | Terra | xhigh | XL | P2 | ICC, wide gamut, 16 bits, Delta-E et metadata testés ; bloque tout claim « pro color ». |
 | S6 | Localiser les hallucinations et mesurer le risque stochastique | Terra | xhigh | XL | S3, S7, M8 | Stress suite contrôlée pour caractères/chiffres, traits, visages, objets et textures, avec masques GT ; ajouts et suppressions séparés ; probabilité d'au moins une hallucination et pire quantile sur plusieurs seeds ; validation humaine ciblée ; aucun VLM n'est vérité terrain et `best-of-n` reste interdit. |
 | S7 | Construire une distribution de dégradations représentative | Terra | xhigh | XL | M3, M8, S2 | Distribution synthétique versionnée et corpus réels séparés ; strates/medoids représentatifs ; test final sur appareils, captures ou domaines non vus ; résultats par strate, pire décile, taux d'acceptation face à LR/Lanczos et stabilité au rééchantillonnage. |
-| S8 | Créer un gate documentaire réellement downstream | Terra | xhigh | L | S7, M8 | LR natif, Lanczos et SR comparés sur GT textuel ; CER/WER, chiffres, champs structurés et tâche d'extraction/raisonnement ; EN/FR, ×2/×4, réel/synthétique et sévérités séparés ; un second OCR est requis pour un claim générique. |
+| S8 | Créer un gate documentaire réellement downstream | Terra | xhigh | L | S7, M8 | LR natif, Lanczos et SR comparés sur GT textuel ; CER/WER, chiffres, champs structurés et tâche d'extraction/raisonnement ; EN/FR, ×2/×4, réel/synthétique et sévérités séparés ; second OCR : docTR (`db_resnet50` + `crnn_vgg16_bn`), pinné, isolé. |
 | S9 | Créer un gate portraits identité + anomalies | Terra | xhigh | XL | S7, M8 | Détection/alignement et échecs comptés ; FaceNet complété par AdaFace ou ArcFace sans moyenne opaque ; landmarks/parsing et anomalies localisées ; identités tenues à l'écart ; seuils calibrés par source et dégradation ; aucun claim biométrique. |
 | S10 | Publier le Pareto qualité/coût sur le matériel cible | Terra puis Luna | high | L + matériel | S1–S3, M3 | Profils Mac/RTX/CPU ; load, première inférence, warm p50/p95, débit, coût batch, RSS/VRAM, disque et énergie quand mesurable ; tailles, dtype, tiles et power mode fixés ; aucune comparaison de vitesse sous un plancher qualité. |
 | S11 | Rejouer un challenge commercial versionné | Terra | xhigh | L + licences apps | S4, S7, S8/S9 selon domaine | Topaz puis au moins un flux Adobe/ON1 ou cloud sont importés avec version, modèle, preset, local/cloud et géométrie ; mêmes cases et votes aveugles ; condition obligatoire à tout claim comparatif. |
-| S12 | Conduire un shootout génératif borné | Terra | xhigh | XL + RTX + humains | S0, S6, S7, S10 | PiSA, OSEDiff et VOSR sont évalués comme candidats externes ; un seul entre au produit uniquement s'il couvre un besoin non satisfait et passe licences, provenance, Pareto coût/qualité et hallucination. |
+| S12 | Conduire un shootout génératif borné | Terra | xhigh | XL + RTX + humains | S0, S6, S7, S10 | La shortlist est recalculée à l'ouverture du shootout ; aucun candidat n'est grandfathered. Les candidats alors admissibles (PiSA, OSEDiff, VOSR ou successeurs datés) restent externes ; un seul entre au produit uniquement s'il couvre un besoin non satisfait et passe licences, provenance, Pareto coût/qualité et hallucination. |
 
 Gate `G4` : les résultats Mac corrigés et CUDA partagent le même protocole, tous les assets
 sont pinnés, les preuves se vérifient cross-machine, qualité/risque/coût sont publiés par
@@ -295,16 +229,28 @@ workflows essentiels sont accessibles au clavier.
 
 ## Watchlist moteurs et infrastructures
 
-| Projet | Décision | Condition de réouverture |
-| --- | --- | --- |
-| Real-ESRGAN | Contrôle open source du benchmark, pas automatiquement un moteur produit | S2 démontre un profil qualité/vitesse utile au-delà de Real-PLKSR. |
-| VOSR | Premier candidat image-native à surveiller après les moteurs actuels | S0 puis S12 ; audit des poids/VAEs/données et gain mesuré sur écrans/texte ou fidélité. |
-| OSEDiff | Référence one-step, priorité inférieure à ses descendants PiSA/VOSR | S12 révèle un meilleur compromis réel sur le corpus cible. |
-| PiSA-SR | Recherche externe seulement ; `LICENSE` annoncé mais absent au snapshot | Licence clarifiée et tous les assets SD2.1/RAM/checkpoint résolus avant download ou bundle géré. |
-| SwinIR/HAT | Plafonds fidèles de recherche, non prioritaires pour le runtime | Gain utile contre Real-PLKSR sur cas réels, avec coût acceptable. |
-| SUPIR/HYPIR/StableSR | Exclus du produit distribuable sous leurs licences actuelles | Licence commerciale explicite et avantage non couvert par S12. |
-| Spandrel core | Frontière d'intégration curatée pour architectures permissives | Allow-list, tests de contrat, sérialisation sûre et licence de chaque poids. |
-| libvips | Candidat I/O grandes images, pas une dépendance acquise | Benchmark P3 supérieur sur mémoire, ICC, alpha et 16 bits, avec packaging LGPL conforme. |
+Cette watchlist est revue chaque trimestre (prochaine revue : novembre 2026).
+La shortlist S12 est recalculée à l'ouverture du shootout ; aucun candidat n'est
+grandfathered. Les licences ci-dessous sont celles vérifiées le 13 août 2026 sur
+les sources primaires ; code, checkpoints, modèle de base, VAE et données restent
+des artefacts distincts.
+
+| Projet | Licence (vérifiée le) | Décision | Condition de réouverture |
+| --- | --- | --- | --- |
+| Real-ESRGAN | code BSD-3-Clause ; poids séparés (13 août 2026) | Contrôle open source du benchmark, pas automatiquement un moteur produit | S2 démontre un profil qualité/vitesse utile au-delà de Real-PLKSR. |
+| VOSR | code Apache-2.0 à `25fbf8e6` ; poids / VAE SD2.1 / Qwen-Image / DINOv2 / decoder à auditer fichier par fichier (13 août 2026) | Admission S0 exécutée : `research-external-only` (R7). Pas d'intégration produit. | Licences poids/VAE explicites fichier par fichier + hashes avant tout worker. |
+| OSEDiff | à auditer fichier par fichier (13 août 2026) | Référence one-step, priorité inférieure à ses descendants PiSA/VOSR | S12 révèle un meilleur compromis réel sur le corpus cible. |
+| PiSA-SR | README Apache-2.0 ; fichier `LICENSE` 404 ; checkpoint / SD 2.1 / RAM non résolus (13 août 2026) | Worker CUDA de recherche **en service** ; pas un slot produit ; contact upstream différé | Promotion gérée / bundle de poids : fichier `LICENSE` publié + hashes checkpoint / SD 2.1 / RAM. L'usage lab local continue sans issue/PR amont. |
+| SeedVR2-7B | Apache-2.0 amont via mflux 0.18 ; poids `7b8241aa…bbe4a` (13 août 2026) | Smoke q8 2 cas exécuté (R18) ; pas une recommandation | Grille 11 cas optionnelle ; aucun claim produit. |
+| ODTSR | Apache-2.0 (13 août 2026) | Watchlist texte / STISR | S0 si le wedge documentaire est accepté ; base Qwen-Image 20B à auditer séparément. |
+| Thera | Apache-2.0, TMLR 2025 (13 août 2026) | Watchlist arbitrary-scale anti-aliasé | Relier à J9 ; pas d'intégration avant un besoin mesuré. |
+| AuraSR / AuraSR-v2 | CC-BY-SA-4.0 (13 août 2026) | Admission S0 puis slot Spandrel conditionnel (R8) | Rapport S0 éligible + décision propriétaire ; ShareAlike seulement si redistribution des poids. |
+| TinySR / IFCSR | à auditer (13 août 2026) | Veille seulement | Audit licence + besoin mesuré avant S0. |
+| FluxSR | exclu : base FLUX.1-dev non commerciale (13 août 2026) | Exclu du produit distribuable | Même statut que SUPIR / HYPIR. |
+| SwinIR/HAT | Apache-2.0 (code) ; poids séparés (13 août 2026) | Plafonds fidèles de recherche, non prioritaires pour le runtime | Gain utile contre Real-PLKSR sur cas réels, avec coût acceptable. |
+| SUPIR/HYPIR/StableSR | non commercial / restreint ; HYPIR strict (13 août 2026) | Exclus du produit distribuable sous leurs licences actuelles | Licence commerciale explicite et avantage non couvert par S12. |
+| Spandrel core | MIT (core) ; chaque poids reste séparé (13 août 2026) | Frontière d'intégration curatée pour architectures permissives | Allow-list, tests de contrat, sérialisation sûre et licence de chaque poids. |
+| libvips | LGPL-2.1-or-later (13 août 2026) | Candidat I/O grandes images, pas une dépendance acquise | Benchmark P3 supérieur sur mémoire, ICC, alpha et 16 bits, avec packaging LGPL conforme. |
 
 ## À rejeter maintenant
 
@@ -319,7 +265,10 @@ workflows essentiels sont accessibles au clavier.
 - télémétrie, compte, cloud obligatoire ou upload implicite ;
 - catalogue OpenModelDB non curaté, chargement automatique de `.pth`/`.pkl` ou marketplace ;
 - éditeur nodal façon chaiNNer/ComfyUI et éditeur photo généraliste avant 1.0 ;
-- UI décorative qui masque provenance, paramètres ou avertissements.
+- UI décorative qui masque provenance, paramètres ou avertissements ;
+- GPU ou machine cloud payants (RunPod, Lambda, Vast, runners GPU payants).
+  Jamais de dépense. CUDA uniquement sur le RTX 4080 local, et seulement à la
+  fin de la séquence (après le travail Mac / CPU).
 
 ## À différer après 1.0
 
@@ -331,9 +280,9 @@ workflows essentiels sont accessibles au clavier.
 - watch folders et automatisations système permanentes.
 - Content Credentials C2PA 2.4 signés ; conserver d'abord le sidecar de preuve, puis évaluer
   signature, identité et interopérabilité après stabilisation des exports.
+- JPEG XL lossless et recompression JPEG→JXL (support plateforme encore partiel ; voir
+  faits du 13 août 2026 dans `ROADMAP_EXECUTION_2026H2.md` §1).
 
-Les prochaines actions mesurables sont le protocole P3 avec libvips sur les plateformes de
-packaging, puis un transformeur S5 haute précision et des fixtures wide-gamut/16 bits portables.
-La dépendance libvips, la sortie 16 bits et les options de conversion restent désactivées jusqu'à
-ces résultats. Les mesures matérielles M7 et les validations externes M8 restent ouvertes et ne
-doivent pas être simulées.
+L'état d'exécution de P3, S5, S6, M7 et M8 est dans
+[`docs/roadmap-state.yaml`](roadmap-state.yaml). Ne pas simuler une mesure matérielle
+ou une calibration absente.

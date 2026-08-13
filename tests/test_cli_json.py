@@ -269,7 +269,7 @@ def test_batch_cli_dry_run_and_machine_result_are_stable(tmp_path: Path) -> None
     batch_directory = Path(result["result"]["batch_directory"])
     record = json.loads((batch_directory / "batch.json").read_text(encoding="utf-8"))
     assert record["document_type"] == "user-batch"
-    assert record["schema_version"] == 4
+    assert record["schema_version"] == 5
     assert record["delivery_spec"]["quality"] == 90
     assert record["model_session"]["reuse_count"] == 2
     assert (outputs / "a-upscaled.jpg").is_file()

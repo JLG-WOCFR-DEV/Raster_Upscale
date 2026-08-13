@@ -869,6 +869,29 @@ def _resolve_model_path(
         return None, None, None
 
     resolved = model_path.expanduser().resolve()
+    if resolved.is_dir():
+        try:
+            directory = store.verify_external_asset_directory(manifest, resolved)
+        except ModelAssetError as exc:
+            raise ValueError(str(exc)) from exc
+        required_assets = [asset for asset in manifest.assets if asset.required]
+        return (
+            directory,
+            None,
+            {
+                "format": "multi-asset-directory",
+                "trust_decision": "preferred",
+                "scanner": "pinned-assets-sha256-v1",
+                "assets": [
+                    {
+                        "id": asset.id,
+                        "sha256": asset.sha256,
+                        "serialization": asset.serialization,
+                    }
+                    for asset in required_assets
+                ],
+            },
+        )
     if not resolved.is_file():
         raise ValueError(f"Model checkpoint does not exist: {resolved}")
     try:

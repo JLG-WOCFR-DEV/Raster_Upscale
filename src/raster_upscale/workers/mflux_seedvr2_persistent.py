@@ -32,17 +32,31 @@ from raster_upscale.workers.protocol import (
 
 EXPECTED_MFLUX_VERSION = "0.18.0"
 
+_SEEDVR2_VARIANTS: dict[str, dict[str, Any]] = {
+    "mflux-seedvr2-3b": {
+        "config_attr": "seedvr2_3b",
+        "transformer_filename": "seedvr2_ema_3b_fp16.safetensors",
+        "memory_abort_gb": None,
+    },
+    "mflux-seedvr2-7b": {
+        "config_attr": "seedvr2_7b",
+        "transformer_filename": "seedvr2_ema_7b_fp16.safetensors",
+        "memory_abort_gb": 20.0,
+    },
+}
+
 
 class MFluxConfigurationError(RuntimeError):
     """Raised when the isolated MFLUX/MLX environment is unusable or unpinned."""
 
 
 class MFluxSeedVR2Engine:
-    """Persistent MFLUX SeedVR2 3B bridge for Apple Silicon.
+    """Persistent MFLUX SeedVR2 bridge for Apple Silicon.
 
-    MFLUX owns model acquisition and its internal MLX representation. Raster_Upscale keeps
-    the invocation reproducible by pinning the package version, recording the selected
-    model path, and normalising every result to the exact benchmark target geometry.
+    One worker covers the 3B and 7B slots. MFLUX owns model acquisition and its
+    internal MLX representation. Raster_Upscale keeps the invocation reproducible by
+    pinning the package version, recording the selected model path, and normalising
+    every result to the exact benchmark target geometry.
     """
 
     def __init__(self, command: PersistentCommand) -> None:
@@ -53,6 +67,8 @@ class MFluxSeedVR2Engine:
             )
 
         self.parameters = dict(command.parameters)
+        self.variant = _seedvr2_variant(command.model_id)
+        self.engine_id = command.model_id
         self.seed = command.seed if command.seed is not None else 42
         self.mflux_version = _installed_mflux_version()
         if (
@@ -95,8 +111,13 @@ class MFluxSeedVR2Engine:
         self._apply_cache_limit()
         _reset_peak_memory(self.mx)
 
+        config_factory = getattr(ModelConfig, str(self.variant["config_attr"]), None)
+        if not callable(config_factory):
+            raise MFluxConfigurationError(
+                f"this MFLUX build does not expose ModelConfig.{self.variant['config_attr']}()"
+            )
         constructor_arguments: dict[str, Any] = {
-            "model_config": ModelConfig.seedvr2_3b(),
+            "model_config": config_factory(),
         }
         if self.quantize_bits is not None:
             constructor_arguments["quantize"] = self.quantize_bits
@@ -111,9 +132,10 @@ class MFluxSeedVR2Engine:
                 self.model = SeedVR2(**constructor_arguments)
         except Exception as exc:
             raise MFluxConfigurationError(
-                f"Could not load MFLUX SeedVR2 3B: {type(exc).__name__}: {exc}"
+                f"Could not load MFLUX {self.engine_id}: {type(exc).__name__}: {exc}"
             ) from exc
         self.load_seconds = time.perf_counter() - started
+        self._reject_excessive_memory()
         self.request_count = 0
         try:
             self.runtime_provenance = _runtime_provenance(
@@ -125,6 +147,8 @@ class MFluxSeedVR2Engine:
                     or ""
                 ),
                 mflux_version=self.mflux_version,
+                engine_id=self.engine_id,
+                transformer_filename=str(self.variant["transformer_filename"]),
             )
         except (OSError, ValueError, AttributeError) as exc:
             self.runtime_provenance = {
@@ -137,7 +161,7 @@ class MFluxSeedVR2Engine:
 
     def metrics(self) -> dict[str, Any]:
         metrics: dict[str, Any] = {
-            "engine": "mflux-seedvr2-3b",
+            "engine": self.engine_id,
             "mflux_version": self.mflux_version,
             "expected_mflux_version": EXPECTED_MFLUX_VERSION,
             "model_path": str(self.model_path) if self.model_path else None,
@@ -264,6 +288,20 @@ class MFluxSeedVR2Engine:
             )
         setter(int(self.cache_limit_gb * 1024**3))
 
+    def _reject_excessive_memory(self) -> None:
+        limit = self.variant.get("memory_abort_gb")
+        if limit is None:
+            return
+        metrics = _mlx_memory_metrics(self.mx, prefix="mlx_ready")
+        peak_mb = metrics.get("mlx_ready_peak_memory_mb")
+        if peak_mb is None:
+            return
+        if peak_mb / 1024.0 > float(limit):
+            raise MFluxConfigurationError(
+                f"{self.engine_id} peak MLX memory {peak_mb / 1024.0:.2f} GiB exceeds "
+                f"the documented abort threshold of {limit} GiB on this 24 GiB class machine"
+            )
+
 
 _emit = emit_persistent_event
 _run_request = run_engine_request
@@ -324,8 +362,23 @@ def _model_path(command: PersistentCommand) -> Path | None:
     return path
 
 
+def _seedvr2_variant(model_id: str) -> dict[str, Any]:
+    try:
+        return _SEEDVR2_VARIANTS[model_id]
+    except KeyError as exc:
+        known = ", ".join(sorted(_SEEDVR2_VARIANTS))
+        raise MFluxConfigurationError(
+            f"unsupported MFLUX SeedVR2 model id {model_id!r}; expected one of: {known}"
+        ) from exc
+
+
 def _runtime_provenance(
-    *, model_path: Path | None, revision: str, mflux_version: str
+    *,
+    model_path: Path | None,
+    revision: str,
+    mflux_version: str,
+    engine_id: str,
+    transformer_filename: str,
 ) -> dict[str, Any]:
     assets: list[dict[str, Any]] = []
     package = __import__("mflux")
@@ -342,7 +395,7 @@ def _runtime_provenance(
     asset_root = model_path if model_path and model_path.is_dir() else _mflux_snapshot(revision)
     if asset_root is not None:
         expected = (
-            ("seedvr2-transformer", ModelAssetRole.CHECKPOINT, "seedvr2_ema_3b_fp16.safetensors"),
+            ("seedvr2-transformer", ModelAssetRole.CHECKPOINT, transformer_filename),
             ("seedvr2-vae", ModelAssetRole.VAE, "ema_vae_fp16.safetensors"),
         )
         for asset_id, role, filename in expected:
@@ -370,7 +423,7 @@ def _runtime_provenance(
     return runtime_provenance_payload(
         assets=assets,
         packages=("mflux", "mlx", "Pillow", "numpy"),
-        extra_environment={"engine": "mflux-seedvr2-3b"},
+        extra_environment={"engine": engine_id},
     )
 
 

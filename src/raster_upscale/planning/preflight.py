@@ -26,6 +26,7 @@ from raster_upscale.campaign.judge_runner import KNOWN_JUDGES
 from raster_upscale.conflicts import ConflictPolicy, resolve_destination
 from raster_upscale.corpus.repository import load_corpus, validate_corpus_files
 from raster_upscale.debug.judge_readiness import probe_judge_readiness
+from raster_upscale.image.gainmap import GainMapObservation
 from raster_upscale.image.geometry import resolve_target_geometry
 from raster_upscale.image.io import inspect_image, sha256_file
 from raster_upscale.manifests.parameters import resolve_parameters
@@ -105,9 +106,12 @@ def build_run_plan(
         device=device,
         dtype=dtype,
     )
+    checks.append(_bit_depth_check([("input", source_info.bit_depth)]))
     reference = reference_path.expanduser().resolve() if reference_path else None
     if reference is not None and not reference.is_file():
         raise ValueError(f"Reference image does not exist: {reference}")
+    if reference is not None:
+        checks.append(_bit_depth_check([("reference", inspect_image(reference).bit_depth)]))
     estimated = geometry.target_width * geometry.target_height * 4 * 3
     checks.append(_disk_check(output_root, estimated))
     checks.append(_output_root_check(output_root))
@@ -253,6 +257,7 @@ def build_batch_plan(
                 or frozen.get("source_gps_present") != item.gps_present
                 or frozen.get("source_thumbnail_present") != item.thumbnail_present
                 or frozen.get("source_icc_profile_sha256") != item.icc_profile_sha256
+                or frozen.get("source_gain_map") != item.gain_map.model_dump(mode="json")
                 or frozen.get("relative_output") != relative_output.as_posix()
                 or frozen.get("target_width") != target_width
                 or frozen.get("target_height") != target_height
@@ -296,6 +301,7 @@ def build_batch_plan(
                 "source_gps_present": item.gps_present,
                 "source_thumbnail_present": item.thumbnail_present,
                 "source_icc_profile_sha256": item.icc_profile_sha256,
+                "source_gain_map": item.gain_map.model_dump(mode="json"),
                 "target_width": target_width,
                 "target_height": target_height,
                 "geometry": geometry.model_dump(mode="json"),
@@ -304,6 +310,19 @@ def build_batch_plan(
                 "conflict_action": conflict_action,
             }
         )
+    checks.append(
+        _bit_depth_check(
+            [(f"item-{index:06d}", item.bit_depth) for index, item in enumerate(inputs, start=1)]
+        )
+    )
+    checks.append(
+        _gain_map_check(
+            [
+                (f"item-{index:06d}", item.gain_map)
+                for index, item in enumerate(inputs, start=1)
+            ]
+        )
+    )
     checks.append(_disk_check(evidence_root, estimated))
     checks.append(_disk_check(delivery_root, estimated // 3))
     model_asset = _check_data(checks, "model.asset")
@@ -340,7 +359,7 @@ def build_batch_plan(
         },
         "protocol_versions": {
             **_protocol_versions(manifest),
-            "batch_record": 4,
+            "batch_record": 5,
             "upscale_recipe": 1,
         },
     }
@@ -412,6 +431,14 @@ def build_benchmark_plan(
         )
     )
     estimated = sum(case.reference_width * case.reference_height * 4 * 3 for case in selected)
+    checks.append(
+        _bit_depth_check(
+            [
+                (case.id, inspect_image(case.resolve_input(manifest_path)).bit_depth)
+                for case in selected
+            ]
+        )
+    )
     checks.append(_disk_check(output_root, estimated))
     checks.append(_output_root_check(output_root))
     model_asset = _check_data(checks, "model.asset")
@@ -783,6 +810,54 @@ def _latest_benchmark_session(output_root: Path) -> Path | None:
         if path.is_dir() and (path / "session.json").is_file()
     ]
     return sorted(candidates, key=lambda path: path.name)[-1] if candidates else None
+
+
+def _gain_map_check(entries: list[tuple[str, GainMapObservation]]) -> PreflightCheck:
+    offenders = [
+        {"id": label, "markers": [marker.value for marker in observation.markers]}
+        for label, observation in entries
+        if observation.present
+    ]
+    if offenders:
+        return PreflightCheck(
+            code="delivery.gain_map",
+            status=CheckStatus.WARNING,
+            detail=(
+                "HDR gain map detected; current policy is strip; "
+                "the HDR rendering will not be preserved"
+            ),
+            data={"policy": "strip", "offenders": offenders},
+        )
+    return PreflightCheck(
+        code="delivery.gain_map",
+        status=CheckStatus.PASSED,
+        detail="no JPEG gain-map markers were observed on batch sources",
+        data={"policy": "strip"},
+    )
+
+
+def _bit_depth_check(entries: list[tuple[str, int | None]]) -> PreflightCheck:
+    offenders = [
+        {"id": label, "bit_depth": depth}
+        for label, depth in entries
+        if depth is not None and depth > 8
+    ]
+    if offenders:
+        detail = "16-bit source pixels are not accepted on the execution path: " + ", ".join(
+            f"{item['id']}={item['bit_depth']}" for item in offenders
+        )
+        return PreflightCheck(
+            code="input.bit_depth",
+            status=CheckStatus.FAILED,
+            detail=detail,
+            data={"limit": 8, "offenders": offenders},
+        )
+    return PreflightCheck(
+        code="input.bit_depth",
+        status=CheckStatus.PASSED,
+        detail="all execution inputs are 8-bit or lower",
+        data={"limit": 8},
+    )
 
 
 def _disk_check(output_root: Path, estimated: int) -> PreflightCheck:

@@ -26,6 +26,9 @@ Le plan vérifie notamment :
   refusé si une source porte un canal alpha ; une seule cible géométrique est résolue par
   image et confrontée aux scales natifs/capacités arbitraires du manifeste ; WebP est refusé
   lorsqu'une taille physique exige une PPI vérifiable.
+- profondeur d'exécution : une source 16 bits échoue (`input.bit_depth`) au lieu d'être
+  quantifiée silencieusement en 8 bits. La comparaison couleur 16 bits reste un protocole
+  séparé, hors chemin moteur.
 - identité, hash, domaine, paramètres et sémantique du moteur de la recette ; un moteur
   génératif sous intention `faithful` ou `restore` est refusé.
 

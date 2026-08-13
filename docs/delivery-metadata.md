@@ -19,13 +19,19 @@ canonique.
 | EXIF applicatif | supprimé | relecture après encodage |
 | GPS | supprimé | IFD GPS absent après encodage |
 | Thumbnail EXIF | supprimé | IFD1 absent après encodage |
+| Gain map HDR | supprimée, présence enregistrée | relecture : marqueurs absents du livrable |
 | Résolution | écrite seulement pour une taille physique explicitement demandée | PPI relue avec tolérance 0,02 |
 
-`batch.json` v4 enregistre ces politiques dans `delivery_spec`. Chaque entrée conserve la
+`batch.json` v5 enregistre ces politiques dans `delivery_spec`. Chaque entrée conserve la
 profondeur, l'ICC et les présences EXIF/GPS/thumbnail observées, avec les dimensions encodées et
 les dimensions après orientation. Chaque `delivery` conserve les faits source/sortie et un statut
 de vérification détaillé. La migration v3 → v4 utilise `legacy-partial` et `null` pour les faits
-qui n'existaient pas : elle ne prétend pas avoir rescanné un ancien fichier.
+qui n'existaient pas : elle ne prétend pas avoir rescanné un ancien fichier. La migration v4 → v5
+fait de même pour le bloc `gain_map`.
+
+La détection v1 est JPEG uniquement : APP2 `urn:iso:std:iso:ts:21496:-1` + NUL, APP1 XMP
+`hdrgm:Version`, et APP2 `MPF` + NUL (image secondaire, pas une certitude de gain map).
+La politique actuelle est `strip`. La préservation d'une gain map est différée, comme le 16 bits.
 
 Le mode `safe` est actuellement le seul mode nouvellement émis. Les anciennes copies PNG v1
 restent lisibles sous `copy-legacy`, avec toutes les politiques détaillées marquées

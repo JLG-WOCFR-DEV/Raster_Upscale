@@ -5,15 +5,23 @@ from pathlib import Path
 import yaml
 from PIL import Image
 
+from raster_upscale.batch.delivery import resolve_delivery_spec
+from raster_upscale.batch.geometry import build_geometry_request
+from raster_upscale.batch.schema import DeliveryFormat
 from raster_upscale.benchmark.runner import BenchmarkRunner
+from raster_upscale.color.chart import write_color_chart
+from raster_upscale.conflicts import ConflictPolicy
 from raster_upscale.corpus.generate import generate_smoke_corpus
 from raster_upscale.planning import (
+    build_batch_plan,
     build_benchmark_plan,
     build_campaign_judge_plan,
     build_campaign_plan,
     build_judge_plan,
     build_run_plan,
 )
+from raster_upscale.recipes.repository import resolve_recipe
+from raster_upscale.recipes.schema import RecipeDomain, UpscaleIntent
 
 
 def test_run_plan_is_deterministic_and_reports_configuration_failures(tmp_path: Path) -> None:
@@ -230,3 +238,77 @@ def test_judge_plans_pin_exact_sessions_and_protocols(
     assert campaign.can_execute is True
     assert campaign.intent["session_map"] == {"baseline": str(session)}
     assert campaign.intent["judges"] == ["lpips", "matrix_slice", "summary"]
+
+
+def test_run_plan_refuses_sixteen_bit_source(tmp_path: Path) -> None:
+    source = write_color_chart(
+        tmp_path / "sixteen.png",
+        profile_name="srgb",
+        bit_depth=16,
+    ).path
+    plan = build_run_plan(
+        model_id="lanczos",
+        source_path=source,
+        output_root=tmp_path / "runs",
+        scale=2.0,
+        target_width=None,
+        target_height=None,
+        device="cpu",
+        dtype="uint8",
+        seed=0,
+        parameters={},
+        model_path=None,
+        reference_path=None,
+    )
+    assert plan.can_execute is False
+    assert any(
+        check.code == "input.bit_depth" and check.status == "failed" for check in plan.checks
+    )
+
+
+def test_batch_plan_refuses_sixteen_bit_source(tmp_path: Path) -> None:
+    inputs = tmp_path / "inputs"
+    inputs.mkdir()
+    write_color_chart(inputs / "sixteen.png", profile_name="srgb", bit_depth=16)
+    plan = build_batch_plan(
+        input_specifications=[str(inputs)],
+        model_id="lanczos",
+        output_root=tmp_path / "batch-runs",
+        output_directory=tmp_path / "outputs",
+        geometry_request=build_geometry_request(
+            scale=2,
+            width=None,
+            height=None,
+            long_edge=None,
+            megapixels=None,
+            physical_width=None,
+            physical_height=None,
+            physical_unit=None,
+            ppi=None,
+            restore_1x=False,
+        ),
+        device="cpu",
+        dtype="uint8",
+        seed=0,
+        parameters={},
+        model_path=None,
+        preserve_tree=False,
+        name_suffix="-upscaled",
+        conflict_policy=ConflictPolicy.FAIL,
+        continue_on_error=True,
+        delivery_spec=resolve_delivery_spec(
+            output_format=DeliveryFormat.PNG,
+            quality=None,
+            bit_depth=8,
+        ),
+        recipe=resolve_recipe(
+            model_id="lanczos",
+            intent=UpscaleIntent.RESTORE,
+            domain=RecipeDomain.PHOTO,
+            parameters={},
+        ),
+    )
+    assert plan.can_execute is False
+    assert any(
+        check.code == "input.bit_depth" and check.status == "failed" for check in plan.checks
+    )

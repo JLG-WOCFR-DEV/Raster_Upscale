@@ -24,6 +24,7 @@ The initial catalog is deliberately small:
 | Spandrel / PyTorch | integrated neural path | `probe-only` |
 | MFLUX / MLX | integrated isolated Mac research path | `probe-only` |
 | ONNX Runtime | portable-runtime candidate | `probe-only` |
+| Windows ML | Windows 11 24H2+ ORT + vendor EP; `pending-hardware` | `probe-only` |
 | ncnn | portable-runtime candidate | `probe-only` |
 
 `reference` means a comparison anchor, not best quality. `probe-only` means that detection or a
@@ -51,9 +52,11 @@ The catalog embeds `portable-runtime-v1`, comparing ncnn and ONNX Runtime agains
 Real-PLKSR fixture and Spandrel/PyTorch reference. The following targets are mandatory before a
 selection:
 
-- Windows NVIDIA: CUDA and Vulkan;
-- Windows AMD: DirectML and Vulkan;
-- Windows Intel: DirectML, OpenVINO, and Vulkan;
+- Windows NVIDIA: Windows ML / constructor EP, ORT/CUDA, ncnn/Vulkan, CPU;
+- Windows AMD: Windows ML / constructor EP and Vulkan;
+- Windows Intel: Windows ML / OpenVINO and Vulkan;
+- Windows DirectML: legacy control measurement only (sustained engineering;
+  not a final target — see [ADR 0002](adr/0002-two-tier-engine-runtime.md));
 - Apple Silicon: CoreML, Vulkan where supported, and CPU;
 - Linux CPU.
 

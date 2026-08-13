@@ -13,6 +13,7 @@ from raster_upscale.batch.schema import (
     DeliveryFormat,
     DeliverySpec,
 )
+from raster_upscale.image.gainmap import GainMapObservation, observe_jpeg_gain_map
 from raster_upscale.image.io import inspect_image, sha256_file
 from raster_upscale.storage import publish_file_atomic
 
@@ -79,6 +80,7 @@ def resolve_delivery_spec(
         gps_policy="strip",
         thumbnail_policy="strip",
         resolution_policy="set-requested-only",
+        gain_map_policy="strip",
         alpha_policy=alpha_policy,
         encoding_parameters=_encoding_parameters(output_format, resolved_quality),
     )
@@ -90,6 +92,7 @@ def encode_delivery_atomic(
     spec: DeliverySpec,
     *,
     resolution_ppi: float | None = None,
+    source_gain_map: GainMapObservation | None = None,
 ) -> DeliveryArtifact:
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = _temporary_path(destination)
@@ -100,6 +103,11 @@ def encode_delivery_atomic(
             spec,
             recorded_path=destination,
             resolution_ppi=resolution_ppi,
+            source_gain_map=(
+                source_gain_map
+                if source_gain_map is not None
+                else observe_jpeg_gain_map(canonical)
+            ),
         )
         publish_file_atomic(temporary, destination)
         if sha256_file(destination) != artifact.sha256:
@@ -116,6 +124,7 @@ def recover_matching_delivery(
     spec: DeliverySpec,
     *,
     resolution_ppi: float | None = None,
+    source_gain_map: GainMapObservation | None = None,
 ) -> DeliveryArtifact | None:
     """Verify a crash-window output against a fresh deterministic encoding."""
     if destination.is_symlink() or not destination.is_file():
@@ -128,6 +137,11 @@ def recover_matching_delivery(
             spec,
             recorded_path=destination,
             resolution_ppi=resolution_ppi,
+            source_gain_map=(
+                source_gain_map
+                if source_gain_map is not None
+                else observe_jpeg_gain_map(canonical)
+            ),
         )
         if sha256_file(destination) != expected.sha256:
             return None
@@ -150,6 +164,7 @@ def _encode_delivery(
     *,
     recorded_path: Path,
     resolution_ppi: float | None,
+    source_gain_map: GainMapObservation | None,
 ) -> DeliveryArtifact:
     transformations: list[dict[str, Any]] = []
     canonical_metadata = inspect_image(canonical)
@@ -189,6 +204,9 @@ def _encode_delivery(
         image.save(destination, format=pillow_format, **save_kwargs)
 
     output = inspect_image(destination)
+    output_gain_map = observe_jpeg_gain_map(destination)
+    if spec.gain_map_policy == "strip" and output_gain_map.present:
+        raise RuntimeError("safe delivery unexpectedly retained a gain map")
     application_exif_present = _application_exif_present(destination, spec.format)
     output_resolution_ppi = (
         _output_resolution_ppi(destination) if resolution_ppi is not None else None
@@ -241,6 +259,7 @@ def _encode_delivery(
                     "thumbnail": spec.thumbnail_policy,
                     "icc_profile": spec.icc_profile_policy,
                     "resolution": spec.resolution_policy,
+                    "gain_map": spec.gain_map_policy,
                     "resolution_ppi": resolution_ppi,
                 },
             },
@@ -279,6 +298,8 @@ def _encode_delivery(
         output_orientation=output.exif_orientation,
         output_gps_present=output.gps_present,
         output_thumbnail_present=output.thumbnail_present,
+        source_gain_map=source_gain_map,
+        output_gain_map=output_gain_map,
         metadata_detail_status="complete",
         alpha_policy=spec.alpha_policy,
         transformations=transformations,

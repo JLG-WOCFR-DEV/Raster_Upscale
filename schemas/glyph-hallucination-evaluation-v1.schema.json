@@ -1,0 +1,174 @@
+{
+  "$defs": {
+    "GlyphRegionObservation": {
+      "additionalProperties": false,
+      "properties": {
+        "character": {
+          "maxLength": 1,
+          "minLength": 1,
+          "title": "Character",
+          "type": "string"
+        },
+        "glyph_id": {
+          "minLength": 1,
+          "title": "Glyph Id",
+          "type": "string"
+        },
+        "height": {
+          "minimum": 1,
+          "title": "Height",
+          "type": "integer"
+        },
+        "near_field_addition_fraction": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Near Field Addition Fraction",
+          "type": "number"
+        },
+        "stroke_deletion_fraction": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Stroke Deletion Fraction",
+          "type": "number"
+        },
+        "width": {
+          "minimum": 1,
+          "title": "Width",
+          "type": "integer"
+        },
+        "x": {
+          "minimum": 0,
+          "title": "X",
+          "type": "integer"
+        },
+        "y": {
+          "minimum": 0,
+          "title": "Y",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "glyph_id",
+        "character",
+        "x",
+        "y",
+        "width",
+        "height",
+        "stroke_deletion_fraction",
+        "near_field_addition_fraction"
+      ],
+      "title": "GlyphRegionObservation",
+      "type": "object"
+    }
+  },
+  "$id": "https://raster-upscale.local/schemas/glyph-hallucination-evaluation-v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "artifacts": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Artifacts",
+      "type": "object"
+    },
+    "calibration": {
+      "const": "uncalibrated",
+      "default": "uncalibrated",
+      "title": "Calibration",
+      "type": "string"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "document_type": {
+      "const": "glyph-hallucination-evaluation",
+      "default": "glyph-hallucination-evaluation",
+      "title": "Document Type",
+      "type": "string"
+    },
+    "far_field_addition_fraction": {
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Far Field Addition Fraction",
+      "type": "number"
+    },
+    "glyphs": {
+      "items": {
+        "$ref": "#/$defs/GlyphRegionObservation"
+      },
+      "minItems": 1,
+      "title": "Glyphs",
+      "type": "array"
+    },
+    "ink_threshold": {
+      "maximum": 255,
+      "minimum": 0,
+      "title": "Ink Threshold",
+      "type": "integer"
+    },
+    "limitations": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Limitations",
+      "type": "array"
+    },
+    "margin_px": {
+      "minimum": 0,
+      "title": "Margin Px",
+      "type": "integer"
+    },
+    "near_field_addition_fraction": {
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Near Field Addition Fraction",
+      "type": "number"
+    },
+    "protocol": {
+      "const": "glyph-addition-deletion-v1",
+      "default": "glyph-addition-deletion-v1",
+      "title": "Protocol",
+      "type": "string"
+    },
+    "qualification_status": {
+      "const": "exploratory",
+      "default": "exploratory",
+      "title": "Qualification Status",
+      "type": "string"
+    },
+    "scale": {
+      "minimum": 1,
+      "title": "Scale",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "stroke_deletion_fraction": {
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Stroke Deletion Fraction",
+      "type": "number"
+    }
+  },
+  "required": [
+    "created_at",
+    "scale",
+    "ink_threshold",
+    "margin_px",
+    "far_field_addition_fraction",
+    "stroke_deletion_fraction",
+    "near_field_addition_fraction",
+    "glyphs",
+    "limitations"
+  ],
+  "title": "GlyphHallucinationEvaluation",
+  "type": "object"
+}

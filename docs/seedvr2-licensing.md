@@ -20,6 +20,7 @@ Recorded with `scripts/mflux/record-provenance.py` after MFLUX download:
 |--------------|-----:|---------|
 | `seedvr2_ema_3b_fp16.safetensors` | 6 783 018 808 | `2fd0e03a3dad24e07086750360727ca437de4ecd456f769856e960ae93e2b304` |
 | `ema_vae_fp16.safetensors` | 501 324 814 | `20678548f420d98d26f11442d3528f8b8c94e57ee046ef93dbb7633da8612ca1` |
+| `seedvr2_ema_7b_fp16.safetensors` | 16 479 334 424 | `7b8241aa957606ab6cfb66edabc96d43234f9819c5392b44d2492d9f0b0bbe4a` (local 7B q8 smoke, matches HF LFS oid) |
 
 - HF repo dir: `models--numz--SeedVR2_comfyUI`
 - Ref `main` → revision `09ced71023636e9bc8cdf9cdecfb2625d1e691e8`

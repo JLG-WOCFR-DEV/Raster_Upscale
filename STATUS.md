@@ -33,7 +33,7 @@
   actual providers, licences, serialization risks, and an environment fingerprint;
 - the ncnn versus ONNX Runtime bakeoff is fail-closed and remains `pending-hardware`; no portable
   runtime has been selected from package availability alone;
-- nine versioned evaluator manifests cover every registered metric/protocol exactly once and retain
+- ten versioned evaluator manifests cover every registered metric/protocol exactly once and retain
   packages, known weight hashes, preprocessing, colour/transfer, alignment, execution, aggregation,
   licences, and disjoint development/frozen evidence;
 - ranking/profile metadata embeds relevant evaluator manifests, resolved package versions, and
@@ -120,7 +120,24 @@
 - annotated seam preview;
 - known-reference encoded-RGB channel, luma, chroma and clipping diagnostics.
 
-The seam and colour metrics remain instrumentation, not calibrated pass/fail scores or professional scene-linear colour measurements.
+The seam metrics remain instrumentation, not calibrated pass/fail scores. The colour protocol is
+now a float64 matrix-shaper comparison (`icc-lab-d50-deltae00-v2`, 8/16-bit RGB, XYZ D50 + Delta-E)
+plus a Lanczos engine roundtrip on profiled patch charts. It is still exploratory: no product
+threshold, no SeedVR2/CUDA colour loop, and no 16-bit delivery. 16-bit sources are refused on the execution path instead of being silently quantized.
+A SeedVR2 3B q8 color-chart roundtrip on this Mac preserved ICC and shifted chromatic
+patches (sRGB, Display P3, and Adobe RGB interior mean ΔE00 ~0.07, max ~0.62) while Lanczos stayed at 0.
+A same-seed sRGB replay matched every patch ΔE00 and every pixel; PNG hashes
+differed only because LittleCMS timestamps sRGB profiles. Generated charts now
+freeze that header date at 2026-01-01, shared with the smoke corpus.
+PiSA and MFLUX workers copy source ICC. A Lanczos-vs-SeedVR2 sRGB comparison
+joins patch ΔE00 without a winner. An exploratory S6 glyph chart records far-field addition, counter-fill, and stroke
+deletion against a GT mask. On Mac, Lanczos and five SeedVR2 q8 seeds all had far-field
+addition 0 and counter-fill 0; Lanczos near-field addition (0.17) is resample blur.
+n=5 does not prove absence of hallucination. Line charts now also record shaft
+beading (block-mean luma vs the shaft 90th percentile) and junction halo. On Mac
+×2, Lanczos and one SeedVR2 q8 seed both had far-field 0 and stroke-break 0.
+Lanczos corridor/halo (0.16 / 0.25) is resample at the crossing; SeedVR2 is
+thinner (0.05 / 0.09) but beads on the diagonal (0.26). Exploratory only.
 
 ### PiSA-SR and MFLUX bridges
 
@@ -175,6 +192,23 @@ Isolated `mflux==0.18.0` worker on Apple Silicon. Cases: `clean-photo-01`, `tech
 |--------|---------|--------|---------------------:|---------:|--------------------:|
 | unquantized (`quantize_bits=0`) | `…/20260803T235046Z_mflux-seedvr2-3b_5031b49f` | `evidence/mflux-seedvr2-smoke/mflux-seedvr2-3b.zip` | ~54 s / ~159 s | ~10.4–10.7 GB | 30.68 / 10.05 dB |
 | 8-bit (`quantize_bits=8`) | `…/20260804T000251Z_mflux-seedvr2-3b_4ea4cce7` | `evidence/mflux-seedvr2-smoke-q8/mflux-seedvr2-3b-q8.zip` | ~17 s / ~137 s | ~8.2 GB | 30.69 / 10.04 dB |
+
+### Mac mini M4 · MFLUX SeedVR2 7B q8 (executed, exploratory)
+
+Same two smoke cases. One load reused. Precision `verified` fp16. Reproducibility
+`unqualified` (Metal kernel cache, same as other MFLUX sessions). Not a recommendation.
+
+| Field | Value |
+|-------|--------|
+| Session | `benchmarks/mflux-seedvr2-7b-q8/20260813T173142Z_mflux-seedvr2-7b_433216d3` |
+| Bundle | `evidence/mflux-seedvr2-7b-q8/mflux-seedvr2-7b-q8.zip` (verified) |
+| Load | 165 s · reuse 2 |
+| Infer clean / seams | 51.6 s / 95.0 s |
+| MLX peak | 11.82 / 11.86 GB (abort threshold 20 GB, not hit) |
+| PSNR clean / seams | 29.18 / 11.41 dB |
+| vs 3B q8 PSNR | 3B higher on clean (30.69); 7B higher on seams (11.41 vs 10.04). Lanczos seams ~12.7 dB. |
+| Blind A/B | `evaluations/seedvr2-7b-q8-vs-3b-q8/` (created, not voted) |
+| Provenance | `evidence/mflux-seedvr2-7b-q8/provenance-seedvr2-7b-assets.json` |
 
 Lanczos baseline on the same cases: `benchmarks/lanczos-smoke-mac/20260804T000543Z_lanczos_1d7230a6`  
 (PSNR clean ~27.6 dB, seams ~12.7 dB).
@@ -424,18 +458,146 @@ Copy the ZIP to the Windows RTX PC, run `RUN_ME.ps1`, bring back `evidence/realp
 
 ### Still not executed (deferred by choice / hardware)
 
-- Real-PLKSR on RTX 4080 — **export pack ready; run on GPU machine**;
-- PiSA-SR on CUDA — **later** (needs NVIDIA + licence paths);
+- Real-PLKSR on the local RTX 4080 — **export pack ready; last, never rented**;
+- PiSA-SR CUDA smoke on the same local 4080 — last; research worker only;
+  the isolated worker is in use as the research engine, not blocked by the missing
+  upstream `LICENSE`;
 - multi-rater human completion of the Mac blind packages;
 - formal licence review text for SeedVR2/HF assets;
 - calibrated seam thresholds on real tiled outputs.
 
+### H2 2026 execution delta (13 August 2026)
+
+The 90-day agent plan lives in `docs/ROADMAP_EXECUTION_2026H2.md`. It does not replace
+this file or `docs/ROADMAP_TERRA_LUNA.md`. Week-1 hygiene started in this session:
+
+- **R1 done (docs only):** dated watchlist + licence column in
+  `docs/ROADMAP_TERRA_LUNA.md` and an addendum in `docs/STATE_OF_THE_ART_2026.md`.
+  No engine was installed, downloaded, or evaluated. Next review: November 2026.
+  S12 shortlist is recalculated at shootout open; nothing is grandfathered.
+- **R2 closed by the owner (13 August 2026):** no GitHub issue or PR against
+  `csslc/PiSA-SR`. PiSA stays **in use** as the isolated CUDA research worker.
+  Still not a managed product slot: no inferred checkpoint licence, no managed
+  download, no weight-bearing bundle until `LICENSE` exists **and** hashes are
+  recorded. Draft issue text remains in `docs/pisasr-setup.md`.
+- **R3 done (docs + code):** JPEG-only gain-map detection (ISO 21496-1 APP2 URN,
+  Adobe `hdrgm:Version`, MPF secondary) records `gain_map` on batch inputs and
+  deliveries. Policy is `strip`. `user-batch-v5` + v4→v5 `legacy-partial` migration;
+  preflight warns and never fails. PNG/TIFF/WebP/HEIC and preservation remain out of
+  scope. JPEG XL stays deferred after 1.0.
+- **R17 drafted as `proposed` only:** `docs/adr/0001-wedge-document-text-first.md`
+  and `docs/adr/0002-two-tier-engine-runtime.md` are not accepted. Catalog adds
+  `windows-ml` (`probe-only`, pending-hardware). DirectML is annotated as a
+  legacy control. No runtime was selected.
+- **R7 done (read-only):** VOSR S0 report is
+  `docs/examples/vosr-admission-report-v1.json`, outcome `research-external-only`.
+  Code is Apache-2.0 at `25fbf8e6`. Weights / SD2.1 VAE / Qwen-Image VAE / DINOv2
+  / decoder remain unhashed. No download, no worker.
+- **R18 done (exploratory smoke):** slot `mflux-seedvr2-7b` shares the 3B worker.
+  2/2 cases succeeded, bundle verified, A/B vs 3B q8 created (unvoted). 7B is not
+  a recommendation. 11-case grid not run. Metal cache still `unqualified`.
+- **R16 done:** `docs/roadmap-state.yaml` is the only item-status source
+  (34 done / 10 partial / 15 open / 1 deferred). `STATUS.md` table is generated;
+  `docs/ROADMAP_TERRA_LUNA.md` is normative. CI:
+  `python scripts/generate_roadmap_state.py --check`.
+- **R15 done:** frozen identifier `hallucination-charts-v1` in
+  `docs/benchmarks/hallucination-charts-v1.md`. CONTRIBUTING has a 30-minute
+  Lanczos evidence walkthrough, executed here: bundle verified,
+  glyph far-field/counter-fill/stroke-deletion = 0, near-field 0.169 (resample).
+  Exploratory only.
+- **R9 done (tooling + control, not an S8 claim):** isolated docTR
+  `python-doctr==1.0.1` + torch 2.13; detector `db_resnet50`
+  `79bd7d70…ca483`, recognizer `crnn_vgg16_bn` `0417f351…c087`. Keys
+  `doctr_*`. Rankers `--engine paddle|doctr`. Control annotation ranking
+  reproduces the Paddle scale-gate: EN ×2 Lanczos 12–0, ×4 SeedVR2 12–0
+  (`evaluations/annotation-ocr-doctr-en/`); FR ×2 Lanczos 8–0, ×4 SeedVR2
+  8–0 (`evaluations/annotation-ocr-doctr-fr/`). Exploratory / uncalibrated.
+  No generic document claim.
+- **§7.2 recorded (13 August 2026): never spend money.** No rented GPU, no paid
+  cloud, no paid API. CUDA waits for the local RTX 4080 and runs last.
+- **§7 owner decisions still open:** R13 (readonly UI), R6 `literature-calibrated`,
+  R17 document wedge, R17 two-tier runtime. Those stay blocked until accepted.
+
+## Roadmap item status
+
+<!-- roadmap-state:start -->
+Source: `docs/roadmap-state.yaml` (updated 2026-08-13).
+This table is generated. Edit the YAML, then run `python scripts/generate_roadmap_state.py`.
+Counts: done 34, partial 10, open 15, deferred 1.
+
+
+| ID | Status | Date | Note |
+| --- | --- | --- | --- |
+| I1 | `done` | 2026-08-11 | Hardening lot on main; release hash reconcile still a release-time step. |
+| I2 | `done` | 2026-08-11 | Historical MFLUX sessions marked precision_unverified; requested/actual dtype split. |
+| I3 | `done` | 2026-08-11 | Worker healthy/poisoned/closed and restart covered. |
+| I4 | `done` | 2026-08-11 | Atomic writers on canonical records. |
+| I5 | `done` | 2026-08-11 | Transactional evidence bundles. |
+| I6 | `done` | 2026-08-11 | Worker stdout/stderr bounds. |
+| I7 | `done` | 2026-08-11 | Worker environment allow-list. |
+| I8 | `done` | 2026-08-11 | Critical tests and extra jobs; unexpected skips fail CI. |
+| I9 | `partial` | 2026-08-13 | safetensors preferred; PiSA pickle quarantined. Checkpoint hashes still open for PiSA. |
+| A1 | `done` | 2026-08-11 | Schema migrations + exported JSON Schema. |
+| A2 | `done` | 2026-08-11 | Machine envelope and events. |
+| A3 | `done` | 2026-08-11 | --json on automatable commands. |
+| A4 | `done` | 2026-08-11 | Uniform exit codes. |
+| A5 | `done` | 2026-08-11 | Hashed preflight and --dry-run. |
+| A6 | `done` | 2026-08-11 | Conflict/overwrite policies. |
+| A7 | `partial` | 2026-08-13 | Multi-asset provenance exists; PiSA/SD2.1 hashes incomplete; MFLUX Metal cache unqualified. |
+| A8 | `deferred` | 2026-08-11 | Local immutable artefacts exist; GitHub immutable releases deferred by owner. |
+| A9 | `done` | 2026-08-11 | Model vs runtime contracts separated. |
+| A10 | `done` | 2026-08-11 | Bundle privacy profiles. |
+| J1 | `done` | 2026-08-11 | Job fingerprint and journal. |
+| J2 | `done` | 2026-08-11 | Progress and conservative ETA. |
+| J3 | `done` | 2026-08-11 | Cooperative cancellation. |
+| J4 | `done` | 2026-08-11 | --resume / --rerun-failed / --retry. |
+| J5 | `done` | 2026-08-11 | User batch. |
+| J6 | `done` | 2026-08-13 | Canonical PNG vs derived delivery; gain-map strip recorded in v5. |
+| J7 | `done` | 2026-08-11 | Intents and versioned recipes. |
+| J8 | `partial` | 2026-08-13 | Headless manager exists; GUI manager is U5. |
+| J9 | `done` | 2026-08-11 | Product geometry targets. |
+| J10 | `done` | 2026-08-11 | Runtime cache identity; MLX Metal cache still unverified. |
+| M1 | `done` | 2026-08-11 | Shared worker callback loop. |
+| M2 | `done` | 2026-08-11 | Shared ranking loader. |
+| M3 | `done` | 2026-08-11 | Metric registry and named profiles. |
+| M4 | `done` | 2026-08-11 | Service layer under CLI. |
+| M5 | `done` | 2026-08-11 | All eleven sub-apps extracted. |
+| M6 | `done` | 2026-08-11 | Strict mypy slice + generated CLI reference. |
+| M7 | `partial` | 2026-08-13 | Catalog + probe exist; bakeoff pending-hardware. Windows ML listed, not selected. ADR 0002 proposed. |
+| M8 | `partial` | 2026-08-13 | Ten evaluator manifests. None human-calibrated. docTR weights pinned; PaddleOCR weights not. |
+| P1 | `done` | 2026-08-11 | Static comparison workspace. |
+| P2 | `done` | 2026-08-11 | Reference-free postprocess sidecar. |
+| P3 | `partial` | 2026-08-13 | Safe 8-bit delivery + gain-map detect/strip. libvips and 16-bit delivery still gated. |
+| P4 | `open` | 2026-08-13 | Explainable advisor waits for G4. |
+| S0 | `done` | 2026-08-13 | Admission gate live. VOSR report is research-external-only. |
+| S1 | `partial` | 2026-08-13 | q8 and 7B q8 smokes exist. Controlled fp16/bf16/q8 replay still open. |
+| S2 | `open` | 2026-08-13 | Waits for local RTX 4080 last. Never rent. |
+| S3 | `open` | 2026-08-13 | Seam calibration needs real tiled CUDA outputs. |
+| S4 | `open` | 2026-08-13 | One rater locally; not a claim-grade study. |
+| S5 | `partial` | 2026-08-13 | float64 ICC protocol + Mac SeedVR2 chart. No 16-bit delivery, no CUDA colour. |
+| S6 | `partial` | 2026-08-13 | Glyph and line charts published as hallucination-charts-v1. Faces/textures/human missing. |
+| S7 | `open` | 2026-08-13 | Degradation-distribution-v1 not specified yet. |
+| S8 | `partial` | 2026-08-13 | Paddle + docTR tooling; FUNSD/XFUND scale-gate seen. Full EN/FR ×2/×4 grid open. |
+| S9 | `open` | 2026-08-13 | Face proxies exist; not a portrait gate. |
+| S10 | `open` | 2026-08-13 | No target-hardware Pareto. 4080 last; Mac timings are not S10. |
+| S11 | `open` | 2026-08-13 | Commercial-challenge export exists; no imported Topaz session. |
+| S12 | `open` | 2026-08-13 | Shortlist recalculated at shootout open. No generative product add. |
+| U1 | `open` | 2026-08-13 | Blocked until §7.1 and G4 rules are settled. |
+| U2 | `open` | 2026-08-13 | No product shell. |
+| U3 | `open` | 2026-08-13 | No product shell. |
+| U4 | `open` | 2026-08-13 | HTML workspace exists; no Tauri viewer unless §7.1 accepted. |
+| U5 | `open` | 2026-08-13 | Headless manager only. |
+| U6 | `open` | 2026-08-13 | CLI history/export only. |
+<!-- roadmap-state:end -->
+
 ## Deliberately pending
 
 - RTX Real-PLKSR and PiSA-SR target scripts;
-- licence resolution and immutable asset hashes for PiSA-SR, SD 2.1 and MFLUX-managed SeedVR2 files;
+- licence resolution and immutable asset hashes for PiSA-SR, SD 2.1 and MFLUX-managed SeedVR2 files
+  (PiSA worker in use; README Apache-2.0 but `LICENSE` 404; owner deferred
+  contacting upstream; hashes still open);
 - calibration of seam thresholds against real tiled/untiled results;
-- full scene-linear/wide-gamut/16-bit colour workflow;
+- engine-roundtrip colour calibration and 16-bit delivery (float64 matrix-shaper protocol exists);
 - safe output EXIF reconstruction;
 - larger human studies with confidence intervals;
 - OSEDiff only after the existing candidates are measured;
@@ -443,6 +605,10 @@ Copy the ZIP to the Windows RTX PC, run `RUN_ME.ps1`, bring back `evidence/realp
 
 ## Next engineering slice
 
-1. optional: real scanned FR docs; more human style raters;
-2. **Later (RTX):** Real-PLKSR smoke + PiSA; cross-engine CUDA↔MLX A/B;
-3. no desktop UI until broader rankings exist (protocol gate).
+Follow `docs/ROADMAP_EXECUTION_2026H2.md`. Unblocked after R1/R2:
+
+1. **Owner:** record the five §7 amendments (or reject them). PiSA upstream contact
+   is deferred — do not nag.
+2. **Owner:** tick accept/reject on ADR 0001 and 0002. Until then they stay proposed.
+3. **Last (local RTX 4080 only, R4):** Real-PLKSR + PiSA research worker. Never rent.
+4. No product UI until §7.1 is accepted; even then R13 is a read-only viewer.

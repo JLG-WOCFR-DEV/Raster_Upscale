@@ -58,16 +58,21 @@ scientifique.
 
 ### Moteurs à mesurer
 
-| Projet officiel | Classe | Ce qu'il apporte | Décision Raster_Upscale |
-| --- | --- | --- | --- |
-| Lanczos | Déterministe | Vitesse, prévisibilité, absence de texture générée | Reste la baseline obligatoire et le mode archive/fidélité. |
-| [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) | CNN/GAN pratique | Tiling, alpha, gris, 16 bits, x2/x4, exécutables ncnn/Vulkan | Ajouter comme contrôle de marché au benchmark RTX ; pas automatiquement comme moteur produit. |
-| [PLKSR / Real-PLKSR](https://github.com/dslisleedh/PLKSR) via [Spandrel](https://github.com/chaiNNer-org/spandrel) | CNN rapide | Bon compromis de déploiement ; Spandrel unifie de nombreuses architectures | Priorité CUDA actuelle confirmée, sous réserve de la provenance et de la licence de chaque poids. |
-| [SwinIR](https://github.com/JingyunLiang/SwinIR) / [HAT](https://github.com/XPixelGroup/HAT) | Transformers fidèles | Références de plafond qualité pour SR classique | Ne les ajouter que si Real-PLKSR laisse un besoin mesuré non couvert. |
-| [SeedVR2](https://github.com/ByteDance-Seed/SeedVR) | DiT génératif one-step, image/vidéo | Très forte reconstruction ; chemin MLX déjà mesuré dans le projet | Conserver comme référence Mac ; l'upstream signale lui-même une sur-génération possible sur entrées peu dégradées. |
-| [PiSA-SR](https://github.com/csslc/PiSA-SR) | Diffusion one-step contrôlable | Sépare fidélité pixel et détail sémantique ; tiling | Recherche externe seulement : le `LICENSE` lié par le README renvoie 404 au snapshot et les assets SD2.1/RAM/checkpoint restent à résoudre. |
-| [OSEDiff](https://github.com/cswry/OSEDiff) | Diffusion one-step | Référence efficace dont dérivent plusieurs travaux suivants | Candidat de shootout, pas nouvelle intégration par défaut ; multi-assets et absence de release versionnée. |
-| [VOSR](https://github.com/cswry/VOSR) | Génératif vision-only 0,5B/1,4B | Variantes one-step, benchmark réel ScreenSR, attention au texte et aux structures | Watchlist prioritaire 2026 après les candidats actuels ; audit séparé du code, poids, VAE et benchmark. |
+| Projet officiel | Classe | Licence (vérifiée le) | Ce qu'il apporte | Décision Raster_Upscale |
+| --- | --- | --- | --- | --- |
+| Lanczos | Déterministe | N/A (filtre, pas de poids) | Vitesse, prévisibilité, absence de texture générée | Reste la baseline obligatoire et le mode archive/fidélité. |
+| [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) | CNN/GAN pratique | code BSD-3-Clause ; poids séparés (13 août 2026) | Tiling, alpha, gris, 16 bits, x2/x4, exécutables ncnn/Vulkan | Ajouter comme contrôle de marché au benchmark RTX ; pas automatiquement comme moteur produit. |
+| [PLKSR / Real-PLKSR](https://github.com/dslisleedh/PLKSR) via [Spandrel](https://github.com/chaiNNer-org/spandrel) | CNN rapide | code Apache-2.0 / MIT selon dépôt ; poids Nomos CC-BY-4.0 déjà pinnés (13 août 2026) | Bon compromis de déploiement ; Spandrel unifie de nombreuses architectures | Priorité CUDA actuelle confirmée, sous réserve de la provenance et de la licence de chaque poids. |
+| [SwinIR](https://github.com/JingyunLiang/SwinIR) / [HAT](https://github.com/XPixelGroup/HAT) | Transformers fidèles | Apache-2.0 (code) ; poids séparés (13 août 2026) | Références de plafond qualité pour SR classique | Ne les ajouter que si Real-PLKSR laisse un besoin mesuré non couvert. |
+| [SeedVR2](https://github.com/ByteDance-Seed/SeedVR) | DiT génératif one-step, image/vidéo | Apache-2.0 amont ; assets HF à hasher (13 août 2026) | Très forte reconstruction ; chemin MLX déjà mesuré dans le projet | Conserver comme référence Mac ; l'upstream signale lui-même une sur-génération possible sur entrées peu dégradées. Le 7B q8 est un smoke exploratoire (R18), pas une recommandation. |
+| [PiSA-SR](https://github.com/csslc/PiSA-SR) | Diffusion one-step contrôlable | README Apache-2.0 ; fichier `LICENSE` 404 (13 août 2026) | Sépare fidélité pixel et détail sémantique ; tiling | Worker CUDA de recherche **en service** ; pas un slot produit. Le `LICENSE` 404 et les assets SD2.1/RAM/checkpoint bloquent seulement le cache géré et le bundle de poids. |
+| [OSEDiff](https://github.com/cswry/OSEDiff) | Diffusion one-step | à auditer fichier par fichier (13 août 2026) | Référence efficace dont dérivent plusieurs travaux suivants | Candidat de shootout, pas nouvelle intégration par défaut ; multi-assets et absence de release versionnée. |
+| [VOSR](https://github.com/cswry/VOSR) | Génératif vision-only 0,5B/1,4B | code Apache-2.0 à `25fbf8e6` ; poids / VAE / DINOv2 à auditer (13 août 2026) | Variantes one-step, benchmark réel ScreenSR, attention au texte et aux structures | S0 exécuté : `research-external-only` (`docs/examples/vosr-admission-report-v1.json`). Pas d'intégration produit. |
+| [ODTSR](https://github.com/RedMediaTech/ODTSR) | STISR / document, base Qwen-Image 20B | Apache-2.0 (13 août 2026) | Fort sur le texte ; CVPR 2026 | Watchlist texte ; S0 seulement si le wedge documentaire est accepté ; base 20B à auditer séparément. |
+| [Thera](https://github.com/prs-eth/thera) | Arbitrary-scale anti-aliasé | Apache-2.0, TMLR 2025 (13 août 2026) | Échelle continue sans aliasing | Watchlist J9 ; pas d'intégration avant un besoin mesuré. |
+| [AuraSR](https://github.com/fal-ai/aura-sr) / AuraSR-v2 | GAN 600M ×4 | CC-BY-SA-4.0 (13 août 2026) | Lane perceptuelle rapide, poids safetensors, architecture Spandrel ≥ 0.4.2 | Admission S0 puis slot conditionnel (R8) ; ShareAlike si redistribution des poids. |
+| TinySR / IFCSR | CNN / recherche compacte | à auditer (13 août 2026) | Veille efficacité | Veille seulement ; pas de S0 avant audit licence. |
+| [FluxSR](https://github.com/JianzeLi-114/FluxSR) | Diffusion, base FLUX.1-dev | exclu : base non commerciale (13 août 2026) | — | Exclu du produit distribuable, même statut que SUPIR/HYPIR. |
 
 La tendance 2025–2026 est le génératif **one-step contrôlable**. Cela ne rend pas les
 pipelines plus fidèles ; cela les rend seulement plus plausibles économiquement. Le shootout
@@ -152,8 +157,11 @@ choix n'est donc pas de cacher ce compromis, mais de le rendre explicite et mesu
 - profils de benchmark fidélité, perception, tâche, risque et coût ;
 - challenge commercial importable avant tout claim comparatif.
 
-À surveiller : VOSR en priorité, puis OSEDiff/PiSA dans un shootout unique ; ncnn vs ONNX
-Runtime pour le chemin portable ; libvips pour les très grandes images.
+À surveiller : VOSR (admission S0 lecture seule possible, R7), AuraSR (S0 conditionnel,
+R8), ODTSR (texte), Thera (échelle arbitraire) et SeedVR2-7B (smoke Mac R18) ; OSEDiff/PiSA
+restent dans un shootout unique dont la shortlist est recalculée à l'ouverture ; ncnn vs
+ONNX Runtime / Windows ML pour le chemin portable ; libvips pour les très grandes images.
+FluxSR reste exclu (base FLUX.1-dev non commerciale), comme SUPIR/HYPIR/StableSR.
 
 À écarter : marketplace, modèles communautaires non curatés, éditeur nodal, éditeur photo
 généraliste, cloud obligatoire, score qualité unique, prompts en mode fidèle, best-of-n avant
@@ -163,3 +171,35 @@ Le sidecar de preuve actuel reste la priorité de provenance. Les
 [Content Credentials C2PA 2.4](https://spec.c2pa.org/specifications/) sont une piste
 d'interopérabilité post-1.0, après définition de l'identité de signature et de la politique
 de metadata ; elles ne remplacent pas les evidence bundles du lab.
+
+## Addendum 13 août 2026
+
+Ce snapshot du 9 août n'est pas réécrit. Les faits suivants ont été revérifiés le 13 août
+2026 sur les sources primaires (voir aussi
+[`ROADMAP_EXECUTION_2026H2.md`](ROADMAP_EXECUTION_2026H2.md) §1). Ils n'admettent aucun
+moteur et ne changent aucune exclusion existante.
+
+- [VOSR](https://github.com/cswry/VOSR) a publié code et checkpoints 0.5B/1.4B one-step le
+  10 avril 2026, avec le benchmark ScreenSR. L'admission S0 lecture seule est possible
+  immédiatement (paquet R7). Les licences des poids et du VAE SD 2.1 restent à auditer
+  fichier par fichier.
+- [mflux 0.18](https://github.com/filipstrand/mflux) expose `seedvr2-3b` **et**
+  `seedvr2-7b`. Un smoke 7B q8 sur Mac est un paquet séparé (R18), statut exploratory.
+- [ODTSR](https://github.com/RedMediaTech/ODTSR) (CVPR 2026, Apache-2.0) et
+  [Thera](https://github.com/prs-eth/thera) (TMLR 2025, Apache-2.0) entrent en watchlist.
+- [AuraSR / AuraSR-v2](https://github.com/fal-ai/aura-sr) : GAN ×4, poids safetensors,
+  CC-BY-SA-4.0, architecture supportée par Spandrel ≥ 0.4.2. Admission S0 puis slot
+  conditionnel (R8). Le ShareAlike se déclenche sur la redistribution des poids, pas sur
+  l'inférence locale.
+- [FluxSR](https://github.com/JianzeLi-114/FluxSR) est exclu : base FLUX.1-dev non
+  commerciale, même statut que SUPIR/HYPIR.
+- TinySR / IFCSR restent en veille ; licences non auditées.
+- DirectML est en « sustained engineering » ; le chemin Windows actif est Windows ML
+  (ONNX Runtime + EP constructeurs, Windows 11 24H2+). Recadrage bakeoff : paquet R17.
+- Les gain maps HDR ISO 21496-1:2025 sont émises par défaut par iPhone/Pixel. Politique
+  de détection + strip : paquet R3. JPEG XL reste différé après 1.0.
+- IQA-PyTorch reste PolyForm Noncommercial 1.0.0 : ne jamais embarquer pyiqa ; implémenter
+  depuis les dépôts d'origine (paquet R14).
+
+Cette watchlist est revue chaque trimestre. Prochaine revue : novembre 2026. La shortlist
+S12 est recalculée à l'ouverture du shootout ; aucun candidat n'est grandfathered.

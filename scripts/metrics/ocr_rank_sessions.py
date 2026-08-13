@@ -13,7 +13,8 @@ from typing import Any
 
 from raster_upscale.metrics.ocr import (
     compute_ocr_consistency_metrics,
-    get_default_ocr_engine,
+    metric_prefix_for_backend,
+    resolve_ocr_engine,
 )
 from raster_upscale.metrics.ranking import (
     load_ranked_runs,
@@ -29,6 +30,7 @@ def _case_rows_from_session(
     include_rois: bool,
 ) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
+    prefix = metric_prefix_for_backend(getattr(engine, "backend", "paddleocr"))
     for ranked in load_ranked_runs(session_dir):
         quality = ranked.run.quality_metrics
         row: dict[str, Any] = {
@@ -39,10 +41,11 @@ def _case_rows_from_session(
             "family": ranked.family,
             "total_seconds": ranked.result.total_seconds,
             "view": "full",
-            "ocr_cer": quality.get("ocr_cer"),
-            "ocr_wer": quality.get("ocr_wer"),
-            "ocr_reference_chars": quality.get("ocr_reference_chars"),
-            "ocr_output_chars": quality.get("ocr_output_chars"),
+            "ocr_engine": prefix,
+            "ocr_cer": quality.get(f"{prefix}_cer"),
+            "ocr_wer": quality.get(f"{prefix}_wer"),
+            "ocr_reference_chars": quality.get(f"{prefix}_reference_chars"),
+            "ocr_output_chars": quality.get(f"{prefix}_output_chars"),
             "reference_psnr_db": quality.get("reference_psnr_db"),
             "reference_lpips_alex": quality.get("reference_lpips_alex"),
         }
@@ -58,10 +61,10 @@ def _case_rows_from_session(
                     ranked.resolve_artifact(artifacts["reference_normalized"]),
                     engine=engine,
                 )
-                row["ocr_cer"] = metrics["ocr_cer"]
-                row["ocr_wer"] = metrics["ocr_wer"]
-                row["ocr_reference_chars"] = metrics["ocr_reference_chars"]
-                row["ocr_output_chars"] = metrics["ocr_output_chars"]
+                row["ocr_cer"] = metrics[f"{prefix}_cer"]
+                row["ocr_wer"] = metrics[f"{prefix}_wer"]
+                row["ocr_reference_chars"] = metrics[f"{prefix}_reference_chars"]
+                row["ocr_output_chars"] = metrics[f"{prefix}_output_chars"]
             except Exception as exc:
                 row["ocr_error"] = f"{type(exc).__name__}: {exc}"
         rows.append(row)
@@ -93,10 +96,11 @@ def _case_rows_from_session(
                         "family": ranked.family,
                         "total_seconds": ranked.result.total_seconds,
                         "view": f"roi:{roi_id}",
-                        "ocr_cer": metrics["ocr_cer"],
-                        "ocr_wer": metrics["ocr_wer"],
-                        "ocr_reference_chars": metrics["ocr_reference_chars"],
-                        "ocr_output_chars": metrics["ocr_output_chars"],
+                        "ocr_engine": prefix,
+                        "ocr_cer": metrics[f"{prefix}_cer"],
+                        "ocr_wer": metrics[f"{prefix}_wer"],
+                        "ocr_reference_chars": metrics[f"{prefix}_reference_chars"],
+                        "ocr_output_chars": metrics[f"{prefix}_output_chars"],
                         "reference_psnr_db": None,
                         "reference_lpips_alex": None,
                     }
@@ -172,9 +176,15 @@ def main() -> int:
     )
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--rois", action="store_true", help="Also score ROI crops")
+    parser.add_argument(
+        "--engine",
+        choices=("paddle", "doctr"),
+        default="paddle",
+        help="OCR engine (default paddle). Use doctr only in the isolated OCR2 env.",
+    )
     args = parser.parse_args()
 
-    engine = get_default_ocr_engine()
+    engine = resolve_ocr_engine(args.engine)
     rows: list[dict[str, Any]] = []
     for session_path in args.session:
         rows.extend(
@@ -188,9 +198,10 @@ def main() -> int:
     summary = _aggregate(rows)
     report = {
         "schema_version": 1,
-        "judge": "paddleocr-cer",
+        "judge": f"{args.engine}-cer",
+        "engine": args.engine,
         "note": (
-            "Automatic OCR judge: lower CER/WER is better. "
+            f"Automatic OCR judge ({args.engine}): lower CER/WER is better. "
             "Cases with <8 reference OCR characters are excluded from aggregates. "
             "Not a human preference study."
         ),
@@ -199,7 +210,7 @@ def main() -> int:
     }
 
     lines = [
-        "# OCR automatic ranking (PaddleOCR CER)",
+        f"# OCR automatic ranking ({args.engine} CER)",
         "",
         report["note"],
         "",

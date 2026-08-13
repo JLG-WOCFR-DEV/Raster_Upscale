@@ -5,7 +5,7 @@ Upscale Lab 0.4 includes a persistent protocol-v2 bridge to the SeedVR2 3B imple
 ## Scope
 
 - platform: Apple Silicon macOS;
-- model slot: `mflux-seedvr2-3b`;
+- model slots: `mflux-seedvr2-3b` and exploratory `mflux-seedvr2-7b`;
 - runtime: native MLX through MFLUX;
 - package version: `mflux==0.18.0`;
 - model lifecycle: one load per benchmark session;
@@ -44,6 +44,15 @@ Probe imports and versions without loading several gigabytes of weights:
 ```
 
 It runs `clean-photo-01` and `technical-seams` in one model session. The first inference can be substantially slower because MFLUX may download and initialise model assets.
+
+Exploratory 7B q8 smoke (same two cases, 16 GiB MLX cache, abort above 20 GiB peak):
+
+```bash
+chmod +x scripts/mflux/run-smoke-7b-q8.sh
+./scripts/mflux/run-smoke-7b-q8.sh
+```
+
+The 7B slot is not a recommendation. The fp16 transformer is about 16.5 GiB on disk.
 
 Equivalent manual command:
 

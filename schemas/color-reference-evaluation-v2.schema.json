@@ -1,0 +1,304 @@
+{
+  "$defs": {
+    "ColorImageEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "bit_depth": {
+          "enum": [
+            8,
+            16
+          ],
+          "title": "Bit Depth",
+          "type": "integer"
+        },
+        "height": {
+          "minimum": 1,
+          "title": "Height",
+          "type": "integer"
+        },
+        "icc_profile_bytes": {
+          "exclusiveMinimum": 0,
+          "title": "Icc Profile Bytes",
+          "type": "integer"
+        },
+        "icc_profile_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Icc Profile Sha256",
+          "type": "string"
+        },
+        "mode": {
+          "const": "RGB",
+          "title": "Mode",
+          "type": "string"
+        },
+        "native_encoding": {
+          "enum": [
+            "uint8",
+            "uint16"
+          ],
+          "title": "Native Encoding",
+          "type": "string"
+        },
+        "profile_class": {
+          "const": "matrix-shaper",
+          "default": "matrix-shaper",
+          "title": "Profile Class",
+          "type": "string"
+        },
+        "profile_color_space": {
+          "minLength": 1,
+          "title": "Profile Color Space",
+          "type": "string"
+        },
+        "profile_connection_space": {
+          "minLength": 1,
+          "title": "Profile Connection Space",
+          "type": "string"
+        },
+        "profile_description": {
+          "minLength": 1,
+          "title": "Profile Description",
+          "type": "string"
+        },
+        "profile_version": {
+          "exclusiveMinimum": 0,
+          "title": "Profile Version",
+          "type": "number"
+        },
+        "role": {
+          "enum": [
+            "output",
+            "reference"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "width": {
+          "minimum": 1,
+          "title": "Width",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "role",
+        "sha256",
+        "width",
+        "height",
+        "mode",
+        "bit_depth",
+        "native_encoding",
+        "icc_profile_sha256",
+        "icc_profile_bytes",
+        "profile_description",
+        "profile_color_space",
+        "profile_connection_space",
+        "profile_version"
+      ],
+      "title": "ColorImageEvidence",
+      "type": "object"
+    },
+    "ColorReferenceMetrics": {
+      "additionalProperties": false,
+      "properties": {
+        "delta_e_2000_max": {
+          "minimum": 0,
+          "title": "Delta E 2000 Max",
+          "type": "number"
+        },
+        "delta_e_2000_mean": {
+          "minimum": 0,
+          "title": "Delta E 2000 Mean",
+          "type": "number"
+        },
+        "delta_e_2000_median": {
+          "minimum": 0,
+          "title": "Delta E 2000 Median",
+          "type": "number"
+        },
+        "delta_e_2000_p95": {
+          "minimum": 0,
+          "title": "Delta E 2000 P95",
+          "type": "number"
+        },
+        "linearized_srgb_mae": {
+          "minimum": 0,
+          "title": "Linearized Srgb Mae",
+          "type": "number"
+        },
+        "linearized_srgb_rmse": {
+          "minimum": 0,
+          "title": "Linearized Srgb Rmse",
+          "type": "number"
+        },
+        "srgb_clip_fraction_delta": {
+          "maximum": 1,
+          "minimum": -1,
+          "title": "Srgb Clip Fraction Delta",
+          "type": "number"
+        },
+        "xyz_d50_mae": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Xyz D50 Mae"
+        },
+        "xyz_d50_rmse": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Xyz D50 Rmse"
+        }
+      },
+      "required": [
+        "delta_e_2000_mean",
+        "delta_e_2000_median",
+        "delta_e_2000_p95",
+        "delta_e_2000_max",
+        "linearized_srgb_mae",
+        "linearized_srgb_rmse",
+        "srgb_clip_fraction_delta"
+      ],
+      "title": "ColorReferenceMetrics",
+      "type": "object"
+    }
+  },
+  "$id": "https://raster-upscale.local/schemas/color-reference-evaluation-v2.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "calibration": {
+      "const": "uncalibrated",
+      "default": "uncalibrated",
+      "title": "Calibration",
+      "type": "string"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "document_type": {
+      "const": "color-reference-evaluation",
+      "default": "color-reference-evaluation",
+      "title": "Document Type",
+      "type": "string"
+    },
+    "lab_connection_space": {
+      "enum": [
+        "CIELAB-D50-8bit",
+        "CIELAB-D50-float64"
+      ],
+      "title": "Lab Connection Space",
+      "type": "string"
+    },
+    "limitations": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Limitations",
+      "type": "array"
+    },
+    "linear_comparison_space": {
+      "enum": [
+        "ICC-to-sRGB-8bit-then-IEC-61966-2-1-EOTF",
+        "ICC-matrix-XYZ-D50-float64"
+      ],
+      "title": "Linear Comparison Space",
+      "type": "string"
+    },
+    "metrics": {
+      "$ref": "#/$defs/ColorReferenceMetrics"
+    },
+    "output": {
+      "$ref": "#/$defs/ColorImageEvidence"
+    },
+    "protocol": {
+      "default": "icc-lab-d50-deltae00-v2",
+      "enum": [
+        "icc-lab-d50-deltae00-v1",
+        "icc-lab-d50-deltae00-v2"
+      ],
+      "title": "Protocol",
+      "type": "string"
+    },
+    "qualification_status": {
+      "const": "exploratory",
+      "default": "exploratory",
+      "title": "Qualification Status",
+      "type": "string"
+    },
+    "reference": {
+      "$ref": "#/$defs/ColorImageEvidence"
+    },
+    "rendering_intent": {
+      "enum": [
+        "relative-colorimetric-bpc",
+        "relative-colorimetric"
+      ],
+      "title": "Rendering Intent",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 2,
+      "default": 2,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "transform_engine": {
+      "enum": [
+        "Pillow-ImageCms-LittleCMS",
+        "matrix-shaper-float64"
+      ],
+      "title": "Transform Engine",
+      "type": "string"
+    },
+    "transform_engine_version": {
+      "minLength": 1,
+      "title": "Transform Engine Version",
+      "type": "string"
+    },
+    "transform_precision_status": {
+      "enum": [
+        "quantized-8-bit",
+        "float64-lab"
+      ],
+      "title": "Transform Precision Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "created_at",
+    "transform_engine",
+    "transform_engine_version",
+    "rendering_intent",
+    "lab_connection_space",
+    "linear_comparison_space",
+    "transform_precision_status",
+    "output",
+    "reference",
+    "metrics",
+    "limitations"
+  ],
+  "title": "ColorReferenceEvaluation",
+  "type": "object"
+}

@@ -88,10 +88,17 @@ encoded and orientation-normalized input geometry, records metadata presence, an
 derived artifact after encoding. The optional Pillow/libvips benchmark runs out of process and
 can produce evidence without making libvips a runtime dependency or selecting a winner.
 
-The exploratory color boundary is separate again: it requires embedded ICC profiles, binds their
-hashes, converts each input through LittleCMS to Lab D50, and records raw CIEDE2000 plus a separately
-named linearized-sRGB diagnostic. It refuses higher-depth input while the current ImageCms path
-would quantize it, and never upgrades this evidence to a pass/fail decision.
+The exploratory color boundary is separate again: it requires embedded matrix ICC profiles, binds
+their hashes, transforms encoded RGB to CIELAB D50 in float64, and records CIEDE2000 plus XYZ D50
+and a separately named linearized-sRGB diagnostic. It accepts 8-bit and native 16-bit RGB PNG.
+A Lanczos engine roundtrip measures ICC/bit-depth transport and patch-interior Delta-E without
+a product threshold. 16-bit sources are refused on the execution path. 16-bit delivery and
+`--color` remain disabled.
+
+Exploratory S6 charts stay outside the product judges: a font-free digit mask records
+far-field addition, counter-fill and stroke deletion; a Bresenham H/V/diagonal mask
+records far-field addition, stroke breaks, corridor ink, shaft beading and
+junction halo. Neither emits a score or best-of-n ranking.
 
 The backend-schema, machine-contract, migration, worker-protocol, and application-service boundary is
 checked with strict mypy settings on Python 3.12. This deliberately narrow scope is a ratchet: new

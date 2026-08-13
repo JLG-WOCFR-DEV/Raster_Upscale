@@ -33,7 +33,7 @@ jobs:
           python -m pip check
       - name: Ruff
         if: matrix.python-version == '3.13' && matrix.os == 'ubuntu-latest'
-        run: ruff check src tests scripts/metrics scripts/generate_cli_reference.py
+        run: ruff check src tests scripts/metrics scripts/generate_cli_reference.py scripts/generate_roadmap_state.py
       - name: Mypy strict contracts
         if: matrix.python-version == '3.12' && matrix.os == 'ubuntu-latest'
         run: >-
@@ -45,6 +45,9 @@ jobs:
       - name: Generated CLI reference
         if: matrix.python-version == '3.12' && matrix.os == 'ubuntu-latest'
         run: python scripts/generate_cli_reference.py --check
+      - name: Generated roadmap state
+        if: matrix.python-version == '3.12' && matrix.os == 'ubuntu-latest'
+        run: python scripts/generate_roadmap_state.py --check
       - name: Pytest with coverage gate
         if: matrix.python-version == '3.12' && matrix.os == 'ubuntu-latest'
         run: >-
@@ -155,7 +158,7 @@ jobs:
           python -m pip install --no-deps --target "$smoke/site" "$wheel"
           cd "$smoke"
           PYTHONPATH="$smoke/site" python -m raster_upscale version --json
-          PYTHONPATH="$smoke/site" python -c 'from raster_upscale.manifests.repository import ManifestRepository; assert len(ManifestRepository().all()) == 8'
+          PYTHONPATH="$smoke/site" python -c 'from raster_upscale.manifests.repository import ManifestRepository; assert len(ManifestRepository().all()) == 10'
       - name: Upload exact CI distributions
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:

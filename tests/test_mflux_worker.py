@@ -6,7 +6,7 @@ import types
 from pathlib import Path
 
 import pytest
-from PIL import Image
+from PIL import Image, ImageCms
 
 from raster_upscale.manifests.repository import ManifestRepository
 from raster_upscale.workers import mflux_seedvr2_persistent as mflux
@@ -78,6 +78,10 @@ def _install_fake_mflux(monkeypatch: pytest.MonkeyPatch) -> types.ModuleType:
         @staticmethod
         def seedvr2_3b() -> str:
             return "seedvr2-3b-config"
+
+        @staticmethod
+        def seedvr2_7b() -> str:
+            return "seedvr2-7b-config"
 
     config.ModelConfig = FakeModelConfig
     mx.model_config_class = FakeModelConfig
@@ -193,6 +197,104 @@ def test_mflux_engine_persists_model_and_normalises_exact_geometry(
 
     engine.close()
     assert mx.clear_count == 1
+
+
+def test_mflux_engine_selects_7b_config_from_model_id(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("RASTER_UPSCALE_ALLOW_NON_APPLE_MFLUX", "1")
+    monkeypatch.setattr(
+        "raster_upscale.workers.mflux_seedvr2_persistent.package_metadata.version",
+        lambda name: EXPECTED_MFLUX_VERSION,
+    )
+    _install_fake_mflux(monkeypatch)
+    _FakeSeedVR2.constructor_calls.clear()
+    command = PersistentCommand(
+        event="load",
+        model_id="mflux-seedvr2-7b",
+        session_directory="/tmp/mflux-test-session-7b",
+        device="mlx",
+        dtype="fp16",
+        seed=17,
+        parameters={"quantize_bits": 8, "mlx_cache_limit_gb": 16},
+        manifest=ManifestRepository().get("mflux-seedvr2-7b").model_dump(mode="json"),
+    )
+
+    engine = MFluxSeedVR2Engine(command)
+
+    assert engine.metrics()["engine"] == "mflux-seedvr2-7b"
+    assert _FakeSeedVR2.constructor_calls == [
+        {"model_config": "seedvr2-7b-config", "quantize": 8}
+    ]
+    engine.close()
+
+
+def test_mflux_7b_aborts_when_peak_memory_exceeds_threshold(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("RASTER_UPSCALE_ALLOW_NON_APPLE_MFLUX", "1")
+    monkeypatch.setattr(
+        "raster_upscale.workers.mflux_seedvr2_persistent.package_metadata.version",
+        lambda name: EXPECTED_MFLUX_VERSION,
+    )
+    mx = _install_fake_mflux(monkeypatch)
+    mx.get_peak_memory = lambda: 22 * 1024**3
+    command = PersistentCommand(
+        event="load",
+        model_id="mflux-seedvr2-7b",
+        session_directory="/tmp/mflux-test-session-7b-oom",
+        device="mlx",
+        dtype="fp16",
+        seed=17,
+        parameters={"quantize_bits": 8},
+        manifest=ManifestRepository().get("mflux-seedvr2-7b").model_dump(mode="json"),
+    )
+
+    with pytest.raises(MFluxConfigurationError, match="abort threshold"):
+        MFluxSeedVR2Engine(command)
+
+
+def test_mflux_engine_preserves_source_icc_profile(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("RASTER_UPSCALE_ALLOW_NON_APPLE_MFLUX", "1")
+    monkeypatch.setattr(
+        "raster_upscale.workers.mflux_seedvr2_persistent.package_metadata.version",
+        lambda name: EXPECTED_MFLUX_VERSION,
+    )
+    _install_fake_mflux(monkeypatch)
+    engine = MFluxSeedVR2Engine(_load_command())
+    profile = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+    source_path = tmp_path / "profiled.png"
+    Image.new("RGB", (16, 12), (20, 30, 40)).save(source_path, icc_profile=profile)
+    output_path = tmp_path / "run" / "artifacts" / "output.png"
+    request = WorkerRequest(
+        protocol_version=2,
+        request_id="request-icc",
+        model_id="mflux-seedvr2-3b",
+        input_path=str(source_path),
+        output_path=str(output_path),
+        run_directory=str(tmp_path / "run"),
+        device="mlx",
+        dtype="fp16",
+        seed=7,
+        geometry=WorkerGeometry(
+            source_width=16,
+            source_height=12,
+            target_width=32,
+            target_height=24,
+            effective_scale_x=2.0,
+            effective_scale_y=2.0,
+        ),
+        parameters={},
+    )
+
+    engine.infer(request)
+
+    with Image.open(output_path) as result:
+        assert result.info.get("icc_profile") == profile
+    engine.close()
 
 
 def test_mflux_engine_rejects_unpinned_runtime(monkeypatch: pytest.MonkeyPatch) -> None:

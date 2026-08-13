@@ -10,9 +10,18 @@ from raster_upscale.backends.schema import BackendCatalog, BackendProbeReport
 from raster_upscale.batch.schema import BatchRecord
 from raster_upscale.benchmark.schema import BenchmarkSessionRecord
 from raster_upscale.bundles.schema import EvidenceBundleManifest
-from raster_upscale.color.schema import ColorReferenceEvaluation
+from raster_upscale.color.schema import (
+    ColorEngineRoundtrip,
+    ColorEngineRoundtripComparison,
+    ColorReferenceEvaluation,
+)
 from raster_upscale.comparison.schema import ComparisonWorkspaceRecord
 from raster_upscale.contracts.machine import MACHINE_EVENT_ADAPTER, MachineResultEnvelope
+from raster_upscale.hallucination.schema import (
+    GlyphHallucinationEvaluation,
+    GlyphHallucinationSeedStudy,
+    LineHallucinationEvaluation,
+)
 from raster_upscale.image.io_benchmark import ImageIoBenchmarkRecord
 from raster_upscale.jobs.schema import JobJournalRecord
 from raster_upscale.manifests.schema import ModelManifest
@@ -34,7 +43,12 @@ def exported_json_schemas() -> dict[str, dict[str, Any]]:
         "run-record-v5.schema.json": RunRecord,
         "benchmark-session-v5.schema.json": BenchmarkSessionRecord,
         "comparison-workspace-v2.schema.json": ComparisonWorkspaceRecord,
-        "color-reference-evaluation-v1.schema.json": ColorReferenceEvaluation,
+        "color-reference-evaluation-v2.schema.json": ColorReferenceEvaluation,
+        "color-engine-roundtrip-v1.schema.json": ColorEngineRoundtrip,
+        "color-engine-roundtrip-comparison-v1.schema.json": ColorEngineRoundtripComparison,
+        "glyph-hallucination-evaluation-v2.schema.json": GlyphHallucinationEvaluation,
+        "glyph-hallucination-seed-study-v1.schema.json": GlyphHallucinationSeedStudy,
+        "line-hallucination-evaluation-v2.schema.json": LineHallucinationEvaluation,
         "evidence-bundle-v3.schema.json": EvidenceBundleManifest,
         "evaluator-catalog-v1.schema.json": EvaluatorCatalog,
         "evaluator-snapshot-v1.schema.json": EvaluatorSnapshot,
@@ -45,7 +59,7 @@ def exported_json_schemas() -> dict[str, dict[str, Any]]:
         "postprocess-diagnostics-v1.schema.json": PostprocessDiagnosticRecord,
         "job-journal-v1.schema.json": JobJournalRecord,
         "image-io-benchmark-v1.schema.json": ImageIoBenchmarkRecord,
-        "user-batch-v4.schema.json": BatchRecord,
+        "user-batch-v5.schema.json": BatchRecord,
         "upscale-recipe-v1.schema.json": UpscaleRecipe,
         "metric-catalog-v1.schema.json": MetricCatalog,
     }

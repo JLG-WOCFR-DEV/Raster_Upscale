@@ -6,7 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from PIL import Image
+from PIL import Image, ImageCms
 
 from raster_upscale.workers import pisasr_persistent as pisa
 from raster_upscale.workers.protocol import (
@@ -142,7 +142,8 @@ def test_pisasr_run_request_writes_success_and_failure_responses(tmp_path: Path)
 
 def test_pisasr_infer_contract_with_mocked_torch_runtime(tmp_path: Path) -> None:
     input_path = tmp_path / "input.png"
-    Image.new("RGB", (8, 8), (20, 30, 40)).save(input_path)
+    profile = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+    Image.new("RGB", (8, 8), (20, 30, 40)).save(input_path, icc_profile=profile)
     request = _worker_request(tmp_path).model_copy(
         update={"parameters": {"color_fix": "adain"}}
     )
@@ -223,7 +224,9 @@ def test_pisasr_infer_contract_with_mocked_torch_runtime(tmp_path: Path) -> None
     output_path, metrics, warnings = engine.infer(request)
 
     assert output_path.is_file()
-    assert Image.open(output_path).size == (32, 32)
+    with Image.open(output_path) as result:
+        assert result.size == (32, 32)
+        assert result.info.get("icc_profile") == profile
     assert color_calls == [((64, 64), (64, 64))]
     assert metrics["upstream_inference_seconds"] == 0.25
     assert metrics["gpu_peak_memory_mb"] == 16.0

@@ -17,6 +17,7 @@ from typing import Any
 import psutil
 from PIL import Image, ImageCms
 
+from raster_upscale.color.icc import freeze_icc_creation_datetime
 from raster_upscale.image.io import inspect_image, sha256_file
 from raster_upscale.image.io_benchmark import (
     ImageIoBackendProbe,
@@ -151,7 +152,9 @@ def main() -> None:
 
 def _generate_fixtures(directory: Path, edge: int, *, overwrite: bool) -> list[Path]:
     directory.mkdir(parents=True, exist_ok=True)
-    icc = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+    icc = freeze_icc_creation_datetime(
+        ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+    )
     rgb = directory / "large-rgb-icc.png"
     rgba = directory / "large-rgba.png"
     sixteen = directory / "large-gray16.tif"

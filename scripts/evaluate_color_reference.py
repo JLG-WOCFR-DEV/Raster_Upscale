@@ -10,7 +10,10 @@ from raster_upscale.storage import write_json_atomic
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Run the exploratory ICC-aware color reference protocol."
+        description=(
+            "Run the exploratory ICC matrix-shaper color reference protocol "
+            "(float64 Lab D50, 8-bit or 16-bit RGB)."
+        )
     )
     parser.add_argument("--output-image", type=Path, required=True)
     parser.add_argument("--reference-image", type=Path, required=True)

@@ -1,0 +1,59 @@
+schema_version: 2
+id: vosr
+display_name: VOSR
+status: planned
+model:
+  family: diffusion-one-step
+  task: image-super-resolution
+  domains: [general, photo, illustration-screen, document-text]
+  native_scales: [4]
+  arbitrary_target_size: false
+  channels: {input: [rgb], output: [rgb], alpha: unsupported}
+  deterministic_seed: true
+  tiling: {pixel: true, latent: false, vae: false}
+  implementation:
+    repository: https://github.com/cswry/VOSR
+    revision: 25fbf8e6cb9656b8991c24474f408bdce6fcb1b1
+    code_license: Apache-2.0
+    python: "3.8"
+  checkpoint:
+    source: https://huggingface.co/CSWRY/VOSR
+    revision: null
+    sha256: null
+    filename: null
+    size_bytes: null
+    license: review-required
+    license_url: https://github.com/cswry/VOSR/blob/main/LICENSE
+    redistributable: false
+    commercial_use: null
+    serialization: other
+  base_models:
+    - {source: stabilityai/stable-diffusion-2-1-base, revision: null, sha256: null, license: openrail-review-required, redistributable: false, commercial_use: null, serialization: other}
+    - {source: Qwen/Qwen-Image, revision: null, sha256: null, license: review-required, redistributable: false, commercial_use: null, serialization: other}
+    - {source: facebookresearch/dinov2, revision: null, sha256: null, license: review-required, redistributable: false, commercial_use: null, serialization: other}
+    - {source: VOSR sd21_lwdecoder.pth, revision: null, sha256: null, license: review-required, redistributable: false, commercial_use: null, serialization: pickle}
+runtime:
+  id: vosr-pytorch
+  framework: pytorch-diffusers
+  adapter: external
+  execution: external-one-shot
+  providers:
+    - {id: torch-cuda, device: cuda, dtypes: [fp16, bf16, fp32]}
+  conversion: {mode: load-time, format: torch-module, cacheable: true}
+  cache:
+    mode: hybrid
+    scope: global
+    key_fields: [weights, runtime, provider, device, driver, dtype, quantization, tiling, shapes]
+  external_worker:
+    protocol_version: 1
+    mode: one-shot
+    command: null
+    environment: env-vosr
+  contract_status: declared
+notes:
+  - S0 research-external gate only. Not a product slot. No worker, no download, no managed cache.
+  - Code LICENSE is Apache-2.0 at revision 25fbf8e6. Weights, VAEs, decoder, DINOv2, and
+    ScreenSR data have separate terms (upstream README, 12 April 2026).
+  - 0.5B uses SD 2.1 VAE + sd21_lwdecoder.pth; 1.4B uses Qwen-Image VAE 2D. Licences are
+    not inferred from the code LICENSE.
+  - Inference documents --tile_size 512. No MLX path.

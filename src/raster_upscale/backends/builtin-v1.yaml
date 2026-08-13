@@ -91,6 +91,35 @@ backends:
       isolation_required_for_risky_formats: true
       notes:
         - Requested and actual execution providers must match; CPU fallback is a failed qualification.
+        - DirectML is Microsoft sustained engineering and cannot be the final Windows target.
+          It remains a legacy control measurement in the bakeoff.
+
+  - id: windows-ml
+    display_name: Windows ML
+    framework: windows-ml
+    integration_status: candidate
+    qualification_status: probe-only
+    probe_kind: onnxruntime
+    repository: https://onnxruntime.ai/docs/get-started/with-windows.html
+    code_licenses: [MIT]
+    packages:
+      - {distribution: onnxruntime, import_name: onnxruntime, version_constraint: null}
+    providers:
+      - {id: winml-cpu, device: cpu, platforms: [windows], dtypes: [fp32], upstream_provider: CPUExecutionProvider}
+      - {id: winml-cuda, device: cuda, platforms: [windows], dtypes: [fp16, fp32], upstream_provider: CUDAExecutionProvider}
+      - {id: winml-qnn, device: npu, platforms: [windows], dtypes: [fp16, fp32], upstream_provider: QNNExecutionProvider}
+      - {id: winml-openvino, device: openvino, platforms: [windows], dtypes: [fp16, fp32], upstream_provider: OpenVINOExecutionProvider}
+    conversion_formats: [onnx]
+    security:
+      safe_model_formats: [onnx]
+      risky_model_formats: [external-custom-op-library]
+      arbitrary_model_loading: true
+      isolation_required_for_risky_formats: true
+      notes:
+        - Windows 11 24H2+ ONNX Runtime with vendor execution providers.
+        - Probe reuses ORT provider discovery. It does not qualify Windows ML.
+    notes:
+      - Qualification status is pending-hardware. No runtime is selected.
 
   - id: ncnn
     display_name: ncnn
@@ -120,9 +149,10 @@ bakeoff:
   candidate_backends: [onnxruntime, ncnn]
   fixture_model_id: realplksr-nomos-webphoto-4x
   required_targets:
-    - windows-nvidia-cuda-vulkan
-    - windows-amd-directml-vulkan
-    - windows-intel-directml-openvino-vulkan
+    - windows-nvidia-winml-cuda-vulkan
+    - windows-amd-winml-vulkan
+    - windows-intel-winml-openvino-vulkan
+    - windows-directml-legacy-control
     - macos-apple-silicon-coreml-vulkan-cpu
     - linux-cpu
   warmup_runs: 2
