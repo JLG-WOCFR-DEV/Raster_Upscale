@@ -4,46 +4,45 @@ Owner decision (13 August 2026): **dual OCR is enough to judge the document
 task**. Human raters are not required to close this local tranche. OCR still
 does **not** judge look, artifacts, or product preference.
 
-Rebuilt with `scripts/metrics/document_gate_report.py` from Paddle and docTR
-ranks that include a **native LR** condition. JSON: `docs/examples/document-gate-v1.json`.
+JSON: `docs/examples/document-gate-v1.json`.
 
-Field exact here is **page-presence** of the normalized GT string, not a per-box crop OCR.
+Field exact is **page-presence** of the normalized GT string, not per-box crop OCR.
+Synthetic GT is the frozen renderer copy in `synthetic_document_gt.py`.
 
-## Page CER (primary task judge)
+## Page CER — real scans (FUNSD EN / XFUND FR, JPEG 50)
 
-Both OCR engines agree on Seed vs Lanczos. Native LR is now scored on both.
+Both OCR engines agree on Seed vs Lanczos. n = 12 EN / 8 FR per scale.
 
-| lang | OCR | ×2 Seed vs Lanczos | ×2 vs LR | ×4 Seed vs Lanczos | ×4 vs LR |
-|------|-----|--------------------|----------|--------------------|----------|
-| EN | Paddle | **Lanczos 12–0** | Lanczos beats LR; Seed loses to LR | **Seed 12–0** | both beat LR |
-| EN | docTR | **Lanczos 12–0** | LR beats Lanczos 6–5; Seed loses to LR 12–0 | **Seed 12–0** | both beat LR 12–0 |
-| FR | Paddle | **Lanczos 8–0** | **LR beats both** | **Seed 8–0** | both beat LR |
-| FR | docTR | **Lanczos 8–0** | Lanczos beats LR 6–2; Seed loses to LR 8–0 | **Seed 8–0** | both beat LR |
+| lang | ×2 Seed vs Lanczos | ×2 vs LR | ×4 Seed vs Lanczos | ×4 vs LR |
+|------|--------------------|----------|--------------------|----------|
+| EN | **Lanczos 12–0** | Seed loses to LR | **Seed 12–0** | both beat LR |
+| FR | **Lanczos 8–0** | Seed loses to LR | **Seed 8–0** | both beat LR |
 
-Stable calls:
+FR ×2 Lanczos vs LR still disagrees across OCR (Paddle: LR; docTR: Lanczos).
 
-- Mild ×2 page text → **Lanczos**, never Seed (Seed loses to the raw LR on every OCR).
-- Heavy ×4 page text → **SeedVR2 q8**.
-- FR ×2 “leave as LR” is **Paddle-only**. docTR prefers Lanczos over LR there. Do not claim a cross-OCR LR default for French ×2.
+## Page CER — synthetic text-ui (R10, 1 medoid × 3 severities)
+
+SeedVR2 6/6 `…/20260813T201735Z_mflux-seedvr2-3b_59b5afa3`. n = 1 per cell.
+
+| scale | Both OCR agree | Notes |
+|------:|----------------|-------|
+| ×4 | **Seed** on mild / moderate / severe | Same direction as real ×4 |
+| ×2 mild | **Lanczos** | Same direction as real ×2 |
+| ×2 moderate / severe | **no** | Paddle vs docTR disagree; do not claim |
 
 ## Digit CER
 
-×2: both OCR engines prefer Lanczos (and often the LR over Seed).  
-×4: **the two OCR engines disagree** (docTR Seed, Paddle tie EN / Lanczos FR). No digit default at ×4.
-
-## Field presence
-
-Tracks page CER: ×2 Lanczos, ×4 Seed, both OCR engines. Absolute rates stay low.
+×2 prefers Lanczos / LR. ×4 is **not** stable across OCR engines. No digit default at ×4.
 
 ## What this authorises
 
-- Per-stratum document **task** calls named above.
-- “Do not run SeedVR2 on a mildly degraded scan” is the strongest cross-OCR native-LR result.
+- Real scans, page CER: mild ×2 → Lanczos (never Seed); heavy ×4 → SeedVR2 q8.
+- Synthetic ×4 page CER: same direction as real, n=1, exploratory.
+- “Do not run Seed on a mildly degraded document” holds on real and on synthetic ×2 mild.
 
 ## What this does not authorise
 
 - A single product default
-- Averaging ×2 with ×4, EN with FR, or CER with digits
-- Look / artifact / overall preference
-- S11 commercial claims
-- Generic “better OCR” without naming the stratum
+- Averaging ×2 with ×4 or real with synthetic
+- A synthetic ×2 moderate/severe claim
+- Look / artifact preference, S4, G4, S11

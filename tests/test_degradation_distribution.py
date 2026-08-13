@@ -148,6 +148,9 @@ def test_campaign_manifest_loads() -> None:
     assert manifest.id == "degradation-distribution-v1"
     assert [item.id for item in manifest.benchmarks] == ["lanczos", "seedvr2-q8"]
     assert "matrix_slice" in manifest.judges
+    text = load_campaign(root / "campaigns" / "degradation-distribution-text-ui.yaml")
+    assert len(text.benchmarks[0].case_ids) == 6
+    assert all(cid.startswith("text-ui-document-01-") for cid in text.benchmarks[0].case_ids)
 
 
 def test_spec_rejects_future_schema() -> None:

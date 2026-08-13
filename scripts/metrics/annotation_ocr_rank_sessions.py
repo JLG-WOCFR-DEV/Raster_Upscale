@@ -17,6 +17,11 @@ import re
 from pathlib import Path
 from typing import Any
 
+from raster_upscale.corpus.synthetic_document_gt import (
+    parse_synthetic_document_case,
+    synthetic_document_fields,
+    synthetic_document_text,
+)
 from raster_upscale.metrics.ocr import (
     compute_ocr_consistency_metrics,
     metric_prefix_for_backend,
@@ -59,7 +64,9 @@ def _metric_row(
     ann_path: Path,
     prefix: str,
     metrics: dict[str, Any],
-    parsed: re.Match[str] | None,
+    scale: int | None,
+    jpeg: int | None,
+    severity: str | None,
     model_id: str | None = None,
 ) -> dict[str, Any]:
     return {
@@ -70,8 +77,9 @@ def _metric_row(
         "family": ranked.family,
         "total_seconds": ranked.result.total_seconds,
         "page": page,
-        "scale": int(parsed.group("scale")) if parsed else None,
-        "jpeg": int(parsed.group("jpeg")) if parsed else None,
+        "scale": scale,
+        "jpeg": jpeg,
+        "severity": severity,
         "annotation_file": ann_path.name,
         "ocr_engine": prefix,
         "ocr_cer_gt": metrics.get(f"{prefix}_cer"),
@@ -93,40 +101,53 @@ def _session_rows(
     engine: Any,
     score_input: bool,
     scored_inputs: set[str],
+    allow_synthetic: bool,
 ) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     for ranked in load_ranked_runs(session_dir):
         case_id = ranked.case_id
-        page = _page_from_case(case_id)
-        if not page:
-            continue
-        # FUNSD files use original stem with possible underscores; try variants
-        candidates = [
-            annotations_dir / f"{page}.json",
-            annotations_dir / f"{page.replace('-', '_')}.json",
-            annotations_dir / f"{page.replace('_', '-')}.json",
-        ]
-        # also match inventory-style zero-padded ids
-        ann_path = next((p for p in candidates if p.is_file()), None)
-        if ann_path is None:
-            # fuzzy: any annotation whose stem equals page ignoring separators
-            flat = re.sub(r"[^a-z0-9]", "", page.lower())
-            for path in annotations_dir.glob("*.json"):
-                if re.sub(r"[^a-z0-9]", "", path.stem.lower()) == flat:
-                    ann_path = path
-                    break
-        if ann_path is None:
-            rows.append(
-                {
-                    "label": ranked.label,
-                    "case_id": case_id,
-                    "error": f"missing annotation for page={page}",
-                }
-            )
-            continue
-        payload = json.loads(ann_path.read_text(encoding="utf-8"))
-        fields = parse_form_fields(payload)
-        gt = _annotation_text(ann_path)
+        synth = parse_synthetic_document_case(case_id) if allow_synthetic else None
+        if synth is not None:
+            variant = int(synth["variant"])
+            fields = synthetic_document_fields(variant)
+            gt = synthetic_document_text(variant)
+            page = f"text-ui-document-{variant:02d}"
+            ann_path = Path(f"synthetic://text-ui-document-{variant:02d}")
+            scale = int(synth["scale"])
+            jpeg = synth["jpeg"] if isinstance(synth["jpeg"], int) else None
+            severity = str(synth["severity"] or "") or None
+        else:
+            page = _page_from_case(case_id)
+            if not page:
+                continue
+            candidates = [
+                annotations_dir / f"{page}.json",
+                annotations_dir / f"{page.replace('-', '_')}.json",
+                annotations_dir / f"{page.replace('_', '-')}.json",
+            ]
+            ann_path = next((p for p in candidates if p.is_file()), None)
+            if ann_path is None:
+                flat = re.sub(r"[^a-z0-9]", "", page.lower())
+                for path in annotations_dir.glob("*.json"):
+                    if re.sub(r"[^a-z0-9]", "", path.stem.lower()) == flat:
+                        ann_path = path
+                        break
+            if ann_path is None:
+                rows.append(
+                    {
+                        "label": ranked.label,
+                        "case_id": case_id,
+                        "error": f"missing annotation for page={page}",
+                    }
+                )
+                continue
+            payload = json.loads(ann_path.read_text(encoding="utf-8"))
+            fields = parse_form_fields(payload)
+            gt = _annotation_text(ann_path)
+            parsed = _CASE_RE.match(case_id)
+            scale = int(parsed.group("scale")) if parsed else None
+            jpeg = int(parsed.group("jpeg")) if parsed else None
+            severity = None
         if len(gt) < 8:
             continue
         out_rel = ranked.run.artifacts.get("output")
@@ -136,7 +157,6 @@ def _session_rows(
         if not out_path.is_file():
             continue
         prefix = metric_prefix_for_backend(getattr(engine, "backend", "paddleocr"))
-        parsed = _CASE_RE.match(case_id)
         try:
             metrics = compute_ocr_consistency_metrics(
                 out_path,
@@ -163,7 +183,9 @@ def _session_rows(
                 ann_path=ann_path,
                 prefix=prefix,
                 metrics=metrics,
-                parsed=parsed,
+                scale=scale,
+                jpeg=jpeg,
+                severity=severity,
             )
         )
         if score_input and case_id not in scored_inputs:
@@ -199,7 +221,9 @@ def _session_rows(
                                 ann_path=ann_path,
                                 prefix=prefix,
                                 metrics=lr_metrics,
-                                parsed=parsed,
+                                scale=scale,
+                                jpeg=jpeg,
+                                severity=severity,
                                 model_id="native-lr",
                             )
                         )
@@ -270,9 +294,14 @@ def main() -> int:
         help="Also OCR the LR input as a native-lr baseline (once per case).",
     )
     parser.add_argument("--lang", default="en", help="OCR language (en or fr).")
+    parser.add_argument(
+        "--synthetic-text-ui",
+        action="store_true",
+        help="Score synthetic text-ui-document-* cases against frozen renderer GT.",
+    )
     args = parser.parse_args()
     annotations = args.annotations.resolve()
-    if not annotations.is_dir():
+    if not args.synthetic_text_ui and not annotations.is_dir():
         raise SystemExit(f"Annotations directory not found: {annotations}")
 
     engine = resolve_ocr_engine(args.engine, lang=args.lang)
@@ -286,6 +315,7 @@ def main() -> int:
                 engine=engine,
                 score_input=args.score_input,
                 scored_inputs=scored_inputs,
+                allow_synthetic=args.synthetic_text_ui,
             )
         )
     summary = _aggregate(rows)

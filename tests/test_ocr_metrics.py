@@ -89,6 +89,23 @@ def test_field_exact_and_digit_cer() -> None:
     assert doctr["doctr_field_exact_rate"] == 1.0
 
 
+def test_synthetic_document_gt_matches_renderer_copy() -> None:
+    from raster_upscale.corpus.synthetic_document_gt import (
+        parse_synthetic_document_case,
+        synthetic_document_text,
+    )
+
+    parsed = parse_synthetic_document_case("text-ui-document-01-s4-sevsevere-m1")
+    assert parsed is not None
+    assert parsed["variant"] == 1
+    assert parsed["scale"] == 4
+    assert parsed["severity"] == "severe"
+    text = synthetic_document_text(1)
+    assert "UPSCALE / CASE 01" in text
+    assert "ABCDEF 0123456789" in text
+    assert "No invented glyphs" in text
+
+
 def test_field_presence_uses_page_transcription() -> None:
     fields = [
         AnnotationField(id="a", text="INV-100", box=(0, 0, 10, 10)),

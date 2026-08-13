@@ -1,0 +1,47 @@
+schema_version: 1
+id: degradation-distribution-text-ui
+title: Distribution v1 text-ui subset · 6 medoid cases
+description: >
+  Synthetic document slice of degradation-distribution-v1.
+  text-ui-document-01 × {2,4} × {mild,moderate,severe}. Frozen renderer GT.
+  Not a replacement for FUNSD/XFUND. SeedVR2 listed for the Mac lane only.
+corpus: corpus/degradation-distribution-v1/corpus.json
+evaluation_output: evaluations/campaigns
+judges:
+  - ocr
+  - annotation_ocr
+  - matrix_slice
+  - summary
+benchmarks:
+  - id: lanczos
+    model: lanczos
+    device: cpu
+    dtype: uint8
+    output_root: benchmarks/lanczos-degradation-distribution
+    case_ids:
+      - text-ui-document-01-s2-sevmild-m1
+      - text-ui-document-01-s2-sevmoderate-m1
+      - text-ui-document-01-s2-sevsevere-m1
+      - text-ui-document-01-s4-sevmild-m1
+      - text-ui-document-01-s4-sevmoderate-m1
+      - text-ui-document-01-s4-sevsevere-m1
+  - id: seedvr2-q8
+    model: mflux-seedvr2-3b
+    device: mlx
+    dtype: fp16
+    output_root: benchmarks/mflux-seedvr2-degradation-distribution-q8
+    case_ids:
+      - text-ui-document-01-s2-sevmild-m1
+      - text-ui-document-01-s2-sevmoderate-m1
+      - text-ui-document-01-s2-sevsevere-m1
+      - text-ui-document-01-s4-sevmild-m1
+      - text-ui-document-01-s4-sevmoderate-m1
+      - text-ui-document-01-s4-sevsevere-m1
+    parameters:
+      softness: 0.0
+      quantize_bits: 8
+      mlx_cache_limit_gb: 0
+notes: >
+  OCR: annotation_ocr_rank_sessions.py --synthetic-text-ui --score-input
+  Executed SeedVR2 6/6 on 20260813T201735Z_mflux-seedvr2-3b_59b5afa3.
+  Never rent a GPU.

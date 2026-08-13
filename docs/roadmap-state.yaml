@@ -52,8 +52,8 @@ items:
   S4: {status: partial, date: "2026-08-13", note: "Preregistration exists. Owner deferred raters: OCR is the document-task judge. Not S4, not G4."}
   S5: {status: partial, date: "2026-08-13", note: "float64 ICC protocol + Mac SeedVR2 chart. No 16-bit delivery, no CUDA colour."}
   S6: {status: partial, date: "2026-08-13", note: "Glyph and line charts published as hallucination-charts-v1. Faces/textures/human missing."}
-  S7: {status: partial, date: "2026-08-13", note: "Spec + deterministic generator + Lanczos campaign YAML. Holdout reserved empty. SeedVR2 grid not executed."}
-  S8: {status: partial, date: "2026-08-13", note: "OCR-led gate: EN/FR ×2 Lanczos / ×4 Seed. Native LR on both OCR: Seed loses ×2. Digits disagree at ×4. No R10 synthetic."}
+  S7: {status: partial, date: "2026-08-13", note: "48-case spec + Lanczos 48/48. SeedVR2 executed on 6 text-ui medoids only. Holdout unused."}
+  S8: {status: partial, date: "2026-08-13", note: "Real EN/FR scale-gate holds. Synthetic text-ui ×4 agrees Seed; ×2 mid/severe n=1 disagrees. Digits unstable at ×4."}
   S9: {status: open, date: "2026-08-13", note: "Face proxies exist; not a portrait gate."}
   S10: {status: open, date: "2026-08-13", note: "No target-hardware Pareto. 4080 last; Mac timings are not S10."}
   S11: {status: open, date: "2026-08-13", note: "Commercial-challenge export exists; no imported Topaz session."}

@@ -107,6 +107,300 @@
     },
     {
       "language": "en",
+      "ocr": "doctr",
+      "kind": "synthetic",
+      "scale": 2,
+      "severity": "mild",
+      "seed_wins": 0,
+      "lanczos_wins": 1,
+      "ties": 0,
+      "n": 1,
+      "mean_seed": 0.326923,
+      "mean_lanczos": 0.125,
+      "mean_native_lr": 0.153846,
+      "verdict": "lanczos",
+      "vs_native_lr": {
+        "lanczos": {
+          "a": "lanczos",
+          "b": "native-lr",
+          "a_wins": 1,
+          "b_wins": 0,
+          "ties": 0,
+          "n": 1,
+          "verdict": "lanczos"
+        },
+        "seedvr2-q8": {
+          "a": "seedvr2-q8",
+          "b": "native-lr",
+          "a_wins": 0,
+          "b_wins": 1,
+          "ties": 0,
+          "n": 1,
+          "verdict": "native-lr"
+        }
+      },
+      "worst_decile": {
+        "lanczos": {
+          "n": 1,
+          "mean": 0.125
+        },
+        "native-lr": {
+          "n": 1,
+          "mean": 0.153846
+        },
+        "seedvr2-q8": {
+          "n": 1,
+          "mean": 0.326923
+        }
+      }
+    },
+    {
+      "language": "en",
+      "ocr": "doctr",
+      "kind": "synthetic",
+      "scale": 2,
+      "severity": "moderate",
+      "seed_wins": 1,
+      "lanczos_wins": 0,
+      "ties": 0,
+      "n": 1,
+      "mean_seed": 0.230769,
+      "mean_lanczos": 0.298077,
+      "mean_native_lr": 0.269231,
+      "verdict": "seedvr2-q8",
+      "vs_native_lr": {
+        "lanczos": {
+          "a": "lanczos",
+          "b": "native-lr",
+          "a_wins": 0,
+          "b_wins": 1,
+          "ties": 0,
+          "n": 1,
+          "verdict": "native-lr"
+        },
+        "seedvr2-q8": {
+          "a": "seedvr2-q8",
+          "b": "native-lr",
+          "a_wins": 1,
+          "b_wins": 0,
+          "ties": 0,
+          "n": 1,
+          "verdict": "seedvr2-q8"
+        }
+      },
+      "worst_decile": {
+        "lanczos": {
+          "n": 1,
+          "mean": 0.298077
+        },
+        "native-lr": {
+          "n": 1,
+          "mean": 0.269231
+        },
+        "seedvr2-q8": {
+          "n": 1,
+          "mean": 0.230769
+        }
+      }
+    },
+    {
+      "language": "en",
+      "ocr": "doctr",
+      "kind": "synthetic",
+      "scale": 2,
+      "severity": "severe",
+      "seed_wins": 0,
+      "lanczos_wins": 1,
+      "ties": 0,
+      "n": 1,
+      "mean_seed": 1.076923,
+      "mean_lanczos": 1.0,
+      "mean_native_lr": 1.0,
+      "verdict": "lanczos",
+      "vs_native_lr": {
+        "lanczos": {
+          "a": "lanczos",
+          "b": "native-lr",
+          "a_wins": 0,
+          "b_wins": 0,
+          "ties": 1,
+          "n": 1,
+          "verdict": "tie"
+        },
+        "seedvr2-q8": {
+          "a": "seedvr2-q8",
+          "b": "native-lr",
+          "a_wins": 0,
+          "b_wins": 1,
+          "ties": 0,
+          "n": 1,
+          "verdict": "native-lr"
+        }
+      },
+      "worst_decile": {
+        "lanczos": {
+          "n": 1,
+          "mean": 1.0
+        },
+        "native-lr": {
+          "n": 1,
+          "mean": 1.0
+        },
+        "seedvr2-q8": {
+          "n": 1,
+          "mean": 1.076923
+        }
+      }
+    },
+    {
+      "language": "en",
+      "ocr": "doctr",
+      "kind": "synthetic",
+      "scale": 4,
+      "severity": "mild",
+      "seed_wins": 1,
+      "lanczos_wins": 0,
+      "ties": 0,
+      "n": 1,
+      "mean_seed": 0.317308,
+      "mean_lanczos": 0.740385,
+      "mean_native_lr": 0.692308,
+      "verdict": "seedvr2-q8",
+      "vs_native_lr": {
+        "lanczos": {
+          "a": "lanczos",
+          "b": "native-lr",
+          "a_wins": 0,
+          "b_wins": 1,
+          "ties": 0,
+          "n": 1,
+          "verdict": "native-lr"
+        },
+        "seedvr2-q8": {
+          "a": "seedvr2-q8",
+          "b": "native-lr",
+          "a_wins": 1,
+          "b_wins": 0,
+          "ties": 0,
+          "n": 1,
+          "verdict": "seedvr2-q8"
+        }
+      },
+      "worst_decile": {
+        "lanczos": {
+          "n": 1,
+          "mean": 0.740385
+        },
+        "native-lr": {
+          "n": 1,
+          "mean": 0.692308
+        },
+        "seedvr2-q8": {
+          "n": 1,
+          "mean": 0.317308
+        }
+      }
+    },
+    {
+      "language": "en",
+      "ocr": "doctr",
+      "kind": "synthetic",
+      "scale": 4,
+      "severity": "moderate",
+      "seed_wins": 1,
+      "lanczos_wins": 0,
+      "ties": 0,
+      "n": 1,
+      "mean_seed": 0.884615,
+      "mean_lanczos": 0.903846,
+      "mean_native_lr": 0.980769,
+      "verdict": "seedvr2-q8",
+      "vs_native_lr": {
+        "lanczos": {
+          "a": "lanczos",
+          "b": "native-lr",
+          "a_wins": 1,
+          "b_wins": 0,
+          "ties": 0,
+          "n": 1,
+          "verdict": "lanczos"
+        },
+        "seedvr2-q8": {
+          "a": "seedvr2-q8",
+          "b": "native-lr",
+          "a_wins": 1,
+          "b_wins": 0,
+          "ties": 0,
+          "n": 1,
+          "verdict": "seedvr2-q8"
+        }
+      },
+      "worst_decile": {
+        "lanczos": {
+          "n": 1,
+          "mean": 0.903846
+        },
+        "native-lr": {
+          "n": 1,
+          "mean": 0.980769
+        },
+        "seedvr2-q8": {
+          "n": 1,
+          "mean": 0.884615
+        }
+      }
+    },
+    {
+      "language": "en",
+      "ocr": "doctr",
+      "kind": "synthetic",
+      "scale": 4,
+      "severity": "severe",
+      "seed_wins": 1,
+      "lanczos_wins": 0,
+      "ties": 0,
+      "n": 1,
+      "mean_seed": 0.865385,
+      "mean_lanczos": 1.0,
+      "mean_native_lr": 1.0,
+      "verdict": "seedvr2-q8",
+      "vs_native_lr": {
+        "lanczos": {
+          "a": "lanczos",
+          "b": "native-lr",
+          "a_wins": 0,
+          "b_wins": 0,
+          "ties": 1,
+          "n": 1,
+          "verdict": "tie"
+        },
+        "seedvr2-q8": {
+          "a": "seedvr2-q8",
+          "b": "native-lr",
+          "a_wins": 1,
+          "b_wins": 0,
+          "ties": 0,
+          "n": 1,
+          "verdict": "seedvr2-q8"
+        }
+      },
+      "worst_decile": {
+        "lanczos": {
+          "n": 1,
+          "mean": 1.0
+        },
+        "native-lr": {
+          "n": 1,
+          "mean": 1.0
+        },
+        "seedvr2-q8": {
+          "n": 1,
+          "mean": 0.865385
+        }
+      }
+    },
+    {
+      "language": "en",
       "ocr": "paddle",
       "kind": "real",
       "scale": 2,
@@ -200,6 +494,300 @@
         "seedvr2-q8": {
           "n": 2,
           "mean": 0.849703
+        }
+      }
+    },
+    {
+      "language": "en",
+      "ocr": "paddle",
+      "kind": "synthetic",
+      "scale": 2,
+      "severity": "mild",
+      "seed_wins": 0,
+      "lanczos_wins": 1,
+      "ties": 0,
+      "n": 1,
+      "mean_seed": 0.240385,
+      "mean_lanczos": 0.096154,
+      "mean_native_lr": 0.125,
+      "verdict": "lanczos",
+      "vs_native_lr": {
+        "lanczos": {
+          "a": "lanczos",
+          "b": "native-lr",
+          "a_wins": 1,
+          "b_wins": 0,
+          "ties": 0,
+          "n": 1,
+          "verdict": "lanczos"
+        },
+        "seedvr2-q8": {
+          "a": "seedvr2-q8",
+          "b": "native-lr",
+          "a_wins": 0,
+          "b_wins": 1,
+          "ties": 0,
+          "n": 1,
+          "verdict": "native-lr"
+        }
+      },
+      "worst_decile": {
+        "lanczos": {
+          "n": 1,
+          "mean": 0.096154
+        },
+        "native-lr": {
+          "n": 1,
+          "mean": 0.125
+        },
+        "seedvr2-q8": {
+          "n": 1,
+          "mean": 0.240385
+        }
+      }
+    },
+    {
+      "language": "en",
+      "ocr": "paddle",
+      "kind": "synthetic",
+      "scale": 2,
+      "severity": "moderate",
+      "seed_wins": 0,
+      "lanczos_wins": 1,
+      "ties": 0,
+      "n": 1,
+      "mean_seed": 0.153846,
+      "mean_lanczos": 0.134615,
+      "mean_native_lr": 0.134615,
+      "verdict": "lanczos",
+      "vs_native_lr": {
+        "lanczos": {
+          "a": "lanczos",
+          "b": "native-lr",
+          "a_wins": 0,
+          "b_wins": 0,
+          "ties": 1,
+          "n": 1,
+          "verdict": "tie"
+        },
+        "seedvr2-q8": {
+          "a": "seedvr2-q8",
+          "b": "native-lr",
+          "a_wins": 0,
+          "b_wins": 1,
+          "ties": 0,
+          "n": 1,
+          "verdict": "native-lr"
+        }
+      },
+      "worst_decile": {
+        "lanczos": {
+          "n": 1,
+          "mean": 0.134615
+        },
+        "native-lr": {
+          "n": 1,
+          "mean": 0.134615
+        },
+        "seedvr2-q8": {
+          "n": 1,
+          "mean": 0.153846
+        }
+      }
+    },
+    {
+      "language": "en",
+      "ocr": "paddle",
+      "kind": "synthetic",
+      "scale": 2,
+      "severity": "severe",
+      "seed_wins": 1,
+      "lanczos_wins": 0,
+      "ties": 0,
+      "n": 1,
+      "mean_seed": 0.826923,
+      "mean_lanczos": 0.990385,
+      "mean_native_lr": 1.0,
+      "verdict": "seedvr2-q8",
+      "vs_native_lr": {
+        "lanczos": {
+          "a": "lanczos",
+          "b": "native-lr",
+          "a_wins": 1,
+          "b_wins": 0,
+          "ties": 0,
+          "n": 1,
+          "verdict": "lanczos"
+        },
+        "seedvr2-q8": {
+          "a": "seedvr2-q8",
+          "b": "native-lr",
+          "a_wins": 1,
+          "b_wins": 0,
+          "ties": 0,
+          "n": 1,
+          "verdict": "seedvr2-q8"
+        }
+      },
+      "worst_decile": {
+        "lanczos": {
+          "n": 1,
+          "mean": 0.990385
+        },
+        "native-lr": {
+          "n": 1,
+          "mean": 1.0
+        },
+        "seedvr2-q8": {
+          "n": 1,
+          "mean": 0.826923
+        }
+      }
+    },
+    {
+      "language": "en",
+      "ocr": "paddle",
+      "kind": "synthetic",
+      "scale": 4,
+      "severity": "mild",
+      "seed_wins": 1,
+      "lanczos_wins": 0,
+      "ties": 0,
+      "n": 1,
+      "mean_seed": 0.307692,
+      "mean_lanczos": 0.461538,
+      "mean_native_lr": 0.509615,
+      "verdict": "seedvr2-q8",
+      "vs_native_lr": {
+        "lanczos": {
+          "a": "lanczos",
+          "b": "native-lr",
+          "a_wins": 1,
+          "b_wins": 0,
+          "ties": 0,
+          "n": 1,
+          "verdict": "lanczos"
+        },
+        "seedvr2-q8": {
+          "a": "seedvr2-q8",
+          "b": "native-lr",
+          "a_wins": 1,
+          "b_wins": 0,
+          "ties": 0,
+          "n": 1,
+          "verdict": "seedvr2-q8"
+        }
+      },
+      "worst_decile": {
+        "lanczos": {
+          "n": 1,
+          "mean": 0.461538
+        },
+        "native-lr": {
+          "n": 1,
+          "mean": 0.509615
+        },
+        "seedvr2-q8": {
+          "n": 1,
+          "mean": 0.307692
+        }
+      }
+    },
+    {
+      "language": "en",
+      "ocr": "paddle",
+      "kind": "synthetic",
+      "scale": 4,
+      "severity": "moderate",
+      "seed_wins": 1,
+      "lanczos_wins": 0,
+      "ties": 0,
+      "n": 1,
+      "mean_seed": 0.596154,
+      "mean_lanczos": 0.884615,
+      "mean_native_lr": 0.903846,
+      "verdict": "seedvr2-q8",
+      "vs_native_lr": {
+        "lanczos": {
+          "a": "lanczos",
+          "b": "native-lr",
+          "a_wins": 1,
+          "b_wins": 0,
+          "ties": 0,
+          "n": 1,
+          "verdict": "lanczos"
+        },
+        "seedvr2-q8": {
+          "a": "seedvr2-q8",
+          "b": "native-lr",
+          "a_wins": 1,
+          "b_wins": 0,
+          "ties": 0,
+          "n": 1,
+          "verdict": "seedvr2-q8"
+        }
+      },
+      "worst_decile": {
+        "lanczos": {
+          "n": 1,
+          "mean": 0.884615
+        },
+        "native-lr": {
+          "n": 1,
+          "mean": 0.903846
+        },
+        "seedvr2-q8": {
+          "n": 1,
+          "mean": 0.596154
+        }
+      }
+    },
+    {
+      "language": "en",
+      "ocr": "paddle",
+      "kind": "synthetic",
+      "scale": 4,
+      "severity": "severe",
+      "seed_wins": 1,
+      "lanczos_wins": 0,
+      "ties": 0,
+      "n": 1,
+      "mean_seed": 0.846154,
+      "mean_lanczos": 1.0,
+      "mean_native_lr": 1.0,
+      "verdict": "seedvr2-q8",
+      "vs_native_lr": {
+        "lanczos": {
+          "a": "lanczos",
+          "b": "native-lr",
+          "a_wins": 0,
+          "b_wins": 0,
+          "ties": 1,
+          "n": 1,
+          "verdict": "tie"
+        },
+        "seedvr2-q8": {
+          "a": "seedvr2-q8",
+          "b": "native-lr",
+          "a_wins": 1,
+          "b_wins": 0,
+          "ties": 0,
+          "n": 1,
+          "verdict": "seedvr2-q8"
+        }
+      },
+      "worst_decile": {
+        "lanczos": {
+          "n": 1,
+          "mean": 1.0
+        },
+        "native-lr": {
+          "n": 1,
+          "mean": 1.0
+        },
+        "seedvr2-q8": {
+          "n": 1,
+          "mean": 0.846154
         }
       }
     },
@@ -417,6 +1005,72 @@
       "kind": "real",
       "scale": 4,
       "severity": "jpeg50",
+      "verdicts": {
+        "doctr": "seedvr2-q8",
+        "paddle": "seedvr2-q8"
+      },
+      "agree": true
+    },
+    {
+      "language": "en",
+      "kind": "synthetic",
+      "scale": 2,
+      "severity": "mild",
+      "verdicts": {
+        "doctr": "lanczos",
+        "paddle": "lanczos"
+      },
+      "agree": true
+    },
+    {
+      "language": "en",
+      "kind": "synthetic",
+      "scale": 2,
+      "severity": "moderate",
+      "verdicts": {
+        "doctr": "seedvr2-q8",
+        "paddle": "lanczos"
+      },
+      "agree": false
+    },
+    {
+      "language": "en",
+      "kind": "synthetic",
+      "scale": 2,
+      "severity": "severe",
+      "verdicts": {
+        "doctr": "lanczos",
+        "paddle": "seedvr2-q8"
+      },
+      "agree": false
+    },
+    {
+      "language": "en",
+      "kind": "synthetic",
+      "scale": 4,
+      "severity": "mild",
+      "verdicts": {
+        "doctr": "seedvr2-q8",
+        "paddle": "seedvr2-q8"
+      },
+      "agree": true
+    },
+    {
+      "language": "en",
+      "kind": "synthetic",
+      "scale": 4,
+      "severity": "moderate",
+      "verdicts": {
+        "doctr": "seedvr2-q8",
+        "paddle": "seedvr2-q8"
+      },
+      "agree": true
+    },
+    {
+      "language": "en",
+      "kind": "synthetic",
+      "scale": 4,
+      "severity": "severe",
       "verdicts": {
         "doctr": "seedvr2-q8",
         "paddle": "seedvr2-q8"

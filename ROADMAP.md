@@ -86,6 +86,7 @@ définitions de done et amendements soumis au propriétaire, est dans
 - [x] multi-session additive recompute (redgrad+text persisted on 86 Mac runs);
 - [x] document-gate-v1 strata report (EN/FR ×2/×4 JPEG50, bi-OCR agree);
 - [x] native-LR + digit CER + field presence on Paddle FUNSD/XFUND;
+- [x] synthetic text-ui R10 slice (6 SeedVR2 cases) folded into document-gate;
 - [x] field_exact / digit_cer metric keys;
 - [x] document ×2/×4 human study preregistration + Bradley-Terry script;
 - [ ] document study raters (5–10; not started);
