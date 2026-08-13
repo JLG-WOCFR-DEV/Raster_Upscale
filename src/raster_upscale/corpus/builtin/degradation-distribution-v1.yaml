@@ -1,0 +1,83 @@
+# Versioned degradation distribution for S7.
+# Same seed + same spec = same corpus hashes. Do not retune to flatter an engine.
+schema_version: 1
+id: degradation-distribution-v1
+title: Representative composed degradation distribution v1
+created_at: "2026-08-13T00:00:00+00:00"
+seed: 20260813
+description: >
+  Synthetic development distribution. Composed blur / noise / compression /
+  resample chains, stratified by scale × severity × content family.
+  One medoid per stratum keeps the development grid at 48 cases.
+  FUNSD and XFUND stay in their own real corpora. The holdout is reserved
+  empty and must not be consumed outside a final unseen-device test.
+
+scales: [2, 4]
+severities: [mild, moderate, severe]
+content_families:
+  - clean-photo
+  - phone-jpeg
+  - portrait
+  - text-ui-document
+  - illustration
+  - archive-grain
+  - oversharpened
+  - ai-cgi
+medoids_per_stratum: 1
+
+blur:
+  kinds: [gaussian, anisotropic]
+  radius:
+    mild: {min: 0.4, max: 0.8}
+    moderate: {min: 0.8, max: 1.6}
+    severe: {min: 1.6, max: 2.8}
+  anisotropic_angle_deg: {min: 0.0, max: 180.0}
+  anisotropic_ratio: {min: 2.0, max: 5.0}
+
+noise:
+  kinds: [gaussian, poisson]
+  gaussian_sigma:
+    mild: {min: 1.0, max: 3.0}
+    moderate: {min: 3.0, max: 7.0}
+    severe: {min: 7.0, max: 14.0}
+  poisson_scale:
+    mild: {min: 40.0, max: 80.0}
+    moderate: {min: 16.0, max: 40.0}
+    severe: {min: 6.0, max: 16.0}
+
+compression:
+  kinds: [jpeg, double_jpeg]
+  quality:
+    mild: {min: 70, max: 90}
+    moderate: {min: 40, max: 70}
+    severe: {min: 20, max: 40}
+  second_quality_delta: {min: -15, max: 10}
+  subsampling: [0, 1, 2]
+
+resample:
+  down_filters: [bicubic, bilinear, box]
+  cycle_factor:
+    mild: {min: 0.75, max: 0.90}
+    moderate: {min: 0.60, max: 0.80}
+    severe: {min: 0.45, max: 0.65}
+
+# Structure law. Tokens: blur, downsample, noise, compression, resample_cycle.
+# downsample is the target scale step (never omitted).
+chain_templates:
+  - [blur, downsample, noise, compression]
+  - [downsample, blur, noise, compression]
+  - [blur, downsample, compression, noise]
+  - [downsample, noise, compression]
+  - [blur, resample_cycle, downsample, noise, compression]
+
+real_corpora_excluded:
+  - scanned-forms-v1
+  - scanned-forms-fr-v1
+
+holdout:
+  usage: final-test-only
+  sources: []
+  note: >
+    Reserved empty in v1. Future unseen scanners or phones are listed here
+    with SHA-256. The generator refuses to emit holdout sources into the
+    development corpus. Do not tune anything on this list.

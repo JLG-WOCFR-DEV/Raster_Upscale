@@ -85,6 +85,26 @@ def _apply_step(
         return result
     if operation == "contrast":
         return ImageEnhance.Contrast(image).enhance(float(parameters.get("factor", 1.0)))
+    if operation == "anisotropic_blur":
+        return _anisotropic_blur(
+            image,
+            radius=float(parameters.get("radius", 1.5)),
+            ratio=float(parameters.get("ratio", 3.0)),
+            angle_deg=float(parameters.get("angle_deg", 0.0)),
+        )
+    if operation == "poisson_noise":
+        return _poisson_noise(
+            image,
+            rng,
+            scale=float(parameters.get("scale", 32.0)),
+        )
+    if operation == "double_jpeg":
+        return _double_jpeg(
+            image,
+            quality=int(parameters.get("quality", 60)),
+            second_quality=int(parameters.get("second_quality", 50)),
+            subsampling=int(parameters.get("subsampling", 2)),
+        )
     raise ValueError(f"Unknown degradation operation: {operation}")
 
 
@@ -112,6 +132,91 @@ def _gaussian_noise(
     if alpha is not None:
         result.putalpha(alpha)
     return result
+
+
+def _poisson_noise(
+    image: Image.Image,
+    rng: np.random.Generator,
+    *,
+    scale: float,
+) -> Image.Image:
+    """Photon-count Poisson noise. ``scale`` is the expected count at white (255)."""
+    if scale <= 0:
+        raise ValueError("poisson_noise scale must be positive")
+    alpha = image.getchannel("A") if "A" in image.getbands() else None
+    rgb = np.asarray(image.convert("RGB"), dtype=np.float32)
+    lam = np.clip(rgb / 255.0 * scale, 0.0, None)
+    noisy = rng.poisson(lam).astype(np.float32) * (255.0 / scale)
+    result = Image.fromarray(np.clip(noisy, 0, 255).astype(np.uint8), mode="RGB")
+    if alpha is not None:
+        result.putalpha(alpha)
+    return result
+
+
+def _double_jpeg(
+    image: Image.Image,
+    *,
+    quality: int,
+    second_quality: int,
+    subsampling: int,
+) -> Image.Image:
+    first = _jpeg_roundtrip(image, quality=quality, subsampling=subsampling)
+    return _jpeg_roundtrip(first, quality=second_quality, subsampling=subsampling)
+
+
+def _anisotropic_blur(
+    image: Image.Image,
+    *,
+    radius: float,
+    ratio: float,
+    angle_deg: float,
+) -> Image.Image:
+    """Oriented Gaussian blur. ``ratio`` is major/minor sigma (must be >= 1)."""
+    if radius <= 0:
+        return image.copy()
+    if ratio < 1.0:
+        raise ValueError("anisotropic_blur ratio must be >= 1")
+    alpha = image.getchannel("A") if "A" in image.getbands() else None
+    kernel = _oriented_gaussian_kernel(radius=radius, ratio=ratio, angle_deg=angle_deg)
+    result = _convolve_rgb(image.convert("RGB"), kernel)
+    if alpha is not None:
+        result.putalpha(alpha)
+    return result
+
+
+def _oriented_gaussian_kernel(
+    *,
+    radius: float,
+    ratio: float,
+    angle_deg: float,
+    truncate: float = 3.0,
+) -> np.ndarray:
+    sigma_major = max(float(radius), 1e-3)
+    sigma_minor = max(sigma_major / float(ratio), 1e-3)
+    half = int(np.ceil(truncate * sigma_major))
+    yy, xx = np.mgrid[-half : half + 1, -half : half + 1]
+    theta = np.deg2rad(float(angle_deg))
+    cos_t = float(np.cos(theta))
+    sin_t = float(np.sin(theta))
+    xr = cos_t * xx + sin_t * yy
+    yr = -sin_t * xx + cos_t * yy
+    kernel = np.exp(-0.5 * ((xr / sigma_major) ** 2 + (yr / sigma_minor) ** 2))
+    total = float(kernel.sum())
+    if total <= 0:
+        raise ValueError("anisotropic blur kernel is empty")
+    return (kernel / total).astype(np.float32)
+
+
+def _convolve_rgb(image: Image.Image, kernel: np.ndarray) -> Image.Image:
+    from numpy.lib.stride_tricks import sliding_window_view
+
+    arr = np.asarray(image.convert("RGB"), dtype=np.float32)
+    kh, kw = int(kernel.shape[0]), int(kernel.shape[1])
+    pad_y, pad_x = kh // 2, kw // 2
+    padded = np.pad(arr, ((pad_y, pad_y), (pad_x, pad_x), (0, 0)), mode="edge")
+    windows = sliding_window_view(padded, (kh, kw), axis=(0, 1))
+    out = np.einsum("hwcij,ij->hwc", windows, kernel.astype(np.float32))
+    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), mode="RGB")
 
 
 def _jpeg_roundtrip(image: Image.Image, *, quality: int, subsampling: int) -> Image.Image:

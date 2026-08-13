@@ -1,0 +1,41 @@
+schema_version: 1
+id: degradation-distribution-v1
+title: Composed degradation distribution v1 · Lanczos + SeedVR2 q8
+description: >
+  S7 development grid from degradation-distribution-v1.
+  8 smoke families × scales {2,4} × severities {mild,moderate,severe} × 1 medoid
+  = 48 cases. Holdout is reserved empty (final-test-only) and must not be consumed.
+  Do not merge strata into one product score. Do not retune the spec to flatter
+  an engine. SeedVR2 is listed for the Mac lane; do not rent GPUs.
+corpus: corpus/degradation-distribution-v1/corpus.json
+evaluation_output: evaluations/campaigns
+judges:
+  - lpips
+  - redgradation
+  - ocr
+  - face_artifact
+  - scoreboard
+  - matrix_slice
+  - summary
+benchmarks:
+  - id: lanczos
+    model: lanczos
+    device: cpu
+    dtype: uint8
+    output_root: benchmarks/lanczos-degradation-distribution
+    parameters: {}
+  - id: seedvr2-q8
+    model: mflux-seedvr2-3b
+    device: mlx
+    dtype: fp16
+    output_root: benchmarks/mflux-seedvr2-degradation-distribution-q8
+    parameters:
+      softness: 0.0
+      quantize_bits: 8
+      mlx_cache_limit_gb: 0
+notes: >
+  Generate: raster-upscale corpus generate-degradation-distribution --overwrite
+  Validate: raster-upscale corpus validate corpus/degradation-distribution-v1/corpus.json
+  Lanczos baseline: raster-upscale campaign run campaigns/degradation-distribution-v1.yaml --only lanczos --skip-judges
+  SeedVR2 q8 is listed, not required to land the spec. Holdout stays unused.
+  Never rent a GPU. CUDA waits for the local RTX 4080 and runs last.

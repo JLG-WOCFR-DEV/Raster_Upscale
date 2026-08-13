@@ -81,7 +81,7 @@ def judge_run(
     matrix_slice: bool = typer.Option(
         True,
         "--matrix-slice/--no-matrix-slice",
-        help="Slice ranks by scale×JPEG cells when case ids match *-sN-jN",
+        help="Slice ranks by scale×JPEG or scale×severity cells (*-sN-jN / *-sN-sev*-mN)",
     ),
     summary: bool = typer.Option(True, "--summary/--no-summary", help="Write SUMMARY.md"),
     all_judges: bool = typer.Option(False, "--all", help="Enable all automatic judges"),

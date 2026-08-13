@@ -17,6 +17,7 @@ from raster_upscale.color.schema import (
 )
 from raster_upscale.comparison.schema import ComparisonWorkspaceRecord
 from raster_upscale.contracts.machine import MACHINE_EVENT_ADAPTER, MachineResultEnvelope
+from raster_upscale.corpus.distribution import DegradationDistributionSpec
 from raster_upscale.hallucination.schema import (
     GlyphHallucinationEvaluation,
     GlyphHallucinationSeedStudy,
@@ -60,6 +61,7 @@ def exported_json_schemas() -> dict[str, dict[str, Any]]:
         "job-journal-v1.schema.json": JobJournalRecord,
         "image-io-benchmark-v1.schema.json": ImageIoBenchmarkRecord,
         "user-batch-v5.schema.json": BatchRecord,
+        "degradation-distribution-spec-v1.schema.json": DegradationDistributionSpec,
         "upscale-recipe-v1.schema.json": UpscaleRecipe,
         "metric-catalog-v1.schema.json": MetricCatalog,
     }

@@ -84,6 +84,9 @@ définitions de done et amendements soumis au propriétaire, est dans
 - [x] face-artifact rank on portrait ROIs (SeedVR2 12–0);
 - [x] session inspect/compare debug CLI + doctor judge readiness;
 - [x] multi-session additive recompute (redgrad+text persisted on 86 Mac runs);
+- [x] degradation-distribution-v1 spec + deterministic generator + CLI;
+- [x] matrix_slice strata (scale × severity × family) + worst decile;
+- [ ] degradation-distribution SeedVR2 q8 campaign (listed, not executed);
 - [x] degradation matrix corpus (scale×JPEG) + campaign YAML;
 - [x] unified `judge run` + `campaign validate/run/judge` CLI;
 - [x] degradation campaign executed (36/36 Seed+Lanczos; multi-judge scoreboard);

@@ -60,6 +60,19 @@ def _matrix_ocr_scale(slice_report: dict[str, Any]) -> list[str]:
                 f"{item['ties']} | {item['n']} | **{item['verdict']}** |"
             )
         lines.append("")
+        if block.get("by_severity"):
+            lines += [
+                "OCR by severity:",
+                "",
+                "| severity | Seed | Lanczos | ties | n | Verdict |",
+                "|----------|-----:|--------:|-----:|--:|---------|",
+            ]
+            for item in block["by_severity"]:
+                lines.append(
+                    f"| {item['group']} | {item['seed_wins']} | {item['lanczos_wins']} | "
+                    f"{item['ties']} | {item['n']} | **{item['verdict']}** |"
+                )
+            lines.append("")
         return lines
     return lines
 

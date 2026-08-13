@@ -13,6 +13,10 @@ from raster_upscale.corpus.degradation_matrix import (
     DEFAULT_SOURCE_CASES,
     generate_degradation_matrix_corpus,
 )
+from raster_upscale.corpus.distribution import (
+    DEFAULT_SPEC_PATH,
+    generate_degradation_distribution_corpus,
+)
 from raster_upscale.corpus.generate import generate_smoke_corpus
 from raster_upscale.corpus.repository import CorpusError, load_corpus, validate_corpus_files
 from raster_upscale.corpus.scanned_forms import (
@@ -219,6 +223,62 @@ def generate_degradation_matrix(
     typer.echo(f"Cases:    {len(manifest.cases)}")
     typer.echo(f"Families: {', '.join(manifest.families)}")
     typer.echo(f"Manifest: {manifest_path}")
+
+
+@corpus_app.command("generate-degradation-distribution")
+def generate_degradation_distribution(
+    output: Path = typer.Option(
+        Path("corpus/degradation-distribution-v1"),
+        "--output",
+        "-o",
+    ),
+    spec: Path = typer.Option(
+        DEFAULT_SPEC_PATH,
+        "--spec",
+        exists=True,
+        file_okay=True,
+        dir_okay=False,
+        readable=True,
+        help="Versioned distribution spec YAML.",
+    ),
+    source_corpus: Path = typer.Option(
+        Path("corpus/smoke-v0.2/corpus.json"),
+        "--source-corpus",
+        exists=True,
+        file_okay=True,
+        dir_okay=False,
+        readable=True,
+    ),
+    seed: int | None = typer.Option(
+        None,
+        "--seed",
+        help="Override the spec seed. Omit to use the frozen spec seed.",
+    ),
+    overwrite: bool = typer.Option(False, "--overwrite"),
+    on_conflict: ConflictPolicy = typer.Option(ConflictPolicy.FAIL, "--on-conflict"),
+) -> None:
+    """Generate the versioned composed degradation-distribution corpus."""
+    try:
+        resolution = resolve_cli_conflict(output, on_conflict, overwrite=overwrite)
+        if resolution.skipped:
+            typer.echo(f"Skipped existing corpus: {resolution.destination}")
+            return
+        manifest, manifest_path = generate_degradation_distribution_corpus(
+            resolution.destination,
+            source_corpus=source_corpus,
+            spec_path=spec,
+            seed=seed,
+            overwrite=resolution.overwrites,
+        )
+    except (OSError, ValueError, CorpusError) as exc:
+        typer.echo(f"Degradation distribution generation failed: {exc}", err=True)
+        raise typer.Exit(2) from exc
+    typer.echo(f"Corpus:   {manifest.id}")
+    typer.echo(f"Cases:    {len(manifest.cases)}")
+    typer.echo(f"Families: {', '.join(manifest.families)}")
+    typer.echo(f"Created:  {manifest.created_at.isoformat()}")
+    typer.echo(f"Manifest: {manifest_path}")
+    typer.echo(f"Holdout:  {manifest_path.parent / 'holdout.json'} (final-test-only, unused)")
 
 
 @corpus_app.command("validate")

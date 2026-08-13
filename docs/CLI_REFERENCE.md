@@ -30,6 +30,7 @@ This file is generated from the Typer command tree. Do not edit it manually; run
 | `raster-upscale corpus import-funsd` | Import FUNSD scanned forms into a lab corpus (research / non-commercial). |
 | `raster-upscale corpus import-xfund-fr` | Import XFUND French validation forms into a lab corpus (research). |
 | `raster-upscale corpus generate-degradation-matrix` | Generate a controlled scale × JPEG degradation matrix corpus. |
+| `raster-upscale corpus generate-degradation-distribution` | Generate the versioned composed degradation-distribution corpus. |
 | `raster-upscale corpus validate` | Validate corpus schema, file hashes, dimensions and ROIs. |
 | `raster-upscale benchmark` | — |
 | `raster-upscale benchmark run` | Run one model over a validated corpus and create an aggregate report. |
@@ -298,7 +299,7 @@ No description.
 
 Usage: `raster-upscale corpus COMMAND`
 
-Subcommands: `generate-smoke`, `import-funsd`, `import-xfund-fr`, `generate-degradation-matrix`, `validate`
+Subcommands: `generate-smoke`, `import-funsd`, `import-xfund-fr`, `generate-degradation-matrix`, `generate-degradation-distribution`, `validate`
 
 ## `raster-upscale corpus generate-smoke`
 
@@ -366,6 +367,21 @@ Usage: `raster-upscale corpus generate-degradation-matrix [OPTIONS]`
 | `--scale` | int, repeatable | optional | Downsample factor (repeatable). Default: 2 4. |
 | `--jpeg` | int, repeatable | optional | JPEG quality (repeatable). Default: 30 50 70. |
 | `--seed` | int | default: `20260804` | — |
+| `--overwrite` | boolean | default: `false` | — |
+| `--on-conflict` | choice: fail \| skip \| rename \| overwrite | default: `fail` | — |
+
+## `raster-upscale corpus generate-degradation-distribution`
+
+Generate the versioned composed degradation-distribution corpus.
+
+Usage: `raster-upscale corpus generate-degradation-distribution [OPTIONS]`
+
+| Parameter | Type | Requirement | Description |
+| --- | --- | --- | --- |
+| `--output, -o` | path | default: `corpus/degradation-distribution-v1` | — |
+| `--spec` | file | default: `/Volumes/Dev/Code/ChatGPT-Upscale_Lab/src/raster_upscale/corpus/builtin/degradation-distribution-v1.yaml` | Versioned distribution spec YAML. |
+| `--source-corpus` | file | default: `corpus/smoke-v0.2/corpus.json` | — |
+| `--seed` | int | optional | Override the spec seed. Omit to use the frozen spec seed. |
 | `--overwrite` | boolean | default: `false` | — |
 | `--on-conflict` | choice: fail \| skip \| rename \| overwrite | default: `fail` | — |
 
@@ -757,7 +773,7 @@ Usage: `raster-upscale judge run [OPTIONS]`
 | `--face` | boolean | default: `false` | — |
 | `--face-artifact` | boolean | default: `false` | — |
 | `--scoreboard, --no-scoreboard` | boolean | default: `true` | — |
-| `--matrix-slice, --no-matrix-slice` | boolean | default: `true` | Slice ranks by scale×JPEG cells when case ids match *-sN-jN |
+| `--matrix-slice, --no-matrix-slice` | boolean | default: `true` | Slice ranks by scale×JPEG or scale×severity cells (*-sN-jN / *-sN-sev*-mN) |
 | `--summary, --no-summary` | boolean | default: `true` | Write SUMMARY.md |
 | `--all` | boolean | default: `false` | Enable all automatic judges |
 | `--resume` | file | optional | Resume from a judge job.json after exact fingerprint verification. |

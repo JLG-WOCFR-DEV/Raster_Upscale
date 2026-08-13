@@ -1,0 +1,394 @@
+{
+  "$defs": {
+    "BlurFamily": {
+      "additionalProperties": false,
+      "properties": {
+        "anisotropic_angle_deg": {
+          "$ref": "#/$defs/FloatRange"
+        },
+        "anisotropic_ratio": {
+          "$ref": "#/$defs/FloatRange"
+        },
+        "kinds": {
+          "items": {
+            "enum": [
+              "gaussian",
+              "anisotropic"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Kinds",
+          "type": "array"
+        },
+        "radius": {
+          "$ref": "#/$defs/SeverityFloatRange"
+        }
+      },
+      "required": [
+        "kinds",
+        "radius",
+        "anisotropic_angle_deg",
+        "anisotropic_ratio"
+      ],
+      "title": "BlurFamily",
+      "type": "object"
+    },
+    "CompressionFamily": {
+      "additionalProperties": false,
+      "properties": {
+        "kinds": {
+          "items": {
+            "enum": [
+              "jpeg",
+              "double_jpeg"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Kinds",
+          "type": "array"
+        },
+        "quality": {
+          "$ref": "#/$defs/SeverityIntRange"
+        },
+        "second_quality_delta": {
+          "$ref": "#/$defs/IntRange"
+        },
+        "subsampling": {
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 1,
+          "title": "Subsampling",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kinds",
+        "quality",
+        "second_quality_delta",
+        "subsampling"
+      ],
+      "title": "CompressionFamily",
+      "type": "object"
+    },
+    "FloatRange": {
+      "additionalProperties": false,
+      "properties": {
+        "max": {
+          "title": "Max",
+          "type": "number"
+        },
+        "min": {
+          "title": "Min",
+          "type": "number"
+        }
+      },
+      "required": [
+        "min",
+        "max"
+      ],
+      "title": "FloatRange",
+      "type": "object"
+    },
+    "HoldoutSource": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "note": {
+          "default": "",
+          "title": "Note",
+          "type": "string"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sha256"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "HoldoutSource",
+      "type": "object"
+    },
+    "HoldoutSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "note": {
+          "title": "Note",
+          "type": "string"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/HoldoutSource"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "usage": {
+          "const": "final-test-only",
+          "default": "final-test-only",
+          "title": "Usage",
+          "type": "string"
+        }
+      },
+      "required": [
+        "note"
+      ],
+      "title": "HoldoutSpec",
+      "type": "object"
+    },
+    "IntRange": {
+      "additionalProperties": false,
+      "properties": {
+        "max": {
+          "title": "Max",
+          "type": "integer"
+        },
+        "min": {
+          "title": "Min",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "min",
+        "max"
+      ],
+      "title": "IntRange",
+      "type": "object"
+    },
+    "NoiseFamily": {
+      "additionalProperties": false,
+      "properties": {
+        "gaussian_sigma": {
+          "$ref": "#/$defs/SeverityFloatRange"
+        },
+        "kinds": {
+          "items": {
+            "enum": [
+              "gaussian",
+              "poisson"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Kinds",
+          "type": "array"
+        },
+        "poisson_scale": {
+          "$ref": "#/$defs/SeverityFloatRange"
+        }
+      },
+      "required": [
+        "kinds",
+        "gaussian_sigma",
+        "poisson_scale"
+      ],
+      "title": "NoiseFamily",
+      "type": "object"
+    },
+    "ResampleFamily": {
+      "additionalProperties": false,
+      "properties": {
+        "cycle_factor": {
+          "$ref": "#/$defs/SeverityFloatRange"
+        },
+        "down_filters": {
+          "items": {
+            "enum": [
+              "bicubic",
+              "bilinear",
+              "box"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Down Filters",
+          "type": "array"
+        }
+      },
+      "required": [
+        "down_filters",
+        "cycle_factor"
+      ],
+      "title": "ResampleFamily",
+      "type": "object"
+    },
+    "SeverityFloatRange": {
+      "additionalProperties": false,
+      "properties": {
+        "mild": {
+          "$ref": "#/$defs/FloatRange"
+        },
+        "moderate": {
+          "$ref": "#/$defs/FloatRange"
+        },
+        "severe": {
+          "$ref": "#/$defs/FloatRange"
+        }
+      },
+      "required": [
+        "mild",
+        "moderate",
+        "severe"
+      ],
+      "title": "SeverityFloatRange",
+      "type": "object"
+    },
+    "SeverityIntRange": {
+      "additionalProperties": false,
+      "properties": {
+        "mild": {
+          "$ref": "#/$defs/IntRange"
+        },
+        "moderate": {
+          "$ref": "#/$defs/IntRange"
+        },
+        "severe": {
+          "$ref": "#/$defs/IntRange"
+        }
+      },
+      "required": [
+        "mild",
+        "moderate",
+        "severe"
+      ],
+      "title": "SeverityIntRange",
+      "type": "object"
+    }
+  },
+  "$id": "https://raster-upscale.local/schemas/degradation-distribution-spec-v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "blur": {
+      "$ref": "#/$defs/BlurFamily"
+    },
+    "chain_templates": {
+      "items": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "minItems": 1,
+      "title": "Chain Templates",
+      "type": "array"
+    },
+    "compression": {
+      "$ref": "#/$defs/CompressionFamily"
+    },
+    "content_families": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Content Families",
+      "type": "array"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "description": {
+      "default": "",
+      "title": "Description",
+      "type": "string"
+    },
+    "holdout": {
+      "$ref": "#/$defs/HoldoutSpec"
+    },
+    "id": {
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "title": "Id",
+      "type": "string"
+    },
+    "medoids_per_stratum": {
+      "maximum": 8,
+      "minimum": 1,
+      "title": "Medoids Per Stratum",
+      "type": "integer"
+    },
+    "noise": {
+      "$ref": "#/$defs/NoiseFamily"
+    },
+    "real_corpora_excluded": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Real Corpora Excluded",
+      "type": "array"
+    },
+    "resample": {
+      "$ref": "#/$defs/ResampleFamily"
+    },
+    "scales": {
+      "items": {
+        "type": "integer"
+      },
+      "minItems": 1,
+      "title": "Scales",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "seed": {
+      "title": "Seed",
+      "type": "integer"
+    },
+    "severities": {
+      "items": {
+        "enum": [
+          "mild",
+          "moderate",
+          "severe"
+        ],
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Severities",
+      "type": "array"
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "created_at",
+    "seed",
+    "scales",
+    "severities",
+    "content_families",
+    "medoids_per_stratum",
+    "blur",
+    "noise",
+    "compression",
+    "resample",
+    "chain_templates",
+    "holdout"
+  ],
+  "title": "DegradationDistributionSpec",
+  "type": "object"
+}

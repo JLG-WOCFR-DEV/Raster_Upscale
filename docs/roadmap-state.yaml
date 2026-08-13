@@ -52,7 +52,7 @@ items:
   S4: {status: open, date: "2026-08-13", note: "One rater locally; not a claim-grade study."}
   S5: {status: partial, date: "2026-08-13", note: "float64 ICC protocol + Mac SeedVR2 chart. No 16-bit delivery, no CUDA colour."}
   S6: {status: partial, date: "2026-08-13", note: "Glyph and line charts published as hallucination-charts-v1. Faces/textures/human missing."}
-  S7: {status: open, date: "2026-08-13", note: "Degradation-distribution-v1 not specified yet."}
+  S7: {status: partial, date: "2026-08-13", note: "Spec + deterministic generator + Lanczos campaign YAML. Holdout reserved empty. SeedVR2 grid not executed."}
   S8: {status: partial, date: "2026-08-13", note: "Paddle + docTR tooling; FUNSD/XFUND scale-gate seen. Full EN/FR ×2/×4 grid open."}
   S9: {status: open, date: "2026-08-13", note: "Face proxies exist; not a portrait gate."}
   S10: {status: open, date: "2026-08-13", note: "No target-hardware Pareto. 4080 last; Mac timings are not S10."}

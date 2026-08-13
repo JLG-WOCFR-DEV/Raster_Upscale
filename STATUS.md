@@ -505,6 +505,13 @@ this file or `docs/ROADMAP_TERRA_LUNA.md`. Week-1 hygiene started in this sessio
   Lanczos evidence walkthrough, executed here: bundle verified,
   glyph far-field/counter-fill/stroke-deletion = 0, near-field 0.169 (resample).
   Exploratory only.
+- **R10 partial:** `degradation-distribution-v1` spec, JSON Schema, deterministic
+  generator, CLI `corpus generate-degradation-distribution`, and campaign YAML.
+  8 families × {2,4} × {mild,moderate,severe} × 1 medoid = 48 cases.
+  Lanczos **48/48** `…/20260813T182552Z_lanczos_b35f0930`. Holdout reserved empty
+  (`final-test-only`, unused). `matrix_slice` reports severity/family strata and
+  worst decile. SeedVR2 q8 is listed, not executed. Do not merge strata.
+  Never rent a GPU.
 - **R9 done (tooling + control, not an S8 claim):** isolated docTR
   `python-doctr==1.0.1` + torch 2.13; detector `db_resnet50`
   `79bd7d70…ca483`, recognizer `crnn_vgg16_bn` `0417f351…c087`. Keys
@@ -523,7 +530,7 @@ this file or `docs/ROADMAP_TERRA_LUNA.md`. Week-1 hygiene started in this sessio
 <!-- roadmap-state:start -->
 Source: `docs/roadmap-state.yaml` (updated 2026-08-13).
 This table is generated. Edit the YAML, then run `python scripts/generate_roadmap_state.py`.
-Counts: done 34, partial 10, open 15, deferred 1.
+Counts: done 34, partial 11, open 14, deferred 1.
 
 
 | ID | Status | Date | Note |
@@ -576,7 +583,7 @@ Counts: done 34, partial 10, open 15, deferred 1.
 | S4 | `open` | 2026-08-13 | One rater locally; not a claim-grade study. |
 | S5 | `partial` | 2026-08-13 | float64 ICC protocol + Mac SeedVR2 chart. No 16-bit delivery, no CUDA colour. |
 | S6 | `partial` | 2026-08-13 | Glyph and line charts published as hallucination-charts-v1. Faces/textures/human missing. |
-| S7 | `open` | 2026-08-13 | Degradation-distribution-v1 not specified yet. |
+| S7 | `partial` | 2026-08-13 | Spec + deterministic generator + Lanczos campaign YAML. Holdout reserved empty. SeedVR2 grid not executed. |
 | S8 | `partial` | 2026-08-13 | Paddle + docTR tooling; FUNSD/XFUND scale-gate seen. Full EN/FR ×2/×4 grid open. |
 | S9 | `open` | 2026-08-13 | Face proxies exist; not a portrait gate. |
 | S10 | `open` | 2026-08-13 | No target-hardware Pareto. 4080 last; Mac timings are not S10. |

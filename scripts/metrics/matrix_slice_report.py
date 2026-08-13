@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Slice campaign rank JSON by degradation matrix cells (scale × JPEG).
+"""Slice campaign rank JSON by degradation strata.
 
-Parses case ids like ``text-ui-document-01-s4-j30`` and builds per-cell
-head-to-head tables for OCR / LPIPS / redgradation / face-artifact ranks.
+Parses matrix ids (``text-ui-document-01-s4-j30``) and distribution ids
+(``portrait-01-s4-sevsevere-m1``). Builds head-to-head tables plus worst
+decile by scale × severity × family.
 """
 
 from __future__ import annotations
@@ -10,6 +11,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import math
 import re
 from collections import defaultdict
 from pathlib import Path
@@ -17,18 +19,59 @@ from typing import Any
 
 from raster_upscale.metrics.registry import MetricDirection, default_metric_registry
 
-_CASE_RE = re.compile(r"^(?P<source>.+)-s(?P<scale>\d+)-j(?P<jpeg>\d+)$")
+_CASE_RE = re.compile(
+    r"^(?P<source>.+)-s(?P<scale>\d+)"
+    r"(?:-j(?P<jpeg>\d+))?"
+    r"(?:-sev(?P<severity>mild|moderate|severe))?"
+    r"(?:-m(?P<medoid>\d+))?$"
+)
+_KNOWN_FAMILIES = (
+    "text-ui-document",
+    "clean-photo",
+    "phone-jpeg",
+    "portrait",
+    "illustration",
+    "archive-grain",
+    "oversharpened",
+    "ai-cgi",
+)
+
+
+def _family_of(source: str) -> str:
+    for family in sorted(_KNOWN_FAMILIES, key=len, reverse=True):
+        if source == family or source.startswith(f"{family}-"):
+            return family
+    if source.startswith("funsd-"):
+        return "funsd"
+    if source.startswith("xfund-"):
+        return "xfund"
+    return source
 
 
 def _parse_case(case_id: str) -> dict[str, Any] | None:
     match = _CASE_RE.match(str(case_id))
     if not match:
         return None
+    scale = int(match.group("scale"))
+    jpeg_raw = match.group("jpeg")
+    severity = match.group("severity")
+    medoid_raw = match.group("medoid")
+    jpeg = int(jpeg_raw) if jpeg_raw is not None else None
+    if jpeg is not None:
+        cell = f"s{scale}-j{jpeg}"
+    elif severity is not None:
+        cell = f"s{scale}-sev{severity}"
+    else:
+        cell = f"s{scale}"
+    source = match.group("source")
     return {
-        "source": match.group("source"),
-        "scale": int(match.group("scale")),
-        "jpeg": int(match.group("jpeg")),
-        "cell": f"s{match.group('scale')}-j{match.group('jpeg')}",
+        "source": source,
+        "family": _family_of(source),
+        "scale": scale,
+        "jpeg": jpeg,
+        "severity": severity,
+        "medoid": int(medoid_raw) if medoid_raw is not None else None,
+        "cell": cell,
     }
 
 
@@ -82,8 +125,11 @@ def slice_rank(
         lower_is_better = metric.direction is MetricDirection.LOWER
 
     rows = list(report.get("rows") or [])
-    # cell -> case_id -> family -> value
+    # cell -> case_id -> engine family -> value
     cells: dict[str, dict[str, dict[str, float]]] = defaultdict(lambda: defaultdict(dict))
+    cell_meta: dict[str, dict[str, Any]] = {}
+    case_meta: dict[str, dict[str, Any]] = {}
+    pair_records: list[dict[str, Any]] = []
     skipped = 0
     for row in rows:
         if full_view_only and str(row.get("view", "full")) != "full":
@@ -104,9 +150,11 @@ def slice_rank(
         if value is None:
             skipped += 1
             continue
-        family = _config_family(str(row.get("label") or ""))
-        key = (str(row["case_id"]), str(row.get("view") or "full"))
-        cells[parsed["cell"]][f"{key[0]}|{key[1]}"][family] = value
+        engine = _config_family(str(row.get("label") or ""))
+        key = f"{row['case_id']}|{row.get('view') or 'full'}"
+        cells[parsed["cell"]][key][engine] = value
+        case_meta[key] = parsed
+        cell_meta.setdefault(parsed["cell"], parsed)
 
     cell_summary = []
     for cell, case_map in sorted(cells.items()):
@@ -114,7 +162,8 @@ def slice_rank(
         n = 0
         seed_vals: list[float] = []
         lanc_vals: list[float] = []
-        for scores in case_map.values():
+        meta = cell_meta[cell]
+        for key, scores in case_map.items():
             if "seedvr2-q8" not in scores or "lanczos" not in scores:
                 continue
             seed_v = scores["seedvr2-q8"]
@@ -122,6 +171,17 @@ def slice_rank(
             seed_vals.append(seed_v)
             lanc_vals.append(lanc_v)
             n += 1
+            parsed_case = case_meta[key]
+            pair_records.append(
+                {
+                    "scale": parsed_case["scale"],
+                    "jpeg": parsed_case["jpeg"],
+                    "severity": parsed_case["severity"],
+                    "family": parsed_case["family"],
+                    "seedvr2-q8": seed_v,
+                    "lanczos": lanc_v,
+                }
+            )
             if lower_is_better:
                 if seed_v < lanc_v:
                     seed_wins += 1
@@ -138,8 +198,6 @@ def slice_rank(
                     ties += 1
         if n == 0:
             continue
-        scale = int(cell.split("-")[0][1:])
-        jpeg = int(cell.split("-")[1][1:])
         if seed_wins > lanczos_wins:
             verdict = "seedvr2-q8"
         elif lanczos_wins > seed_wins:
@@ -149,8 +207,9 @@ def slice_rank(
         cell_summary.append(
             {
                 "cell": cell,
-                "scale": scale,
-                "jpeg": jpeg,
+                "scale": meta["scale"],
+                "jpeg": meta["jpeg"],
+                "severity": meta["severity"],
                 "seed_wins": seed_wins,
                 "lanczos_wins": lanczos_wins,
                 "ties": ties,
@@ -161,19 +220,56 @@ def slice_rank(
             }
         )
 
-    # scale-only and jpeg-only rollups
     def rollup(key: str) -> list[dict[str, Any]]:
         buckets: dict[Any, dict[str, int]] = defaultdict(
             lambda: {"seed_wins": 0, "lanczos_wins": 0, "ties": 0, "n": 0}
         )
         for item in cell_summary:
-            b = buckets[item[key]]
-            b["seed_wins"] += item["seed_wins"]
-            b["lanczos_wins"] += item["lanczos_wins"]
-            b["ties"] += item["ties"]
-            b["n"] += item["n"]
+            value = item.get(key)
+            if value is None:
+                continue
+            bucket = buckets[value]
+            bucket["seed_wins"] += item["seed_wins"]
+            bucket["lanczos_wins"] += item["lanczos_wins"]
+            bucket["ties"] += item["ties"]
+            bucket["n"] += item["n"]
         out = []
-        for value, counts in sorted(buckets.items()):
+        for value, counts in sorted(buckets.items(), key=lambda pair: str(pair[0])):
+            if counts["seed_wins"] > counts["lanczos_wins"]:
+                verdict = "seedvr2-q8"
+            elif counts["lanczos_wins"] > counts["seed_wins"]:
+                verdict = "lanczos"
+            else:
+                verdict = "tie"
+            out.append({"group": value, **counts, "verdict": verdict})
+        return out
+
+    def rollup_pairs(key: str) -> list[dict[str, Any]]:
+        buckets: dict[Any, dict[str, int]] = defaultdict(
+            lambda: {"seed_wins": 0, "lanczos_wins": 0, "ties": 0, "n": 0}
+        )
+        for item in pair_records:
+            value = item.get(key)
+            if value is None:
+                continue
+            bucket = buckets[value]
+            bucket["n"] += 1
+            seed_v = float(item["seedvr2-q8"])
+            lanc_v = float(item["lanczos"])
+            if lower_is_better:
+                seed_better = seed_v < lanc_v
+                lanc_better = lanc_v < seed_v
+            else:
+                seed_better = seed_v > lanc_v
+                lanc_better = lanc_v > seed_v
+            if seed_better:
+                bucket["seed_wins"] += 1
+            elif lanc_better:
+                bucket["lanczos_wins"] += 1
+            else:
+                bucket["ties"] += 1
+        out = []
+        for value, counts in sorted(buckets.items(), key=lambda pair: str(pair[0])):
             if counts["seed_wins"] > counts["lanczos_wins"]:
                 verdict = "seedvr2-q8"
             elif counts["lanczos_wins"] > counts["seed_wins"]:
@@ -184,7 +280,7 @@ def slice_rank(
         return out
 
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "kind": "matrix-slice",
         "judge": judge,
         "metric_key": metric_key,
@@ -193,14 +289,73 @@ def slice_rank(
         "cells": cell_summary,
         "by_scale": rollup("scale"),
         "by_jpeg": rollup("jpeg"),
+        "by_severity": rollup("severity"),
+        "by_family": rollup_pairs("family"),
+        "worst_decile": _worst_decile(pair_records, lower_is_better=bool(lower_is_better)),
     }
+
+
+def _tail_stats(values: list[float], *, lower_is_better: bool) -> dict[str, float | int]:
+    if not values:
+        return {"n": 0, "mean": 0.0}
+    ordered = sorted(values, reverse=lower_is_better)
+    count = max(1, math.ceil(len(values) * 0.1))
+    tail = ordered[:count]
+    return {"n": len(tail), "mean": sum(tail) / len(tail)}
+
+
+def _worst_decile(
+    records: list[dict[str, Any]],
+    *,
+    lower_is_better: bool,
+) -> dict[str, Any]:
+    engines = ("seedvr2-q8", "lanczos")
+    overall = {
+        engine: _tail_stats(
+            [float(item[engine]) for item in records],
+            lower_is_better=lower_is_better,
+        )
+        for engine in engines
+    }
+    strata: dict[tuple[Any, ...], list[dict[str, Any]]] = defaultdict(list)
+    for item in records:
+        key = (item["scale"], item["severity"], item["family"])
+        strata[key].append(item)
+    by_stratum = []
+    for (scale, severity, family), group in sorted(strata.items(), key=lambda pair: str(pair[0])):
+        entry: dict[str, Any] = {
+            "scale": scale,
+            "severity": severity,
+            "family": family,
+            "n_total": len(group),
+        }
+        for engine in engines:
+            entry[engine] = _tail_stats(
+                [float(row[engine]) for row in group],
+                lower_is_better=lower_is_better,
+            )
+        by_stratum.append(entry)
+    return {"overall": overall, "by_stratum": by_stratum}
+
+
+def _render_group_table(title: str, rows: list[dict[str, Any]], header: str) -> list[str]:
+    if not rows:
+        return []
+    lines = ["", f"### {title}", "", header]
+    for item in rows:
+        lines.append(
+            f"| {item['group']} | {item['seed_wins']} | {item['lanczos_wins']} | "
+            f"{item['ties']} | {item['n']} | **{item['verdict']}** |"
+        )
+    return lines
 
 
 def _render_md(slices: list[dict[str, Any]]) -> str:
     lines = [
         "# Degradation matrix slice report",
         "",
-        "Head-to-head SeedVR2 q8 vs Lanczos by scale × JPEG cell.",
+        "Head-to-head SeedVR2 q8 vs Lanczos by scale × JPEG or scale × severity.",
+        "Strata are not merged into a single score. Worst decile is the worst 10% of paired cases.",
         "",
     ]
     for block in slices:
@@ -211,39 +366,52 @@ def _render_md(slices: list[dict[str, Any]]) -> str:
             "",
             "### By cell",
             "",
-            "| Cell | scale | JPEG | Seed wins | Lanczos wins | ties | n | mean Seed | mean Lanczos | Verdict |",
-            "|------|------:|-----:|----------:|-------------:|-----:|--:|----------:|-------------:|---------|",
+            "| Cell | scale | JPEG | severity | Seed wins | Lanczos wins | ties | n | mean Seed | mean Lanczos | Verdict |",
+            "|------|------:|-----:|----------|----------:|-------------:|-----:|--:|----------:|-------------:|---------|",
         ]
         for item in block["cells"]:
+            jpeg = "—" if item.get("jpeg") is None else str(item["jpeg"])
+            severity = item.get("severity") or "—"
             lines.append(
-                f"| `{item['cell']}` | {item['scale']} | {item['jpeg']} | "
+                f"| `{item['cell']}` | {item['scale']} | {jpeg} | {severity} | "
                 f"{item['seed_wins']} | {item['lanczos_wins']} | {item['ties']} | {item['n']} | "
                 f"{item['mean_seed']:.4f} | {item['mean_lanczos']:.4f} | **{item['verdict']}** |"
             )
-        lines += [
-            "",
-            "### By scale",
-            "",
-            "| scale | Seed | Lanczos | ties | n | Verdict |",
-            "|------:|-----:|--------:|-----:|--:|---------|",
-        ]
-        for item in block["by_scale"]:
-            lines.append(
-                f"| {item['group']} | {item['seed_wins']} | {item['lanczos_wins']} | "
-                f"{item['ties']} | {item['n']} | **{item['verdict']}** |"
-            )
-        lines += [
-            "",
-            "### By JPEG quality",
-            "",
-            "| JPEG | Seed | Lanczos | ties | n | Verdict |",
-            "|-----:|-----:|--------:|-----:|--:|---------|",
-        ]
-        for item in block["by_jpeg"]:
-            lines.append(
-                f"| {item['group']} | {item['seed_wins']} | {item['lanczos_wins']} | "
-                f"{item['ties']} | {item['n']} | **{item['verdict']}** |"
-            )
+        group_header = "| group | Seed | Lanczos | ties | n | Verdict |"
+        group_rule = "|------:|-----:|--------:|-----:|--:|---------|"
+        # header already includes alignment row in _render_group_table via passed header
+        lines += _render_group_table(
+            "By scale",
+            block.get("by_scale") or [],
+            f"{group_header}\n{group_rule}",
+        )
+        lines += _render_group_table(
+            "By JPEG quality",
+            block.get("by_jpeg") or [],
+            f"{group_header}\n{group_rule}",
+        )
+        lines += _render_group_table(
+            "By severity",
+            block.get("by_severity") or [],
+            f"{group_header}\n{group_rule}",
+        )
+        lines += _render_group_table(
+            "By family",
+            block.get("by_family") or [],
+            f"{group_header}\n{group_rule}",
+        )
+        worst = block.get("worst_decile") or {}
+        overall = worst.get("overall") or {}
+        if overall:
+            lines += [
+                "",
+                "### Worst decile (overall)",
+                "",
+                "| Engine | n | mean |",
+                "|--------|--:|-----:|",
+            ]
+            for engine, stats in overall.items():
+                lines.append(f"| `{engine}` | {stats['n']} | {stats['mean']:.4f} |")
         lines.append("")
     return "\n".join(lines)
 
@@ -275,7 +443,7 @@ def main() -> int:
 
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=True)
-    payload = {"schema_version": 1, "slices": slices}
+    payload = {"schema_version": 2, "slices": slices}
     (out / "matrix-slice.json").write_text(
         json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8"
     )
