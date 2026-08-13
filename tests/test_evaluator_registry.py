@@ -21,7 +21,7 @@ def test_evaluator_catalog_covers_every_metric_and_protocol_once() -> None:
         {metric.id for metric in metrics.metrics},
         {metric.protocol for metric in metrics.metrics},
     )
-    assert len(evaluators.catalog.evaluators) == 10
+    assert len(evaluators.catalog.evaluators) == 11
     assert all(
         evaluator.status is EvaluatorStatus.EXPLORATORY
         for evaluator in evaluators.catalog.evaluators

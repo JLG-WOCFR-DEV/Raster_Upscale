@@ -30,10 +30,12 @@ Sorties typiques :
 ## Sur le PC NVIDIA
 
 1. Dézipper le pack.
-2. Ouvrir `START.html` ou lancer `RUN_ME.ps1`.
-3. Vérifier `doctor-nvidia.json` → `accelerators.cuda_available: true`.
-4. Laisser finir Real-PLKSR full + tiled.
-5. Rapporter les ZIPs `evidence/realplksr-smoke/` vers le Mac.
+2. Préféré : `.\scripts\rtx\rtx-4080-day.ps1` (écrit `benchmarks/rtx-4080/`).
+3. Ou ouvrir `START.html` / `RUN_ME.ps1` (chemins smoke historiques).
+4. Vérifier `doctor-rtx-4080.json` ou `doctor-nvidia.json` → `accelerators.cuda_available: true`.
+5. Rapporter les ZIPs `evidence/rtx-4080/` (ou `evidence/realplksr-smoke/`) vers le Mac.
+
+Ne jamais louer de GPU.
 
 ## Après retour sur le Mac
 

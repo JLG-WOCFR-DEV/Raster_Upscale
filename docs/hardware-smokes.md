@@ -24,9 +24,13 @@ Canonical checklist for M2/M3 target machines. Agent skill copy lives under
 ### RTX Real-PLKSR
 
 ```powershell
-pip install -e ".[dev,spandrel]"
+pip install -e ".[dev,spandrel,metrics]"
+.\scripts\rtx\rtx-4080-day.ps1          # preferred: writes benchmarks/rtx-4080/
+# or the older path:
 .\scripts\rtx\realplksr-smoke.ps1
 ```
+
+See `docs/rtx-4080-day.md`. Never rent a GPU.
 
 ### Mac SeedVR2
 

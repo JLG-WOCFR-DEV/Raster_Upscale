@@ -421,3 +421,38 @@ evaluators:
       development_fixtures: [tests/test_benchmark.py]
       frozen_test_fixtures: []
       human_calibration_evidence: []
+
+  - id: ntire-2026-perceptual-partial-v1
+    status: exploratory
+    reproducibility_status: declared-pins
+    qualification_reasons:
+      - Research-only named profile. CLIP-IQA, MANIQA, MUSIQ and NIQE are omitted, not approximated.
+      - Not a product score and not wired to the default judge CLI.
+    protocol_ids: [ntire-2026-perceptual-partial-v1]
+    metric_ids: [ntire_2026_perceptual_partial]
+    source_module: raster_upscale.metrics.analysis
+    source_revision: raster-upscale-0.5.0
+    packages:
+      - {distribution: raster-upscale, version_constraint: ">=0.5,<0.6", repository: "https://github.com/jeje99100/ChatGPT-Upscale_Lab", revision: "0.5.0", license: Apache-2.0}
+    assets: []
+    preprocessing:
+      exif_orientation: not-applicable
+      input_space: already-computed LPIPS Alex and DISTS scalars
+      transfer: not-applicable
+      channels: not-applicable
+      value_range: LPIPS/DISTS in 0..1 typical; (1-x) then 0.5 weight
+      resize: not-applicable
+      crop_alignment: not-applicable
+      normalization: 0.5*(1-LPIPS)+0.5*(1-DISTS); omitted NTIRE terms listed on the profile
+    execution:
+      dtype: float
+      device: host
+      deterministic: deterministic given the two input scalars
+      aggregation: named composite; raw LPIPS and DISTS always retained
+      missing_data: composite omitted when either component is missing
+    validation:
+      official_reference: NTIRE 2026 perceptual challenge report section 1
+      official_parity: not-applicable
+      development_fixtures: [tests/test_metric_registry.py]
+      frozen_test_fixtures: []
+      human_calibration_evidence: []

@@ -35,7 +35,7 @@ items:
   J10: {status: done, date: "2026-08-11", note: "Runtime cache identity; MLX Metal cache still unverified."}
   M1: {status: done, date: "2026-08-11", note: "Shared worker callback loop."}
   M2: {status: done, date: "2026-08-11", note: "Shared ranking loader."}
-  M3: {status: done, date: "2026-08-11", note: "Metric registry and named profiles."}
+  M3: {status: done, date: "2026-08-13", note: "Registry + named profiles. NTIRE 2026 partial is research-only (LPIPS+DISTS)."}
   M4: {status: done, date: "2026-08-11", note: "Service layer under CLI."}
   M5: {status: done, date: "2026-08-11", note: "All eleven sub-apps extracted."}
   M6: {status: done, date: "2026-08-11", note: "Strict mypy slice + generated CLI reference."}

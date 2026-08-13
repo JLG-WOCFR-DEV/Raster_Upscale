@@ -505,6 +505,13 @@ this file or `docs/ROADMAP_TERRA_LUNA.md`. Week-1 hygiene started in this sessio
   Lanczos evidence walkthrough, executed here: bundle verified,
   glyph far-field/counter-fill/stroke-deletion = 0, near-field 0.169 (resample).
   Exploratory only.
+- **R14 partial (research only):** profile `ntire-2026-perceptual-partial-v1`
+  is `0.5*(1-LPIPS)+0.5*(1-DISTS)`. CLIP-IQA / MANIQA / MUSIQ / NIQE omitted,
+  not guessed. Not a judge CLI default. Matrix 36-cell restatement: Seed 0.878
+  vs Lanczos 0.736. No product badge.
+- **4080 prep:** `docs/rtx-4080-day.md` + `scripts/rtx/rtx-4080-day.ps1` write
+  `benchmarks/rtx-4080/` and `doctor-rtx-4080.json`. Included in `export nvidia`.
+  Never rent.
 - **R11 partial (OCR is the document judge):** owner deferred human raters for
   this task. Real EN/FR page CER: ×2 Lanczos / ×4 Seed, both OCR. Seed loses
   to LR at every real ×2 cell. Synthetic text-ui (6 SeedVR2 cases): ×4 Seed
@@ -579,7 +586,7 @@ Counts: done 34, partial 12, open 13, deferred 1.
 | J10 | `done` | 2026-08-11 | Runtime cache identity; MLX Metal cache still unverified. |
 | M1 | `done` | 2026-08-11 | Shared worker callback loop. |
 | M2 | `done` | 2026-08-11 | Shared ranking loader. |
-| M3 | `done` | 2026-08-11 | Metric registry and named profiles. |
+| M3 | `done` | 2026-08-13 | Registry + named profiles. NTIRE 2026 partial is research-only (LPIPS+DISTS). |
 | M4 | `done` | 2026-08-11 | Service layer under CLI. |
 | M5 | `done` | 2026-08-11 | All eleven sub-apps extracted. |
 | M6 | `done` | 2026-08-11 | Strict mypy slice + generated CLI reference. |

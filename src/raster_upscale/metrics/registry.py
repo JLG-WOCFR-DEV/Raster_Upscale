@@ -76,12 +76,15 @@ class ProfileMetric(StrictModel):
 class CompositeComponent(StrictModel):
     metric_id: str
     weight: float = Field(gt=0)
-    scale: float = Field(default=1.0, gt=0)
+    scale: float = 1.0
+    offset: float = 0.0
     clamp_min: float = 0.0
     clamp_max: float | None = None
 
     @model_validator(mode="after")
     def validate_clamp(self) -> CompositeComponent:
+        if self.scale == 0:
+            raise ValueError("composite scale must be non-zero")
         if self.clamp_max is not None and self.clamp_max < self.clamp_min:
             raise ValueError("clamp_max must be >= clamp_min")
         return self
@@ -107,6 +110,8 @@ class BenchmarkProfile(StrictModel):
     strata: list[str] = Field(default_factory=list)
     metrics: list[ProfileMetric] = Field(min_length=1)
     composite: CompositeDefinition | None = None
+    research_only: bool = False
+    omitted_components: list[str] = Field(default_factory=list)
 
 
 class MetricCatalog(StrictModel):

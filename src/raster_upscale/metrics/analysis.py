@@ -94,7 +94,7 @@ def evaluate_profile_composite(
         raw = values.get(component.metric_id)
         if not isinstance(raw, (int, float)) or isinstance(raw, bool):
             raise ValueError(f"profile {profile.id!r} composite is missing {component.metric_id!r}")
-        scaled = float(raw) * component.scale
+        scaled = float(raw) * component.scale + component.offset
         clamped = max(component.clamp_min, scaled)
         if component.clamp_max is not None:
             clamped = min(component.clamp_max, clamped)
@@ -103,6 +103,7 @@ def evaluate_profile_composite(
         components[component.metric_id] = {
             "raw": round(float(raw), 8),
             "scale": component.scale,
+            "offset": component.offset,
             "scaled": round(scaled, 8),
             "clamped": round(clamped, 8),
             "weight": component.weight,

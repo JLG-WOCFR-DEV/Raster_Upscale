@@ -28,6 +28,8 @@ def test_build_nvidia_export_minimal(tmp_path: Path) -> None:
     assert (pack / "EXPORT_MANIFEST.json").is_file()
     assert (pack / "src" / "raster_upscale" / "cli.py").is_file()
     assert (pack / "scripts" / "rtx" / "realplksr-smoke.ps1").is_file()
+    assert (pack / "scripts" / "rtx" / "rtx-4080-day.ps1").is_file()
+    assert (pack / "docs" / "rtx-4080-day.md").is_file()
     assert result["zip"] and Path(result["zip"]).is_file()
     html = (pack / "START.html").read_text(encoding="utf-8")
     assert "Export / Test NVIDIA" in html

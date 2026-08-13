@@ -150,6 +150,64 @@ def test_composite_is_profile_named_and_preserves_components() -> None:
         evaluate_profile_composite(registry.profile("reference-quality-v1"), values)
 
 
+def test_ntire_partial_profile_is_research_only_and_omits_terms() -> None:
+    registry = default_metric_registry()
+    profile = registry.profile("ntire-2026-perceptual-partial-v1")
+    assert profile.research_only is True
+    assert "CLIP-IQA" in " ".join(profile.omitted_components)
+    assert profile.judges == []
+    result = evaluate_profile_composite(
+        profile,
+        {"reference_lpips_alex": 0.10, "reference_dists": 0.20},
+    )
+    assert result["metric_id"] == "ntire_2026_perceptual_partial"
+    assert result["value"] == pytest.approx(0.85)
+    assert result["components"]["reference_lpips_alex"]["offset"] == 1.0
+
+
+def test_ntire_partial_rank_script(tmp_path: Path) -> None:
+    import json
+    import subprocess
+    import sys
+
+    rank = tmp_path / "rank.json"
+    rank.write_text(
+        json.dumps(
+            {
+                "rows": [
+                    {
+                        "label": "seed",
+                        "case_id": "a-s2-j50",
+                        "reference_lpips_alex": 0.1,
+                        "reference_dists": 0.2,
+                    },
+                    {
+                        "label": "lanczos",
+                        "case_id": "a-s2-j50",
+                        "reference_lpips_alex": 0.4,
+                        "reference_dists": 0.4,
+                    },
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    out = tmp_path / "ntire"
+    script = Path(__file__).resolve().parents[1] / "scripts" / "metrics" / "ntire_partial_rank.py"
+    subprocess.run(
+        [sys.executable, str(script), "--rank", str(rank), "--output", str(out)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    report = json.loads((out / "ntire-partial.json").read_text(encoding="utf-8"))
+    assert report["research_only"] is True
+    assert report["product_use"] is False
+    by_label = {item["label"]: item["mean"] for item in report["ranking"]}
+    assert by_label["seed"] == pytest.approx(0.85)
+    assert by_label["lanczos"] == pytest.approx(0.60)
+
+
 def test_ranking_writer_embeds_registry_profile_and_analysis(tmp_path: Path) -> None:
     rows = [
         {

@@ -35,8 +35,9 @@ silently assigned a direction or axis.
 Profiles select one explicit primary metric, required coverage, strata and Pareto participation
 for a specific use.
 The built-in catalog currently contains profiles for the core benchmark, full-reference quality,
-ROI quality, OCR consistency, annotation-ground-truth OCR, portrait identity, portrait artifacts
-and source redgradation.
+ROI quality, OCR consistency, annotation-ground-truth OCR, portrait identity, portrait artifacts,
+source redgradation, and the research-only `ntire-2026-perceptual-partial-v1` profile
+(LPIPS+DISTS only; omitted NTIRE terms are listed, never guessed).
 
 Judge ids map to one profile. The scoreboard and degradation-matrix slicer resolve the primary
 metric and its direction through this mapping. They fail closed for an unknown judge instead of

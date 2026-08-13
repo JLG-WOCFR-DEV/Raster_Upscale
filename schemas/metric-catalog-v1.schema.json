@@ -42,6 +42,18 @@
           "title": "Metrics",
           "type": "array"
         },
+        "omitted_components": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Omitted Components",
+          "type": "array"
+        },
+        "research_only": {
+          "default": false,
+          "title": "Research Only",
+          "type": "boolean"
+        },
         "strata": {
           "items": {
             "type": "string"
@@ -97,9 +109,13 @@
           "title": "Metric Id",
           "type": "string"
         },
+        "offset": {
+          "default": 0.0,
+          "title": "Offset",
+          "type": "number"
+        },
         "scale": {
           "default": 1.0,
-          "exclusiveMinimum": 0,
           "title": "Scale",
           "type": "number"
         },

@@ -109,6 +109,15 @@ metrics:
     calibration: descriptive
     protocol: dists-reference-v1
     display_digits: 4
+  - id: ntire_2026_perceptual_partial
+    label: NTIRE 2026 perceptual (partial)
+    axis: perception
+    unit: score
+    direction: higher
+    domains: [photo, portrait, document-text, illustration-screen, archive]
+    calibration: uncalibrated
+    protocol: ntire-2026-perceptual-partial-v1
+    display_digits: 4
   - id: ocr_cer
     label: OCR CER
     axis: task
@@ -466,3 +475,23 @@ profiles:
       - {metric_id: redgrad_input_ssim, pareto: true}
       - {metric_id: redgrad_input_mae_std, pareto: true}
       - {metric_id: total_seconds, pareto: true}
+  - id: ntire-2026-perceptual-partial-v1
+    title: NTIRE 2026 perceptual composite (partial, research only)
+    domains: [photo, portrait, illustration-screen, archive]
+    judges: []
+    strata: [family]
+    research_only: true
+    omitted_components:
+      - CLIP-IQA (licence / official head not audited in-lab)
+      - MANIQA (official repo not admitted)
+      - MUSIQ (TF official Apache-2.0 not ported)
+      - NIQE (parameter-file licence not established)
+    metrics:
+      - {metric_id: ntire_2026_perceptual_partial, primary: true, required: true, pareto: false}
+      - {metric_id: reference_lpips_alex, required: true, pareto: true}
+      - {metric_id: reference_dists, required: true, pareto: true}
+    composite:
+      output_metric: ntire_2026_perceptual_partial
+      components:
+        - {metric_id: reference_lpips_alex, weight: 0.5, scale: -1.0, offset: 1.0, clamp_min: 0.0, clamp_max: 1.0}
+        - {metric_id: reference_dists, weight: 0.5, scale: -1.0, offset: 1.0, clamp_min: 0.0, clamp_max: 1.0}

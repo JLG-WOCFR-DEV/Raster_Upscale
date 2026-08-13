@@ -1,6 +1,9 @@
 param(
     [string]$ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")),
     [string]$Python = "",
+    [string]$OutputRoot = "",
+    [string]$EvidenceRoot = "",
+    [string]$EvaluationRoot = "",
     [switch]$SkipDownload
 )
 
@@ -24,9 +27,12 @@ function Get-LatestSession([string]$Root) {
 }
 
 $Corpus = Join-Path $ProjectRoot "corpus\smoke-v0.2\corpus.json"
-$Output = Join-Path $ProjectRoot "benchmarks\realplksr-smoke"
-$Evidence = Join-Path $ProjectRoot "evidence\realplksr-smoke"
-$Evaluation = Join-Path $ProjectRoot "evaluations\realplksr-full-vs-tiled"
+if (-not $OutputRoot) { $OutputRoot = Join-Path $ProjectRoot "benchmarks\realplksr-smoke" }
+if (-not $EvidenceRoot) { $EvidenceRoot = Join-Path $ProjectRoot "evidence\realplksr-smoke" }
+if (-not $EvaluationRoot) { $EvaluationRoot = Join-Path $ProjectRoot "evaluations\realplksr-full-vs-tiled" }
+$Output = $OutputRoot
+$Evidence = $EvidenceRoot
+$Evaluation = $EvaluationRoot
 New-Item -ItemType Directory -Force -Path $Evidence | Out-Null
 
 & $Python -m raster_upscale doctor

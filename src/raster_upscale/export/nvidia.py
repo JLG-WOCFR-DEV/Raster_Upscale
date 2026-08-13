@@ -34,8 +34,10 @@ _REPO_TREES = (
     "docs/pisasr-setup.md",
     "docs/engine-selection.md",
     "docs/nvidia-export.md",
+    "docs/rtx-4080-day.md",
     "docs/evidence-bundles.md",
     "docs/worker-protocol.md",
+    "docs/document-gate-v1.md",
     "campaigns/nvidia-smoke-v1.yaml",
 )
 
@@ -154,8 +156,10 @@ Write-Host ""
 Write-Host "Next:" -ForegroundColor Cyan
 Write-Host "  - Open evaluations\realplksr-full-vs-tiled\index.html (blind votes)"
 Write-Host "  - Verify:  python -m raster_upscale bundle verify evidence\realplksr-smoke\*.zip"
-Write-Host "  - Copy evidence\*.zip + doctor-nvidia.json back to the Mac lab"
+Write-Host "  - Preferred 4080 paths: scripts\rtx\rtx-4080-day.ps1"
+Write-Host "  - Copy evidence\*.zip + doctor-rtx-4080.json (or doctor-nvidia.json) back to the Mac lab"
 Write-Host "  - Mac rankings context: docs\engine-selection.md"
+Write-Host "  - Never rent a GPU."
 Write-Host ""
 """
 
