@@ -41,6 +41,11 @@ def main() -> int:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--metric", default="ocr_cer_gt")
     parser.add_argument(
+        "--higher-better",
+        action="store_true",
+        help="Use for field_exact_rate (default metrics are lower-better).",
+    )
+    parser.add_argument(
         "--aggregate",
         action="store_true",
         help="Forbidden. Present only so the tool can refuse it explicitly.",
@@ -52,7 +57,11 @@ def main() -> int:
         )
 
     sources = [_parse_source(item) for item in args.source]
-    report = build_document_gate(sources, metric_key=args.metric)
+    report = build_document_gate(
+        sources,
+        metric_key=args.metric,
+        lower_is_better=not args.higher_better,
+    )
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=True)
     write_json_atomic(out / "document-gate.json", report)

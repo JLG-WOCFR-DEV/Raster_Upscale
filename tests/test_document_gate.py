@@ -48,6 +48,11 @@ def test_document_gate_is_stratified_and_forbids_global_winner() -> None:
             "ocr_cer_gt": 0.4,
         },
         {
+            "label": "native-lr@input",
+            "case_id": "funsd-0001-s2-j50",
+            "ocr_cer_gt": 0.05,
+        },
+        {
             "label": "lanczos@a",
             "case_id": "funsd-0001-s4-j50",
             "ocr_cer_gt": 0.8,
@@ -56,6 +61,11 @@ def test_document_gate_is_stratified_and_forbids_global_winner() -> None:
             "label": "mflux-seedvr2-3b-q8@b",
             "case_id": "funsd-0001-s4-j50",
             "ocr_cer_gt": 0.2,
+        },
+        {
+            "label": "native-lr@input",
+            "case_id": "funsd-0001-s4-j50",
+            "ocr_cer_gt": 0.9,
         },
     )
     doctr = _rank(
@@ -95,6 +105,15 @@ def test_document_gate_is_stratified_and_forbids_global_winner() -> None:
     assert by_key[("paddle", 4)] == "seedvr2-q8"
     assert by_key[("doctr", 2)] == "lanczos"
     assert by_key[("doctr", 4)] == "seedvr2-q8"
+    assert report["schema_version"] == 2
+    paddle_x2 = next(
+        item for item in report["strata"] if item["ocr"] == "paddle" and item["scale"] == 2
+    )
+    assert paddle_x2["vs_native_lr"]["lanczos"]["verdict"] == "native-lr"
+    paddle_x4 = next(
+        item for item in report["strata"] if item["ocr"] == "paddle" and item["scale"] == 4
+    )
+    assert paddle_x4["vs_native_lr"]["seedvr2-q8"]["verdict"] == "seedvr2-q8"
     assert all(item["agree"] for item in report["ocr_agreement"])
 
 

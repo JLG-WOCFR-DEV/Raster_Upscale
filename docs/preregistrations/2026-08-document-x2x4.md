@@ -1,6 +1,9 @@
 # Preregistration · document readability ×2/×4 (bounded study)
 
-**Status:** registered 2026-08-13, **before** additional independent raters.  
+**Status:** registered 2026-08-13. Collection **deferred** the same day: the owner
+treats dual OCR (page CER, digit CER, field presence, native LR) as sufficient
+to **judge the document task**. This file stays the protocol if a human
+readability study is opened later.
 **This is not S4.** It does not unlock G4, commercial claims, or a product default.
 
 ## Hypothesis (primary)

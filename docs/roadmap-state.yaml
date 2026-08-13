@@ -49,11 +49,11 @@ items:
   S1: {status: partial, date: "2026-08-13", note: "q8 and 7B q8 smokes exist. Controlled fp16/bf16/q8 replay still open."}
   S2: {status: open, date: "2026-08-13", note: "Waits for local RTX 4080 last. Never rent."}
   S3: {status: open, date: "2026-08-13", note: "Seam calibration needs real tiled CUDA outputs."}
-  S4: {status: partial, date: "2026-08-13", note: "Document ×2/×4 preregistration committed. BT script tested. No independent raters yet. Not S4."}
+  S4: {status: partial, date: "2026-08-13", note: "Preregistration exists. Owner deferred raters: OCR is the document-task judge. Not S4, not G4."}
   S5: {status: partial, date: "2026-08-13", note: "float64 ICC protocol + Mac SeedVR2 chart. No 16-bit delivery, no CUDA colour."}
   S6: {status: partial, date: "2026-08-13", note: "Glyph and line charts published as hallucination-charts-v1. Faces/textures/human missing."}
   S7: {status: partial, date: "2026-08-13", note: "Spec + deterministic generator + Lanczos campaign YAML. Holdout reserved empty. SeedVR2 grid not executed."}
-  S8: {status: partial, date: "2026-08-13", note: "Document-gate-v1 strata EN/FR ×2/×4 JPEG50, Paddle+docTR agree. No native-LR, no R10 severities, no field-exact run."}
+  S8: {status: partial, date: "2026-08-13", note: "OCR-led gate: EN/FR ×2 Lanczos / ×4 Seed (bi-OCR). Native LR and digits measured on Paddle. No R10 synthetic."}
   S9: {status: open, date: "2026-08-13", note: "Face proxies exist; not a portrait gate."}
   S10: {status: open, date: "2026-08-13", note: "No target-hardware Pareto. 4080 last; Mac timings are not S10."}
   S11: {status: open, date: "2026-08-13", note: "Commercial-challenge export exists; no imported Topaz session."}

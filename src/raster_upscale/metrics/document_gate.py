@@ -50,6 +50,58 @@ def _load_rank(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def _mean(values: list[float] | None) -> float | None:
+    if not values:
+        return None
+    return sum(values) / len(values)
+
+
+def _better(left: float, right: float, *, lower_is_better: bool) -> int:
+    if left == right:
+        return 0
+    if lower_is_better:
+        return 1 if left < right else -1
+    return 1 if left > right else -1
+
+
+def _duel(
+    cases: dict[str, dict[str, float]],
+    engine_a: str,
+    engine_b: str,
+    *,
+    lower_is_better: bool,
+) -> dict[str, Any]:
+    a_wins = b_wins = ties = 0
+    for scores in cases.values():
+        if engine_a not in scores or engine_b not in scores:
+            continue
+        cmp = _better(scores[engine_a], scores[engine_b], lower_is_better=lower_is_better)
+        if cmp > 0:
+            a_wins += 1
+        elif cmp < 0:
+            b_wins += 1
+        else:
+            ties += 1
+    n = a_wins + b_wins + ties
+    if n == 0:
+        verdict = "missing"
+    elif a_wins > b_wins:
+        verdict = engine_a
+    elif b_wins > a_wins:
+        verdict = engine_b
+    else:
+        verdict = "tie"
+    return {
+        "a": engine_a,
+        "b": engine_b,
+        "a_wins": a_wins,
+        "b_wins": b_wins,
+        "ties": ties,
+        "n": n,
+        "verdict": verdict,
+    }
+
+
 def _tail_mean(values: list[float], *, lower_is_better: bool) -> dict[str, float | int]:
     if not values:
         return {"n": 0, "mean": 0.0}
@@ -105,36 +157,15 @@ def build_document_gate(
     strata: list[dict[str, Any]] = []
     for key, cases in sorted(buckets.items(), key=lambda item: str(item[0])):
         language, ocr, kind, scale, severity = key
-        seed_wins = lanczos_wins = ties = 0
-        seed_vals: list[float] = []
-        lanc_vals: list[float] = []
-        for scores in cases.values():
-            if "seedvr2-q8" not in scores or "lanczos" not in scores:
-                continue
-            seed_v = scores["seedvr2-q8"]
-            lanc_v = scores["lanczos"]
-            seed_vals.append(seed_v)
-            lanc_vals.append(lanc_v)
-            if lower_is_better:
-                seed_better = seed_v < lanc_v
-                lanc_better = lanc_v < seed_v
-            else:
-                seed_better = seed_v > lanc_v
-                lanc_better = lanc_v > seed_v
-            if seed_better:
-                seed_wins += 1
-            elif lanc_better:
-                lanczos_wins += 1
-            else:
-                ties += 1
-        if seed_wins + lanczos_wins + ties == 0:
+        duel = _duel(cases, "seedvr2-q8", "lanczos", lower_is_better=lower_is_better)
+        if duel["n"] == 0:
             continue
-        if seed_wins > lanczos_wins:
-            verdict = "seedvr2-q8"
-        elif lanczos_wins > seed_wins:
-            verdict = "lanczos"
-        else:
-            verdict = "tie"
+        native_lanczos = _duel(cases, "lanczos", "native-lr", lower_is_better=lower_is_better)
+        native_seed = _duel(cases, "seedvr2-q8", "native-lr", lower_is_better=lower_is_better)
+        values_by_engine: dict[str, list[float]] = defaultdict(list)
+        for scores in cases.values():
+            for engine, value in scores.items():
+                values_by_engine[engine].append(value)
         strata.append(
             {
                 "language": language,
@@ -142,34 +173,42 @@ def build_document_gate(
                 "kind": kind,
                 "scale": scale,
                 "severity": severity,
-                "seed_wins": seed_wins,
-                "lanczos_wins": lanczos_wins,
-                "ties": ties,
-                "n": seed_wins + lanczos_wins + ties,
-                "mean_seed": sum(seed_vals) / len(seed_vals),
-                "mean_lanczos": sum(lanc_vals) / len(lanc_vals),
-                "verdict": verdict,
+                "seed_wins": duel["a_wins"],
+                "lanczos_wins": duel["b_wins"],
+                "ties": duel["ties"],
+                "n": duel["n"],
+                "mean_seed": _mean(values_by_engine.get("seedvr2-q8")),
+                "mean_lanczos": _mean(values_by_engine.get("lanczos")),
+                "mean_native_lr": _mean(values_by_engine.get("native-lr")),
+                "verdict": duel["verdict"],
+                "vs_native_lr": {
+                    "lanczos": native_lanczos,
+                    "seedvr2-q8": native_seed,
+                },
                 "worst_decile": {
-                    "seedvr2-q8": _tail_mean(seed_vals, lower_is_better=lower_is_better),
-                    "lanczos": _tail_mean(lanc_vals, lower_is_better=lower_is_better),
+                    engine: _tail_mean(values, lower_is_better=lower_is_better)
+                    for engine, values in sorted(values_by_engine.items())
                 },
             }
         )
 
     agreement = _ocr_agreement(strata)
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "kind": "document-gate",
         "metric_key": metric_key,
         "lower_is_better": lower_is_better,
         "skipped_rows": skipped,
         "global_aggregate_forbidden": True,
+        "judge": "ocr-task",
         "strata": strata,
         "ocr_agreement": agreement,
         "limitations": [
             "Claims are valid only inside a named stratum.",
             "No overall winner is defined or permitted.",
-            "Native LR (no upscale) is absent until scored explicitly.",
+            "OCR is the document-task judge (CER / digit CER / field presence).",
+            "OCR does not replace human preference, look, or artifact votes.",
+            "Field exact is page-presence of the normalized GT string, not per-box crop OCR.",
             "Synthetic R10 severities appear only when those ranks are supplied.",
             "Exploratory / uncalibrated OCR. Not a product badge.",
         ],
@@ -211,14 +250,17 @@ def render_document_gate_markdown(report: dict[str, Any]) -> str:
         "",
         "## Strata",
         "",
-        "| lang | OCR | kind | scale | severity | Seed | Lanczos | ties | n | verdict |",
-        "|------|-----|------|------:|----------|-----:|--------:|-----:|--:|---------|",
+        "| lang | OCR | kind | scale | severity | Seed vs Lanczos | n | vs LR Lanczos | vs LR Seed |",
+        "|------|-----|------|------:|----------|-----------------|--:|---------------|------------|",
     ]
     for item in report.get("strata") or []:
+        native = item.get("vs_native_lr") or {}
+        lanczos_lr = (native.get("lanczos") or {}).get("verdict", "—")
+        seed_lr = (native.get("seedvr2-q8") or {}).get("verdict", "—")
         lines.append(
             f"| {item['language']} | `{item['ocr']}` | {item['kind']} | {item['scale']} | "
-            f"{item['severity']} | {item['seed_wins']} | {item['lanczos_wins']} | "
-            f"{item['ties']} | {item['n']} | **{item['verdict']}** |"
+            f"{item['severity']} | **{item['verdict']}** ({item['seed_wins']}-{item['lanczos_wins']}) | "
+            f"{item['n']} | {lanczos_lr} | {seed_lr} |"
         )
     lines += ["", "## OCR agreement (same cell, different engine)", ""]
     agreement = report.get("ocr_agreement") or []

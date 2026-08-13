@@ -139,6 +139,7 @@ def compute_ocr_consistency_metrics(
     *,
     engine: OcrEngine | None = None,
     ground_truth: str | None = None,
+    fields: list[AnnotationField] | None = None,
 ) -> dict[str, Any]:
     """OCR the output and a reference text; return CER/WER and lengths.
 
@@ -176,6 +177,8 @@ def compute_ocr_consistency_metrics(
         f"{prefix}_reference_text": reference_text[:500],
         f"{prefix}_output_text": output_text[:500],
     }
+    if fields:
+        base.update(compute_field_presence_metrics(fields, output_text, backend=backend))
     # Language-suffixed copies so EN/FR runs can coexist in the same run.json.
     for key in (
         f"{prefix}_cer",
@@ -260,6 +263,29 @@ def parse_form_fields(payload: dict[str, Any]) -> list[AnnotationField]:
             )
         )
     return fields
+
+
+def compute_field_presence_metrics(
+    fields: list[AnnotationField],
+    page_text: str,
+    *,
+    backend: str = "paddleocr",
+    min_length: int = 2,
+) -> dict[str, Any]:
+    """Exact field string present in the page transcription (not a per-crop OCR)."""
+    prefix = metric_prefix_for_backend(backend)
+    haystack = normalize_field_text(page_text)
+    eligible = [field for field in fields if len(normalize_field_text(field.text)) >= min_length]
+    hits = sum(
+        1 for field in eligible if normalize_field_text(field.text) in haystack
+    )
+    count = len(eligible)
+    return {
+        f"{prefix}_field_exact_rate": round((hits / count) if count else 0.0, 6),
+        f"{prefix}_field_exact_hits": hits,
+        f"{prefix}_field_exact_n": count,
+        f"{prefix}_field_protocol": "page-presence",
+    }
 
 
 def compute_structured_task_metrics(

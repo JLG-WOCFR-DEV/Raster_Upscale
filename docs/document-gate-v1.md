@@ -1,40 +1,48 @@
 # Document gate v1
 
-Source ranks: FUNSD EN + XFUND FR, Paddle and docTR, JPEG 50 only.
-Rebuilt with `scripts/metrics/document_gate_report.py`. JSON twin:
-`docs/examples/document-gate-v1.json`.
+Owner decision (13 August 2026): **dual OCR is enough to judge the document
+task**. Human raters are not required to close this local tranche. OCR still
+does **not** judge look, artifacts, or product preference.
 
-Strata are language × OCR × real/synthetic × scale × severity.
-**No global aggregate.** A single winner would be a protocol violation.
+Rebuilt with `scripts/metrics/document_gate_report.py`. JSON: `docs/examples/document-gate-v1.json`.
 
-Metric: `ocr_cer_gt` (lower better).
+Field exact here is **page-presence** of the normalized GT string, not a per-box crop OCR.
 
-## Strata
+## Page CER (primary task judge)
 
-| lang | OCR | kind | scale | severity | Seed | Lanczos | ties | n | verdict |
-|------|-----|------|------:|----------|-----:|--------:|-----:|--:|---------|
-| en | `doctr` | real | 2 | jpeg50 | 0 | 12 | 0 | 12 | **lanczos** |
-| en | `doctr` | real | 4 | jpeg50 | 12 | 0 | 0 | 12 | **seedvr2-q8** |
-| en | `paddle` | real | 2 | jpeg50 | 0 | 12 | 0 | 12 | **lanczos** |
-| en | `paddle` | real | 4 | jpeg50 | 12 | 0 | 0 | 12 | **seedvr2-q8** |
-| fr | `doctr` | real | 2 | jpeg50 | 0 | 8 | 0 | 8 | **lanczos** |
-| fr | `doctr` | real | 4 | jpeg50 | 8 | 0 | 0 | 8 | **seedvr2-q8** |
-| fr | `paddle` | real | 2 | jpeg50 | 0 | 8 | 0 | 8 | **lanczos** |
-| fr | `paddle` | real | 4 | jpeg50 | 8 | 0 | 0 | 8 | **seedvr2-q8** |
+Paddle (new ranks with native LR) + previous docTR ranks. Both engines agree on Seed vs Lanczos.
 
-## OCR agreement (same cell, different engine)
+| lang | OCR | ×2 Seed vs Lanczos | ×2 vs LR | ×4 Seed vs Lanczos | ×4 vs LR |
+|------|-----|--------------------|----------|--------------------|----------|
+| EN | Paddle | **Lanczos 12–0** | Lanczos beats LR; Seed loses to LR | **Seed 12–0** | Seed and Lanczos both beat LR |
+| EN | docTR | **Lanczos 12–0** | not re-scored | **Seed 12–0** | not re-scored |
+| FR | Paddle | **Lanczos 8–0** | **native LR beats both** | **Seed 8–0** | Seed and Lanczos both beat LR |
+| FR | docTR | **Lanczos 8–0** | not re-scored | **Seed 8–0** | not re-scored |
 
-| lang | kind | scale | severity | agree |
-|------|------|------:|----------|-------|
-| en | real | 2 | jpeg50 | yes |
-| en | real | 4 | jpeg50 | yes |
-| fr | real | 2 | jpeg50 | yes |
-| fr | real | 4 | jpeg50 | yes |
+## Digit CER (Paddle only)
 
-## Limitations
+Numbers do **not** copy the page-CER ×4 flip.
 
-- Claims are valid only inside a named stratum.
-- No overall winner is defined or permitted.
-- Native LR (no upscale) is absent until scored explicitly.
-- Synthetic R10 severities appear only when those ranks are supplied.
-- Exploratory / uncalibrated OCR. Not a product badge.
+| lang | ×2 | ×4 |
+|------|----|----|
+| EN | Lanczos 11–1; native LR beats both | **tie 6–6**; Seed beats LR, Lanczos beats LR |
+| FR | Lanczos 8–0; Lanczos beats LR, Seed loses to LR | **Lanczos 4–2**; native LR beats Seed |
+
+If the downstream task is **digits**, do not follow the page-CER ×4 Seed default.
+
+## Field presence (Paddle only)
+
+Tracks page CER more than digits: ×2 Lanczos, ×4 Seed. Absolute rates stay low (EN ~0.04–0.12, FR ~0.14–0.33).
+
+## What this authorises
+
+- Per-stratum document **task** calls: mild ×2 → Lanczos (or leave LR on FR); heavy ×4 → SeedVR2 q8 for page text.
+- Digit-critical forms: prefer Lanczos / LR; Seed is not the digit winner.
+
+## What this does not authorise
+
+- A single product default
+- Averaging ×2 with ×4, EN with FR, or CER with digits
+- Look / artifact / overall preference (that is still human, still not S4)
+- S11 commercial claims
+- Generic “better OCR” without naming the stratum

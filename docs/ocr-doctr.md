@@ -26,6 +26,8 @@ when they are known. Until then the evaluator stays `incomplete`.
 | `ocr_cer` / `ocr_wer` | `doctr_cer` / `doctr_wer` |
 | `ocr_cer_en` / `ocr_cer_fr` | `doctr_cer_en` / `doctr_cer_fr` |
 | `ocr_cer_gt` | `doctr_cer_gt` |
+| `ocr_digit_cer` | `doctr_digit_cer` |
+| `ocr_field_exact_rate` | `doctr_field_exact_rate` |
 
 Same Levenshtein implementation. Language suffix is unchanged.
 

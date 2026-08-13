@@ -20,6 +20,7 @@ from typing import Any
 from raster_upscale.metrics.ocr import (
     compute_ocr_consistency_metrics,
     metric_prefix_for_backend,
+    parse_form_fields,
     resolve_ocr_engine,
 )
 from raster_upscale.metrics.ranking import (
@@ -49,11 +50,49 @@ def _page_from_case(case_id: str) -> str | None:
     return match.group("page")
 
 
+def _metric_row(
+    *,
+    label: str,
+    ranked: Any,
+    case_id: str,
+    page: str,
+    ann_path: Path,
+    prefix: str,
+    metrics: dict[str, Any],
+    parsed: re.Match[str] | None,
+    model_id: str | None = None,
+) -> dict[str, Any]:
+    return {
+        "label": label,
+        "session_id": ranked.session.session_id,
+        "model_id": model_id or ranked.session.model_id,
+        "case_id": case_id,
+        "family": ranked.family,
+        "total_seconds": ranked.result.total_seconds,
+        "page": page,
+        "scale": int(parsed.group("scale")) if parsed else None,
+        "jpeg": int(parsed.group("jpeg")) if parsed else None,
+        "annotation_file": ann_path.name,
+        "ocr_engine": prefix,
+        "ocr_cer_gt": metrics.get(f"{prefix}_cer"),
+        "ocr_wer_gt": metrics.get(f"{prefix}_wer"),
+        "ocr_digit_cer": metrics.get(f"{prefix}_digit_cer"),
+        "ocr_field_exact_rate": metrics.get(f"{prefix}_field_exact_rate"),
+        "ocr_field_exact_n": metrics.get(f"{prefix}_field_exact_n"),
+        "ocr_field_protocol": metrics.get(f"{prefix}_field_protocol"),
+        "ocr_reference_chars": metrics.get(f"{prefix}_reference_chars"),
+        "ocr_output_chars": metrics.get(f"{prefix}_output_chars"),
+        "ocr_reference_source": metrics.get(f"{prefix}_reference_source"),
+    }
+
+
 def _session_rows(
     session_dir: Path,
     *,
     annotations_dir: Path,
     engine: Any,
+    score_input: bool,
+    scored_inputs: set[str],
 ) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     for ranked in load_ranked_runs(session_dir):
@@ -85,6 +124,8 @@ def _session_rows(
                 }
             )
             continue
+        payload = json.loads(ann_path.read_text(encoding="utf-8"))
+        fields = parse_form_fields(payload)
         gt = _annotation_text(ann_path)
         if len(gt) < 8:
             continue
@@ -95,12 +136,14 @@ def _session_rows(
         if not out_path.is_file():
             continue
         prefix = metric_prefix_for_backend(getattr(engine, "backend", "paddleocr"))
+        parsed = _CASE_RE.match(case_id)
         try:
             metrics = compute_ocr_consistency_metrics(
                 out_path,
-                out_path,  # unused when ground_truth set
+                out_path,
                 engine=engine,
                 ground_truth=gt,
+                fields=fields,
             )
         except Exception as exc:
             rows.append(
@@ -111,28 +154,56 @@ def _session_rows(
                 }
             )
             continue
-        parsed = _CASE_RE.match(case_id)
         rows.append(
-            {
-                "label": ranked.label,
-                "session_id": ranked.session.session_id,
-                "model_id": ranked.session.model_id,
-                "case_id": case_id,
-                "family": ranked.family,
-                "total_seconds": ranked.result.total_seconds,
-                "page": page,
-                "scale": int(parsed.group("scale")) if parsed else None,
-                "jpeg": int(parsed.group("jpeg")) if parsed else None,
-                "annotation_file": ann_path.name,
-                "ocr_engine": prefix,
-                "ocr_cer_gt": metrics.get(f"{prefix}_cer"),
-                "ocr_wer_gt": metrics.get(f"{prefix}_wer"),
-                "ocr_digit_cer": metrics.get(f"{prefix}_digit_cer"),
-                "ocr_reference_chars": metrics.get(f"{prefix}_reference_chars"),
-                "ocr_output_chars": metrics.get(f"{prefix}_output_chars"),
-                "ocr_reference_source": metrics.get(f"{prefix}_reference_source"),
-            }
+            _metric_row(
+                label=ranked.label,
+                ranked=ranked,
+                case_id=case_id,
+                page=page,
+                ann_path=ann_path,
+                prefix=prefix,
+                metrics=metrics,
+                parsed=parsed,
+            )
         )
+        if score_input and case_id not in scored_inputs:
+            input_rel = ranked.run.artifacts.get("input_normalized") or ranked.run.artifacts.get(
+                "input"
+            )
+            if input_rel:
+                input_path = ranked.resolve_artifact(str(input_rel))
+                if input_path.is_file():
+                    try:
+                        lr_metrics = compute_ocr_consistency_metrics(
+                            input_path,
+                            input_path,
+                            engine=engine,
+                            ground_truth=gt,
+                            fields=fields,
+                        )
+                    except Exception as exc:
+                        rows.append(
+                            {
+                                "label": "native-lr@input",
+                                "case_id": case_id,
+                                "error": f"{type(exc).__name__}: {exc}",
+                            }
+                        )
+                    else:
+                        rows.append(
+                            _metric_row(
+                                label="native-lr@input",
+                                ranked=ranked,
+                                case_id=case_id,
+                                page=page,
+                                ann_path=ann_path,
+                                prefix=prefix,
+                                metrics=lr_metrics,
+                                parsed=parsed,
+                                model_id="native-lr",
+                            )
+                        )
+                        scored_inputs.add(case_id)
     return rows
 
 
@@ -149,6 +220,8 @@ def _aggregate(rows: list[dict[str, Any]]) -> dict[str, Any]:
                 "n": len(items),
                 "mean_cer": mean_metric(items, "ocr_cer_gt"),
                 "mean_wer": mean_metric(items, "ocr_wer_gt"),
+                "mean_digit_cer": mean_metric(items, "ocr_digit_cer"),
+                "mean_field_exact": mean_metric(items, "ocr_field_exact_rate"),
             }
         )
     ranking.sort(key=lambda item: (item["mean_cer"] is None, item["mean_cer"] or 0.0))
@@ -191,15 +264,30 @@ def main() -> int:
         default="paddle",
         help="OCR engine (default paddle). Use doctr only in the isolated OCR2 env.",
     )
+    parser.add_argument(
+        "--score-input",
+        action="store_true",
+        help="Also OCR the LR input as a native-lr baseline (once per case).",
+    )
+    parser.add_argument("--lang", default="en", help="OCR language (en or fr).")
     args = parser.parse_args()
     annotations = args.annotations.resolve()
     if not annotations.is_dir():
         raise SystemExit(f"Annotations directory not found: {annotations}")
 
-    engine = resolve_ocr_engine(args.engine)
+    engine = resolve_ocr_engine(args.engine, lang=args.lang)
     rows: list[dict[str, Any]] = []
+    scored_inputs: set[str] = set()
     for path in args.session:
-        rows.extend(_session_rows(path.resolve(), annotations_dir=annotations, engine=engine))
+        rows.extend(
+            _session_rows(
+                path.resolve(),
+                annotations_dir=annotations,
+                engine=engine,
+                score_input=args.score_input,
+                scored_inputs=scored_inputs,
+            )
+        )
     summary = _aggregate(rows)
     report = {
         "schema_version": 1,
@@ -222,8 +310,8 @@ def main() -> int:
         "",
         "## Ranking by mean CER vs annotation (lower better)",
         "",
-        "| Rank | Config | n | mean CER | mean WER |",
-        "|-----:|--------|--:|---------:|---------:|",
+        "| Rank | Config | n | mean CER | mean digit CER | mean field exact |",
+        "|-----:|--------|--:|---------:|---------------:|-----------------:|",
     ]
     for index, item in enumerate(summary["ranking"], start=1):
 
@@ -232,7 +320,8 @@ def main() -> int:
 
         lines.append(
             f"| {index} | `{item['label']}` | {item['n']} | "
-            f"{fmt(item['mean_cer'])} | {fmt(item['mean_wer'])} |"
+            f"{fmt(item['mean_cer'])} | {fmt(item.get('mean_digit_cer'))} | "
+            f"{fmt(item.get('mean_field_exact'))} |"
         )
     lines += ["", "## Pairwise (lower CER wins)", ""]
     lines.append("| A | B | A wins | B wins | ties | n |")

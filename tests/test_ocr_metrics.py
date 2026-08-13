@@ -5,6 +5,7 @@ import pytest
 from raster_upscale.metrics.ocr import (
     AnnotationField,
     character_error_rate,
+    compute_field_presence_metrics,
     compute_ocr_consistency_metrics,
     compute_structured_task_metrics,
     digit_only,
@@ -86,6 +87,18 @@ def test_field_exact_and_digit_cer() -> None:
     doctr = compute_structured_task_metrics(fields, ["INV-100", "Name"], backend="doctr")
     assert "ocr_field_exact_rate" not in doctr
     assert doctr["doctr_field_exact_rate"] == 1.0
+
+
+def test_field_presence_uses_page_transcription() -> None:
+    fields = [
+        AnnotationField(id="a", text="INV-100", box=(0, 0, 10, 10)),
+        AnnotationField(id="b", text="Missing", box=(0, 0, 10, 10)),
+    ]
+    metrics = compute_field_presence_metrics(fields, "header INV-100 footer")
+    assert metrics["ocr_field_protocol"] == "page-presence"
+    assert metrics["ocr_field_exact_hits"] == 1
+    assert metrics["ocr_field_exact_n"] == 2
+    assert metrics["ocr_field_exact_rate"] == 0.5
 
 
 def test_parse_form_fields_skips_empty_and_invalid_boxes() -> None:

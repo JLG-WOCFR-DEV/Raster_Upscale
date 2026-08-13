@@ -505,11 +505,11 @@ this file or `docs/ROADMAP_TERRA_LUNA.md`. Week-1 hygiene started in this sessio
   Lanczos evidence walkthrough, executed here: bundle verified,
   glyph far-field/counter-fill/stroke-deletion = 0, near-field 0.169 (resample).
   Exploratory only.
-- **R11 partial (local tranche, not an S8 claim):** `field_exact_*` / `digit_cer_*`
-  registry keys + pure functions. `document-gate-v1` report from existing FUNSD/XFUND
-  annotation ranks: EN/FR × Paddle/docTR × {2,4} × JPEG50. Both OCR engines agree
-  (×2 Lanczos, ×4 SeedVR2). No native-LR session, no R10 synthetic severities, no
-  per-box field-exact execution. No global winner.
+- **R11 partial (OCR is the document judge):** owner deferred human raters for
+  this task. Page CER: EN/FR ×2 Lanczos / ×4 Seed, Paddle and docTR agree.
+  Native LR (Paddle): Seed loses to LR at EN ×2; LR beats both at FR ×2; both
+  beat LR at ×4. Digit CER does not follow the ×4 Seed flip. Field presence is
+  page-substring, not per-box crop. No R10 synthetic. No global winner.
 - **R12 tooling only:** preregistration
   `docs/preregistrations/2026-08-document-x2x4.md` committed before further
   collection. `human_bt_model.py` tested on synthetic known-winner data. No new
@@ -593,11 +593,11 @@ Counts: done 34, partial 12, open 13, deferred 1.
 | S1 | `partial` | 2026-08-13 | q8 and 7B q8 smokes exist. Controlled fp16/bf16/q8 replay still open. |
 | S2 | `open` | 2026-08-13 | Waits for local RTX 4080 last. Never rent. |
 | S3 | `open` | 2026-08-13 | Seam calibration needs real tiled CUDA outputs. |
-| S4 | `partial` | 2026-08-13 | Document ×2/×4 preregistration committed. BT script tested. No independent raters yet. Not S4. |
+| S4 | `partial` | 2026-08-13 | Preregistration exists. Owner deferred raters: OCR is the document-task judge. Not S4, not G4. |
 | S5 | `partial` | 2026-08-13 | float64 ICC protocol + Mac SeedVR2 chart. No 16-bit delivery, no CUDA colour. |
 | S6 | `partial` | 2026-08-13 | Glyph and line charts published as hallucination-charts-v1. Faces/textures/human missing. |
 | S7 | `partial` | 2026-08-13 | Spec + deterministic generator + Lanczos campaign YAML. Holdout reserved empty. SeedVR2 grid not executed. |
-| S8 | `partial` | 2026-08-13 | Document-gate-v1 strata EN/FR ×2/×4 JPEG50, Paddle+docTR agree. No native-LR, no R10 severities, no field-exact run. |
+| S8 | `partial` | 2026-08-13 | OCR-led gate: EN/FR ×2 Lanczos / ×4 Seed (bi-OCR). Native LR and digits measured on Paddle. No R10 synthetic. |
 | S9 | `open` | 2026-08-13 | Face proxies exist; not a portrait gate. |
 | S10 | `open` | 2026-08-13 | No target-hardware Pareto. 4080 last; Mac timings are not S10. |
 | S11 | `open` | 2026-08-13 | Commercial-challenge export exists; no imported Topaz session. |

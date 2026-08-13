@@ -1,10 +1,11 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "kind": "document-gate",
   "metric_key": "ocr_cer_gt",
   "lower_is_better": true,
   "skipped_rows": 0,
   "global_aggregate_forbidden": true,
+  "judge": "ocr-task",
   "strata": [
     {
       "language": "en",
@@ -18,15 +19,36 @@
       "n": 12,
       "mean_seed": 0.79345275,
       "mean_lanczos": 0.6396465,
+      "mean_native_lr": null,
       "verdict": "lanczos",
-      "worst_decile": {
-        "seedvr2-q8": {
-          "n": 2,
-          "mean": 0.8680515
+      "vs_native_lr": {
+        "lanczos": {
+          "a": "lanczos",
+          "b": "native-lr",
+          "a_wins": 0,
+          "b_wins": 0,
+          "ties": 0,
+          "n": 0,
+          "verdict": "missing"
         },
+        "seedvr2-q8": {
+          "a": "seedvr2-q8",
+          "b": "native-lr",
+          "a_wins": 0,
+          "b_wins": 0,
+          "ties": 0,
+          "n": 0,
+          "verdict": "missing"
+        }
+      },
+      "worst_decile": {
         "lanczos": {
           "n": 2,
           "mean": 0.7965635
+        },
+        "seedvr2-q8": {
+          "n": 2,
+          "mean": 0.8680515
         }
       }
     },
@@ -42,15 +64,36 @@
       "n": 12,
       "mean_seed": 0.8138219166666666,
       "mean_lanczos": 0.930602,
+      "mean_native_lr": null,
       "verdict": "seedvr2-q8",
-      "worst_decile": {
-        "seedvr2-q8": {
-          "n": 2,
-          "mean": 0.8717205
+      "vs_native_lr": {
+        "lanczos": {
+          "a": "lanczos",
+          "b": "native-lr",
+          "a_wins": 0,
+          "b_wins": 0,
+          "ties": 0,
+          "n": 0,
+          "verdict": "missing"
         },
+        "seedvr2-q8": {
+          "a": "seedvr2-q8",
+          "b": "native-lr",
+          "a_wins": 0,
+          "b_wins": 0,
+          "ties": 0,
+          "n": 0,
+          "verdict": "missing"
+        }
+      },
+      "worst_decile": {
         "lanczos": {
           "n": 2,
           "mean": 0.9834785
+        },
+        "seedvr2-q8": {
+          "n": 2,
+          "mean": 0.8717205
         }
       }
     },
@@ -66,15 +109,40 @@
       "n": 12,
       "mean_seed": 0.7756703333333334,
       "mean_lanczos": 0.616855,
+      "mean_native_lr": 0.6410900833333334,
       "verdict": "lanczos",
-      "worst_decile": {
-        "seedvr2-q8": {
-          "n": 2,
-          "mean": 0.857827
+      "vs_native_lr": {
+        "lanczos": {
+          "a": "lanczos",
+          "b": "native-lr",
+          "a_wins": 7,
+          "b_wins": 4,
+          "ties": 1,
+          "n": 12,
+          "verdict": "lanczos"
         },
+        "seedvr2-q8": {
+          "a": "seedvr2-q8",
+          "b": "native-lr",
+          "a_wins": 1,
+          "b_wins": 11,
+          "ties": 0,
+          "n": 12,
+          "verdict": "native-lr"
+        }
+      },
+      "worst_decile": {
         "lanczos": {
           "n": 2,
           "mean": 0.802706
+        },
+        "native-lr": {
+          "n": 2,
+          "mean": 0.8763265
+        },
+        "seedvr2-q8": {
+          "n": 2,
+          "mean": 0.857827
         }
       }
     },
@@ -90,15 +158,40 @@
       "n": 12,
       "mean_seed": 0.7898068333333333,
       "mean_lanczos": 0.9593880833333334,
+      "mean_native_lr": 0.9836498333333333,
       "verdict": "seedvr2-q8",
-      "worst_decile": {
-        "seedvr2-q8": {
-          "n": 2,
-          "mean": 0.849703
+      "vs_native_lr": {
+        "lanczos": {
+          "a": "lanczos",
+          "b": "native-lr",
+          "a_wins": 11,
+          "b_wins": 1,
+          "ties": 0,
+          "n": 12,
+          "verdict": "lanczos"
         },
+        "seedvr2-q8": {
+          "a": "seedvr2-q8",
+          "b": "native-lr",
+          "a_wins": 12,
+          "b_wins": 0,
+          "ties": 0,
+          "n": 12,
+          "verdict": "seedvr2-q8"
+        }
+      },
+      "worst_decile": {
         "lanczos": {
           "n": 2,
           "mean": 0.99475
+        },
+        "native-lr": {
+          "n": 2,
+          "mean": 1.0
+        },
+        "seedvr2-q8": {
+          "n": 2,
+          "mean": 0.849703
         }
       }
     },
@@ -114,15 +207,36 @@
       "n": 8,
       "mean_seed": 0.39484199999999997,
       "mean_lanczos": 0.28052625000000003,
+      "mean_native_lr": null,
       "verdict": "lanczos",
-      "worst_decile": {
-        "seedvr2-q8": {
-          "n": 1,
-          "mean": 0.790868
+      "vs_native_lr": {
+        "lanczos": {
+          "a": "lanczos",
+          "b": "native-lr",
+          "a_wins": 0,
+          "b_wins": 0,
+          "ties": 0,
+          "n": 0,
+          "verdict": "missing"
         },
+        "seedvr2-q8": {
+          "a": "seedvr2-q8",
+          "b": "native-lr",
+          "a_wins": 0,
+          "b_wins": 0,
+          "ties": 0,
+          "n": 0,
+          "verdict": "missing"
+        }
+      },
+      "worst_decile": {
         "lanczos": {
           "n": 1,
           "mean": 0.700457
+        },
+        "seedvr2-q8": {
+          "n": 1,
+          "mean": 0.790868
         }
       }
     },
@@ -138,15 +252,36 @@
       "n": 8,
       "mean_seed": 0.480913625,
       "mean_lanczos": 0.72026825,
+      "mean_native_lr": null,
       "verdict": "seedvr2-q8",
-      "worst_decile": {
-        "seedvr2-q8": {
-          "n": 1,
-          "mean": 0.798782
+      "vs_native_lr": {
+        "lanczos": {
+          "a": "lanczos",
+          "b": "native-lr",
+          "a_wins": 0,
+          "b_wins": 0,
+          "ties": 0,
+          "n": 0,
+          "verdict": "missing"
         },
+        "seedvr2-q8": {
+          "a": "seedvr2-q8",
+          "b": "native-lr",
+          "a_wins": 0,
+          "b_wins": 0,
+          "ties": 0,
+          "n": 0,
+          "verdict": "missing"
+        }
+      },
+      "worst_decile": {
         "lanczos": {
           "n": 1,
           "mean": 0.962861
+        },
+        "seedvr2-q8": {
+          "n": 1,
+          "mean": 0.798782
         }
       }
     },
@@ -162,15 +297,40 @@
       "n": 8,
       "mean_seed": 0.39277775,
       "mean_lanczos": 0.264213375,
+      "mean_native_lr": 0.253729625,
       "verdict": "lanczos",
-      "worst_decile": {
-        "seedvr2-q8": {
-          "n": 1,
-          "mean": 0.774734
+      "vs_native_lr": {
+        "lanczos": {
+          "a": "lanczos",
+          "b": "native-lr",
+          "a_wins": 3,
+          "b_wins": 5,
+          "ties": 0,
+          "n": 8,
+          "verdict": "native-lr"
         },
+        "seedvr2-q8": {
+          "a": "seedvr2-q8",
+          "b": "native-lr",
+          "a_wins": 0,
+          "b_wins": 8,
+          "ties": 0,
+          "n": 8,
+          "verdict": "native-lr"
+        }
+      },
+      "worst_decile": {
         "lanczos": {
           "n": 1,
           "mean": 0.673364
+        },
+        "native-lr": {
+          "n": 1,
+          "mean": 0.697717
+        },
+        "seedvr2-q8": {
+          "n": 1,
+          "mean": 0.774734
         }
       }
     },
@@ -186,15 +346,40 @@
       "n": 8,
       "mean_seed": 0.485928125,
       "mean_lanczos": 0.682295875,
+      "mean_native_lr": 0.753641875,
       "verdict": "seedvr2-q8",
-      "worst_decile": {
-        "seedvr2-q8": {
-          "n": 1,
-          "mean": 0.776256
+      "vs_native_lr": {
+        "lanczos": {
+          "a": "lanczos",
+          "b": "native-lr",
+          "a_wins": 6,
+          "b_wins": 2,
+          "ties": 0,
+          "n": 8,
+          "verdict": "lanczos"
         },
+        "seedvr2-q8": {
+          "a": "seedvr2-q8",
+          "b": "native-lr",
+          "a_wins": 7,
+          "b_wins": 1,
+          "ties": 0,
+          "n": 8,
+          "verdict": "seedvr2-q8"
+        }
+      },
+      "worst_decile": {
         "lanczos": {
           "n": 1,
           "mean": 0.954642
+        },
+        "native-lr": {
+          "n": 1,
+          "mean": 0.975038
+        },
+        "seedvr2-q8": {
+          "n": 1,
+          "mean": 0.776256
         }
       }
     }
@@ -248,7 +433,9 @@
   "limitations": [
     "Claims are valid only inside a named stratum.",
     "No overall winner is defined or permitted.",
-    "Native LR (no upscale) is absent until scored explicitly.",
+    "OCR is the document-task judge (CER / digit CER / field presence).",
+    "OCR does not replace human preference, look, or artifact votes.",
+    "Field exact is page-presence of the normalized GT string, not per-box crop OCR.",
     "Synthetic R10 severities appear only when those ranks are supplied.",
     "Exploratory / uncalibrated OCR. Not a product badge."
   ]
