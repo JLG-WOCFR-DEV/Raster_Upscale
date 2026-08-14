@@ -23,6 +23,26 @@ $Evaluation = Join-Path $ProjectRoot "evaluations\rtx-4080\realplksr-full-vs-til
 $Smoke = Join-Path $ProjectRoot "scripts\rtx\realplksr-smoke.ps1"
 
 Write-Host "RTX 4080 day · local only · no cloud" -ForegroundColor Cyan
+
+Write-Host "Checking NVIDIA driver (nvidia-smi)..." -ForegroundColor Yellow
+$smi = Get-Command nvidia-smi -ErrorAction SilentlyContinue
+if (-not $smi) {
+    throw "nvidia-smi not found. Install an NVIDIA driver, reboot, then retry. Do not rent a GPU."
+}
+& nvidia-smi
+if ($LASTEXITCODE -ne 0) {
+    throw "nvidia-smi failed. Fix the NVIDIA driver before the lab smoke."
+}
+
+Write-Host "Checking that this venv's torch sees CUDA..." -ForegroundColor Yellow
+& $Python -c "import torch,sys; print('torch', torch.__version__, 'cuda', torch.version.cuda, 'available', torch.cuda.is_available()); sys.exit(0 if torch.cuda.is_available() else 2)"
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "This venv has CPU torch. Install a CUDA wheel, then rerun:" -ForegroundColor Red
+    Write-Host "  $Python -m pip uninstall -y torch torchvision"
+    Write-Host "  $Python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126"
+    throw "cuda_available is false. Do not continue the smoke on CPU torch."
+}
+
 & $Python -m raster_upscale doctor --json | Out-File -Encoding utf8 $Doctor
 Write-Host "Wrote $Doctor"
 

@@ -22,9 +22,19 @@ python -m venv .venv
 .\.venv\Scripts\python -m pip install -U pip
 .\.venv\Scripts\python -m pip install -e ".[dev,spandrel,metrics]"
 
-# One script:
+# Default pip torch is CPU-only. Replace it with a CUDA wheel:
+.\.venv\Scripts\python -m pip uninstall -y torch torchvision
+.\.venv\Scripts\python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126
+
+# Confirm the driver and the wheel before the smoke:
+nvidia-smi
+.\.venv\Scripts\python -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'NO CUDA')"
+
+# One script (stop if doctor still says cuda_available=false):
 .\scripts\rtx\rtx-4080-day.ps1
 ```
+
+If `nvidia-smi` fails, install a current NVIDIA Game Ready / Studio driver first, reboot, then retry. Do not run the smoke on a CPU torch.
 
 What it does:
 
