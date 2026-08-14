@@ -15,6 +15,14 @@ if (-not (Test-Path $Python)) {
     throw "Core Python environment not found at $Python. Run scripts\bootstrap.ps1 first."
 }
 
+function Invoke-RasterUpscale {
+    param([Parameter(ValueFromRemainingArguments = $true)][string[]]$Arguments)
+    & $Python -m raster_upscale @Arguments
+    if ($LASTEXITCODE -ne 0) {
+        throw "raster-upscale $($Arguments -join ' ') failed with exit code $LASTEXITCODE."
+    }
+}
+
 function Get-LatestSession([string]$Root) {
     $Session = Get-ChildItem -Path $Root -Directory |
         Where-Object { Test-Path (Join-Path $_.FullName "session.json") } |
@@ -35,16 +43,16 @@ $Evidence = $EvidenceRoot
 $Evaluation = $EvaluationRoot
 New-Item -ItemType Directory -Force -Path $Evidence | Out-Null
 
-& $Python -m raster_upscale doctor
-& $Python -m raster_upscale models validate
+Invoke-RasterUpscale doctor --require-cuda
+Invoke-RasterUpscale models validate
 if (-not $SkipDownload) {
-    & $Python -m raster_upscale models fetch realplksr-nomos-webphoto-4x `
+    Invoke-RasterUpscale models fetch realplksr-nomos-webphoto-4x `
         --accept-license CC-BY-4.0
 }
-& $Python -m raster_upscale models verify realplksr-nomos-webphoto-4x
+Invoke-RasterUpscale models verify realplksr-nomos-webphoto-4x
 
 if (-not (Test-Path $Corpus)) {
-    & $Python -m raster_upscale corpus generate-smoke `
+    Invoke-RasterUpscale corpus generate-smoke `
         --output (Split-Path $Corpus -Parent)
 }
 
@@ -52,11 +60,11 @@ $FullRoot = Join-Path $Output "full-frame"
 $TiledRoot = Join-Path $Output "tiled"
 
 # One full-frame run establishes an untiled reference for the same technical image.
-& $Python -m raster_upscale benchmark run `
+Invoke-RasterUpscale benchmark run `
     --corpus $Corpus `
     --model realplksr-nomos-webphoto-4x `
     --device cuda `
-    --dtype fp16 `
+    --dtype bf16 `
     --output-root $FullRoot `
     --case technical-seams `
     --param tile_size=0 `
@@ -66,11 +74,11 @@ $TiledRoot = Join-Path $Output "tiled"
 $FullSession = Get-LatestSession $FullRoot
 
 # The tiled run declares all core boundaries; 0.4+ computes residual seam diagnostics.
-& $Python -m raster_upscale benchmark run `
+Invoke-RasterUpscale benchmark run `
     --corpus $Corpus `
     --model realplksr-nomos-webphoto-4x `
     --device cuda `
-    --dtype fp16 `
+    --dtype bf16 `
     --output-root $TiledRoot `
     --case technical-seams `
     --case technical-alpha `
@@ -80,17 +88,17 @@ $FullSession = Get-LatestSession $FullRoot
     --fail-fast
 $TiledSession = Get-LatestSession $TiledRoot
 
-& $Python -m raster_upscale bundle create `
+Invoke-RasterUpscale bundle create `
     --session $FullSession `
     --output (Join-Path $Evidence "realplksr-full-frame.zip") `
     --overwrite
-& $Python -m raster_upscale bundle create `
+Invoke-RasterUpscale bundle create `
     --session $TiledSession `
     --output (Join-Path $Evidence "realplksr-tiled.zip") `
     --overwrite
 
 # Blindly compare the common seam sentinel before revealing which side is tiled.
-& $Python -m raster_upscale evaluation create `
+Invoke-RasterUpscale evaluation create `
     --session $FullSession `
     --session $TiledSession `
     --case technical-seams `

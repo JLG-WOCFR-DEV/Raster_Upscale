@@ -85,6 +85,17 @@ $ErrorActionPreference = "Stop"
 $Root = $PSScriptRoot
 Set-Location $Root
 
+function Invoke-Native {
+    param(
+        [string]$Executable,
+        [Parameter(ValueFromRemainingArguments = $true)][string[]]$Arguments
+    )
+    & $Executable @Arguments
+    if ($LASTEXITCODE -ne 0) {
+        throw "$Executable $($Arguments -join ' ') failed with exit code $LASTEXITCODE."
+    }
+}
+
 Write-Host ""
 Write-Host "========================================" -ForegroundColor Cyan
 Write-Host " Raster_Upscale · NVIDIA export pack" -ForegroundColor Cyan
@@ -101,19 +112,27 @@ if (-not $Python) {
 # 1) Bootstrap core env if needed
 if (-not (Test-Path (Join-Path $Root ".venv\Scripts\python.exe"))) {
     Write-Host "[1/6] Creating .venv + installing package (dev,spandrel)..." -ForegroundColor Yellow
-    & python -m venv .venv
+    Invoke-Native python -m venv .venv
     $Python = Join-Path $Root ".venv\Scripts\python.exe"
-    & $Python -m pip install --upgrade pip
-    & $Python -m pip install -e ".[dev,spandrel]"
+    Invoke-Native $Python -m pip install --upgrade pip
+    Invoke-Native $Python -m pip install -e ".[dev,spandrel]"
 } else {
     $Python = Join-Path $Root ".venv\Scripts\python.exe"
     Write-Host "[1/6] Reusing .venv" -ForegroundColor Green
 }
 
 # 2) Doctor (must see CUDA)
-Write-Host "[2/6] Doctor (expect cuda_available=True)..." -ForegroundColor Yellow
-& $Python -m raster_upscale doctor
-& $Python -m raster_upscale doctor --json | Out-File -Encoding utf8 "doctor-nvidia.json"
+Write-Host "[2/6] CUDA preflight..." -ForegroundColor Yellow
+& $Python -c "import torch; raise SystemExit(0 if torch.cuda.is_available() else 2)"
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "       CPU-only PyTorch detected; installing the official CUDA wheel..." -ForegroundColor Yellow
+    $cudaInstaller = Join-Path $Root "scripts\rtx\install-pytorch-cuda.ps1"
+    & $cudaInstaller -ProjectRoot $Root -Python $Python
+}
+$DoctorJson = & $Python -m raster_upscale doctor --json --require-cuda
+$DoctorExitCode = $LASTEXITCODE
+$DoctorJson | Out-File -Encoding utf8 "doctor-nvidia.json"
+if ($DoctorExitCode -ne 0) { throw "CUDA preflight failed. See doctor-nvidia.json." }
 Write-Host "       Wrote doctor-nvidia.json"
 
 # 3) Smoke corpus
@@ -234,8 +253,8 @@ powershell -ExecutionPolicy Bypass -File .\\RUN_ME.ps1
 
 ## Ce que fait `RUN_ME.ps1`
 
-1. Crée `.venv` et installe `.[dev,spandrel]`
-2. `raster-upscale doctor` → écrit `doctor-nvidia.json` (**CUDA doit être true**)
+1. Crée `.venv`, installe `.[dev,spandrel]`, puis remplace la roue PyTorch CPU par la roue CUDA officielle si nécessaire
+2. `raster-upscale doctor --require-cuda` → écrit `doctor-nvidia.json` et s'arrête si CUDA n'est pas disponible
 3. Génère le corpus smoke si absent
 4. Lance `scripts\\rtx\\realplksr-smoke.ps1` :
    - Real-PLKSR full-frame + tiled (`technical-seams` / alpha)

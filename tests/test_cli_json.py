@@ -7,6 +7,7 @@ from unittest.mock import patch
 from PIL import Image
 from typer.testing import CliRunner
 
+import raster_upscale.cli as cli_module
 from raster_upscale import __version__
 from raster_upscale.benchmark.runner import BenchmarkRunner
 from raster_upscale.cli import app
@@ -61,6 +62,22 @@ def _failure_payload(result, *, exit_code: int) -> dict:
     payload = json.loads(lines[0])
     assert payload["status"] in {"failed", "partial"}
     return payload
+
+
+def test_doctor_require_cuda_fails_after_emitting_diagnostic(
+    monkeypatch,
+) -> None:
+    report = cli_module.inspect_environment()
+    report.accelerators.cuda_available = False
+    report.accelerators.cuda_device_count = 0
+    report.accelerators.cuda_devices = []
+    monkeypatch.setattr(cli_module, "inspect_environment", lambda: report)
+
+    result = CliRunner().invoke(app, ["doctor", "--json", "--require-cuda"])
+
+    assert result.exit_code == 2
+    assert json.loads(result.stdout)["accelerators"]["cuda_available"] is False
+    assert "CUDA is required but unavailable" in result.stderr
 
 
 def test_version_and_models_have_stable_machine_envelopes() -> None:

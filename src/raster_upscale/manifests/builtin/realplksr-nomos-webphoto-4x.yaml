@@ -55,8 +55,8 @@ runtime:
   adapter: spandrel
   execution: in-process
   providers:
-    - {id: torch-cuda, device: cuda, dtypes: [fp16, fp32, bf16]}
-    - {id: torch-mps, device: mps, dtypes: [fp16, fp32]}
+    - {id: torch-cuda, device: cuda, dtypes: [bf16, fp32]}
+    - {id: torch-mps, device: mps, dtypes: [fp32]}
     - {id: torch-cpu, device: cpu, dtypes: [fp32, bf16]}
   conversion: {mode: load-time, format: torch-module, cacheable: true}
   cache:
@@ -66,5 +66,6 @@ runtime:
   contract_status: declared
 notes:
   - Managed checkpoint with a pinned SHA-256 and explicit checkpoint licence.
+  - Spandrel 0.4.2 reports supports_half=false and supports_bfloat16=true for this PLKSR checkpoint.
   - The application records attribution but does not bundle model weights.
   - Native 4x output is resized with Lanczos only for a different exact target size.

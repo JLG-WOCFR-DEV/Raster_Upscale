@@ -21,27 +21,31 @@ git checkout <the-mac-commit>
 python -m venv .venv
 .\.venv\Scripts\python -m pip install -U pip
 .\.venv\Scripts\python -m pip install -e ".[dev,spandrel,metrics]"
+# PyPI fournit la roue torch CPU ; installer ensuite la variante CUDA officielle.
+.\scripts\rtx\install-pytorch-cuda.ps1
 
-# Default pip torch is CPU-only. Replace it with a CUDA wheel:
-.\.venv\Scripts\python -m pip uninstall -y torch torchvision
-.\.venv\Scripts\python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126
+# Default pip torch is CPU-only. Prefer the lab installer, or a CUDA wheel:
+.\scripts\rtx\install-pytorch-cuda.ps1
+# Fallback:
+# .\.venv\Scripts\python -m pip uninstall -y torch torchvision
+# .\.venv\Scripts\python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126
 
 # Confirm the driver and the wheel before the smoke:
 nvidia-smi
 .\.venv\Scripts\python -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'NO CUDA')"
 
 # One script (stop if doctor still says cuda_available=false):
-.\scripts\rtx\rtx-4080-day.ps1
+.\scripts\rtx\rtx-4080-day.ps1 -SkipPiSA
 ```
 
 If `nvidia-smi` fails, install a current NVIDIA Game Ready / Studio driver first, reboot, then retry. Do not run the smoke on a CPU torch.
 
 What it does:
 
-1. `doctor --json > doctor-rtx-4080.json` — CUDA must be true.
+1. `doctor --json --require-cuda > doctor-rtx-4080.json` — CUDA must be true, sinon le script s'arrête avant tout téléchargement.
 2. Smoke corpus if missing.
 3. Fetch Real-PLKSR (`--accept-license CC-BY-4.0`) unless `-SkipDownload`.
-4. Full-frame + tiled `technical-seams` (and tiled alpha) → `benchmarks/rtx-4080/`.
+4. Full-frame + tiled en `bf16` (le checkpoint PLKSR refuse `fp16`) sur `technical-seams` et tiled alpha → `benchmarks/rtx-4080/`.
 5. Evidence ZIPs + blind A/B full vs tiled → `evidence/rtx-4080/`, `evaluations/rtx-4080/`.
 6. Optional PiSA research smoke (`-SkipPiSA` to omit). No managed PiSA weights.
 

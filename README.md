@@ -45,6 +45,8 @@ Optionnels :
 ```bash
 pip install -e ".[metrics]"   # LPIPS / DISTS
 pip install -e ".[face]"      # FaceNet (identité portrait)
+# Windows + NVIDIA seulement, après les extras ci-dessus :
+.\scripts\rtx\install-pytorch-cuda.ps1
 # OCR : scripts/ocr/setup.sh  (env isolé PaddleOCR)
 # SeedVR2 Mac : scripts/mflux/setup.sh
 ```

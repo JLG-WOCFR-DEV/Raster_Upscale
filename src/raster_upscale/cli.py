@@ -81,6 +81,11 @@ def version(
 @app.command()
 def doctor(
     as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON."),
+    require_cuda: bool = typer.Option(
+        False,
+        "--require-cuda",
+        help="Exit with code 2 when PyTorch cannot use CUDA.",
+    ),
 ) -> None:
     """Inspect the local Python, accelerators, and automatic-judge readiness."""
     report = inspect_environment()
@@ -88,23 +93,30 @@ def doctor(
 
     if as_json:
         typer.echo(json.dumps(result, indent=2, ensure_ascii=False))
-        return
+    else:
+        typer.echo(f"Raster_Upscale {result['raster_upscale']}")
+        typer.echo(f"Python      {result['python']} · {result['executable']}")
+        typer.echo(f"Platform    {result['os']} {result['os_release']} · {result['machine']}")
+        typer.echo(f"Model cache {result['model_cache']}")
+        typer.echo("Packages")
+        for name, value in result["packages"].items():
+            typer.echo(f"  {name:<16} {value or 'not installed'}")
+        typer.echo("Accelerators")
+        for name, value in result["accelerators"].items():
+            typer.echo(f"  {name:<20} {value}")
+        judges = result["judges"]
+        typer.echo(f"Automatic judges  {judges.get('ready_count')}/{judges.get('total')} ready")
+        for name, info in (judges.get("judges") or {}).items():
+            flag = "ready" if info.get("ready") else "missing"
+            typer.echo(f"  {name:<22} {flag:<8} {info.get('detail', '')}")
 
-    typer.echo(f"Raster_Upscale {result['raster_upscale']}")
-    typer.echo(f"Python      {result['python']} · {result['executable']}")
-    typer.echo(f"Platform    {result['os']} {result['os_release']} · {result['machine']}")
-    typer.echo(f"Model cache {result['model_cache']}")
-    typer.echo("Packages")
-    for name, value in result["packages"].items():
-        typer.echo(f"  {name:<16} {value or 'not installed'}")
-    typer.echo("Accelerators")
-    for name, value in result["accelerators"].items():
-        typer.echo(f"  {name:<20} {value}")
-    judges = result["judges"]
-    typer.echo(f"Automatic judges  {judges.get('ready_count')}/{judges.get('total')} ready")
-    for name, info in (judges.get("judges") or {}).items():
-        flag = "ready" if info.get("ready") else "missing"
-        typer.echo(f"  {name:<22} {flag:<8} {info.get('detail', '')}")
+    if require_cuda and not result["accelerators"]["cuda_available"]:
+        typer.echo(
+            "CUDA is required but unavailable. On Windows, run "
+            r"scripts\rtx\install-pytorch-cuda.ps1, then retry.",
+            err=True,
+        )
+        raise typer.Exit(2)
 
 
 @app.command("run")

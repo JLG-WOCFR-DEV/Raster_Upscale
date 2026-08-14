@@ -25,6 +25,7 @@ Canonical checklist for M2/M3 target machines. Agent skill copy lives under
 
 ```powershell
 pip install -e ".[dev,spandrel,metrics]"
+.\scripts\rtx\install-pytorch-cuda.ps1  # replace the PyPI CPU wheel
 .\scripts\rtx\rtx-4080-day.ps1          # preferred: writes benchmarks/rtx-4080/
 # or the older path:
 .\scripts\rtx\realplksr-smoke.ps1

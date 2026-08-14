@@ -43,7 +43,10 @@ def publish_file_atomic(source: Path, destination: Path) -> None:
         raise ValueError("atomic publication requires a sibling staging file")
     if staged.is_symlink() or not staged.is_file():
         raise ValueError("atomic publication requires a regular staging file")
-    with staged.open("rb") as stream:
+    # Windows FlushFileBuffers (used by os.fsync) rejects a read-only handle.
+    # The staging file is ours and is about to be atomically replaced, so open it
+    # read/write without modifying its contents.
+    with staged.open("r+b") as stream:
         os.fsync(stream.fileno())
     os.replace(staged, target)
     _fsync_directory(target.parent)

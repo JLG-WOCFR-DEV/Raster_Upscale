@@ -37,14 +37,20 @@ if ($LASTEXITCODE -ne 0) {
 Write-Host "Checking that this venv's torch sees CUDA..." -ForegroundColor Yellow
 & $Python -c "import torch,sys; print('torch', torch.__version__, 'cuda', torch.version.cuda, 'available', torch.cuda.is_available()); sys.exit(0 if torch.cuda.is_available() else 2)"
 if ($LASTEXITCODE -ne 0) {
+    $Installer = Join-Path $ProjectRoot "scripts\rtx\install-pytorch-cuda.ps1"
     Write-Host "This venv has CPU torch. Install a CUDA wheel, then rerun:" -ForegroundColor Red
-    Write-Host "  $Python -m pip uninstall -y torch torchvision"
-    Write-Host "  $Python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126"
+    Write-Host "  & $Installer -Python $Python"
     throw "cuda_available is false. Do not continue the smoke on CPU torch."
 }
 
-& $Python -m raster_upscale doctor --json | Out-File -Encoding utf8 $Doctor
+$DoctorJson = & $Python -m raster_upscale doctor --json --require-cuda
+$DoctorExitCode = $LASTEXITCODE
+$DoctorJson | Out-File -Encoding utf8 $Doctor
 Write-Host "Wrote $Doctor"
+if ($DoctorExitCode -ne 0) {
+    $Installer = Join-Path $ProjectRoot "scripts\rtx\install-pytorch-cuda.ps1"
+    throw "CUDA preflight failed. Run '& $Installer -Python $Python', then retry."
+}
 
 & $Smoke -ProjectRoot $ProjectRoot -Python $Python `
     -OutputRoot $Output -EvidenceRoot $Evidence -EvaluationRoot $Evaluation `

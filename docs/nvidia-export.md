@@ -30,10 +30,11 @@ Sorties typiques :
 ## Sur le PC NVIDIA
 
 1. Dézipper le pack.
-2. Préféré : `.\scripts\rtx\rtx-4080-day.ps1` (écrit `benchmarks/rtx-4080/`).
-3. Ou ouvrir `START.html` / `RUN_ME.ps1` (chemins smoke historiques).
-4. Vérifier `doctor-rtx-4080.json` ou `doctor-nvidia.json` → `accelerators.cuda_available: true`.
-5. Rapporter les ZIPs `evidence/rtx-4080/` (ou `evidence/realplksr-smoke/`) vers le Mac.
+2. Après l'installation des extras, lancer `.\scripts\rtx\install-pytorch-cuda.ps1` pour remplacer la roue PyTorch CPU de PyPI.
+3. Préféré : `.\scripts\rtx\rtx-4080-day.ps1` (écrit `benchmarks/rtx-4080/`).
+4. Ou ouvrir `START.html` / `RUN_ME.ps1` (chemins smoke historiques ; l'installation CUDA y est automatique).
+5. Vérifier `doctor-rtx-4080.json` ou `doctor-nvidia.json` → `accelerators.cuda_available: true`.
+6. Rapporter les ZIPs `evidence/rtx-4080/` (ou `evidence/realplksr-smoke/`) vers le Mac.
 
 Ne jamais louer de GPU.
 

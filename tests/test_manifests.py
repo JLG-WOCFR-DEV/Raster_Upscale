@@ -57,6 +57,12 @@ def test_all_builtin_manifests_validate() -> None:
         manifests["realplksr-nomos-webphoto-4x"].checkpoint.serialization
         == "safetensors"
     )
+    managed_realplksr = manifests["realplksr-nomos-webphoto-4x"]
+    cuda_provider = next(
+        provider for provider in managed_realplksr.runtime.providers if provider.device == "cuda"
+    )
+    assert "bf16" in cuda_provider.dtypes
+    assert "fp16" not in cuda_provider.dtypes
 
 
 def test_legacy_manifest_migrates_without_claiming_verified_runtime() -> None:

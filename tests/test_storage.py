@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from raster_upscale.storage import write_json_atomic
+from raster_upscale.storage import publish_file_atomic, write_json_atomic
 
 
 def test_atomic_json_replace_never_exposes_partial_destination(
@@ -69,3 +69,26 @@ def test_atomic_json_parent_fsync_failure_leaves_complete_new_document(
 
     assert json.loads(destination.read_text(encoding="utf-8")) == {"generation": 2}
     assert list(tmp_path.glob(".state.json.*.tmp")) == []
+
+
+def test_atomic_file_publication_fsyncs_with_a_windows_compatible_handle(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    staging = tmp_path / ".evidence.zip.part"
+    destination = tmp_path / "evidence.zip"
+    staging.write_bytes(b"zip payload")
+    real_open = Path.open
+    opened_modes: list[str] = []
+
+    def observe_open(path: Path, mode: str = "r", *args, **kwargs):
+        if path == staging:
+            opened_modes.append(mode)
+        return real_open(path, mode, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", observe_open)
+    publish_file_atomic(staging, destination)
+
+    assert opened_modes == ["r+b"]
+    assert destination.read_bytes() == b"zip payload"
+    assert not staging.exists()
