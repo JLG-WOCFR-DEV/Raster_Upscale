@@ -369,9 +369,9 @@ class RunOrchestrator:
                     "normalized": prepared.metadata.to_dict(),
                 }
                 record.geometry = GeometryRecord(**geometry.__dict__)
-                record.artifacts["input_normalized"] = str(
-                    prepared.path.relative_to(run_directory)
-                )
+                record.artifacts["input_normalized"] = prepared.path.relative_to(
+                    run_directory
+                ).as_posix()
 
                 prepared_reference = None
                 if reference_path is not None:
@@ -394,8 +394,8 @@ class RunOrchestrator:
                         "source": reference_source_metadata.to_dict(),
                         "normalized": prepared_reference.metadata.to_dict(),
                     }
-                    record.artifacts["reference_normalized"] = str(
-                        prepared_reference.path.relative_to(run_directory)
+                    record.artifacts["reference_normalized"] = (
+                        prepared_reference.path.relative_to(run_directory).as_posix()
                     )
                 if prepare_hook is not None:
                     prepare_hook(record, run_directory)
@@ -559,7 +559,9 @@ class RunOrchestrator:
                         f"{geometry.target_width}×{geometry.target_height}"
                     )
                 record.output = output_metadata.to_dict()
-                record.artifacts["output"] = str(result.output_path.relative_to(run_directory))
+                record.artifacts["output"] = result.output_path.relative_to(
+                    run_directory
+                ).as_posix()
                 record.warnings.extend(result.warnings)
                 record.adapter_metrics.update(result.metrics)
                 if record.runtime.status is RuntimeResolutionStatus.UNVERIFIED:
@@ -652,9 +654,9 @@ class RunOrchestrator:
                     record.quality_metrics.update(seam_metrics)
                     record.adapter_metrics["seam_diagnostics_generated"] = True
                     if seam_preview is not None:
-                        record.artifacts["seam_analysis_preview"] = str(
-                            seam_preview.relative_to(run_directory)
-                        )
+                        record.artifacts["seam_analysis_preview"] = seam_preview.relative_to(
+                            run_directory
+                        ).as_posix()
                 try:
                     build_postprocess_diagnostics(
                         run_directory=run_directory,
@@ -669,7 +671,9 @@ class RunOrchestrator:
                         f"Reference-free postprocess diagnostics skipped: {diagnostics_exc}"
                     )
                 for name, artifact_path in result.artifacts.items():
-                    record.artifacts[name] = str(artifact_path.relative_to(run_directory))
+                    record.artifacts[name] = artifact_path.relative_to(
+                        run_directory
+                    ).as_posix()
 
                 if "gpu_peak_memory_mb" in result.metrics:
                     record.memory.gpu_peak_memory_mb = float(result.metrics["gpu_peak_memory_mb"])
@@ -698,7 +702,9 @@ class RunOrchestrator:
                 report_start = time.perf_counter()
                 report_path = build_report(run_directory, record)
                 timings.report_seconds = time.perf_counter() - report_start
-                record.artifacts["report"] = str(report_path.relative_to(run_directory))
+                record.artifacts["report"] = report_path.relative_to(
+                    run_directory
+                ).as_posix()
                 progress_tracker.update(1, message="Run report written")
 
             timings.total_seconds = time.perf_counter() - total_start
@@ -740,9 +746,9 @@ class RunOrchestrator:
             for name in ("request.json", "response.json", "stdout.txt", "stderr.txt"):
                 artifact = worker_directory / name
                 if artifact.is_file():
-                    record.artifacts[f"worker_{artifact.stem}"] = str(
-                        artifact.relative_to(run_directory)
-                    )
+                    record.artifacts[f"worker_{artifact.stem}"] = artifact.relative_to(
+                        run_directory
+                    ).as_posix()
             if owns_loaded_model and loaded_model is not None and adapter is not None:
                 with suppress(BaseException):
                     adapter.unload(loaded_model)

@@ -19,7 +19,9 @@ dependencies = [
   "pydantic>=2.13,<3",
   # PaddleX 3.7.x (pulled by the OCR extra) requires exactly 6.0.2.
   "PyYAML>=6.0.2,<7",
-  "typer>=0.27,<1",
+  # CLI help snapshots are part of the public contract; pin their renderers.
+  "typer==0.27.1",
+  "rich==15.0.0",
 ]
 
 [project.optional-dependencies]

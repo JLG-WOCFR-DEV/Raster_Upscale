@@ -84,7 +84,7 @@ def audit_mflux_precision(
         if not str(payload.get("model_id") or "").startswith("mflux-seedvr2"):
             continue
         record = inspect_session_precision(session_path.parent)
-        record["session_path"] = str(session_path.parent.relative_to(root))
+        record["session_path"] = session_path.parent.relative_to(root).as_posix()
         sessions.append(record)
 
     verified = sum(item["precision_status"] == "verified" for item in sessions)

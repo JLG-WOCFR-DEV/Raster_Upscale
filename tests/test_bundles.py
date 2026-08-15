@@ -151,6 +151,162 @@ def test_bundle_detects_tampering(tmp_path: Path) -> None:
         verify_session_bundle(tampered)
 
 
+def test_bundle_verify_rejects_primary_output_rehashed_only_in_outer_manifest(
+    tmp_path: Path,
+) -> None:
+    session = _make_session(tmp_path)
+    _, bundle_path = create_session_bundle(
+        session_directory=session,
+        output_path=tmp_path / "evidence.zip",
+    )
+    forged = tmp_path / "forged-output.zip"
+    with zipfile.ZipFile(bundle_path, "r") as source:
+        payloads = {name: source.read(name) for name in source.namelist()}
+
+    session_payload = json.loads(payloads["session/session.json"])
+    run_directory = session_payload["results"][0]["run_directory"].replace("\\", "/")
+    run_member = f"session/{run_directory}/run.json"
+    run_payload = json.loads(payloads[run_member])
+    output_relative = run_payload["artifacts"]["output"].replace("\\", "/")
+    output_member = f"session/{run_directory}/{output_relative}"
+    forged_output = payloads[output_member] + b"forged"
+    payloads[output_member] = forged_output
+
+    manifest = json.loads(payloads["bundle-manifest.json"])
+    output_record = next(
+        item for item in manifest["files"] if item["path"] == output_member
+    )
+    output_record["size_bytes"] = len(forged_output)
+    output_record["sha256"] = hashlib.sha256(forged_output).hexdigest()
+    payloads["bundle-manifest.json"] = json.dumps(manifest).encode("utf-8")
+
+    with zipfile.ZipFile(forged, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for name, payload in payloads.items():
+            archive.writestr(name, payload)
+
+    with pytest.raises(BundleError, match="recorded output SHA-256 mismatch"):
+        verify_session_bundle(forged)
+
+
+def test_bundle_verify_rejects_missing_successful_output_despite_audit_errors(
+    tmp_path: Path,
+) -> None:
+    session = _make_session(tmp_path)
+    _, bundle_path = create_session_bundle(
+        session_directory=session,
+        output_path=tmp_path / "evidence.zip",
+    )
+    forged = tmp_path / "forged-incomplete.zip"
+    with zipfile.ZipFile(bundle_path, "r") as source:
+        payloads = {name: source.read(name) for name in source.namelist()}
+
+    session_payload = json.loads(payloads["session/session.json"])
+    run_directory = session_payload["results"][0]["run_directory"].replace("\\", "/")
+    run_member = f"session/{run_directory}/run.json"
+    run_payload = json.loads(payloads[run_member])
+    output_relative = run_payload["artifacts"]["output"].replace("\\", "/")
+    output_member = f"session/{run_directory}/{output_relative}"
+    del payloads[output_member]
+
+    manifest = json.loads(payloads["bundle-manifest.json"])
+    manifest["files"] = [
+        item for item in manifest["files"] if item["path"] != output_member
+    ]
+    manifest["audit"]["errors"].append("synthetic incomplete marker")
+    payloads["bundle-manifest.json"] = json.dumps(manifest).encode("utf-8")
+
+    with zipfile.ZipFile(forged, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for name, payload in payloads.items():
+            archive.writestr(name, payload)
+
+    with pytest.raises(BundleError, match="missing declared artifact output"):
+        verify_session_bundle(forged)
+
+
+def test_bundle_verify_rejects_duplicate_manifest_file_paths(tmp_path: Path) -> None:
+    session = _make_session(tmp_path)
+    _, bundle_path = create_session_bundle(
+        session_directory=session,
+        output_path=tmp_path / "evidence.zip",
+    )
+    forged = tmp_path / "forged-duplicate-manifest-path.zip"
+    with zipfile.ZipFile(bundle_path, "r") as source:
+        payloads = {name: source.read(name) for name in source.namelist()}
+    manifest = json.loads(payloads["bundle-manifest.json"])
+    duplicate = json.loads(json.dumps(manifest["files"][0]))
+    manifest["files"].append(duplicate)
+    privacy = duplicate["privacy"]
+    manifest["privacy_summary"]["redacted_files"] += privacy["status"] == "redacted"
+    manifest["privacy_summary"]["scanned_files"] += privacy["scan_status"] == "passed"
+    manifest["privacy_summary"]["unscanned_files"] += privacy["status"] in {
+        "not-scanned",
+        "legacy-unverified",
+    }
+    manifest["privacy_summary"]["total_redactions"] += privacy["redactions"] or 0
+    payloads["bundle-manifest.json"] = json.dumps(manifest).encode("utf-8")
+    with zipfile.ZipFile(forged, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for name, payload in payloads.items():
+            archive.writestr(name, payload)
+
+    with pytest.raises(BundleError, match="file paths must be unique"):
+        verify_session_bundle(forged)
+
+
+def test_bundle_verify_cross_checks_session_result_summaries(tmp_path: Path) -> None:
+    session = _make_session(tmp_path)
+    _, bundle_path = create_session_bundle(
+        session_directory=session,
+        output_path=tmp_path / "evidence.zip",
+    )
+    with zipfile.ZipFile(bundle_path, "r") as source:
+        original = {name: source.read(name) for name in source.namelist()}
+
+    variants = (
+        ("case-id", {"case_id": "forged-case"}, "Case id mismatch"),
+        ("family", {"family": "forged-family"}, "Case family mismatch"),
+        ("quality", {"quality_metrics": {"psnr": 999}}, "Quality metrics mismatch"),
+        ("timing", {"total_seconds": 0.0001}, "Total timing mismatch"),
+    )
+    for label, changes, expected_error in variants:
+        payloads = dict(original)
+        session_payload = json.loads(payloads["session/session.json"])
+        session_payload["results"][0].update(changes)
+        encoded_session = json.dumps(session_payload).encode("utf-8")
+        payloads["session/session.json"] = encoded_session
+        manifest = json.loads(payloads["bundle-manifest.json"])
+        session_record = next(
+            item for item in manifest["files"] if item["path"] == "session/session.json"
+        )
+        session_record["size_bytes"] = len(encoded_session)
+        session_record["sha256"] = hashlib.sha256(encoded_session).hexdigest()
+        payloads["bundle-manifest.json"] = json.dumps(manifest).encode("utf-8")
+        forged = tmp_path / f"forged-session-{label}.zip"
+        with zipfile.ZipFile(forged, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            for name, payload in payloads.items():
+                archive.writestr(name, payload)
+
+        with pytest.raises(BundleError, match=expected_error):
+            verify_session_bundle(forged)
+
+
+def test_bundle_verify_rejects_explicit_directory_members(tmp_path: Path) -> None:
+    session = _make_session(tmp_path)
+    _, bundle_path = create_session_bundle(
+        session_directory=session,
+        output_path=tmp_path / "evidence.zip",
+    )
+    forged = tmp_path / "forged-directory-alias.zip"
+    forged.write_bytes(bundle_path.read_bytes())
+    directory = zipfile.ZipInfo("session/session.json/")
+    directory.create_system = 3
+    directory.external_attr = (stat.S_IFDIR | 0o755) << 16
+    with zipfile.ZipFile(forged, "a") as archive:
+        archive.writestr(directory, b"")
+
+    with pytest.raises(BundleError, match="unsupported explicit directory entry"):
+        verify_session_bundle(forged)
+
+
 def test_bundle_audit_rejects_postprocess_sidecar_tampering(tmp_path: Path) -> None:
     session = _make_session(tmp_path)
     session_payload = json.loads((session / "session.json").read_text(encoding="utf-8"))
@@ -589,6 +745,59 @@ def test_untrusted_zip_extraction_rejects_escape_without_partial_output(tmp_path
 
     assert not destination.exists()
     assert not (tmp_path / "escaped.txt").exists()
+
+
+@pytest.mark.parametrize(
+    "alias",
+    [
+        "safe\\nested\\..\\page.png",
+        "safe//page.png",
+        "safe/./page.png",
+    ],
+)
+def test_untrusted_zip_rejects_noncanonical_member_aliases(
+    tmp_path: Path,
+    alias: str,
+) -> None:
+    archive_path = tmp_path / "aliases.zip"
+    with zipfile.ZipFile(archive_path, "w") as archive:
+        archive.writestr("safe/page.png", b"canonical")
+        archive.writestr(alias, b"alias")
+
+    destination = tmp_path / "extract"
+    with pytest.raises(BundleError, match="Unsafe archive member path"):
+        extract_untrusted_zip(archive_path, destination)
+
+    assert not destination.exists()
+
+
+def test_untrusted_zip_rejects_cross_platform_case_collisions(tmp_path: Path) -> None:
+    archive_path = tmp_path / "case-collision.zip"
+    with zipfile.ZipFile(archive_path, "w") as archive:
+        archive.writestr("safe/page.png", b"lower")
+        archive.writestr("SAFE/PAGE.PNG", b"upper")
+
+    destination = tmp_path / "extract"
+    with pytest.raises(BundleError, match="collide across supported filesystems"):
+        extract_untrusted_zip(archive_path, destination)
+
+    assert not destination.exists()
+
+
+@pytest.mark.parametrize("name", ["CON .txt", "COM¹.bin", "LPT².log", "conout$.json"])
+def test_untrusted_zip_rejects_windows_reserved_device_names(
+    tmp_path: Path,
+    name: str,
+) -> None:
+    archive_path = tmp_path / "reserved-device.zip"
+    with zipfile.ZipFile(archive_path, "w") as archive:
+        archive.writestr(f"safe/{name}", b"unsafe on Windows")
+
+    destination = tmp_path / "extract"
+    with pytest.raises(BundleError, match="Unsafe archive member path"):
+        extract_untrusted_zip(archive_path, destination)
+
+    assert not destination.exists()
 
 
 def test_untrusted_zip_extraction_rejects_symlink_member(tmp_path: Path) -> None:

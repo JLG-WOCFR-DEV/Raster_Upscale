@@ -244,24 +244,42 @@ def _inspect_asset(
         reason = "manifest filename is unsafe"
     else:
         path = store.root / manifest.id / artifact.filename
-        if not path.is_file():
+        try:
+            is_file = path.is_file()
+        except OSError:
+            is_file = None
+            state = DeclaredAssetState.INSTALLED_UNVERIFIED
+            reason = "asset store is not readable"
+        if is_file is False:
             state = DeclaredAssetState.MISSING
-        else:
-            actual_size = path.stat().st_size
-            if artifact.size_bytes is not None and actual_size != artifact.size_bytes:
+        elif is_file is True:
+            try:
+                actual_size = path.stat().st_size
+            except OSError:
+                state = DeclaredAssetState.INSTALLED_UNVERIFIED
+                reason = "installed asset metadata is not readable"
+            if actual_size is not None and (
+                artifact.size_bytes is not None and actual_size != artifact.size_bytes
+            ):
                 state = DeclaredAssetState.CORRUPT
                 reason = "installed size does not match the manifest"
-            elif verify_hash:
-                if sha256_file(path) == artifact.sha256.lower():
-                    state = DeclaredAssetState.VERIFIED
-                    basis = "full-sha256"
+            elif actual_size is not None and verify_hash:
+                try:
+                    matches_hash = sha256_file(path) == artifact.sha256.lower()
+                except OSError:
+                    state = DeclaredAssetState.INSTALLED_UNVERIFIED
+                    reason = "installed asset content is not readable"
                 else:
-                    state = DeclaredAssetState.CORRUPT
-                    reason = "installed SHA-256 does not match the manifest"
-            elif _receipt_matches(path, artifact):
+                    if matches_hash:
+                        state = DeclaredAssetState.VERIFIED
+                        basis = "full-sha256"
+                    else:
+                        state = DeclaredAssetState.CORRUPT
+                        reason = "installed SHA-256 does not match the manifest"
+            elif actual_size is not None and _receipt_matches(path, artifact):
                 state = DeclaredAssetState.VERIFIED
                 basis = "receipt+size+mtime_ns"
-            else:
+            elif actual_size is not None:
                 state = DeclaredAssetState.INSTALLED_UNVERIFIED
                 reason = "run models verify to refresh the integrity receipt"
     return AssetReadiness(
@@ -368,13 +386,25 @@ def _licenses(
 
 def _free_space(path: Path) -> int:
     candidate = path
-    while not candidate.exists() and candidate != candidate.parent:
+    while candidate != candidate.parent:
+        try:
+            if candidate.exists():
+                break
+        except OSError:
+            pass
         candidate = candidate.parent
-    return shutil.disk_usage(candidate).free
+    try:
+        return shutil.disk_usage(candidate).free
+    except OSError:
+        return 0
 
 
 def _tree_size(root: Path) -> int:
-    if not root.is_dir():
+    try:
+        is_directory = root.is_dir()
+    except OSError:
+        return 0
+    if not is_directory:
         return 0
     total = 0
     for directory, names, filenames in os.walk(root, followlinks=False):

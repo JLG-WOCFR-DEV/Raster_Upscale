@@ -14,7 +14,7 @@ from raster_upscale.models.admission import (
     evaluate_model_admission,
     load_admission_assessment,
 )
-from raster_upscale.models.cache import AssetState, AssetStatus, ModelAssetStore
+from raster_upscale.models.cache import AssetState, AssetStatus, ModelAssetError, ModelAssetStore
 from raster_upscale.models.readiness import (
     ModelReadiness,
     inspect_model_readiness,
@@ -208,7 +208,17 @@ class ModelCatalogService:
             runtime=self.runtime,
             storage_totals=storage_totals,
         )
-        asset = self.store.inspect(manifest, verify_hash=False)
+        try:
+            asset = self.store.inspect(manifest, verify_hash=False)
+        except OSError:
+            asset_state = "unavailable"
+            try:
+                asset_path = str(self.store.path_for(manifest))
+            except ModelAssetError:
+                asset_path = None
+        else:
+            asset_state = asset.state.value
+            asset_path = str(asset.path) if asset.path else None
         return ModelCatalogEntry(
             id=manifest.id,
             status=manifest.status.value,
@@ -223,8 +233,8 @@ class ModelCatalogService:
                 "controls": sorted(manifest.model.controls),
             },
             runtime_contract=manifest.runtime.model_dump(mode="json"),
-            asset_state=asset.state.value,
-            asset_path=str(asset.path) if asset.path else None,
+            asset_state=asset_state,
+            asset_path=asset_path,
             runtime_available=readiness.runtime_available,
             runtime_detail=readiness.runtime_detail,
             readiness=readiness,

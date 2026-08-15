@@ -41,9 +41,9 @@ def build_report(run_directory: Path, record: RunRecord) -> Path:
 
     record.artifacts.update(
         {
-            "input_preview": str(input_preview.relative_to(run_directory)),
-            "output_preview": str(output_preview.relative_to(run_directory)),
-            "difference_preview": str(difference_preview.relative_to(run_directory)),
+            "input_preview": input_preview.relative_to(run_directory).as_posix(),
+            "output_preview": output_preview.relative_to(run_directory).as_posix(),
+            "difference_preview": difference_preview.relative_to(run_directory).as_posix(),
         }
     )
     if "reference_normalized" in record.artifacts:
@@ -52,12 +52,12 @@ def build_report(run_directory: Path, record: RunRecord) -> Path:
         reference_difference = artifacts / "reference-difference-preview.png"
         _make_preview(reference_path, reference_preview)
         _make_direct_difference_preview(reference_path, output_path, reference_difference)
-        record.artifacts["reference_preview"] = str(
-            reference_preview.relative_to(run_directory)
-        )
-        record.artifacts["reference_difference_preview"] = str(
-            reference_difference.relative_to(run_directory)
-        )
+        record.artifacts["reference_preview"] = reference_preview.relative_to(
+            run_directory
+        ).as_posix()
+        record.artifacts["reference_difference_preview"] = reference_difference.relative_to(
+            run_directory
+        ).as_posix()
 
     template_text = (
         resources.files("raster_upscale.reporting") / "report.html.j2"

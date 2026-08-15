@@ -82,6 +82,7 @@ Usage: `raster-upscale doctor [OPTIONS]`
 | Parameter | Type | Requirement | Description |
 | --- | --- | --- | --- |
 | `--json` | boolean | default: `false` | Emit machine-readable JSON. |
+| `--require-cuda` | boolean | default: `false` | Exit with code 2 when PyTorch cannot use CUDA. |
 
 ## `raster-upscale run`
 
@@ -379,7 +380,7 @@ Usage: `raster-upscale corpus generate-degradation-distribution [OPTIONS]`
 | Parameter | Type | Requirement | Description |
 | --- | --- | --- | --- |
 | `--output, -o` | path | default: `corpus/degradation-distribution-v1` | — |
-| `--spec` | file | default: `/Volumes/Dev/Code/ChatGPT-Upscale_Lab/src/raster_upscale/corpus/builtin/degradation-distribution-v1.yaml` | Versioned distribution spec YAML. |
+| `--spec` | file | default: `src/raster_upscale/corpus/builtin/degradation-distribution-v1.yaml` | Versioned distribution spec YAML. |
 | `--source-corpus` | file | default: `corpus/smoke-v0.2/corpus.json` | — |
 | `--seed` | int | optional | Override the spec seed. Omit to use the frozen spec seed. |
 | `--overwrite` | boolean | default: `false` | — |

@@ -254,8 +254,8 @@ class BatchRunner:
                     canonical = run_directory / run_record.artifacts["output"]
                     canonical_hash = sha256_file(canonical)
                     item.run_id = run_record.run_id
-                    item.run_directory = str(run_directory.relative_to(batch_directory))
-                    item.canonical_output = str(canonical.relative_to(batch_directory))
+                    item.run_directory = run_directory.relative_to(batch_directory).as_posix()
+                    item.canonical_output = canonical.relative_to(batch_directory).as_posix()
                     item.canonical_output_sha256 = canonical_hash
                     _write_batch(batch_directory, record)
                     destination = Path(item.input.destination)
@@ -298,7 +298,9 @@ class BatchRunner:
                     raise
                 except RunExecutionError as exc:
                     item.status = BatchItemStatus.FAILED
-                    item.run_directory = str(exc.run_directory.relative_to(batch_directory))
+                    item.run_directory = exc.run_directory.relative_to(
+                        batch_directory
+                    ).as_posix()
                     item.error = str(exc)
                     _append_attempt(item, status="failed", error=item.error)
                 except (OSError, ValueError, RuntimeError) as exc:
@@ -306,9 +308,13 @@ class BatchRunner:
                     item.error = f"{type(exc).__name__}: {exc}"
                     if run_record is not None and run_directory is not None:
                         item.run_id = run_record.run_id
-                        item.run_directory = str(run_directory.relative_to(batch_directory))
+                        item.run_directory = run_directory.relative_to(
+                            batch_directory
+                        ).as_posix()
                         canonical = run_directory / run_record.artifacts["output"]
-                        item.canonical_output = str(canonical.relative_to(batch_directory))
+                        item.canonical_output = canonical.relative_to(
+                            batch_directory
+                        ).as_posix()
                         item.canonical_output_sha256 = sha256_file(canonical)
                     _append_attempt(item, status="failed", error=item.error)
                 completed += 1

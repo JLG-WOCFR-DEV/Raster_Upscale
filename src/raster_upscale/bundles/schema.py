@@ -80,6 +80,9 @@ class EvidenceBundleManifest(StrictModel):
 
     @model_validator(mode="after")
     def validate_privacy_contract(self) -> EvidenceBundleManifest:
+        paths = [record.path for record in self.files]
+        if len(paths) != len(set(paths)):
+            raise ValueError("bundle file paths must be unique")
         expected_redacted = self.privacy_profile is not BundlePrivacyProfile.NONE
         if self.structured_paths_redacted != expected_redacted:
             raise ValueError(

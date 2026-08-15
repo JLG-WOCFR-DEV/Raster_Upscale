@@ -3,7 +3,7 @@
   "document_type": "model-admission-report",
   "model_id": "aurasr-v2",
   "manifest_sha256": "15ea38a23e34dec16766c064b06154624b6383fdec54e36dafa1aa605ed736a6",
-  "assessment_sha256": "82cae821527fda664e668be0fd01c13975fe4c4580c5a516c4cb54b19e35f858",
+  "assessment_sha256": "05d12423cec5f61c94a737d0a88d69e385515c9a29152104e23ccbc7dfd8b023",
   "checks": [
     {
       "id": "product.need",

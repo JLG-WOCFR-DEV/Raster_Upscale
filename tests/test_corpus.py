@@ -81,3 +81,29 @@ def test_corpus_rejects_absolute_artifact_paths(tmp_path: Path) -> None:
 
     with pytest.raises(CorpusPathError):
         manifest.cases[0].resolve_reference(manifest_path)
+
+
+def test_corpus_reads_legacy_windows_artifact_paths_portably(tmp_path: Path) -> None:
+    _, manifest_path = generate_smoke_corpus(
+        tmp_path / "corpus-windows-paths",
+        seed=13,
+        cases_per_family=1,
+        include_technical=False,
+    )
+    payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+    expected_input = manifest_path.parent / payload["cases"][0]["input_path"]
+    expected_reference = manifest_path.parent / payload["cases"][0]["reference_path"]
+    payload["cases"][0]["input_path"] = payload["cases"][0]["input_path"].replace(
+        "/", "\\"
+    )
+    payload["cases"][0]["reference_path"] = payload["cases"][0][
+        "reference_path"
+    ].replace("/", "\\")
+    manifest_path.write_text(json.dumps(payload), encoding="utf-8")
+
+    manifest = load_corpus(manifest_path)
+
+    assert "\\" not in manifest.cases[0].input_path
+    assert "\\" not in manifest.cases[0].reference_path
+    assert manifest.cases[0].resolve_input(manifest_path) == expected_input.resolve()
+    assert manifest.cases[0].resolve_reference(manifest_path) == expected_reference.resolve()

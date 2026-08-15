@@ -1,7 +1,9 @@
 # RTX 4080 day (local only)
 
-Do this **last**, on the owner's Windows PC. No cloud, no paid GPU, no new engines
-"while we are there". Sessions live under `benchmarks/rtx-4080/`.
+This runbook was executed successfully on 14 August 2026 for the Real-PLKSR BF16
+full-frame/tiled smoke. Reuse it for controlled reruns on the owner's Windows PC.
+No cloud, no paid GPU, no new engines "while we are there". Sessions live under
+`benchmarks/rtx-4080/`.
 
 ## Before you leave the Mac
 
@@ -16,7 +18,7 @@ Bring the commit hash (or the nvidia ZIP) plus this file.
 
 ```powershell
 git clone <repo>
-cd ChatGPT-Upscale_Lab
+cd Raster_Upscale
 git checkout <the-mac-commit>
 python -m venv .venv
 .\.venv\Scripts\python -m pip install -U pip
@@ -55,7 +57,10 @@ Or the older entry: `.\scripts\rtx\realplksr-smoke.ps1` (writes the legacy `benc
 
 - `doctor-rtx-4080.json`
 - `evidence/rtx-4080/*.zip`
-- `evaluations/rtx-4080/` (optional, for the blind HTML)
+- `evaluations/rtx-4080/realplksr-full-vs-tiled/evaluator-package.zip` (optional)
+
+Do not copy or open `answer-key.json` before the votes are exported. The evaluator package is
+the blind transfer artifact; keep the answer key separate.
 
 Then:
 

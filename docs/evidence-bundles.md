@@ -80,7 +80,15 @@ Verification rejects:
 - missing or undeclared members;
 - file-size mismatches;
 - SHA-256 mismatches;
-- missing or invalid `session/session.json`.
+- missing or invalid `session/session.json`;
+- a session id inconsistent with the outer manifest;
+- a successful `run.json` inconsistent with its session, model or declared artifacts;
+- recorded input, reference, output or diagnostics hashes inconsistent with the files received.
+
+This verification proves structural and hash consistency of the received archive. The manifest
+is not signed: an attacker able to rewrite an artifact, `run.json` and `bundle-manifest.json`
+together can create a different self-consistent archive. Origin and publisher authenticity need
+an independently transferred SHA-256, a detached signature or a release attestation.
 
 ## Extract safely
 

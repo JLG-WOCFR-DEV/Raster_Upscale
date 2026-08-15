@@ -346,7 +346,7 @@ class BenchmarkRunner:
                         family=case.family,
                         status=CaseBenchmarkStatus.SUCCEEDED,
                         run_id=record.run_id,
-                        run_directory=str(run_directory.relative_to(session_directory)),
+                        run_directory=run_directory.relative_to(session_directory).as_posix(),
                         quality_metrics=record.quality_metrics,
                         total_seconds=record.timings.total_seconds,
                     )
@@ -358,7 +358,9 @@ class BenchmarkRunner:
                         case_id=case.id,
                         family=case.family,
                         status=CaseBenchmarkStatus.FAILED,
-                        run_directory=str(exc.run_directory.relative_to(session_directory)),
+                        run_directory=exc.run_directory.relative_to(
+                            session_directory
+                        ).as_posix(),
                         error=str(exc),
                     )
                     results_by_id[case.id] = case_result
@@ -378,7 +380,7 @@ class BenchmarkRunner:
                             raise
                 except (OSError, ValueError, RuntimeError) as exc:
                     relative_directory = (
-                        str(run_directory.relative_to(session_directory))
+                        run_directory.relative_to(session_directory).as_posix()
                         if run_directory is not None
                         else None
                     )

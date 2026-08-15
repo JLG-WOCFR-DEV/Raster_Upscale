@@ -29,27 +29,33 @@ Sorties typiques :
 
 ## Sur le PC NVIDIA
 
+Prérequis : Python **3.11 à 3.13** ; Python 3.14 n'est pas encore supporté.
+
 1. Dézipper le pack.
 2. Après l'installation des extras, lancer `.\scripts\rtx\install-pytorch-cuda.ps1` pour remplacer la roue PyTorch CPU de PyPI.
-3. Préféré : `.\scripts\rtx\rtx-4080-day.ps1` (écrit `benchmarks/rtx-4080/`).
-4. Ou ouvrir `START.html` / `RUN_ME.ps1` (chemins smoke historiques ; l'installation CUDA y est automatique).
-5. Vérifier `doctor-rtx-4080.json` ou `doctor-nvidia.json` → `accelerators.cuda_available: true`.
-6. Rapporter les ZIPs `evidence/rtx-4080/` (ou `evidence/realplksr-smoke/`) vers le Mac.
+3. Lancer `.\scripts\rtx\rtx-4080-day.ps1` directement, ou ouvrir
+   `START.html` / `RUN_ME.ps1` qui appelle ce même runbook.
+4. Vérifier `doctor-rtx-4080.json` → `accelerators.cuda_available: true`.
+5. Rapporter les ZIPs `evidence/rtx-4080/` vers le Mac.
 
 Ne jamais louer de GPU.
 
 ## Après retour sur le Mac
 
 ```bash
-raster-upscale bundle verify evidence/realplksr-smoke/realplksr-full-frame.zip
-raster-upscale bundle verify evidence/realplksr-smoke/realplksr-tiled.zip
+raster-upscale bundle verify evidence/rtx-4080/realplksr-full-frame.zip
+raster-upscale bundle verify evidence/rtx-4080/realplksr-tiled.zip
 # puis blind A/B vs SeedVR2 sur cases communes, etc.
 ```
+
+Pour déplacer l'A/B, copier uniquement
+`evaluations/rtx-4080/realplksr-full-vs-tiled/evaluator-package.zip`. Garder
+`answer-key.json` séparé jusqu'à l'export des votes.
 
 ## Contenu du pack
 
 - code `src/raster_upscale`
-- `scripts/rtx/realplksr-smoke.ps1`
+- `scripts/rtx/rtx-4080-day.ps1` et le smoke Real-PLKSR appelé par ce runbook
 - `scripts/pisasr/*` (optionnel)
 - corpus smoke (si présent)
 - docs hardware + `engine-selection.md` (contexte classements Mac)

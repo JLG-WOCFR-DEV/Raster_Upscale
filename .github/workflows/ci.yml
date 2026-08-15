@@ -33,7 +33,10 @@ jobs:
           python -m pip check
       - name: Ruff
         if: matrix.python-version == '3.13' && matrix.os == 'ubuntu-latest'
-        run: ruff check src tests scripts/metrics scripts/generate_cli_reference.py scripts/generate_roadmap_state.py
+        run: >-
+          ruff check src tests scripts/metrics scripts/generate_cli_reference.py
+          scripts/export_json_schemas.py scripts/generate_cli_help_snapshots.py
+          scripts/generate_roadmap_state.py
       - name: Mypy strict contracts
         if: matrix.python-version == '3.12' && matrix.os == 'ubuntu-latest'
         run: >-
@@ -44,7 +47,10 @@ jobs:
           src/raster_upscale/services
       - name: Generated CLI reference
         if: matrix.python-version == '3.12' && matrix.os == 'ubuntu-latest'
-        run: python scripts/generate_cli_reference.py --check
+        run: |
+          python scripts/generate_cli_reference.py --check
+          python scripts/generate_cli_help_snapshots.py --check
+          python scripts/export_json_schemas.py --check
       - name: Generated roadmap state
         if: matrix.python-version == '3.12' && matrix.os == 'ubuntu-latest'
         run: python scripts/generate_roadmap_state.py --check

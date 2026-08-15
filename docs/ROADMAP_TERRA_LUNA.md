@@ -1,5 +1,10 @@
 # Roadmap d’exécution Terra / Luna
 
+> **Traçabilité.** Les affectations `Terra` / `Luna` ci-dessous sont le contrat historique
+> des lots existants et ne sont pas renommées rétroactivement. À partir du 15 août 2026,
+> les nouveaux goals sont découpés uniquement en `LUNA` / `SOL` avec effort explicite dans
+> [`NEXT_GOAL_LUNA_SOL.md`](NEXT_GOAL_LUNA_SOL.md). Aucun nouveau lot n'est affecté à Terra.
+
 Cette roadmap est **normative** : items, gates, décisions et définitions de done.
 L'état d'exécution (`done` / `partial` / `open` / `deferred`) vit uniquement dans
 [`docs/roadmap-state.yaml`](roadmap-state.yaml) et le tableau généré de

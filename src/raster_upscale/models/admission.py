@@ -165,7 +165,10 @@ class ModelAdmissionReport(StrictModel):
     document_type: Literal["model-admission-report"] = "model-admission-report"
     model_id: str
     manifest_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
-    assessment_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    assessment_sha256: str = Field(
+        pattern=r"^[0-9a-f]{64}$",
+        description="SHA-256 of the exact assessment file bytes",
+    )
     checks: list[AdmissionCheck] = Field(min_length=1)
     outcome: Literal["eligible-for-human-review", "research-external-only"]
     automatic_admission: Literal[False] = False

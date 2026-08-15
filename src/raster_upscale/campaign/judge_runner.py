@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 import tempfile
@@ -341,6 +342,7 @@ def _run_command(
         process = subprocess.Popen(
             command,
             cwd=str(cwd),
+            env=_judge_subprocess_environment(),
             stdout=stdout,
             stderr=stderr,
             text=True,
@@ -369,6 +371,14 @@ def _run_command(
             "ok": process.returncode == 0,
         }
     )
+
+
+def _judge_subprocess_environment() -> dict[str, str]:
+    """Keep machine-facing judge output UTF-8 even under Windows code pages."""
+    environment = os.environ.copy()
+    environment["PYTHONIOENCODING"] = "utf-8"
+    environment["PYTHONUTF8"] = "1"
+    return environment
 
 
 def _with_output_evidence(payload: dict[str, Any]) -> dict[str, Any]:

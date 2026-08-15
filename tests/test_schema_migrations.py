@@ -87,6 +87,30 @@ def test_v4_runs_and_sessions_migrate_with_unverified_runtime_cache() -> None:
     assert "predates" in run.runtime_cache.reasons[0]
 
 
+def test_legacy_windows_record_paths_normalize_to_portable_separators() -> None:
+    run_payload = json.loads((_V4_FIXTURES / "run.json").read_text(encoding="utf-8"))
+    run_payload["artifacts"] = {"output": r"artifacts\output.png"}
+    session_payload = json.loads(
+        (_V4_FIXTURES / "session.json").read_text(encoding="utf-8")
+    )
+    session_payload["results"] = [
+        {
+            "case_id": "fixture-case",
+            "family": "photo",
+            "status": "succeeded",
+            "run_directory": r"runs\fixture-run",
+        }
+    ]
+    session_payload["artifacts"] = {"report": r"reports\index.html"}
+
+    run = RunRecord.model_validate(run_payload)
+    session = BenchmarkSessionRecord.model_validate(session_payload)
+
+    assert run.artifacts["output"] == "artifacts/output.png"
+    assert session.results[0].run_directory == "runs/fixture-run"
+    assert session.artifacts["report"] == "reports/index.html"
+
+
 def test_v2_bundle_migrates_with_unverified_per_file_privacy() -> None:
     bundle = EvidenceBundleManifest.model_validate_json(
         (_V2_FIXTURES / "evidence-bundle.json").read_text(encoding="utf-8")

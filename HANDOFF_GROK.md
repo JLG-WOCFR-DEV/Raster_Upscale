@@ -1,4 +1,9 @@
-# Handoff Grok — Upscale Lab 0.5.0
+# Handoff Grok — Upscale Lab 0.5.0 (historique)
+
+> **État au 15 août 2026.** Ce handoff conserve le contexte de reprise 0.5.0, mais ses
+> missions matérielles initiales ne sont plus l'état courant. Le smoke Real-PLKSR BF16 sur
+> RTX 4080 a réussi et les parcours Mac SeedVR2 ont été exécutés. Utiliser `STATUS.md` pour
+> les faits actuels et `docs/NEXT_GOAL_LUNA_SOL.md` pour le prochain goal LUNA/SOL.
 
 ## 1. Mission
 
@@ -51,7 +56,7 @@ Python core: >=3.11,<3.14
 Licence du cœur: Apache-2.0
 Interface: CLI uniquement
 Poids distribués: aucun
-Résultat neuronal revendiqué: aucun
+Résultats neuronaux: smokes matériels documentés; aucune allégation générale de qualité
 ```
 
 ### Ce qui fonctionne réellement dans l’environnement de release CPU
@@ -79,9 +84,11 @@ Résultat neuronal revendiqué: aucun
 - bundles de preuves ZIP vérifiés et sans poids ;
 - rejet des archives falsifiées ou à chemins dangereux.
 
-### Ce qui n’a pas été exécuté ici
+### Limites de l’environnement de release d’origine
 
-L’environnement de release est Linux x86-64 avec PyTorch CPU. Il ne dispose ni de CUDA ni de MLX. Il n’a donc pas produit :
+L’environnement de release d'origine était Linux x86-64 avec PyTorch CPU. Il ne disposait
+ni de CUDA ni de MLX. La liste ci-dessous est historique ; les exécutions actuelles sont dans
+`STATUS.md` :
 
 - de sortie Real-PLKSR réelle ;
 - de sortie PiSA-SR réelle ;
@@ -295,18 +302,18 @@ Le score actuel est descriptif : victoires + moitié des égalités. Il n’impl
 
 ---
 
-## 8. Première mission Grok — RTX 4080
+## 8. Mission RTX 4080 — Real-PLKSR exécuté, vérification externe ouverte
 
 ### Installation du cœur
 
 ```powershell
 cd raster-upscale
-py -3.11 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -e ".[dev,spandrel]"
-python -m raster_upscale doctor
-python -m raster_upscale models validate
+python -m venv .venv
+.\.venv\Scripts\python -m pip install --upgrade pip
+.\.venv\Scripts\python -m pip install -e ".[dev,spandrel,metrics]"
+.\scripts\rtx\install-pytorch-cuda.ps1
+.\.venv\Scripts\python -m raster_upscale doctor --require-cuda
+.\.venv\Scripts\python -m raster_upscale models validate
 ```
 
 Vérifier impérativement que `doctor` voit CUDA et la RTX 4080.
@@ -315,17 +322,17 @@ Vérifier impérativement que `doctor` voit CUDA et la RTX 4080.
 
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
-.\scripts\rtx\realplksr-smoke.ps1
+.\scripts\rtx\rtx-4080-day.ps1 -SkipPiSA
 ```
 
 Le script doit produire :
 
 ```text
-benchmarks/realplksr-smoke/full-frame/SESSION/
-benchmarks/realplksr-smoke/tiled/SESSION/
-evidence/realplksr-smoke/realplksr-full-frame.zip
-evidence/realplksr-smoke/realplksr-tiled.zip
-evaluations/realplksr-full-vs-tiled/index.html
+benchmarks/rtx-4080/realplksr-smoke/full-frame/SESSION/
+benchmarks/rtx-4080/realplksr-smoke/tiled/SESSION/
+evidence/rtx-4080/realplksr-full-frame.zip
+evidence/rtx-4080/realplksr-tiled.zip
+evaluations/rtx-4080/realplksr-full-vs-tiled/index.html
 ```
 
 ### Critères d’acceptation Real-PLKSR
@@ -356,7 +363,7 @@ Corriger d’abord :
 1. installation CUDA/PyTorch ;
 2. disponibilité Spandrel ;
 3. détection du checkpoint ;
-4. dtype FP16 ;
+4. dtype BF16 (le descripteur PLKSR testé refuse FP16) ;
 5. OOM plein cadre ;
 6. géométrie des tuiles ;
 7. transport alpha/couleur.
@@ -456,7 +463,9 @@ raster-upscale bundle extract \
   --output imported/SESSION
 ```
 
-Ne jamais se contenter de captures d’écran ou d’un résumé verbal. Le bundle vérifié est la source de vérité du run.
+Ne jamais se contenter de captures d’écran ou d’un résumé verbal. Le bundle vérifié est la
+source structurée du run et prouve sa cohérence interne ; son origine exige en plus une
+empreinte transférée séparément, une signature ou une attestation indépendante.
 
 ---
 
@@ -554,7 +563,9 @@ Après modification :
 
 ---
 
-## 16. Prompt de reprise à donner à Grok
+## 16. Prompt de reprise historique
+
+Ce prompt est remplacé par celui de `docs/NEXT_GOAL_LUNA_SOL.md`.
 
 ```text
 Tu reprends Upscale Lab 0.5.0, un laboratoire local et reproductible de super-résolution. Lis d’abord HANDOFF_GROK.md, STATUS.md, ROADMAP.md, docs/benchmark-v0.md, docs/worker-protocol.md, docs/blind-evaluation.md et docs/evidence-bundles.md.

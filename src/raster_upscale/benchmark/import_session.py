@@ -134,6 +134,12 @@ def import_external_session(
                 "import_source_file": result_path.name,
                 "corpus_case_id": case.id,
             },
+            context={
+                "corpus_id": corpus.id,
+                "case_id": case.id,
+                "family": case.family,
+                "recipe_id": case.recipe_id,
+            },
         )
         # store run relative to session
         rel = run_directory.relative_to(session_dir)
@@ -149,7 +155,7 @@ def import_external_session(
                 family=case.family,
                 status=CaseBenchmarkStatus.SUCCEEDED,
                 run_id=record.run_id,
-                run_directory=str(rel).replace("\\", "/"),
+                run_directory=rel.as_posix(),
                 quality_metrics=qm,
                 total_seconds=record.timings.total_seconds,
             )

@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import importlib.metadata
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
@@ -70,6 +71,19 @@ def test_model_catalog_service_is_cli_independent(tmp_path: Path) -> None:
     assert details.model.id == "lanczos"
     assert details.readiness.runtime_ready is True
     assert service.validate() == snapshot.count
+
+
+def test_model_catalog_reports_an_inaccessible_asset_store(tmp_path: Path) -> None:
+    service = ModelCatalogService(tmp_path / "cache", run_directory=tmp_path)
+
+    with patch.object(service.store, "inspect", side_effect=PermissionError("denied")):
+        snapshot = service.list()
+
+    managed = next(
+        entry for entry in snapshot.models if entry.id == "realplksr-nomos-webphoto-4x"
+    )
+    assert managed.asset_state == "unavailable"
+    assert managed.readiness.installed is False
 
 
 def test_model_asset_service_owns_mutations_without_cli(tmp_path: Path) -> None:

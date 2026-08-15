@@ -21,6 +21,16 @@ from raster_upscale.jobs.cancellation import CancellationToken, JobInterrupted
 from raster_upscale.runs.orchestrator import RunOrchestrator
 
 
+def test_judge_subprocesses_force_utf8_streams(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PYTHONIOENCODING", "cp1252")
+    monkeypatch.setenv("PYTHONUTF8", "0")
+
+    environment = judge_runner._judge_subprocess_environment()
+
+    assert environment["PYTHONIOENCODING"] == "utf-8"
+    assert environment["PYTHONUTF8"] == "1"
+
+
 def _tiny_session(root: Path, *, model: str, psnr: float) -> Path:
     root.mkdir(parents=True, exist_ok=True)
     src = root / "src.png"

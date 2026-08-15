@@ -7,10 +7,11 @@ autoporteurs, exécutables par un agent (Grok 4.6, Codex ou équivalent) sans ac
 conversation d'origine. Il n'amende la roadmap que là où la section 7 le déclare explicitement,
 et chaque amendement reste une décision du propriétaire.
 
-Convention d'affectation : `architecte` correspond au profil `Terra` (architecture, état,
-migrations, science) et `implémenteur` au profil `Luna` (implémentation bornée derrière un
-contrat clair). L'effort suit l'échelle existante : `S` < 1 session ; `M` 1–2 ; `L` 3–5 ;
-`XL` > 5 ou dépendance matériel/humains.
+Convention historique d'affectation : `architecte` correspondait au profil `Terra` et
+`implémenteur` au profil `Luna`. Ce document conserve ces libellés pour la traçabilité des
+paquets R1–R18. Les prochains goals utilisent exclusivement `LUNA` / `SOL` avec effort explicite
+dans [`NEXT_GOAL_LUNA_SOL.md`](NEXT_GOAL_LUNA_SOL.md). L'effort de charge suit l'échelle :
+`S` < 1 session ; `M` 1–2 ; `L` 3–5 ; `XL` > 5 ou dépendance matériel/humains.
 
 ---
 
@@ -116,7 +117,7 @@ novembre 2026, refaites la passe de veille (paquet R1) avant de vous appuyer sur
 | R2 | Dossier licence PiSA-SR (issue upstream) | P0 | implémenteur + humain | S | — | 1 | Watchlist PiSA, A7 |
 | R17 | ADR wedge documentaire + recadrage M7 WinML | P0 | architecte | M | — | 1–2 | M7, S8, S9, 1.0 |
 | R3 | Gain maps ISO 21496-1 : détection + politique explicite | P1 | architecte puis implémenteur | M | — | 1–3 | P3, J6 |
-| R4 | Lane CUDA louée reproductible + replay S2 | P0 | architecte (qualif) + opérateur | L | R2 utile, non bloquant | 2–4 | S2, S3, M7, I9 |
+| R4 | Lane CUDA locale reproductible + replay S2 | P0 | architecte (qualif) + opérateur | L | R2 utile, non bloquant | 2–4 | S2, S3, M7, I9 |
 | R18 | Smoke SeedVR2 7B q8 sur Mac (S1-bis) | P2 | implémenteur | S | — | 2–3 | S1, Watchlist |
 | R7 | Admission S0 de VOSR (lecture seule) | P1 | implémenteur | M | — | 2–3 | S0, S12 |
 | R5 | Calibration seams sur vrais outputs tiled | P1 | architecte | M | R4 | 3–5 | S3 |
@@ -286,6 +287,11 @@ Décision propriétaire du 13 août 2026 : **aucun GPU loué, aucune dépense**.
 RunPod / Lambda / Vast / runners GPU payants sont interdits. R4 attend le
 RTX 4080 local et se joue **en dernier**, après le travail Mac/CPU.
 
+**État au 15 août 2026 : partiel.** La portion Real-PLKSR est exécutée en BF16 : une
+session full-frame (1/1) et une session tiled (2/2), deux bundles vérifiés localement et
+une A/B full/tiled créée. PiSA, la vérification hors machine, les votes aveugles et les
+mesures répétées S10 restent ouverts. Le smoke ne ferme donc ni S2, ni S3, ni S10.
+
 - **Objectif.** Exécuter la tranche CUDA de S2 (Real-PLKSR full-frame + tiled, puis
   smoke PiSA-SR recherche) sur le RTX 4080 du propriétaire. Les timings S10 restent
   liés à ce matériel cible.
@@ -295,10 +301,10 @@ RTX 4080 local et se joue **en dernier**, après le travail Mac/CPU.
 - **Machine.** Uniquement le RTX 4080 local. Aucun cloud, aucun paiement.
 - **Étapes (quand le 4080 est disponible, en dernier).**
   1. Sur le PC 4080, cloner le dépôt au commit pinné ; `pip install -e ".[dev,spandrel,metrics]"` ;
-  2. `raster-upscale doctor --json > doctor-rtx-4080.json` — CUDA visible ;
+  2. `raster-upscale doctor --json --require-cuda > doctor-rtx-4080.json` — CUDA visible ;
   3. `raster-upscale corpus generate-smoke --output corpus/smoke-v0.2` ;
   4. Installer le checkpoint géré `realplksr-nomos-webphoto-4x` (licence explicite + SHA-256) ;
-  5. Exécuter `scripts/rtx/realplksr-smoke.ps1` (full-frame + tiled) vers
+  5. Exécuter `scripts/rtx/rtx-4080-day.ps1 -SkipPiSA` (full-frame + tiled) vers
      `benchmarks/rtx-4080/...` ;
   6. Vérifier HANDOFF §8 (un chargement, dimensions, alpha, frontières, seams) ;
   7. PiSA-SR recherche uniquement via `scripts/pisasr/setup.sh`, smoke balanced ;
@@ -306,7 +312,9 @@ RTX 4080 local et se joue **en dernier**, après le travail Mac/CPU.
   8. `bundle audit` / `create` / `verify` ; ranger sous `evidence/rtx-4080/` ;
   9. Noter pilote NVIDIA et CUDA dans `docs/hardware-smokes.md`.
 - **DoD.** Deux bundles Real-PLKSR + un bundle PiSA (ou diagnostic d'échec) vérifiés ;
-  A/B full-frame vs tiled créée. Timings = preuves S10 sur ce matériel, pas ailleurs.
+  A/B full-frame vs tiled créée. Les timings ne deviennent des preuves S10 qu'après
+  répétitions et protocole warm p50/p95 ; les valeurs du smoke sont seulement des mesures
+  techniques sur ce matériel.
 - **Ne pas faire.** Louer un GPU ; dépenser de l'argent ; nouveau moteur « tant qu'on y
   est » ; seuil de seams (R5).
 
@@ -729,7 +737,7 @@ fois accepté. Sans acceptation, les paquets concernés restent bloqués.
 | Jalon | Semaine cible | Critère vérifiable |
 | --- | --- | --- |
 | J1 — Hygiène | fin S1 | R1, R2, R17 mergés ; décision propriétaire sur §7.1–§7.5 enregistrée. |
-| J2 — CUDA débloqué | fin S4 | Bundles Real-PLKSR full/tiled + PiSA (ou diagnostic) vérifiés localement ; R18 exécuté. |
+| J2 — CUDA débloqué | fin S4 | **Partiel :** Real-PLKSR full/tiled vérifiés localement et R18 exécuté ; PiSA (ou diagnostic) et vérification hors machine restent ouverts. |
 | J3 — Outillage science | fin S6 | R6 (statuts migrés + rapport MOS), R9 (docTR pinné), R16 (drift-check) verts. |
 | J4 — Distribution v1 | fin S10 | R10 : corpus déterministe + campagne Lanczos/SeedVR2 + rapport pire décile ; holdout gelé intact. |
 | J5 — Gate documentaire | fin S12 | R11 : rapport bi-OCR stratifié ; R12 : étude humaine bornée préenregistrée exécutée ou en collecte. |

@@ -84,7 +84,12 @@ def remove_session_cache_directory(path: Path | None) -> None:
         return
     resolved = path.resolve()
     temporary_root = Path(tempfile.gettempdir()).resolve()
-    resolved.relative_to(temporary_root)
+    try:
+        resolved.relative_to(temporary_root)
+    except ValueError as exc:
+        raise ValueError(
+            f"refusing to remove runtime cache outside the temporary root: {resolved}"
+        ) from exc
     if not resolved.name.startswith("raster-upscale-") or "-runtime-" not in resolved.name:
         raise ValueError(f"refusing to remove unexpected runtime cache path: {resolved}")
     shutil.rmtree(resolved, ignore_errors=False)

@@ -4,7 +4,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from raster_upscale.contracts.migrations import DocumentKind, migrate_evidence_document
 from raster_upscale.models.provenance import (
@@ -134,6 +134,16 @@ class RunRecord(StrictModel):
     @classmethod
     def migrate_legacy_schema(cls, value: Any) -> Any:
         return migrate_evidence_document(value, kind=DocumentKind.RUN)
+
+    @field_validator("artifacts", mode="before")
+    @classmethod
+    def normalize_legacy_artifact_separators(cls, value: Any) -> Any:
+        if not isinstance(value, dict):
+            return value
+        return {
+            key: relative.replace("\\", "/") if isinstance(relative, str) else relative
+            for key, relative in value.items()
+        }
 
     @model_validator(mode="after")
     def validate_reproducibility_status(self) -> RunRecord:

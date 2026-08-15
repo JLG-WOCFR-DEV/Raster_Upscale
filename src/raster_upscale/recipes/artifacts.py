@@ -46,9 +46,9 @@ def attach_recipe_artifacts(
             )
             save_with_source_metadata(faithful, source, destination)
         metadata = inspect_image(destination)
-        record.artifacts["faithful_intermediate"] = str(
-            destination.relative_to(run_directory)
-        )
+        record.artifacts["faithful_intermediate"] = destination.relative_to(
+            run_directory
+        ).as_posix()
         record.context["recipe"]["faithful_intermediate"] = {
             "pass_id": faithful_pass.id,
             "artifact": record.artifacts["faithful_intermediate"],

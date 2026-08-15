@@ -8,6 +8,7 @@ import re
 import shutil
 import stat
 import tempfile
+import unicodedata
 import uuid
 import zipfile
 from contextlib import suppress
@@ -39,6 +40,14 @@ class BundleError(ValueError):
 
 
 _WINDOWS_ABSOLUTE = re.compile(r"^[A-Za-z]:[\\/]")
+_WINDOWS_FORBIDDEN_ARCHIVE_CHARS = frozenset('<>:"|?*')
+_WINDOWS_RESERVED_ARCHIVE_COMPONENTS = frozenset(
+    {"con", "prn", "aux", "nul", "conin$", "conout$"}
+    | {f"com{index}" for index in range(1, 10)}
+    | {f"lpt{index}" for index in range(1, 10)}
+    | {f"com{index}" for index in "¹²³"}
+    | {f"lpt{index}" for index in "¹²³"}
+)
 _QUOTED_ABSOLUTE_PATH = re.compile(
     r"(?P<quote>[\"'])(?P<path>(?:[A-Za-z]:[\\/]|/)[^\"'\r\n]+)(?P=quote)"
 )
@@ -394,10 +403,12 @@ def verify_session_bundle(
                 raise BundleError(
                     f"Bundle has too many members ({len(names)} > {max_member_count})"
                 )
-            if len(names) != len(set(names)):
-                raise BundleError("Bundle contains duplicate archive member names")
+            _validate_archive_members(
+                members,
+                container="Bundle",
+                allow_directories=False,
+            )
             for member in members:
-                _validate_archive_name(member.filename)
                 _validate_archive_member_type(member)
             if "bundle-manifest.json" not in names:
                 raise BundleError("Bundle is missing bundle-manifest.json")
@@ -411,8 +422,13 @@ def verify_session_bundle(
                 source_manifest_version = int(json.loads(raw_manifest)["schema_version"])
             except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
                 raise BundleError(f"Invalid bundle manifest version: {exc}") from exc
-            manifest = EvidenceBundleManifest.model_validate_json(raw_manifest)
+            try:
+                manifest = EvidenceBundleManifest.model_validate_json(raw_manifest)
+            except ValueError as exc:
+                raise BundleError(f"Invalid bundle manifest: {exc}") from exc
             declared = {record.path: record for record in manifest.files}
+            if len(declared) != len(manifest.files):
+                raise BundleError("Bundle manifest contains duplicate file paths")
             actual = {
                 name
                 for name in names
@@ -475,7 +491,15 @@ def verify_session_bundle(
                 session_member,
                 max_bytes=max_member_bytes,
             )
-            BenchmarkSessionRecord.model_validate_json(session_payload)
+            session = BenchmarkSessionRecord.model_validate_json(session_payload)
+            if session.session_id != manifest.session_id:
+                raise BundleError("Bundle session id does not match bundle-manifest.json")
+            _verify_bundle_session_consistency(
+                archive,
+                session,
+                declared,
+                max_member_bytes=max_member_bytes,
+            )
             job_member = "session/job.json"
             if job_member in actual:
                 job_payload, _ = _read_member_capped(
@@ -487,6 +511,162 @@ def verify_session_bundle(
             return manifest
     except zipfile.BadZipFile as exc:
         raise BundleError(f"Invalid ZIP bundle: {exc}") from exc
+
+
+def _verify_bundle_session_consistency(
+    archive: zipfile.ZipFile,
+    session: BenchmarkSessionRecord,
+    declared: dict[str, BundleFileRecord],
+    *,
+    max_member_bytes: int,
+) -> None:
+    """Cross-check received run records against the files they declare.
+
+    The outer manifest protects transport integrity relative to itself. These checks also
+    enforce the hashes embedded in run.json, so replacing a primary image and merely
+    rewriting bundle-manifest.json does not remain internally valid.
+    """
+
+    for result in session.results:
+        if result.status is CaseBenchmarkStatus.FAILED:
+            continue
+        if not result.run_directory:
+            raise BundleError(f"Successful case {result.case_id} has no run directory")
+        run_prefix = _bundle_member_path("session", result.run_directory)
+        run_member = _bundle_member_path(run_prefix, "run.json")
+        if run_member not in declared:
+            raise BundleError(f"Bundle is missing run.json for case {result.case_id}")
+        run_payload, _ = _read_member_capped(
+            archive,
+            run_member,
+            max_bytes=max_member_bytes,
+        )
+        try:
+            run = RunRecord.model_validate_json(run_payload)
+        except ValueError as exc:
+            raise BundleError(f"Invalid run.json for case {result.case_id}: {exc}") from exc
+        if run.status is not RunStatus.SUCCEEDED:
+            raise BundleError(f"Run {run.run_id} is not marked succeeded")
+        if result.run_id and run.run_id != result.run_id:
+            raise BundleError(f"Run id mismatch for case {result.case_id}")
+        if run.request.model_id != session.model_id:
+            raise BundleError(f"Model id mismatch for run {run.run_id}")
+        external_import = run.model_manifest.get("family") == "external-import"
+        if run.context.get("case_id") is None and not external_import:
+            raise BundleError(f"Run {run.run_id} has no case id")
+        if run.context.get("case_id") is not None and run.context.get("case_id") != result.case_id:
+            raise BundleError(f"Case id mismatch for run {run.run_id}")
+        if run.context.get("family") is None and not external_import:
+            raise BundleError(f"Run {run.run_id} has no case family")
+        if run.context.get("family") is not None and run.context.get("family") != result.family:
+            raise BundleError(f"Case family mismatch for run {run.run_id}")
+        expected_quality = run.quality_metrics
+        if external_import:
+            expected_quality = {
+                key: value
+                for key, value in run.quality_metrics.items()
+                if not isinstance(value, (dict, list))
+            }
+        if expected_quality != result.quality_metrics:
+            raise BundleError(f"Quality metrics mismatch for run {run.run_id}")
+        if run.timings.total_seconds != result.total_seconds:
+            raise BundleError(f"Total timing mismatch for run {run.run_id}")
+
+        for name, relative in run.artifacts.items():
+            member = _bundle_member_path(run_prefix, relative)
+            if member not in declared:
+                raise BundleError(
+                    f"Run {run.run_id} missing declared artifact {name}: {relative}"
+                )
+
+        _verify_bundle_recorded_image_hash(
+            declared,
+            run_prefix,
+            run,
+            record_section=run.input,
+            metadata_key="normalized",
+            artifact_key="input_normalized",
+            label="input",
+        )
+        _verify_bundle_recorded_image_hash(
+            declared,
+            run_prefix,
+            run,
+            record_section=run.reference,
+            metadata_key="normalized",
+            artifact_key="reference_normalized",
+            label="reference",
+        )
+        _verify_bundle_recorded_image_hash(
+            declared,
+            run_prefix,
+            run,
+            record_section=run.output,
+            metadata_key=None,
+            artifact_key="output",
+            label="output",
+        )
+        _verify_bundle_named_artifact_hash(
+            declared,
+            run_prefix,
+            run,
+            artifact_key="postprocess_diagnostics",
+            metric_key="postprocess_diagnostics_sha256",
+            label="postprocess diagnostics",
+        )
+
+
+def _verify_bundle_recorded_image_hash(
+    declared: dict[str, BundleFileRecord],
+    run_prefix: str,
+    run: RunRecord,
+    *,
+    record_section: dict[str, Any] | None,
+    metadata_key: str | None,
+    artifact_key: str,
+    label: str,
+) -> None:
+    if record_section is None or artifact_key not in run.artifacts:
+        return
+    metadata = record_section if metadata_key is None else record_section.get(metadata_key)
+    if not isinstance(metadata, dict) or not isinstance(metadata.get("sha256"), str):
+        return
+    member = _bundle_member_path(run_prefix, run.artifacts[artifact_key])
+    record = declared.get(member)
+    if record is None:
+        raise BundleError(f"Run {run.run_id} is missing its recorded {label} artifact")
+    if record.sha256 != metadata["sha256"]:
+        raise BundleError(f"Run {run.run_id} recorded {label} SHA-256 mismatch")
+
+
+def _verify_bundle_named_artifact_hash(
+    declared: dict[str, BundleFileRecord],
+    run_prefix: str,
+    run: RunRecord,
+    *,
+    artifact_key: str,
+    metric_key: str,
+    label: str,
+) -> None:
+    if artifact_key not in run.artifacts:
+        return
+    expected = run.adapter_metrics.get(metric_key)
+    if not isinstance(expected, str):
+        return
+    member = _bundle_member_path(run_prefix, run.artifacts[artifact_key])
+    record = declared.get(member)
+    if record is None:
+        raise BundleError(f"Run {run.run_id} is missing its {label} artifact")
+    if record.sha256 != expected:
+        raise BundleError(f"Run {run.run_id} recorded {label} SHA-256 mismatch")
+
+
+def _bundle_member_path(prefix: str, relative: str) -> str:
+    normalized = relative.replace("\\", "/")
+    _validate_archive_name(normalized)
+    member = (PurePosixPath(prefix) / PurePosixPath(normalized)).as_posix()
+    _validate_archive_name(member)
+    return member
 
 
 def extract_session_bundle(
@@ -525,6 +705,7 @@ def extract_session_bundle(
                 staging,
                 max_member_bytes=max_member_bytes,
                 max_total_uncompressed_bytes=max_total_uncompressed_bytes,
+                allow_directories=False,
             )
         _replace_directory_transactionally(staging, destination)
     return manifest, destination
@@ -550,17 +731,18 @@ def extract_untrusted_zip(
     try:
         with zipfile.ZipFile(source, "r") as archive:
             members = archive.infolist()
-            names = [member.filename for member in members]
             if len(members) > max_member_count:
                 raise BundleError(
                     f"Archive has too many members ({len(members)} > {max_member_count})"
                 )
-            if len(names) != len(set(names)):
-                raise BundleError("Archive contains duplicate member names")
+            _validate_archive_members(
+                members,
+                container="Archive",
+                allow_directories=True,
+            )
 
             declared_total = 0
             for member in members:
-                _validate_archive_name(member.filename)
                 _validate_archive_member_type(member)
                 if member.file_size > max_member_bytes:
                     raise BundleError(
@@ -585,6 +767,7 @@ def extract_untrusted_zip(
                     staging,
                     max_member_bytes=max_member_bytes,
                     max_total_uncompressed_bytes=max_total_uncompressed_bytes,
+                    allow_directories=True,
                 )
                 staging.replace(target)
     except zipfile.BadZipFile as exc:
@@ -598,10 +781,16 @@ def _extract_archive_members(
     *,
     max_member_bytes: int,
     max_total_uncompressed_bytes: int,
+    allow_directories: bool,
 ) -> None:
+    members = archive.infolist()
+    _validate_archive_members(
+        members,
+        container="Archive",
+        allow_directories=allow_directories,
+    )
     written = 0
-    for member in archive.infolist():
-        _validate_archive_name(member.filename)
+    for member in members:
         _validate_archive_member_type(member)
         target = _safe_child(destination, member.filename)
         if member.is_dir():
@@ -1102,10 +1291,61 @@ def _classify_file(path: Path) -> str:
     return "other"
 
 
-def _validate_archive_name(name: str) -> None:
-    path = PurePosixPath(name)
-    if path.is_absolute() or ".." in path.parts or not path.parts:
+def _validate_archive_members(
+    members: list[zipfile.ZipInfo],
+    *,
+    container: str,
+    allow_directories: bool,
+) -> None:
+    names = [member.filename for member in members]
+    if len(names) != len(set(names)):
+        raise BundleError(f"{container} contains duplicate archive member names")
+
+    destinations: dict[tuple[str, ...], tuple[str, bool]] = {}
+    for member in members:
+        key = _validate_archive_name(member.filename)
+        is_directory = member.is_dir()
+        if is_directory and not allow_directories:
+            raise BundleError(
+                f"{container} contains an unsupported explicit directory entry: "
+                f"{member.filename}"
+            )
+        previous = destinations.get(key)
+        if previous is not None:
+            raise BundleError(
+                f"{container} member paths collide across supported filesystems: "
+                f"{previous[0]} and {member.filename}"
+            )
+        destinations[key] = (member.filename, is_directory)
+
+    for key, (name, _is_directory) in destinations.items():
+        for length in range(1, len(key)):
+            parent = destinations.get(key[:length])
+            if parent is not None and not parent[1]:
+                raise BundleError(
+                    f"{container} file path conflicts with a child member: "
+                    f"{parent[0]} and {name}"
+                )
+
+
+def _validate_archive_name(name: str) -> tuple[str, ...]:
+    if not name or "\\" in name or name.startswith("/"):
         raise BundleError(f"Unsafe archive member path: {name}")
+    trimmed = name[:-1] if name.endswith("/") else name
+    parts = trimmed.split("/")
+    if not trimmed or any(part in {"", ".", ".."} for part in parts):
+        raise BundleError(f"Unsafe archive member path: {name}")
+    for part in parts:
+        if part.endswith((" ", ".")):
+            raise BundleError(f"Unsafe archive member path: {name}")
+        if any(ord(character) < 32 for character in part):
+            raise BundleError(f"Unsafe archive member path: {name}")
+        if any(character in _WINDOWS_FORBIDDEN_ARCHIVE_CHARS for character in part):
+            raise BundleError(f"Unsafe archive member path: {name}")
+        stem = part.split(".", maxsplit=1)[0].rstrip(" .").casefold()
+        if stem in _WINDOWS_RESERVED_ARCHIVE_COMPONENTS:
+            raise BundleError(f"Unsafe archive member path: {name}")
+    return tuple(unicodedata.normalize("NFC", part).casefold() for part in parts)
 
 
 def _validate_archive_member_type(member: zipfile.ZipInfo) -> None:

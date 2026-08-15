@@ -3,7 +3,7 @@
   "document_type": "model-admission-report",
   "model_id": "vosr",
   "manifest_sha256": "8a03eaac5d5ef3d1a3aff95fbb956dde2fe1f18f8ef30ade4ecffd582df7611c",
-  "assessment_sha256": "ff9142ae2377f4374649e8bd23c5867952203966d5df5771c33b607ac2f0c1b6",
+  "assessment_sha256": "55230949f480a50b407d2638b4afb6647d96108a6495205944aaa7370f96e666",
   "checks": [
     {
       "id": "product.need",

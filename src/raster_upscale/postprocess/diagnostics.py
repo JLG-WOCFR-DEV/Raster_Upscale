@@ -131,7 +131,7 @@ def build_postprocess_diagnostics(
                     )
                 )
             if preview is not None:
-                artifacts["seam_preview"] = str(preview.relative_to(run_directory))
+                artifacts["seam_preview"] = preview.relative_to(run_directory).as_posix()
         except (OSError, ValueError) as exc:
             warnings.append(f"Source-only seam diagnostics unavailable: {exc}")
             signals.append(
@@ -171,9 +171,9 @@ def build_postprocess_diagnostics(
     )
     destination = run_directory / "artifacts" / "postprocess.json"
     write_json_atomic(destination, diagnostics.model_dump(mode="json"))
-    record.artifacts["postprocess_diagnostics"] = str(
-        destination.relative_to(run_directory)
-    )
+    record.artifacts["postprocess_diagnostics"] = destination.relative_to(
+        run_directory
+    ).as_posix()
     record.adapter_metrics["postprocess_diagnostics_sha256"] = sha256_file(destination)
     for name, relative in diagnostics.artifacts.items():
         record.artifacts[f"postprocess_{name}"] = relative

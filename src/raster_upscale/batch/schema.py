@@ -5,7 +5,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from raster_upscale.batch.geometry import (
     BatchGeometryRequest,
@@ -242,6 +242,11 @@ class BatchInputRecord(StrictModel):
     destination: str
     conflict_action: Literal["use", "skip", "rename", "overwrite"]
 
+    @field_validator("relative_output", mode="before")
+    @classmethod
+    def normalize_legacy_relative_output(cls, value: Any) -> Any:
+        return value.replace("\\", "/") if isinstance(value, str) else value
+
 
 class BatchItemAttempt(StrictModel):
     number: int = Field(ge=1)
@@ -250,6 +255,11 @@ class BatchItemAttempt(StrictModel):
     run_directory: str | None = None
     output_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     error: str | None = None
+
+    @field_validator("run_directory", mode="before")
+    @classmethod
+    def normalize_legacy_run_directory(cls, value: Any) -> Any:
+        return value.replace("\\", "/") if isinstance(value, str) else value
 
 
 class BatchItemRecord(StrictModel):
@@ -270,6 +280,11 @@ class BatchItemRecord(StrictModel):
     delivery: DeliveryArtifact | None = None
     error: str | None = None
     attempts: list[BatchItemAttempt] = Field(default_factory=list)
+
+    @field_validator("run_directory", "canonical_output", mode="before")
+    @classmethod
+    def normalize_legacy_relative_paths(cls, value: Any) -> Any:
+        return value.replace("\\", "/") if isinstance(value, str) else value
 
     @model_validator(mode="after")
     def validate_outcome(self) -> BatchItemRecord:

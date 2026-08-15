@@ -2,7 +2,7 @@
 # The normative text lives in docs/ROADMAP_TERRA_LUNA.md.
 # Rendered into STATUS.md by scripts/generate_roadmap_state.py.
 schema_version: 1
-updated: "2026-08-13"
+updated: "2026-08-15"
 items:
   I1: {status: done, date: "2026-08-11", note: "Hardening lot on main; release hash reconcile still a release-time step."}
   I2: {status: done, date: "2026-08-11", note: "Historical MFLUX sessions marked precision_unverified; requested/actual dtype split."}
@@ -47,15 +47,15 @@ items:
   P4: {status: open, date: "2026-08-13", note: "Explainable advisor waits for G4."}
   S0: {status: done, date: "2026-08-13", note: "Admission gate live. VOSR and AuraSR-v2 reports are research-external-only."}
   S1: {status: partial, date: "2026-08-13", note: "q8 and 7B q8 smokes exist. Controlled fp16/bf16/q8 replay still open."}
-  S2: {status: open, date: "2026-08-13", note: "Waits for local RTX 4080 last. Never rent."}
-  S3: {status: open, date: "2026-08-13", note: "Seam calibration needs real tiled CUDA outputs."}
+  S2: {status: partial, date: "2026-08-15", note: "RTX 4080 Real-PLKSR BF16 full/tiled smoke and local bundle verification done. Real-ESRGAN control, shared corpus and off-box verification remain."}
+  S3: {status: partial, date: "2026-08-15", note: "Real tiled CUDA outputs now exist. Repetitions, deterministic tolerance and seam calibration remain open."}
   S4: {status: partial, date: "2026-08-13", note: "Preregistration exists. Owner deferred raters: OCR is the document-task judge. Not S4, not G4."}
   S5: {status: partial, date: "2026-08-13", note: "float64 ICC protocol + Mac SeedVR2 chart. No 16-bit delivery, no CUDA colour."}
   S6: {status: partial, date: "2026-08-13", note: "Glyph and line charts published as hallucination-charts-v1. Faces/textures/human missing."}
   S7: {status: partial, date: "2026-08-13", note: "48-case spec + Lanczos 48/48. SeedVR2 executed on 6 text-ui medoids only. Holdout unused."}
   S8: {status: partial, date: "2026-08-13", note: "Real EN/FR scale-gate holds. Synthetic text-ui ×4 agrees Seed; ×2 mid/severe n=1 disagrees. Digits unstable at ×4."}
   S9: {status: open, date: "2026-08-13", note: "Face proxies exist; not a portrait gate."}
-  S10: {status: open, date: "2026-08-13", note: "No target-hardware Pareto. 4080 last; Mac timings are not S10."}
+  S10: {status: partial, date: "2026-08-15", note: "RTX smoke captured load, single-run timings and PyTorch peak allocation. Warm p50/p95, full profiles, quality floor and Pareto remain open."}
   S11: {status: open, date: "2026-08-13", note: "Commercial-challenge export exists; no imported Topaz session."}
   S12: {status: open, date: "2026-08-13", note: "Shortlist recalculated at shootout open. No generative product add."}
   U1: {status: open, date: "2026-08-13", note: "Blocked until §7.1 and G4 rules are settled."}

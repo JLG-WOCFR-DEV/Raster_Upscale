@@ -36,6 +36,7 @@ class ExternalResultImporter:
         application_version: str | None = None,
         model_name: str | None = None,
         parameters: dict[str, Any] | None = None,
+        context: dict[str, Any] | None = None,
     ) -> tuple[RunRecord, Path]:
         for path in (source_path, result_path, reference_path):
             if path is not None and not path.is_file():
@@ -96,6 +97,7 @@ class ExternalResultImporter:
                 "external_application": application,
                 "external_application_version": application_version,
                 "external_model": model_name,
+                **(context or {}),
             },
             geometry=GeometryRecord(**geometry.__dict__),
             input={
@@ -109,8 +111,10 @@ class ExternalResultImporter:
                 "external_result_source_sha256": sha256_file(result_path),
             },
             artifacts={
-                "input_normalized": str(prepared_input.path.relative_to(run_directory)),
-                "output": str(prepared_output.path.relative_to(run_directory)),
+                "input_normalized": prepared_input.path.relative_to(
+                    run_directory
+                ).as_posix(),
+                "output": prepared_output.path.relative_to(run_directory).as_posix(),
             },
             warnings=[
                 "Imported output was produced outside Raster_Upscale and cannot be re-executed here."
@@ -130,9 +134,9 @@ class ExternalResultImporter:
                 "source": reference_source.to_dict(),
                 "normalized": prepared_reference.metadata.to_dict(),
             }
-            record.artifacts["reference_normalized"] = str(
-                prepared_reference.path.relative_to(run_directory)
-            )
+            record.artifacts["reference_normalized"] = prepared_reference.path.relative_to(
+                run_directory
+            ).as_posix()
             record.quality_metrics.update(
                 compute_reference_metrics(prepared_output.path, prepared_reference.path)
             )

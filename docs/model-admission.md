@@ -7,6 +7,9 @@ admis dans un benchmark qualifié ni proposé par le produit.
 Le gate S0 est une lecture fermée du manifeste et d'une évaluation séparée. Il ne modifie jamais
 le catalogue, n'installe aucun asset et ne promeut automatiquement aucun moteur. L'évaluation est
 liée au manifeste par SHA-256 et le rapport conserve aussi le hash du document d'évaluation.
+`assessment_sha256` lie les octets exacts du fichier : une conversion LF/CRLF change donc le
+hash. Les évaluations publiées du dépôt sont forcées en LF par `.gitattributes` afin que ce contrat
+reste stable après un clone Windows ou macOS.
 
 ```bash
 raster-upscale models admission lanczos \

@@ -21,15 +21,22 @@ foreach ($Name in @(
     }
 }
 
-function Get-LatestSession([string]$Root) {
-    $Session = Get-ChildItem -Path $Root -Directory |
-        Where-Object { Test-Path (Join-Path $_.FullName "session.json") } |
-        Sort-Object LastWriteTime -Descending |
-        Select-Object -First 1
-    if (-not $Session) {
-        throw "No benchmark session was created under $Root"
+function Invoke-RasterUpscale {
+    param([Parameter(ValueFromRemainingArguments = $true)][string[]]$Arguments)
+    & $CorePython -m raster_upscale @Arguments
+    if ($LASTEXITCODE -ne 0) {
+        throw "raster-upscale $($Arguments -join ' ') failed with exit code $LASTEXITCODE."
     }
-    return $Session.FullName
+}
+
+function Invoke-RasterUpscaleJson {
+    param([Parameter(ValueFromRemainingArguments = $true)][string[]]$Arguments)
+    $Raw = Invoke-RasterUpscale @Arguments
+    try {
+        return (($Raw -join [Environment]::NewLine) | ConvertFrom-Json)
+    } catch {
+        throw "raster-upscale returned invalid JSON for $($Arguments -join ' '): $_"
+    }
 }
 
 $Corpus = Join-Path $ProjectRoot "corpus\smoke-v0.2\corpus.json"
@@ -38,10 +45,10 @@ $Evidence = Join-Path $ProjectRoot "evidence\pisasr-smoke"
 New-Item -ItemType Directory -Force -Path $Evidence | Out-Null
 
 if (-not (Test-Path $Corpus)) {
-    & $CorePython -m raster_upscale corpus generate-smoke --output (Split-Path $Corpus -Parent)
+    Invoke-RasterUpscale corpus generate-smoke --output (Split-Path $Corpus -Parent)
 }
 
-& $CorePython -m raster_upscale benchmark run `
+$Benchmark = Invoke-RasterUpscaleJson benchmark run `
     --corpus $Corpus `
     --model pisasr `
     --model-path $env:RASTER_UPSCALE_PISASR_CHECKPOINT `
@@ -54,10 +61,14 @@ if (-not (Test-Path $Corpus)) {
     --param lambda_pix=1.0 `
     --param lambda_sem=1.0 `
     --param color_fix=wavelet `
-    --fail-fast
+    --fail-fast `
+    --json
 
-$Session = Get-LatestSession $Output
-& $CorePython -m raster_upscale bundle create `
+$Session = [string]$Benchmark.result.session_directory
+if (-not $Session -or -not (Test-Path (Join-Path $Session "session.json"))) {
+    throw "Benchmark JSON did not identify a valid session directory."
+}
+Invoke-RasterUpscale bundle create `
     --session $Session `
     --output (Join-Path $Evidence "pisasr-balanced.zip") `
     --overwrite

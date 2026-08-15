@@ -387,7 +387,7 @@ def regenerate_report(
         typer.echo("Only successful runs can be reported.", err=True)
         raise typer.Exit(2)
     report_path = build_report(run_directory, record)
-    record.artifacts["report"] = str(report_path.relative_to(run_directory))
+    record.artifacts["report"] = report_path.relative_to(run_directory).as_posix()
     write_json_atomic(record_path, record.model_dump(mode="json"))
     typer.echo(str(report_path))
 

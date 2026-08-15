@@ -194,7 +194,37 @@ def test_batch_run_loads_model_once_and_delivers_deterministic_tree(tmp_path: Pa
     assert (tmp_path / "outputs" / "one" / "a-upscaled.png").is_file()
     assert (tmp_path / "outputs" / "two" / "b-upscaled.png").is_file()
     assert (batch_directory / "batch.json").is_file()
+    stored = json.loads((batch_directory / "batch.json").read_text(encoding="utf-8"))
+    for item in stored["items"]:
+        assert "\\" not in item["run_directory"]
+        assert "\\" not in item["canonical_output"]
     assert load_job_journal(batch_directory / "job.json").state is JobState.SUCCEEDED
+
+
+def test_batch_record_reads_legacy_windows_relative_paths_portably(tmp_path: Path) -> None:
+    _image(tmp_path / "inputs" / "a.png", (10, 20, 30))
+    plan = _batch_plan(tmp_path)
+    record, _ = BatchRunner().run(
+        plan=plan,
+        job_fingerprint=build_job_fingerprint(plan),
+    )
+    payload = record.model_dump(mode="json")
+    item = payload["items"][0]
+    item["input"]["relative_output"] = item["input"]["relative_output"].replace(
+        "/", "\\"
+    )
+    item["run_directory"] = item["run_directory"].replace("/", "\\")
+    item["canonical_output"] = item["canonical_output"].replace("/", "\\")
+    item["attempts"][0]["run_directory"] = item["attempts"][0][
+        "run_directory"
+    ].replace("/", "\\")
+
+    loaded = BatchRecord.model_validate(payload)
+
+    assert "\\" not in loaded.items[0].input.relative_output
+    assert "\\" not in str(loaded.items[0].run_directory)
+    assert "\\" not in str(loaded.items[0].canonical_output)
+    assert "\\" not in str(loaded.items[0].attempts[0].run_directory)
 
 
 def test_batch_skip_conflict_does_not_load_model(tmp_path: Path) -> None:

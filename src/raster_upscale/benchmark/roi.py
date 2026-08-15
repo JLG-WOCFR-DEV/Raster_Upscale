@@ -80,18 +80,18 @@ def attach_roi_artifacts(
             _save_difference(reference_crop, output_crop, difference_destination)
 
             prefix = f"roi_{roi_id}"
-            record.artifacts[f"{prefix}_input"] = str(
-                input_destination.relative_to(run_directory)
-            )
-            record.artifacts[f"{prefix}_output"] = str(
-                output_destination.relative_to(run_directory)
-            )
-            record.artifacts[f"{prefix}_reference"] = str(
-                reference_destination.relative_to(run_directory)
-            )
-            record.artifacts[f"{prefix}_difference"] = str(
-                difference_destination.relative_to(run_directory)
-            )
+            record.artifacts[f"{prefix}_input"] = input_destination.relative_to(
+                run_directory
+            ).as_posix()
+            record.artifacts[f"{prefix}_output"] = output_destination.relative_to(
+                run_directory
+            ).as_posix()
+            record.artifacts[f"{prefix}_reference"] = reference_destination.relative_to(
+                run_directory
+            ).as_posix()
+            record.artifacts[f"{prefix}_difference"] = difference_destination.relative_to(
+                run_directory
+            ).as_posix()
             metrics[roi_id] = {
                 "label": label,
                 "box": {"x": x, "y": y, "width": width, "height": height},

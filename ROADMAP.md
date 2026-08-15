@@ -1,8 +1,11 @@
 # Roadmap
 
-La roadmap d’exécution détaillée, avec affectation `Terra` / `Luna`, effort de raisonnement,
+La roadmap normative historique, avec affectation `Terra` / `Luna`, effort de raisonnement,
 charge de réalisation et gates produit, est disponible dans
 [`docs/ROADMAP_TERRA_LUNA.md`](docs/ROADMAP_TERRA_LUNA.md).
+Les prochaines exécutions utilisent uniquement `LUNA` / `SOL`, avec effort explicite, dans
+[`docs/NEXT_GOAL_LUNA_SOL.md`](docs/NEXT_GOAL_LUNA_SOL.md). Les anciennes étiquettes restent
+inchangées pour conserver la traçabilité des lots déjà définis.
 Les décisions de portefeuille sont justifiées par l'[état de l'art open source,
 scientifique et commercial au 9 août 2026](docs/STATE_OF_THE_ART_2026.md).
 
@@ -19,7 +22,8 @@ définitions de done et amendements soumis au propriétaire, est dans
 - [x] run store with hashes, environment, timings and memory;
 - [x] Lanczos reference and optional Spandrel adapter;
 - [x] standalone reports and tests;
-- [ ] validate installation on the user's Windows 11 and macOS machines.
+- [x] validate installation and CUDA execution on the user's Windows 11 / RTX 4080 machine;
+- [ ] validate the current checkout and imported RTX bundles on the user's macOS machine.
 
 ## M1 — Smoke benchmark · implementation complete in 0.2
 
@@ -44,7 +48,8 @@ définitions de done et amendements soumis au propriétaire, est dans
 - [x] RTX Real-PLKSR full-frame/tiled smoke script;
 - [x] PiSA-SR balanced smoke runner;
 - [x] verified, weight-free evidence bundles for hardware transfer;
-- [ ] execute Real-PLKSR on the RTX 4080;
+- [x] execute Real-PLKSR BF16 full-frame and tiled smokes on the RTX 4080;
+- [ ] verify both RTX evidence bundles on another machine and record blind full/tiled votes;
 - [ ] execute PiSA-SR on the RTX 4080;
 - [ ] resolve and record PiSA checkpoint/base-model hashes and licences;
 - [ ] calibrate seam diagnostics against real outputs;
@@ -113,7 +118,8 @@ définitions de done et amendements soumis au propriétaire, est dans
 - [x] competitive landscape doc (measured lab vs market apps; no false Topaz claims);
 - [x] commercial comparison path: `export commercial-challenge` + `import-session`;
 - [ ] optional additional human raters (not required for OCR-led ranking);
-- [ ] compare output and timing against CUDA candidates (deferred until RTX work resumes);
+- [ ] complete shared-corpus output and timing comparison against CUDA candidates
+  (the Real-PLKSR technical smoke is captured; cross-engine comparison remains open);
 - [ ] add DiffBIR/MPS only if it brings measured value without destabilising the protocol.
 
 ## M4 — Evaluation and safeguards · blind A/B foundation complete in 0.5
@@ -146,10 +152,12 @@ définitions de done et amendements soumis au propriétaire, est dans
 - [ ] graphical model manager;
 - [ ] light/dark interface without decorative gradients or AI-styled excess.
 
-## Immediate sequence (Mac-first; RTX deferred)
+## Current sequence (RTX smoke complete; calibration and independent review next)
 
 1. ~~MFLUX SeedVR2 unquantized + 8-bit + expanded q8~~ **done**
 2. ~~Provenance hashes + licence note + SSIM/LPIPS/OCR/face/scoreboard~~ **done**
-3. Optional: more human raters; real scanned FR docs; no new engines without measured need
-4. **Later:** RTX Real-PLKSR / PiSA, then cross-engine CUDA↔MLX A/B
-5. No OSEDiff / GUI until protocol rankings justify them
+3. ~~RTX 4080 Real-PLKSR BF16 full-frame/tiled smoke + local bundle verification~~ **done**
+4. Verify the RTX bundles independently on macOS and complete the blind full/tiled review
+5. Calibrate seams and build repeated S10 timings; a single smoke is not a Pareto benchmark
+6. Run PiSA only after exact local paths, hashes and licence boundaries are recorded
+7. Then run shared-corpus CUDA↔MLX comparisons; no OSEDiff or product GUI before its gates

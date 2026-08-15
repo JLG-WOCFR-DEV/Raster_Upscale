@@ -1,3 +1,4 @@
+# Byte-exact admission input; Git keeps this file LF-normalized.
 schema_version: 1
 document_type: model-admission-assessment
 model_id: aurasr-v2

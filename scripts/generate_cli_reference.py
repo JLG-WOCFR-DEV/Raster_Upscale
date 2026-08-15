@@ -12,6 +12,7 @@ from typer.main import get_command
 from raster_upscale.cli import app
 
 DEFAULT_OUTPUT = Path("docs/CLI_REFERENCE.md")
+REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 
 
 def _command_children(command: Any) -> dict[str, Any]:
@@ -41,7 +42,12 @@ def _format_default(value: object) -> str:
     if isinstance(value, Enum):
         return str(value.value)
     if isinstance(value, Path):
-        return str(value)
+        if value.is_absolute():
+            try:
+                return value.resolve().relative_to(REPOSITORY_ROOT).as_posix()
+            except ValueError:
+                return value.as_posix()
+        return value.as_posix()
     if isinstance(value, bool):
         return str(value).lower()
     if isinstance(value, (list, tuple, dict)):

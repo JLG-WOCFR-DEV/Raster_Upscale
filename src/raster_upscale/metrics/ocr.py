@@ -11,6 +11,7 @@ default. docTR is the second engine required by S8 (keys ``doctr_cer_*``).
 from __future__ import annotations
 
 import re
+from contextlib import suppress
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -111,10 +112,8 @@ class DoctrOcrEngine:
             pretrained=True,
         )
         if device == "cpu":
-            try:
+            with suppress(Exception):
                 self._predictor = self._predictor.cpu()
-            except Exception:
-                pass
         self.backend = "doctr"
         self.lang = lang
         self.device = device

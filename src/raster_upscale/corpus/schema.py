@@ -4,7 +4,7 @@ from datetime import datetime
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class StrictModel(BaseModel):
@@ -46,6 +46,11 @@ class CorpusCase(StrictModel):
     tags: list[str] = Field(default_factory=list)
     technical_checks: list[str] = Field(default_factory=list)
 
+    @field_validator("reference_path", "input_path", mode="before")
+    @classmethod
+    def normalize_legacy_artifact_paths(cls, value: Any) -> Any:
+        return value.replace("\\", "/") if isinstance(value, str) else value
+
     def resolve_reference(self, manifest_path: Path) -> Path:
         return _resolve_corpus_path(manifest_path, self.reference_path)
 
@@ -75,12 +80,12 @@ def _resolve_corpus_path(manifest_path: Path, relative: str) -> Path:
         raise CorpusPathError(f"Invalid corpus artifact path: {relative!r}")
     posix = PurePosixPath(relative.replace("\\", "/"))
     windows = PureWindowsPath(relative)
-    if posix.is_absolute() or windows.is_absolute() or ".." in posix.parts:
+    if posix.is_absolute() or windows.is_absolute() or windows.drive or ".." in posix.parts:
         raise CorpusPathError(
             f"Corpus artifact path must be relative and stay under the corpus root: {relative!r}"
         )
     root = manifest_path.parent.resolve()
-    candidate = (root / relative).resolve()
+    candidate = (root / posix).resolve()
     try:
         candidate.relative_to(root)
     except ValueError as exc:

@@ -1,21 +1,21 @@
-                                                                                
- Usage: root corpus [OPTIONS] COMMAND [ARGS]...                                 
-                                                                                
-╭─ Options ────────────────────────────────────────────────────────────────────╮
-│ --help          Show this message and exit.                                  │
-╰──────────────────────────────────────────────────────────────────────────────╯
-╭─ Commands ───────────────────────────────────────────────────────────────────╮
-│ generate-smoke                     Generate the deterministic synthetic      │
-│                                    smoke corpus.                             │
-│ import-funsd                       Import FUNSD scanned forms into a lab     │
-│                                    corpus (research / non-commercial).       │
-│ import-xfund-fr                    Import XFUND French validation forms into │
-│                                    a lab corpus (research).                  │
-│ generate-degradation-matrix        Generate a controlled scale × JPEG        │
-│                                    degradation matrix corpus.                │
-│ generate-degradation-distribution  Generate the versioned composed           │
-│                                    degradation-distribution corpus.          │
-│ validate                           Validate corpus schema, file hashes,      │
-│                                    dimensions and ROIs.                      │
-╰──────────────────────────────────────────────────────────────────────────────╯
+
+ Usage: raster-upscale corpus [OPTIONS] COMMAND [ARGS]...
+
+┌─ Options ───────────────────────────────────────────────────────────────────┐
+│ --help          Show this message and exit.                                 │
+└─────────────────────────────────────────────────────────────────────────────┘
+┌─ Commands ──────────────────────────────────────────────────────────────────┐
+│ generate-smoke                     Generate the deterministic synthetic     │
+│                                    smoke corpus.                            │
+│ import-funsd                       Import FUNSD scanned forms into a lab    │
+│                                    corpus (research / non-commercial).      │
+│ import-xfund-fr                    Import XFUND French validation forms     │
+│                                    into a lab corpus (research).            │
+│ generate-degradation-matrix        Generate a controlled scale × JPEG       │
+│                                    degradation matrix corpus.               │
+│ generate-degradation-distribution  Generate the versioned composed          │
+│                                    degradation-distribution corpus.         │
+│ validate                           Validate corpus schema, file hashes,     │
+│                                    dimensions and ROIs.                     │
+└─────────────────────────────────────────────────────────────────────────────┘
 

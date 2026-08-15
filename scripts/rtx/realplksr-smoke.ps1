@@ -23,15 +23,14 @@ function Invoke-RasterUpscale {
     }
 }
 
-function Get-LatestSession([string]$Root) {
-    $Session = Get-ChildItem -Path $Root -Directory |
-        Where-Object { Test-Path (Join-Path $_.FullName "session.json") } |
-        Sort-Object LastWriteTime -Descending |
-        Select-Object -First 1
-    if (-not $Session) {
-        throw "No benchmark session was created under $Root"
+function Invoke-RasterUpscaleJson {
+    param([Parameter(ValueFromRemainingArguments = $true)][string[]]$Arguments)
+    $Raw = Invoke-RasterUpscale @Arguments
+    try {
+        return (($Raw -join [Environment]::NewLine) | ConvertFrom-Json)
+    } catch {
+        throw "raster-upscale returned invalid JSON for $($Arguments -join ' '): $_"
     }
-    return $Session.FullName
 }
 
 $Corpus = Join-Path $ProjectRoot "corpus\smoke-v0.2\corpus.json"
@@ -60,7 +59,7 @@ $FullRoot = Join-Path $Output "full-frame"
 $TiledRoot = Join-Path $Output "tiled"
 
 # One full-frame run establishes an untiled reference for the same technical image.
-Invoke-RasterUpscale benchmark run `
+$FullBenchmark = Invoke-RasterUpscaleJson benchmark run `
     --corpus $Corpus `
     --model realplksr-nomos-webphoto-4x `
     --device cuda `
@@ -70,11 +69,15 @@ Invoke-RasterUpscale benchmark run `
     --param tile_size=0 `
     --param tile_overlap=32 `
     --param allow_tf32=false `
-    --fail-fast
-$FullSession = Get-LatestSession $FullRoot
+    --fail-fast `
+    --json
+$FullSession = [string]$FullBenchmark.result.session_directory
+if (-not $FullSession -or -not (Test-Path (Join-Path $FullSession "session.json"))) {
+    throw "Full-frame benchmark JSON did not identify a valid session directory."
+}
 
 # The tiled run declares all core boundaries; 0.4+ computes residual seam diagnostics.
-Invoke-RasterUpscale benchmark run `
+$TiledBenchmark = Invoke-RasterUpscaleJson benchmark run `
     --corpus $Corpus `
     --model realplksr-nomos-webphoto-4x `
     --device cuda `
@@ -85,8 +88,12 @@ Invoke-RasterUpscale benchmark run `
     --param tile_size=96 `
     --param tile_overlap=32 `
     --param allow_tf32=false `
-    --fail-fast
-$TiledSession = Get-LatestSession $TiledRoot
+    --fail-fast `
+    --json
+$TiledSession = [string]$TiledBenchmark.result.session_directory
+if (-not $TiledSession -or -not (Test-Path (Join-Path $TiledSession "session.json"))) {
+    throw "Tiled benchmark JSON did not identify a valid session directory."
+}
 
 Invoke-RasterUpscale bundle create `
     --session $FullSession `

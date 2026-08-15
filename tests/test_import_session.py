@@ -12,6 +12,7 @@ from raster_upscale.benchmark.import_session import (
     import_external_session,
 )
 from raster_upscale.benchmark.schema import CaseBenchmarkStatus
+from raster_upscale.bundles.archive import create_session_bundle, verify_session_bundle
 from raster_upscale.corpus.generate import generate_smoke_corpus
 
 
@@ -49,6 +50,14 @@ def test_import_external_session(tmp_path: Path) -> None:
     ok = [r for r in session.results if r.status is CaseBenchmarkStatus.SUCCEEDED]
     assert len(ok) == 1
     assert ok[0].quality_metrics.get("reference_psnr_db") is not None
+    run = next((session_dir / str(ok[0].run_directory)).glob("run.json"))
+    assert f'"case_id": "{case.id}"' in run.read_text(encoding="utf-8")
+
+    manifest, bundle_path = create_session_bundle(
+        session_directory=session_dir,
+        output_path=tmp_path / "external-evidence.zip",
+    )
+    assert verify_session_bundle(bundle_path).bundle_id == manifest.bundle_id
 
 
 def test_export_commercial_challenge(tmp_path: Path) -> None:

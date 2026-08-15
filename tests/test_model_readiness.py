@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import os
 from pathlib import Path
+from unittest.mock import patch
 
 from raster_upscale.adapters.base import RuntimeContext
 from raster_upscale.adapters.registry import AdapterRegistry
@@ -12,6 +13,7 @@ from raster_upscale.models.readiness import (
     DeclaredAssetState,
     ModelCondition,
     inspect_model_readiness,
+    inspect_model_storage,
 )
 
 
@@ -112,3 +114,42 @@ def test_integrity_receipt_is_invalidated_by_file_timestamp_change(
     )
     assert verified.assets[0].state is DeclaredAssetState.VERIFIED
     assert verified.assets[0].verification_basis == "full-sha256"
+
+
+def test_storage_inspection_tolerates_an_inaccessible_cache_root(tmp_path: Path) -> None:
+    store = ModelAssetStore(tmp_path / "denied-cache")
+    original_is_dir = Path.is_dir
+
+    def deny_cache_root(path: Path) -> bool:
+        if path == store.root:
+            raise PermissionError("synthetic access denial")
+        return original_is_dir(path)
+
+    with patch.object(Path, "is_dir", deny_cache_root):
+        cache_size, free_space = inspect_model_storage(store)
+
+    assert cache_size == 0
+    assert free_space >= 0
+
+
+def test_readiness_reports_an_inaccessible_asset_without_crashing(tmp_path: Path) -> None:
+    manifest = ManifestRepository().get("realplksr-nomos-webphoto-4x")
+    store = ModelAssetStore(tmp_path / "denied-assets")
+    expected_asset = store.root / manifest.id / manifest.checkpoint.filename
+    original_is_file = Path.is_file
+
+    def deny_asset(path: Path) -> bool:
+        if path == expected_asset:
+            raise PermissionError("synthetic access denial")
+        return original_is_file(path)
+
+    with patch.object(Path, "is_file", deny_asset):
+        readiness = inspect_model_readiness(
+            manifest,
+            store=store,
+            adapter=AdapterRegistry().get(manifest.adapter),
+            runtime=RuntimeContext(device="cpu", dtype="fp32", run_directory=tmp_path),
+        )
+
+    assert readiness.assets[0].state is DeclaredAssetState.INSTALLED_UNVERIFIED
+    assert readiness.assets[0].reason == "asset store is not readable"

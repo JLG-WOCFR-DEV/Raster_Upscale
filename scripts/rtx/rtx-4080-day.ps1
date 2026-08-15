@@ -45,7 +45,12 @@ if ($LASTEXITCODE -ne 0) {
 
 $DoctorJson = & $Python -m raster_upscale doctor --json --require-cuda
 $DoctorExitCode = $LASTEXITCODE
-$DoctorJson | Out-File -Encoding utf8 $Doctor
+$DoctorText = ($DoctorJson -join [Environment]::NewLine) + [Environment]::NewLine
+[System.IO.File]::WriteAllText(
+    $Doctor,
+    $DoctorText,
+    (New-Object System.Text.UTF8Encoding($false))
+)
 Write-Host "Wrote $Doctor"
 if ($DoctorExitCode -ne 0) {
     $Installer = Join-Path $ProjectRoot "scripts\rtx\install-pytorch-cuda.ps1"
@@ -60,7 +65,11 @@ if (-not $SkipPiSA) {
     $pisa = Join-Path $ProjectRoot "scripts\pisasr\run-smoke.ps1"
     if (Test-Path $pisa) {
         Write-Host "PiSA research smoke (optional; skip if LICENSE/hash still open)" -ForegroundColor Yellow
-        try { & $pisa } catch { Write-Host "PiSA skipped/failed: $_" -ForegroundColor DarkYellow }
+        try {
+            & $pisa -ProjectRoot $ProjectRoot -CorePython $Python
+        } catch {
+            Write-Host "PiSA skipped/failed: $_" -ForegroundColor DarkYellow
+        }
     }
 }
 
@@ -68,5 +77,5 @@ Write-Host ""
 Write-Host "Copy back to the Mac lab:" -ForegroundColor Cyan
 Write-Host "  $Doctor"
 Write-Host "  $Evidence"
-Write-Host "  $Evaluation"
-Write-Host "Never rent a GPU. Timings here are the only S10 evidence."
+Write-Host "  $(Join-Path $Evaluation 'evaluator-package.zip') (optional; keep answer-key.json separate)"
+Write-Host "Never rent a GPU. These are smoke measurements; S10 requires repeated warm profiles."

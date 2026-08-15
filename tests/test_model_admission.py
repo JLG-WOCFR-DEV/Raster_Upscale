@@ -244,6 +244,20 @@ def test_admission_service_loads_hashes_and_publishes_atomically(tmp_path: Path)
         service.publish(report, output, overwrite=False)
 
 
+def test_admission_assessment_hash_binds_exact_file_bytes(tmp_path: Path) -> None:
+    document = yaml.safe_dump(_assessment().model_dump(mode="json"), sort_keys=False)
+    lf_path = tmp_path / "lf.yaml"
+    crlf_path = tmp_path / "crlf.yaml"
+    lf_path.write_bytes(document.replace("\r\n", "\n").encode("utf-8"))
+    crlf_path.write_bytes(document.replace("\r\n", "\n").replace("\n", "\r\n").encode("utf-8"))
+
+    lf_assessment, lf_hash = load_admission_assessment(lf_path)
+    crlf_assessment, crlf_hash = load_admission_assessment(crlf_path)
+
+    assert lf_assessment == crlf_assessment
+    assert lf_hash != crlf_hash
+
+
 def test_admission_loader_rejects_symlink(tmp_path: Path) -> None:
     source = tmp_path / "assessment.yaml"
     source.write_text(

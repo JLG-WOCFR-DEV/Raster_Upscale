@@ -3,113 +3,122 @@ from pathlib import Path
 from typer.testing import CliRunner
 
 from raster_upscale.cli import app
+from scripts.generate_cli_help_snapshots import canonicalize_help
+
+
+def _render_help(command: str):
+    return CliRunner().invoke(
+        app,
+        [command, "--help"],
+        prog_name="raster-upscale",
+    )
 
 
 def test_models_help_matches_public_snapshot() -> None:
-    result = CliRunner().invoke(app, ["models", "--help"])
+    result = _render_help("models")
     expected = Path(__file__).with_name("golden").joinpath("models-help.txt").read_text(
         encoding="utf-8"
     )
 
     assert result.exit_code == 0
-    assert result.stdout == expected
+    assert canonicalize_help(result.stdout) == expected
 
 
 def test_recipe_help_matches_public_snapshot() -> None:
-    result = CliRunner().invoke(app, ["recipe", "--help"])
+    result = _render_help("recipe")
     expected = Path(__file__).with_name("golden").joinpath("recipe-help.txt").read_text(
         encoding="utf-8"
     )
 
     assert result.exit_code == 0
-    assert result.stdout == expected
+    assert canonicalize_help(result.stdout) == expected
 
 
 def test_bundle_help_matches_public_snapshot() -> None:
-    result = CliRunner().invoke(app, ["bundle", "--help"])
+    result = _render_help("bundle")
     expected = Path(__file__).with_name("golden").joinpath("bundle-help.txt").read_text(
         encoding="utf-8"
     )
 
     assert result.exit_code == 0
-    assert result.stdout == expected
+    assert canonicalize_help(result.stdout) == expected
 
 
 def test_evaluation_help_matches_public_snapshot() -> None:
-    result = CliRunner().invoke(app, ["evaluation", "--help"])
+    result = _render_help("evaluation")
     expected = Path(__file__).with_name("golden").joinpath("evaluation-help.txt").read_text(
         encoding="utf-8"
     )
 
     assert result.exit_code == 0
-    assert result.stdout == expected
+    assert canonicalize_help(result.stdout) == expected
 
 
 def test_session_help_matches_public_snapshot() -> None:
-    result = CliRunner().invoke(app, ["session", "--help"])
+    result = _render_help("session")
     expected = Path(__file__).with_name("golden").joinpath("session-help.txt").read_text(
         encoding="utf-8"
     )
 
     assert result.exit_code == 0
-    assert result.stdout == expected
+    assert canonicalize_help(result.stdout) == expected
 
 
 def test_export_help_matches_public_snapshot() -> None:
-    result = CliRunner().invoke(app, ["export", "--help"])
+    result = _render_help("export")
     expected = Path(__file__).with_name("golden").joinpath("export-help.txt").read_text(
         encoding="utf-8"
     )
 
     assert result.exit_code == 0
-    assert result.stdout == expected
+    assert canonicalize_help(result.stdout) == expected
 
 
 def test_corpus_help_matches_public_snapshot() -> None:
-    result = CliRunner().invoke(app, ["corpus", "--help"])
+    result = _render_help("corpus")
     expected = Path(__file__).with_name("golden").joinpath("corpus-help.txt").read_text(
         encoding="utf-8"
     )
 
     assert result.exit_code == 0
-    assert result.stdout == expected
+    assert canonicalize_help(result.stdout) == expected
 
 
 def test_batch_help_matches_public_snapshot() -> None:
-    result = CliRunner().invoke(app, ["batch", "--help"])
+    result = _render_help("batch")
     expected = Path(__file__).with_name("golden").joinpath("batch-help.txt").read_text(
         encoding="utf-8"
     )
 
     assert result.exit_code == 0
-    assert result.stdout == expected
+    assert canonicalize_help(result.stdout) == expected
 
 
 def test_benchmark_help_matches_public_snapshot() -> None:
-    result = CliRunner().invoke(app, ["benchmark", "--help"])
+    result = _render_help("benchmark")
     expected = Path(__file__).with_name("golden").joinpath("benchmark-help.txt").read_text(
         encoding="utf-8"
     )
 
     assert result.exit_code == 0
-    assert result.stdout == expected
+    assert canonicalize_help(result.stdout) == expected
 
 
 def test_campaign_help_matches_public_snapshot() -> None:
-    result = CliRunner().invoke(app, ["campaign", "--help"])
+    result = _render_help("campaign")
     expected = Path(__file__).with_name("golden").joinpath("campaign-help.txt").read_text(
         encoding="utf-8"
     )
 
     assert result.exit_code == 0
-    assert result.stdout == expected
+    assert canonicalize_help(result.stdout) == expected
 
 
 def test_judge_help_matches_public_snapshot() -> None:
-    result = CliRunner().invoke(app, ["judge", "--help"])
+    result = _render_help("judge")
     expected = Path(__file__).with_name("golden").joinpath("judge-help.txt").read_text(
         encoding="utf-8"
     )
 
     assert result.exit_code == 0
-    assert result.stdout == expected
+    assert canonicalize_help(result.stdout) == expected

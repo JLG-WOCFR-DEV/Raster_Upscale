@@ -8,13 +8,20 @@ from __future__ import annotations
 
 import json
 import shutil
+import tempfile
 import zipfile
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from raster_upscale import __version__
-from raster_upscale.conflicts import ConflictPolicy, resolve_destination
+from raster_upscale.conflicts import (
+    ConflictAction,
+    ConflictError,
+    ConflictPolicy,
+    ConflictResolution,
+)
+from raster_upscale.storage import publish_file_atomic
 
 _REPO_FILES = (
     "pyproject.toml",
@@ -111,11 +118,11 @@ if (-not $Python) {
 
 # 1) Bootstrap core env if needed
 if (-not (Test-Path (Join-Path $Root ".venv\Scripts\python.exe"))) {
-    Write-Host "[1/6] Creating .venv + installing package (dev,spandrel)..." -ForegroundColor Yellow
-    Invoke-Native python -m venv .venv
+    Write-Host "[1/6] Creating .venv + installing package (dev,spandrel,metrics)..." -ForegroundColor Yellow
+    Invoke-Native $Python -m venv .venv
     $Python = Join-Path $Root ".venv\Scripts\python.exe"
     Invoke-Native $Python -m pip install --upgrade pip
-    Invoke-Native $Python -m pip install -e ".[dev,spandrel]"
+    Invoke-Native $Python -m pip install -e ".[dev,spandrel,metrics]"
 } else {
     $Python = Join-Path $Root ".venv\Scripts\python.exe"
     Write-Host "[1/6] Reusing .venv" -ForegroundColor Green
@@ -131,9 +138,14 @@ if ($LASTEXITCODE -ne 0) {
 }
 $DoctorJson = & $Python -m raster_upscale doctor --json --require-cuda
 $DoctorExitCode = $LASTEXITCODE
-$DoctorJson | Out-File -Encoding utf8 "doctor-nvidia.json"
-if ($DoctorExitCode -ne 0) { throw "CUDA preflight failed. See doctor-nvidia.json." }
-Write-Host "       Wrote doctor-nvidia.json"
+$DoctorText = ($DoctorJson -join [Environment]::NewLine) + [Environment]::NewLine
+[System.IO.File]::WriteAllText(
+    (Join-Path $Root "doctor-rtx-4080.json"),
+    $DoctorText,
+    (New-Object System.Text.UTF8Encoding($false))
+)
+if ($DoctorExitCode -ne 0) { throw "CUDA preflight failed. See doctor-rtx-4080.json." }
+Write-Host "       Wrote doctor-rtx-4080.json"
 
 # 3) Smoke corpus
 $Corpus = Join-Path $Root "corpus\smoke-v0.2\corpus.json"
@@ -144,39 +156,20 @@ if (-not (Test-Path $Corpus)) {
     Write-Host "[3/6] Smoke corpus present" -ForegroundColor Green
 }
 
-# 4) Real-PLKSR smoke (full + tiled)
-Write-Host "[4/6] Real-PLKSR full-frame + tiled smoke..." -ForegroundColor Yellow
-$rtx = Join-Path $Root "scripts\rtx\realplksr-smoke.ps1"
-if ($SkipDownload) {
-    & $rtx -ProjectRoot $Root -Python $Python -SkipDownload
-} else {
-    & $rtx -ProjectRoot $Root -Python $Python
-}
-
-# 5) Optional PiSA (only if env already configured)
-if (-not $SkipPiSA) {
-    Write-Host "[5/6] PiSA-SR smoke (skipped if RASTER_UPSCALE_PISASR_* unset)..." -ForegroundColor Yellow
-    $pisa = Join-Path $Root "scripts\pisasr\run-smoke.ps1"
-    if (Test-Path $pisa) {
-        try {
-            & $pisa
-        } catch {
-            Write-Host "       PiSA skipped/failed: $_" -ForegroundColor DarkYellow
-            Write-Host "       See docs\pisasr-setup.md"
-        }
-    }
-} else {
-    Write-Host "[5/6] PiSA skipped (-SkipPiSA)" -ForegroundColor DarkYellow
-}
+# 4–5) Canonical RTX day runbook (Real-PLKSR + optional PiSA)
+Write-Host "[4/6] Canonical RTX 4080 runbook..." -ForegroundColor Yellow
+$rtx = Join-Path $Root "scripts\rtx\rtx-4080-day.ps1"
+& $rtx -ProjectRoot $Root -Python $Python `
+    -SkipDownload:$SkipDownload -SkipPiSA:$SkipPiSA
+Write-Host "[5/6] RTX runbook complete" -ForegroundColor Green
 
 # 6) Next steps
 Write-Host "[6/6] Done." -ForegroundColor Green
 Write-Host ""
 Write-Host "Next:" -ForegroundColor Cyan
-Write-Host "  - Open evaluations\realplksr-full-vs-tiled\index.html (blind votes)"
-Write-Host "  - Verify:  python -m raster_upscale bundle verify evidence\realplksr-smoke\*.zip"
-Write-Host "  - Preferred 4080 paths: scripts\rtx\rtx-4080-day.ps1"
-Write-Host "  - Copy evidence\*.zip + doctor-rtx-4080.json (or doctor-nvidia.json) back to the Mac lab"
+Write-Host "  - Open evaluations\rtx-4080\realplksr-full-vs-tiled\index.html (blind votes)"
+Write-Host "  - Verify both ZIPs under evidence\rtx-4080\"
+Write-Host "  - Copy evidence\rtx-4080\*.zip + doctor-rtx-4080.json back to the Mac lab"
 Write-Host "  - Mac rankings context: docs\engine-selection.md"
 Write-Host "  - Never rent a GPU."
 Write-Host ""
@@ -221,11 +214,11 @@ def _start_html() -> str:
     <code>powershell -ExecutionPolicy Bypass -File .\\RUN_ME.ps1</code>
   </p>
   <ol>
-    <li>Installer Python 3.11+ sur Windows</li>
+    <li>Installer Python 3.11 à 3.13 sur Windows (3.14 non supporté)</li>
     <li>Ouvrir ce dossier sur la machine RTX</li>
     <li>Cliquer / lancer <code>RUN_ME.ps1</code></li>
-    <li>Vérifier <code>doctor-nvidia.json</code> → <code>cuda_available: true</code></li>
-    <li>Récupérer <code>evidence\\realplksr-smoke\\*.zip</code> vers le lab Mac</li>
+    <li>Vérifier <code>doctor-rtx-4080.json</code> → <code>cuda_available: true</code></li>
+    <li>Récupérer <code>evidence\\rtx-4080\\*.zip</code> vers le lab Mac</li>
   </ol>
   <p class="secondary"><a href="README_NVIDIA.md">README_NVIDIA.md</a> ·
     <a href="docs/engine-selection.md">classement Mac (référence)</a></p>
@@ -253,20 +246,20 @@ powershell -ExecutionPolicy Bypass -File .\\RUN_ME.ps1
 
 ## Ce que fait `RUN_ME.ps1`
 
-1. Crée `.venv`, installe `.[dev,spandrel]`, puis remplace la roue PyTorch CPU par la roue CUDA officielle si nécessaire
-2. `raster-upscale doctor --require-cuda` → écrit `doctor-nvidia.json` et s'arrête si CUDA n'est pas disponible
+1. Crée `.venv`, installe `.[dev,spandrel,metrics]`, puis remplace la roue PyTorch CPU par la roue CUDA officielle si nécessaire
+2. `raster-upscale doctor --require-cuda` → écrit `doctor-rtx-4080.json` sans BOM et s'arrête si CUDA n'est pas disponible
 3. Génère le corpus smoke si absent
-4. Lance `scripts\\rtx\\realplksr-smoke.ps1` :
+4. Lance `scripts\\rtx\\rtx-4080-day.ps1` :
    - Real-PLKSR full-frame + tiled (`technical-seams` / alpha)
-   - evidence ZIPs sous `evidence\\realplksr-smoke\\`
-   - blind A/B full vs tiled sous `evaluations\\realplksr-full-vs-tiled\\`
+   - evidence ZIPs sous `evidence\\rtx-4080\\`
+   - blind A/B full vs tiled sous `evaluations\\rtx-4080\\realplksr-full-vs-tiled\\`
 5. Tente PiSA si configuré (sinon ignore)
 
 ## Prérequis Windows
 
 - Windows 10/11
 - NVIDIA driver récent + GPU CUDA
-- Python **3.11 ou 3.12** (pas 3.9)
+- Python **3.11 à 3.13** (3.14 non supporté)
 - ~10 Go disque (checkpoints + venv)
 
 ## Après le run
@@ -274,15 +267,16 @@ powershell -ExecutionPolicy Bypass -File .\\RUN_ME.ps1
 Sur le PC NVIDIA :
 
 ```powershell
-.\\.venv\\Scripts\\python.exe -m raster_upscale bundle verify evidence\\realplksr-smoke\\realplksr-full-frame.zip
-.\\.venv\\Scripts\\python.exe -m raster_upscale bundle verify evidence\\realplksr-smoke\\realplksr-tiled.zip
+.\\.venv\\Scripts\\python.exe -m raster_upscale bundle verify evidence\\rtx-4080\\realplksr-full-frame.zip
+.\\.venv\\Scripts\\python.exe -m raster_upscale bundle verify evidence\\rtx-4080\\realplksr-tiled.zip
 ```
 
 Rapporter vers le lab Mac :
 
-- `evidence\\realplksr-smoke\\*.zip`
-- `doctor-nvidia.json`
-- (optionnel) votes dans `evaluations\\realplksr-full-vs-tiled\\`
+- `evidence\\rtx-4080\\*.zip`
+- `doctor-rtx-4080.json`
+- (optionnel) `evaluations\\rtx-4080\\realplksr-full-vs-tiled\\evaluator-package.zip`
+  uniquement ; conserver `answer-key.json` séparé jusqu'à l'export des votes
 
 Contexte classement Apple (déjà mesuré) : `docs\\engine-selection.md`.
 
@@ -311,7 +305,11 @@ def build_nvidia_export(
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     pack_name = f"raster-upscale-nvidia-{stamp}"
     requested_pack_root = output_directory.resolve() / pack_name
-    resolution = resolve_destination(requested_pack_root, policy=on_conflict)
+    resolution = _resolve_pack_destination(
+        requested_pack_root,
+        policy=on_conflict,
+        include_zip=make_zip,
+    )
     pack_root = resolution.destination
     pack_name = pack_root.name
     if resolution.skipped:
@@ -322,8 +320,11 @@ def build_nvidia_export(
             "manifest": {},
             "skipped": True,
         }
-    if resolution.overwrites and pack_root.exists():
-        shutil.rmtree(pack_root)
+    if resolution.overwrites and (pack_root.exists() or pack_root.is_symlink()):
+        if pack_root.is_symlink() or not pack_root.is_dir():
+            pack_root.unlink()
+        else:
+            shutil.rmtree(pack_root)
     pack_root.mkdir(parents=True)
 
     copied: list[str] = []
@@ -373,12 +374,12 @@ def build_nvidia_export(
         "entrypoints": ["START.html", "RUN_ME.ps1", "README_NVIDIA.md"],
         "copied": copied,
         "missing": missing,
-        "primary_smoke": "scripts/rtx/realplksr-smoke.ps1",
+        "primary_smoke": "scripts/rtx/rtx-4080-day.ps1",
         "optional_smoke": "scripts/pisasr/run-smoke.ps1",
         "bring_back": [
-            "evidence/realplksr-smoke/*.zip",
-            "doctor-nvidia.json",
-            "evaluations/realplksr-full-vs-tiled/ (optional votes)",
+            "evidence/rtx-4080/*.zip",
+            "doctor-rtx-4080.json",
+            "evaluations/rtx-4080/realplksr-full-vs-tiled/evaluator-package.zip (optional)",
         ],
     }
     _write_text(
@@ -389,12 +390,25 @@ def build_nvidia_export(
     zip_path: Path | None = None
     if make_zip:
         zip_path = pack_root.parent / f"{pack_name}.zip"
-        if zip_path.exists():
-            zip_path.unlink()
-        with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-            for path in pack_root.rglob("*"):
-                if path.is_file():
-                    zf.write(path, path.relative_to(pack_root.parent).as_posix())
+        with tempfile.NamedTemporaryFile(
+            dir=zip_path.parent,
+            prefix=f".{zip_path.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as stream:
+            temporary_zip = Path(stream.name)
+        try:
+            with zipfile.ZipFile(
+                temporary_zip,
+                "w",
+                compression=zipfile.ZIP_DEFLATED,
+            ) as zf:
+                for path in pack_root.rglob("*"):
+                    if path.is_file():
+                        zf.write(path, path.relative_to(pack_root.parent).as_posix())
+            publish_file_atomic(temporary_zip, zip_path)
+        finally:
+            temporary_zip.unlink(missing_ok=True)
         manifest["zip"] = str(zip_path)
 
     return {
@@ -403,3 +417,39 @@ def build_nvidia_export(
         "manifest": manifest,
         "skipped": False,
     }
+
+
+def _resolve_pack_destination(
+    requested: Path,
+    *,
+    policy: ConflictPolicy,
+    include_zip: bool,
+) -> ConflictResolution:
+    requested = requested.expanduser().absolute()
+
+    def occupied(pack_root: Path) -> bool:
+        zip_path = pack_root.with_suffix(".zip")
+        return (
+            pack_root.exists()
+            or pack_root.is_symlink()
+            or (
+                include_zip
+                and (zip_path.exists() or zip_path.is_symlink())
+            )
+        )
+
+    if not occupied(requested):
+        return ConflictResolution(requested, requested, policy, ConflictAction.USE)
+    if policy is ConflictPolicy.FAIL:
+        raise ConflictError(
+            f"NVIDIA pack directory or sibling ZIP already exists: {requested}"
+        )
+    if policy is ConflictPolicy.SKIP:
+        return ConflictResolution(requested, requested, policy, ConflictAction.SKIP)
+    if policy is ConflictPolicy.OVERWRITE:
+        return ConflictResolution(requested, requested, policy, ConflictAction.OVERWRITE)
+    for index in range(2, 10_000):
+        candidate = requested.with_name(f"{requested.name}-{index}")
+        if not occupied(candidate):
+            return ConflictResolution(requested, candidate, policy, ConflictAction.RENAME)
+    raise ConflictError(f"Could not allocate a conflict-free NVIDIA pack beside {requested}")
