@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import hashlib
 import json
+from copy import deepcopy
 from pathlib import Path
 
 import pytest
@@ -17,6 +19,32 @@ _FIXTURES = Path(__file__).parent / "fixtures" / "schema-v1"
 _V2_FIXTURES = Path(__file__).parent / "fixtures" / "schema-v2"
 _V3_FIXTURES = Path(__file__).parent / "fixtures" / "schema-v3"
 _V4_FIXTURES = Path(__file__).parent / "fixtures" / "schema-v4"
+_V5_FIXTURES = Path(__file__).parent / "fixtures" / "schema-v5"
+
+
+def _canonical_sha256(value: object) -> str:
+    encoded = json.dumps(
+        value,
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+        allow_nan=False,
+    ).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def _nested_strings(value: object) -> list[str]:
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, dict):
+        return [
+            text
+            for child in value.values()
+            for text in _nested_strings(child)
+        ]
+    if isinstance(value, list):
+        return [text for child in value for text in _nested_strings(child)]
+    return []
 
 
 def test_v1_golden_evidence_migrates_to_current_without_mutating_source() -> None:
@@ -28,13 +56,13 @@ def test_v1_golden_evidence_migrates_to_current_without_mutating_source() -> Non
     session = BenchmarkSessionRecord.model_validate_json(session_text)
     bundle = EvidenceBundleManifest.model_validate_json(bundle_text)
 
-    assert (run.schema_version, run.document_type) == (5, "run")
+    assert (run.schema_version, run.document_type) == (6, "run")
     assert run.request.requested_dtype == "uint8"
     assert run.request.actual_dtype is None
     assert run.precision_status == "unverified"
     assert run.reproducibility_status == "unqualified"
     assert "predates" in run.provenance.reasons[0]
-    assert (session.schema_version, session.document_type) == (5, "benchmark-session")
+    assert (session.schema_version, session.document_type) == (6, "benchmark-session")
     assert session.requested_dtype == "uint8"
     assert session.model_security is None
     assert (bundle.schema_version, bundle.document_type) == (3, "evidence-bundle")
@@ -42,7 +70,7 @@ def test_v1_golden_evidence_migrates_to_current_without_mutating_source() -> Non
     assert json.loads(run_text)["schema_version"] == 1
 
 
-def test_v2_runs_and_sessions_migrate_to_v5_as_unqualified() -> None:
+def test_v2_runs_and_sessions_migrate_to_v6_as_unqualified() -> None:
     run = RunRecord.model_validate_json(
         (_V2_FIXTURES / "run.json").read_text(encoding="utf-8")
     )
@@ -50,8 +78,8 @@ def test_v2_runs_and_sessions_migrate_to_v5_as_unqualified() -> None:
         (_V2_FIXTURES / "session.json").read_text(encoding="utf-8")
     )
 
-    assert run.schema_version == 5
-    assert session.schema_version == 5
+    assert run.schema_version == 6
+    assert session.schema_version == 6
     assert run.precision_status == session.precision_status == "verified"
     assert run.reproducibility_status == session.reproducibility_status == "unqualified"
     assert run.provenance.reasons == session.provenance.reasons
@@ -66,7 +94,7 @@ def test_v3_runs_and_sessions_migrate_with_explicit_unverified_runtime() -> None
         (_V3_FIXTURES / "session.json").read_text(encoding="utf-8")
     )
 
-    assert run.schema_version == session.schema_version == 5
+    assert run.schema_version == session.schema_version == 6
     assert run.runtime.requested.device == session.runtime.requested.device == "cpu"
     assert run.runtime.requested.dtype == session.runtime.requested.dtype == "uint8"
     assert run.runtime.resolved is session.runtime.resolved is None
@@ -81,10 +109,177 @@ def test_v4_runs_and_sessions_migrate_with_unverified_runtime_cache() -> None:
         (_V4_FIXTURES / "session.json").read_text(encoding="utf-8")
     )
 
-    assert run.schema_version == session.schema_version == 5
+    assert run.schema_version == session.schema_version == 6
     assert run.runtime.status == session.runtime.status == "verified"
     assert run.runtime_cache.status == session.runtime_cache.status == "unverified"
     assert "predates" in run.runtime_cache.reasons[0]
+    assert run.hardware_receipt is None
+    assert run.memory.accelerator_metrics == {}
+    assert session.hardware_receipt is None
+    assert session.measurement_qualification.status == "unqualified"
+
+
+def test_v5_runs_and_sessions_migrate_with_explicit_legacy_measurement_status() -> None:
+    run_payload = json.loads((_V5_FIXTURES / "run.json").read_text(encoding="utf-8"))
+    session_payload = json.loads(
+        (_V5_FIXTURES / "session.json").read_text(encoding="utf-8")
+    )
+    expected_run_cache = deepcopy(run_payload["runtime_cache"])
+    expected_session_cache = deepcopy(session_payload["runtime_cache"])
+    expected_environment_sha256 = _canonical_sha256(
+        run_payload["provenance"]["environment"]["details"]
+    )
+
+    run = RunRecord.model_validate(run_payload)
+    session = BenchmarkSessionRecord.model_validate(session_payload)
+
+    assert run.schema_version == session.schema_version == 6
+    assert run.runtime.status == session.runtime.status == "verified"
+    assert run.provenance.assets == session.provenance.assets
+    assert run.runtime_cache.key_version == session.runtime_cache.key_version == 1
+    assert run.runtime_cache.model_dump(mode="json") == expected_run_cache
+    assert session.runtime_cache.model_dump(mode="json") == expected_session_cache
+    assert run.provenance.environment is not None
+    assert session.provenance.environment is not None
+    assert run.provenance.environment.sha256 == expected_environment_sha256
+    assert session.provenance.environment.sha256 == expected_environment_sha256
+    assert (
+        expected_run_cache["material"]["runtime"]["environment_sha256"]
+        == expected_environment_sha256
+    )
+    assert run.hardware_receipt is None
+    assert run.memory.rss_start_mb == 779.941
+    assert run.memory.rss_peak_mb == 1177.977
+    assert run.memory.rss_end_mb == 1133.258
+    assert run.memory.gpu_peak_memory_mb == 30.824
+    assert run.memory.accelerator_metrics == {}
+    assert run.measurement_qualification.status == "unqualified"
+    assert run.measurement_qualification.profile_id == "s10-warm-v1"
+    assert run.measurement_qualification.reasons == [
+        "evidence predates measurement qualification"
+    ]
+    assert session.hardware_receipt is None
+    assert session.measurement_qualification.status == "unqualified"
+    assert session.measurement_qualification.profile_id == "s10-warm-v1"
+    assert session.results[0].run_id == run.run_id
+    assert session.model_session["runtime_cache"] == expected_session_cache
+    assert run_payload["schema_version"] == session_payload["schema_version"] == 5
+    assert "hardware_receipt" not in run_payload
+    assert "measurement_qualification" not in session_payload
+    assert "accelerator_metrics" not in run_payload["memory"]
+
+
+@pytest.mark.parametrize("filename", ["run.json", "session.json"])
+def test_v5_goldens_only_contain_synthetic_windows_host_paths(filename: str) -> None:
+    payload = json.loads((_V5_FIXTURES / filename).read_text(encoding="utf-8"))
+    values = _nested_strings(payload)
+    lowered = [value.casefold() for value in values]
+
+    assert not any("wocfr" in value for value in lowered)
+    assert not any(r"i:\03_code\07_clone\upscale" in value for value in lowered)
+    assert not any(r"c:\users" in value for value in lowered)
+    assert any(value.startswith(r"c:\fixture") for value in lowered)
+
+
+def test_partially_resumed_v5_session_preserves_valid_runtime_cache_identity() -> None:
+    session_payload = json.loads(
+        (_V5_FIXTURES / "session.json").read_text(encoding="utf-8")
+    )
+    expected_cache = deepcopy(session_payload["runtime_cache"])
+    session_payload["completed_at"] = None
+    session_payload["error"] = "benchmark interrupted after the first completed case"
+    session_payload["selected_cases"].append("technical-alpha")
+    session_payload["results"].append(
+        {
+            "case_id": "technical-alpha",
+            "family": "technical",
+            "status": "failed",
+            "run_id": None,
+            "run_directory": None,
+            "quality_metrics": {},
+            "total_seconds": None,
+            "error": "interrupted before inference",
+        }
+    )
+    session_payload["model_session"]["resumed"] = True
+    session_payload["model_session"]["resume_count"] = 1
+    session_payload["model_session"]["history"] = [
+        {
+            "event": "resumed",
+            "created_at": "2026-08-14T23:38:00Z",
+            "completed_case_ids": ["technical-seams"],
+        }
+    ]
+
+    session = BenchmarkSessionRecord.model_validate(session_payload)
+
+    assert session.schema_version == 6
+    assert session.completed_at is None
+    assert session.error == "benchmark interrupted after the first completed case"
+    assert [result.status for result in session.results] == ["succeeded", "failed"]
+    assert session.model_session["resumed"] is True
+    assert session.model_session["resume_count"] == 1
+    assert session.runtime_cache.model_dump(mode="json") == expected_cache
+    assert session.model_session["runtime_cache"] == expected_cache
+    assert session.runtime_cache.key_version == 1
+    assert session.runtime_cache.key_sha256 == (
+        "8d0821ee3a19136b111567bdeed34247f7e01e86ac7d099808c7db78928a524b"
+    )
+    assert session.hardware_receipt is None
+    assert session.measurement_qualification.status == "unqualified"
+
+
+def test_v5_migration_overwrites_injected_v6_fields() -> None:
+    run_payload = json.loads((_V5_FIXTURES / "run.json").read_text(encoding="utf-8"))
+    session_payload = json.loads(
+        (_V5_FIXTURES / "session.json").read_text(encoding="utf-8")
+    )
+    expected_memory = deepcopy(run_payload["memory"])
+    expected_run_cache = deepcopy(run_payload["runtime_cache"])
+    expected_session_cache = deepcopy(session_payload["runtime_cache"])
+    run_payload["hardware_receipt"] = {"status": "verified"}
+    run_payload["measurement_qualification"] = {
+        "profile_id": "forged",
+        "status": "qualified",
+    }
+    run_payload["memory"]["accelerator_metrics"] = {
+        "forged": {
+            "metric_id": "cuda.max-memory-allocated",
+            "source": "forged legacy payload",
+            "unit": "bytes",
+            "scope": "process-device",
+            "definition": "A syntactically valid but untrusted injected metric.",
+            "excludes": [],
+            "value_bytes": 1,
+        }
+    }
+    session_payload["hardware_receipt"] = {"status": "verified"}
+    session_payload["measurement_qualification"] = {
+        "profile_id": "forged",
+        "status": "qualified",
+    }
+
+    run = RunRecord.model_validate(run_payload)
+    session = BenchmarkSessionRecord.model_validate(session_payload)
+
+    assert run.hardware_receipt is None
+    assert run.measurement_qualification.status == "unqualified"
+    assert run.measurement_qualification.profile_id == "s10-warm-v1"
+    assert run.measurement_qualification.reasons == [
+        "evidence predates measurement qualification"
+    ]
+    assert run.memory.model_dump(mode="json", exclude={"accelerator_metrics"}) == (
+        expected_memory
+    )
+    assert run.memory.accelerator_metrics == {}
+    assert run.runtime_cache.model_dump(mode="json") == expected_run_cache
+    assert session.hardware_receipt is None
+    assert session.measurement_qualification.status == "unqualified"
+    assert session.measurement_qualification.profile_id == "s10-warm-v1"
+    assert session.measurement_qualification.reasons == [
+        "evidence predates measurement qualification"
+    ]
+    assert session.runtime_cache.model_dump(mode="json") == expected_session_cache
 
 
 def test_legacy_windows_record_paths_normalize_to_portable_separators() -> None:

@@ -1,10 +1,13 @@
-
- Usage: raster-upscale benchmark [OPTIONS] COMMAND [ARGS]...
-
-┌─ Options ───────────────────────────────────────────────────────────────────┐
-│ --help          Show this message and exit.                                 │
-└─────────────────────────────────────────────────────────────────────────────┘
-┌─ Commands ──────────────────────────────────────────────────────────────────┐
-│ run  Run one model over a validated corpus and create an aggregate report.  │
-└─────────────────────────────────────────────────────────────────────────────┘
+[1m                                                                               [0m
+[1m [0m[1;33mUsage: [0m[1mraster-upscale benchmark [OPTIONS] COMMAND [ARGS]...[0m[1m                  [0m[1m [0m
+[1m                                                                               [0m
+[2m┌─[0m[2m Options [0m[2m──────────────────────────────────────────────────────────────────[0m[2m─┐[0m
+[2m│[0m [1;36m-[0m[1;36m-help[0m          Show this message and exit.                                 [2m│[0m
+[2m└─────────────────────────────────────────────────────────────────────────────┘[0m
+[2m┌─[0m[2m Commands [0m[2m─────────────────────────────────────────────────────────────────[0m[2m─┐[0m
+[2m│[0m [1;36mrun    [0m[1;36m [0m Run one model over a validated corpus and create an aggregate      [2m│[0m
+[2m│[0m [1;36m        [0m report.                                                            [2m│[0m
+[2m│[0m [1;36mmeasure[0m[1;36m [0m Time first/warmup/measured inferences. Does not publish a quality  [2m│[0m
+[2m│[0m [1;36m        [0m floor or Pareto.                                                   [2m│[0m
+[2m└─────────────────────────────────────────────────────────────────────────────┘[0m
 

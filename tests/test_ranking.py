@@ -89,10 +89,10 @@ def test_ranking_session_index_accepts_historical_minimal_session() -> None:
     assert session.schema_version is None
     assert session.document_type == "benchmark-session"
 
-    with pytest.raises(ValueError, match="less than or equal to 5"):
+    with pytest.raises(ValueError, match="less than or equal to 6"):
         RankingSessionIndex.model_validate(
             {
-                "schema_version": 6,
+                "schema_version": 7,
                 "session_id": "future-session",
                 "model_id": "lanczos",
                 "results": [],

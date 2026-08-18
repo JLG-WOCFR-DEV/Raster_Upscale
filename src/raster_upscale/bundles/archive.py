@@ -31,6 +31,10 @@ from raster_upscale.bundles.schema import (
 from raster_upscale.image.io import sha256_file
 from raster_upscale.jobs.journal import JobJournalError, load_job_journal
 from raster_upscale.jobs.schema import JobJournalRecord, JobState
+from raster_upscale.measurement import HardwareReceiptRecord
+from raster_upscale.runs.measurement_validation import (
+    validate_measurement_qualification_contract,
+)
 from raster_upscale.runs.schema import RunRecord, RunStatus
 from raster_upscale.storage import publish_file_atomic, write_json_atomic
 
@@ -81,6 +85,17 @@ DEFAULT_MAX_MEMBER_COUNT = 50_000
 _HASH_CHUNK_SIZE = 1024 * 1024
 
 
+def _source_schema_version(payload: str | bytes) -> int:
+    """Return the on-disk version before Pydantic migrations are applied."""
+
+    try:
+        raw = json.loads(payload)
+    except (TypeError, ValueError):
+        return 0
+    version = raw.get("schema_version") if isinstance(raw, dict) else None
+    return version if isinstance(version, int) and not isinstance(version, bool) else 0
+
+
 def audit_benchmark_session(session_directory: Path) -> SessionAuditRecord:
     root = session_directory.resolve()
     audit = SessionAuditRecord()
@@ -89,12 +104,16 @@ def audit_benchmark_session(session_directory: Path) -> SessionAuditRecord:
         audit.errors.append(f"Missing session.json in {root}")
         return audit
     try:
-        session = BenchmarkSessionRecord.model_validate_json(
-            session_path.read_text(encoding="utf-8")
-        )
+        raw_session = session_path.read_text(encoding="utf-8")
+        session = BenchmarkSessionRecord.model_validate_json(raw_session)
     except (OSError, ValueError) as exc:
         audit.errors.append(f"Invalid session.json: {exc}")
         return audit
+    source_session_version = _source_schema_version(raw_session)
+    require_embedded_contracts = (
+        source_session_version >= 6
+        and session.model_session.get("kind") != "external-import"
+    )
     audit.session_id = session.session_id
     if not session.completed_at:
         audit.errors.append("Benchmark session has no completed_at timestamp")
@@ -114,11 +133,15 @@ def audit_benchmark_session(session_directory: Path) -> SessionAuditRecord:
         if result.status is CaseBenchmarkStatus.FAILED:
             audit.failed_runs += 1
             audit.warnings.append(f"Case {result.case_id} failed: {result.error or 'unknown error'}")
-            continue
-        audit.successful_runs += 1
-        if not result.run_directory:
-            audit.errors.append(f"Successful case {result.case_id} has no run_directory")
-            continue
+            if not result.run_directory:
+                continue
+        else:
+            audit.successful_runs += 1
+            if not result.run_id:
+                audit.errors.append(f"Successful case {result.case_id} has no run id")
+            if not result.run_directory:
+                audit.errors.append(f"Successful case {result.case_id} has no run_directory")
+                continue
         try:
             run_directory = _safe_child(root, result.run_directory)
         except BundleError as exc:
@@ -133,12 +156,28 @@ def audit_benchmark_session(session_directory: Path) -> SessionAuditRecord:
         except (OSError, ValueError) as exc:
             audit.errors.append(f"Invalid run.json for case {result.case_id}: {exc}")
             continue
+        if result.status is CaseBenchmarkStatus.FAILED:
+            if run.status is not RunStatus.FAILED:
+                audit.errors.append(
+                    f"Run {run.run_id} for failed case {result.case_id} is not marked failed"
+                )
+            if result.run_id and run.run_id != result.run_id:
+                audit.errors.append(f"Run id mismatch for case {result.case_id}")
+            continue
         if run.status is not RunStatus.SUCCEEDED:
             audit.errors.append(f"Run {run.run_id} is not marked succeeded")
-        if result.run_id and run.run_id != result.run_id:
+        if run.run_id != result.run_id:
             audit.errors.append(f"Run id mismatch for case {result.case_id}")
         if run.request.model_id != session.model_id:
             audit.errors.append(f"Model id mismatch for run {run.run_id}")
+        try:
+            _verify_session_run_measurement_contract(
+                session,
+                run,
+                require_embedded_model_session_contracts=require_embedded_contracts,
+            )
+        except BundleError as exc:
+            audit.errors.append(str(exc))
         for artifact_name, relative in run.artifacts.items():
             try:
                 artifact = _safe_child(run_directory, relative)
@@ -491,13 +530,29 @@ def verify_session_bundle(
                 session_member,
                 max_bytes=max_member_bytes,
             )
-            session = BenchmarkSessionRecord.model_validate_json(session_payload)
+            try:
+                session = BenchmarkSessionRecord.model_validate_json(session_payload)
+            except ValueError as exc:
+                raise BundleError(f"Invalid session/session.json: {exc}") from exc
             if session.session_id != manifest.session_id:
                 raise BundleError("Bundle session id does not match bundle-manifest.json")
+            successful_runs = sum(
+                result.status is CaseBenchmarkStatus.SUCCEEDED
+                for result in session.results
+            )
+            failed_runs = sum(
+                result.status is CaseBenchmarkStatus.FAILED for result in session.results
+            )
+            if (
+                manifest.audit.successful_runs != successful_runs
+                or manifest.audit.failed_runs != failed_runs
+            ):
+                raise BundleError("Bundle audit run counts do not match session results")
             _verify_bundle_session_consistency(
                 archive,
                 session,
                 declared,
+                source_session_version=_source_schema_version(session_payload),
                 max_member_bytes=max_member_bytes,
             )
             job_member = "session/job.json"
@@ -518,6 +573,7 @@ def _verify_bundle_session_consistency(
     session: BenchmarkSessionRecord,
     declared: dict[str, BundleFileRecord],
     *,
+    source_session_version: int,
     max_member_bytes: int,
 ) -> None:
     """Cross-check received run records against the files they declare.
@@ -527,10 +583,14 @@ def _verify_bundle_session_consistency(
     rewriting bundle-manifest.json does not remain internally valid.
     """
 
+    require_embedded_contracts = (
+        source_session_version >= 6
+        and session.model_session.get("kind") != "external-import"
+    )
     for result in session.results:
-        if result.status is CaseBenchmarkStatus.FAILED:
-            continue
         if not result.run_directory:
+            if result.status is CaseBenchmarkStatus.FAILED:
+                continue
             raise BundleError(f"Successful case {result.case_id} has no run directory")
         run_prefix = _bundle_member_path("session", result.run_directory)
         run_member = _bundle_member_path(run_prefix, "run.json")
@@ -545,9 +605,19 @@ def _verify_bundle_session_consistency(
             run = RunRecord.model_validate_json(run_payload)
         except ValueError as exc:
             raise BundleError(f"Invalid run.json for case {result.case_id}: {exc}") from exc
+        if result.status is CaseBenchmarkStatus.FAILED:
+            if run.status is not RunStatus.FAILED:
+                raise BundleError(
+                    f"Run {run.run_id} for failed case {result.case_id} is not marked failed"
+                )
+            if result.run_id and run.run_id != result.run_id:
+                raise BundleError(f"Run id mismatch for case {result.case_id}")
+            continue
+        if not result.run_id:
+            raise BundleError(f"Successful case {result.case_id} has no run id")
         if run.status is not RunStatus.SUCCEEDED:
             raise BundleError(f"Run {run.run_id} is not marked succeeded")
-        if result.run_id and run.run_id != result.run_id:
+        if run.run_id != result.run_id:
             raise BundleError(f"Run id mismatch for case {result.case_id}")
         if run.request.model_id != session.model_id:
             raise BundleError(f"Model id mismatch for run {run.run_id}")
@@ -571,6 +641,11 @@ def _verify_bundle_session_consistency(
             raise BundleError(f"Quality metrics mismatch for run {run.run_id}")
         if run.timings.total_seconds != result.total_seconds:
             raise BundleError(f"Total timing mismatch for run {run.run_id}")
+        _verify_session_run_measurement_contract(
+            session,
+            run,
+            require_embedded_model_session_contracts=require_embedded_contracts,
+        )
 
         for name, relative in run.artifacts.items():
             member = _bundle_member_path(run_prefix, relative)
@@ -613,6 +688,108 @@ def _verify_bundle_session_consistency(
             artifact_key="postprocess_diagnostics",
             metric_key="postprocess_diagnostics_sha256",
             label="postprocess diagnostics",
+        )
+
+
+def _verify_session_run_measurement_contract(
+    session: BenchmarkSessionRecord,
+    run: RunRecord,
+    *,
+    require_embedded_model_session_contracts: bool,
+) -> None:
+    for label, record in (("session", session), (f"run {run.run_id}", run)):
+        try:
+            validate_measurement_qualification_contract(
+                qualification=record.measurement_qualification,
+                hardware_receipt=record.hardware_receipt,
+                runtime=record.runtime,
+                runtime_cache=record.runtime_cache,
+            )
+        except ValueError as exc:
+            raise BundleError(f"Invalid {label} measurement contract: {exc}") from exc
+    if session.reproducibility_status != run.reproducibility_status:
+        raise BundleError(f"Reproducibility status mismatch for run {run.run_id}")
+    if session.provenance != run.provenance:
+        raise BundleError(f"Model provenance mismatch for run {run.run_id}")
+    if session.runtime != run.runtime:
+        raise BundleError(f"Runtime resolution mismatch for run {run.run_id}")
+    if session.runtime_cache != run.runtime_cache:
+        raise BundleError(f"Runtime cache identity mismatch for run {run.run_id}")
+    embedded_contracts = {
+        "provenance": session.provenance.model_dump(mode="json"),
+        "runtime": session.runtime.model_dump(mode="json"),
+        "runtime_cache": session.runtime_cache.model_dump(mode="json"),
+        "reproducibility_status": session.reproducibility_status,
+    }
+    for key, expected in embedded_contracts.items():
+        if require_embedded_model_session_contracts and key not in session.model_session:
+            raise BundleError(f"Session model-session is missing required {key}")
+        if key in session.model_session and session.model_session[key] != expected:
+            raise BundleError(f"Session and model-session {key} disagree")
+    session_receipt = session.hardware_receipt
+    run_receipt = run.hardware_receipt
+    session_receipt_sha = session_receipt.receipt_sha256 if session_receipt else None
+    run_receipt_sha = run_receipt.receipt_sha256 if run_receipt else None
+    embedded_receipt = session.model_session.get("hardware_receipt")
+    embedded_receipt_sha: str | None = None
+    if embedded_receipt is not None:
+        try:
+            embedded_receipt_sha = HardwareReceiptRecord.model_validate(
+                embedded_receipt
+            ).receipt_sha256
+        except ValueError as exc:
+            raise BundleError(f"Invalid model-session hardware receipt: {exc}") from exc
+    if session_receipt_sha != embedded_receipt_sha:
+        raise BundleError("Session and model-session hardware receipts disagree")
+    if (session_receipt is None) != (run_receipt is None):
+        raise BundleError(f"Hardware receipt mismatch for run {run.run_id}")
+    if (
+        session_receipt is not None
+        and run_receipt is not None
+        and (
+            session_receipt.hardware_identity_sha256
+            != run_receipt.hardware_identity_sha256
+            or session_receipt.source_identity.source_identity_sha256
+            != run_receipt.source_identity.source_identity_sha256
+        )
+    ):
+        raise BundleError(f"Hardware receipt mismatch for run {run.run_id}")
+    if session.measurement_qualification != run.measurement_qualification:
+        raise BundleError(f"Measurement qualification mismatch for run {run.run_id}")
+    if run_receipt is not None and run.runtime_cache.key_version >= 2:
+        cached_hardware = run.runtime_cache.material.get("hardware_identity_sha256")
+        if run_receipt.backend_family.value == "cuda" and (
+            cached_hardware != run_receipt.hardware_identity_sha256
+        ):
+            raise BundleError(
+                f"Runtime cache hardware identity mismatch for run {run.run_id}"
+            )
+    if run.memory.accelerator_metrics:
+        if run_receipt is None:
+            raise BundleError(
+                f"Run {run.run_id} has accelerator memory metrics without a hardware receipt"
+            )
+        definitions = {
+            definition.metric_id: definition.model_dump(mode="json")
+            for definition in run_receipt.memory_definitions
+        }
+        for metric_id, metric in run.memory.accelerator_metrics.items():
+            if metric.metric_id != metric_id:
+                raise BundleError(
+                    f"Run {run.run_id} accelerator memory metric id mismatch"
+                )
+            definition = metric.model_dump(mode="json", exclude={"value_bytes"})
+            if definitions.get(metric_id) != definition:
+                raise BundleError(
+                    f"Run {run.run_id} accelerator memory definition mismatch"
+                )
+    qualification = session.measurement_qualification
+    if (
+        qualification.status.value == "qualified"
+        and session_receipt_sha != run_receipt_sha
+    ):
+        raise BundleError(
+            f"Qualified measurement receipt mismatch for run {run.run_id}"
         )
 
 

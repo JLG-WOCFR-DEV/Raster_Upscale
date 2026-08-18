@@ -1,0 +1,660 @@
+{
+  "$defs": {
+    "AcceleratorIdentityRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "compute_capability": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Compute Capability"
+        },
+        "driver_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Driver Version"
+        },
+        "multiprocessor_count": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Multiprocessor Count"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "nvidia_smi_index": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Nvidia Smi Index"
+        },
+        "pci_bus_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pci Bus Id"
+        },
+        "torch_ordinal": {
+          "minimum": 0,
+          "title": "Torch Ordinal",
+          "type": "integer"
+        },
+        "total_memory_bytes": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Total Memory Bytes"
+        },
+        "uuid": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Uuid"
+        }
+      },
+      "required": [
+        "torch_ordinal",
+        "name"
+      ],
+      "title": "AcceleratorIdentityRecord",
+      "type": "object"
+    },
+    "BackendFamily": {
+      "enum": [
+        "cpu",
+        "cuda",
+        "mlx",
+        "mps",
+        "other"
+      ],
+      "title": "BackendFamily",
+      "type": "string"
+    },
+    "HostIdentityRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "machine": {
+          "minLength": 1,
+          "title": "Machine",
+          "type": "string"
+        },
+        "os": {
+          "minLength": 1,
+          "title": "Os",
+          "type": "string"
+        },
+        "os_release": {
+          "minLength": 1,
+          "title": "Os Release",
+          "type": "string"
+        },
+        "processor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Processor"
+        }
+      },
+      "required": [
+        "os",
+        "os_release",
+        "machine"
+      ],
+      "title": "HostIdentityRecord",
+      "type": "object"
+    },
+    "MemoryMetricDefinition": {
+      "additionalProperties": false,
+      "properties": {
+        "definition": {
+          "minLength": 1,
+          "title": "Definition",
+          "type": "string"
+        },
+        "excludes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Excludes",
+          "type": "array"
+        },
+        "metric_id": {
+          "pattern": "^[a-z0-9][a-z0-9._-]*$",
+          "title": "Metric Id",
+          "type": "string"
+        },
+        "scope": {
+          "minLength": 1,
+          "title": "Scope",
+          "type": "string"
+        },
+        "source": {
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        },
+        "unit": {
+          "const": "bytes",
+          "default": "bytes",
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "metric_id",
+        "source",
+        "scope",
+        "definition"
+      ],
+      "title": "MemoryMetricDefinition",
+      "type": "object"
+    },
+    "PowerObservationRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "compute_mode": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Compute Mode"
+        },
+        "default_power_limit_watts": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Default Power Limit Watts"
+        },
+        "performance_state": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Performance State"
+        },
+        "persistence_mode": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Persistence Mode"
+        },
+        "power_limit_watts": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Power Limit Watts"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source"
+        },
+        "status": {
+          "$ref": "#/$defs/PowerObservationStatus"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "title": "PowerObservationRecord",
+      "type": "object"
+    },
+    "PowerObservationStatus": {
+      "enum": [
+        "observed",
+        "partial",
+        "unavailable"
+      ],
+      "title": "PowerObservationStatus",
+      "type": "string"
+    },
+    "ReceiptScope": {
+      "enum": [
+        "inventory",
+        "execution"
+      ],
+      "title": "ReceiptScope",
+      "type": "string"
+    },
+    "RuntimeIdentityRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "framework": {
+          "minLength": 1,
+          "title": "Framework",
+          "type": "string"
+        },
+        "packages": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Packages",
+          "type": "object"
+        },
+        "provider": {
+          "minLength": 1,
+          "title": "Provider",
+          "type": "string"
+        },
+        "requested_device": {
+          "minLength": 1,
+          "title": "Requested Device",
+          "type": "string"
+        },
+        "requested_dtype": {
+          "minLength": 1,
+          "title": "Requested Dtype",
+          "type": "string"
+        },
+        "resolved_device": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resolved Device"
+        },
+        "resolved_dtype": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resolved Dtype"
+        },
+        "runtime_id": {
+          "minLength": 1,
+          "title": "Runtime Id",
+          "type": "string"
+        },
+        "torch_cuda_build": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Torch Cuda Build"
+        },
+        "torch_cuda_compiled_api": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Torch Cuda Compiled Api"
+        }
+      },
+      "required": [
+        "runtime_id",
+        "framework",
+        "provider",
+        "requested_device",
+        "requested_dtype"
+      ],
+      "title": "RuntimeIdentityRecord",
+      "type": "object"
+    },
+    "SourceIdentityRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "document_type": {
+          "const": "source-identity",
+          "default": "source-identity",
+          "title": "Document Type",
+          "type": "string"
+        },
+        "git_dirty": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Git Dirty"
+        },
+        "git_revision": {
+          "anyOf": [
+            {
+              "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Git Revision"
+        },
+        "package_tree_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Package Tree Sha256"
+        },
+        "package_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Package Version"
+        },
+        "project": {
+          "const": "raster-upscale",
+          "default": "raster-upscale",
+          "title": "Project",
+          "type": "string"
+        },
+        "reasons": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Reasons",
+          "type": "array"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "source_identity_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Source Identity Sha256",
+          "type": "string"
+        },
+        "source_mode": {
+          "$ref": "#/$defs/SourceMode"
+        },
+        "source_tree_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Tree Sha256"
+        },
+        "status": {
+          "$ref": "#/$defs/VerificationStatus"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "status",
+        "source_mode",
+        "source_identity_sha256"
+      ],
+      "title": "SourceIdentityRecord",
+      "type": "object"
+    },
+    "SourceMode": {
+      "enum": [
+        "git-checkout",
+        "installed-package",
+        "source-export"
+      ],
+      "title": "SourceMode",
+      "type": "string"
+    },
+    "VerificationStatus": {
+      "enum": [
+        "verified",
+        "unverified"
+      ],
+      "title": "VerificationStatus",
+      "type": "string"
+    }
+  },
+  "$id": "https://raster-upscale.local/schemas/hardware-receipt-v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "accelerator": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AcceleratorIdentityRecord"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "backend_family": {
+      "$ref": "#/$defs/BackendFamily"
+    },
+    "document_type": {
+      "const": "hardware-receipt",
+      "default": "hardware-receipt",
+      "title": "Document Type",
+      "type": "string"
+    },
+    "hardware_identity_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Hardware Identity Sha256",
+      "type": "string"
+    },
+    "host": {
+      "$ref": "#/$defs/HostIdentityRecord"
+    },
+    "memory_definitions": {
+      "items": {
+        "$ref": "#/$defs/MemoryMetricDefinition"
+      },
+      "title": "Memory Definitions",
+      "type": "array"
+    },
+    "observed_at": {
+      "format": "date-time",
+      "title": "Observed At",
+      "type": "string"
+    },
+    "power": {
+      "$ref": "#/$defs/PowerObservationRecord"
+    },
+    "reasons": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Reasons",
+      "type": "array"
+    },
+    "receipt_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Receipt Sha256",
+      "type": "string"
+    },
+    "runtime": {
+      "$ref": "#/$defs/RuntimeIdentityRecord"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "scope": {
+      "$ref": "#/$defs/ReceiptScope"
+    },
+    "source_identity": {
+      "$ref": "#/$defs/SourceIdentityRecord"
+    },
+    "status": {
+      "$ref": "#/$defs/VerificationStatus"
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    }
+  },
+  "required": [
+    "observed_at",
+    "status",
+    "scope",
+    "backend_family",
+    "host",
+    "source_identity",
+    "runtime",
+    "power",
+    "hardware_identity_sha256",
+    "receipt_sha256"
+  ],
+  "title": "HardwareReceiptRecord",
+  "type": "object"
+}

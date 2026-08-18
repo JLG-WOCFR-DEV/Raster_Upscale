@@ -1,21 +1,21 @@
-
- Usage: raster-upscale corpus [OPTIONS] COMMAND [ARGS]...
-
-┌─ Options ───────────────────────────────────────────────────────────────────┐
-│ --help          Show this message and exit.                                 │
-└─────────────────────────────────────────────────────────────────────────────┘
-┌─ Commands ──────────────────────────────────────────────────────────────────┐
-│ generate-smoke                     Generate the deterministic synthetic     │
-│                                    smoke corpus.                            │
-│ import-funsd                       Import FUNSD scanned forms into a lab    │
-│                                    corpus (research / non-commercial).      │
-│ import-xfund-fr                    Import XFUND French validation forms     │
-│                                    into a lab corpus (research).            │
-│ generate-degradation-matrix        Generate a controlled scale × JPEG       │
-│                                    degradation matrix corpus.               │
-│ generate-degradation-distribution  Generate the versioned composed          │
-│                                    degradation-distribution corpus.         │
-│ validate                           Validate corpus schema, file hashes,     │
-│                                    dimensions and ROIs.                     │
-└─────────────────────────────────────────────────────────────────────────────┘
+[1m                                                                               [0m
+[1m [0m[1;33mUsage: [0m[1mraster-upscale corpus [OPTIONS] COMMAND [ARGS]...[0m[1m                     [0m[1m [0m
+[1m                                                                               [0m
+[2m┌─[0m[2m Options [0m[2m──────────────────────────────────────────────────────────────────[0m[2m─┐[0m
+[2m│[0m [1;36m-[0m[1;36m-help[0m          Show this message and exit.                                 [2m│[0m
+[2m└─────────────────────────────────────────────────────────────────────────────┘[0m
+[2m┌─[0m[2m Commands [0m[2m─────────────────────────────────────────────────────────────────[0m[2m─┐[0m
+[2m│[0m [1;36mgenerate-smoke                   [0m[1;36m [0m Generate the deterministic synthetic     [2m│[0m
+[2m│[0m [1;36m                                  [0m smoke corpus.                            [2m│[0m
+[2m│[0m [1;36mimport-funsd                     [0m[1;36m [0m Import FUNSD scanned forms into a lab    [2m│[0m
+[2m│[0m [1;36m                                  [0m corpus (research / non-commercial).      [2m│[0m
+[2m│[0m [1;36mimport-xfund-fr                  [0m[1;36m [0m Import XFUND French validation forms     [2m│[0m
+[2m│[0m [1;36m                                  [0m into a lab corpus (research).            [2m│[0m
+[2m│[0m [1;36mgenerate-degradation-matrix      [0m[1;36m [0m Generate a controlled scale × JPEG       [2m│[0m
+[2m│[0m [1;36m                                  [0m degradation matrix corpus.               [2m│[0m
+[2m│[0m [1;36mgenerate-degradation-distribution[0m[1;36m [0m Generate the versioned composed          [2m│[0m
+[2m│[0m [1;36m                                  [0m degradation-distribution corpus.         [2m│[0m
+[2m│[0m [1;36mvalidate                         [0m[1;36m [0m Validate corpus schema, file hashes,     [2m│[0m
+[2m│[0m [1;36m                                  [0m dimensions and ROIs.                     [2m│[0m
+[2m└─────────────────────────────────────────────────────────────────────────────┘[0m
 

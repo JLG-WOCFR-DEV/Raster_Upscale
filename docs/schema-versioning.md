@@ -4,12 +4,16 @@ Les preuves canoniques ont chacune leur propre contrat :
 
 | Document | Discriminant | Schéma exporté |
 | --- | --- | --- |
-| `run.json` | `document_type: run` | `schemas/run-record-v5.schema.json` |
-| `session.json` | `document_type: benchmark-session` | `schemas/benchmark-session-v5.schema.json` |
+| `run.json` | `document_type: run` | `schemas/run-record-v6.schema.json` |
+| `session.json` | `document_type: benchmark-session` | `schemas/benchmark-session-v6.schema.json` |
 | `evidence-manifest.json` | `document_type: evidence-bundle` | `schemas/evidence-bundle-v3.schema.json` |
 | manifeste modèle | — | `schemas/model-manifest-v2.schema.json` |
 | `job.json` | `document_type: job-journal` | `schemas/job-journal-v1.schema.json` |
 | `batch.json` | `document_type: user-batch` | `schemas/user-batch-v5.schema.json` |
+| identité source | `document_type: source-identity` | `schemas/source-identity-v1.schema.json` |
+| reçu matériel | `document_type: hardware-receipt` | `schemas/hardware-receipt-v1.schema.json` |
+| mesure performance | `document_type: performance-measurement` | `schemas/performance-measurement-v1.schema.json` |
+| session de mesure répétée | `document_type: repeated-measurement-session` | `schemas/repeated-measurement-session-v1.schema.json` |
 | benchmark I/O | `document_type: image-io-benchmark` | `schemas/image-io-benchmark-v1.schema.json` |
 | évaluation couleur | `document_type: color-reference-evaluation` | `schemas/color-reference-evaluation-v2.schema.json` |
 | aller-retour couleur moteur | `document_type: color-engine-roundtrip` | `schemas/color-engine-roundtrip-v1.schema.json` |
@@ -17,6 +21,8 @@ Les preuves canoniques ont chacune leur propre contrat :
 | hallucination de glyphes | `document_type: glyph-hallucination-evaluation` | `schemas/glyph-hallucination-evaluation-v2.schema.json` |
 | étude multi-seeds glyphes | `document_type: glyph-hallucination-seed-study` | `schemas/glyph-hallucination-seed-study-v1.schema.json` |
 | hallucination de traits | `document_type: line-hallucination-evaluation` | `schemas/line-hallucination-evaluation-v2.schema.json` |
+| étude de calibration coutures | `document_type: seam-calibration-study` | `schemas/seam-calibration-study-v1.schema.json` |
+| paquet de transfert RTX | `document_type: rtx-transfer-pack` | `schemas/rtx-transfer-pack-v1.schema.json` |
 | recette | `document_type: upscale-recipe` | `schemas/upscale-recipe-v1.schema.json` |
 | catalogue de métriques | — | `schemas/metric-catalog-v1.schema.json` |
 | catalogue d'évaluateurs | — | `schemas/evaluator-catalog-v1.schema.json` |
@@ -85,6 +91,14 @@ porte `legacy-unverified` jusqu'à une déclaration v2 explicite.
 La migration v4 → v5 ajoute `runtime_cache`. Une preuve antérieure reçoit une identité
 `unverified`, sans clé ni matériau reconstruits : connaître le runtime chargé ne suffit pas à
 retrouver après coup les paramètres de conversion, le driver et l'état du cache.
+
+La migration v5 → v6 ajoute le reçu matériel optionnel, la qualification explicite de mesure
+et, pour les runs, le bloc typé `memory.accelerator_metrics`. Une preuve v5 reçoit un reçu
+`null`, une qualification `unqualified` avec la raison `evidence predates measurement
+qualification`, et un dictionnaire de métriques accélérateur vide. Le champ historique
+`gpu_peak_memory_mb` reste lisible ; il ne représente pas la VRAM totale.
+Les scopes, hashes intrinsèques, exigences backend et limites de preuve sont détaillés dans
+[hardware-receipt-v1.md](hardware-receipt-v1.md).
 
 Le manifeste `comparison-workspace-v1` est un document dérivé et immuable : il référence deux à
 quatre sessions par leur SHA-256, copie les images déclarées par leurs `run.json`, enregistre leurs

@@ -35,6 +35,9 @@ def test_persistent_worker_reuses_one_process_across_benchmark(tmp_path: Path) -
 
     assert len(session.results) == 2
     assert session.model_session["reuse_count"] == 2
+    assert session.hardware_receipt is not None
+    assert session.hardware_receipt.scope == "execution"
+    assert session.hardware_receipt.backend_family == "cpu"
     assert session.model_session["unload_seconds"] >= 0
 
     runs = []

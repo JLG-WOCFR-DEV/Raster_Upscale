@@ -190,8 +190,10 @@ class SpandrelAdapter(ModelAdapter):
             metrics["tile_vertical_boundaries_px"] = vertical_boundaries
             metrics["tile_horizontal_boundaries_px"] = horizontal_boundaries
         if device.type == "cuda":
+            peak_allocated_bytes = int(torch.cuda.max_memory_allocated(device))
+            metrics["gpu_peak_memory_bytes"] = peak_allocated_bytes
             metrics["gpu_peak_memory_mb"] = round(
-                torch.cuda.max_memory_allocated(device) / (1024 * 1024), 3
+                peak_allocated_bytes / (1024 * 1024), 3
             )
 
         warnings = ["EXIF is recorded from the source but not reconstructed on resized output."]

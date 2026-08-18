@@ -9,7 +9,7 @@ from raster_upscale.adapters.base import (
     ModelLoadRequest,
     RuntimeContext,
 )
-from raster_upscale.adapters.external import ExternalProcessAdapter
+from raster_upscale.adapters.external import ExternalProcessAdapter, _worker_environment
 from raster_upscale.image.geometry import resolve_target_geometry
 from raster_upscale.manifests.repository import ManifestRepository
 from raster_upscale.manifests.schema import ExternalWorkerSpec
@@ -38,6 +38,8 @@ def test_worker_environment_excludes_tokens_and_allows_explicit_passthrough(
         "GITHUB_TOKEN": "fake-github-token",
         "HF_TOKEN": "fake-hf-token",
         "PYTHONPATH": "/tmp/should-not-reach-worker",
+        "PROCESSOR_ARCHITECTURE": "AMD64",
+        "PROCESSOR_ARCHITEW6432": "AMD64",
         "CUDA_VISIBLE_DEVICES": "7",
         "RASTER_UPSCALE_TEST_PASSTHROUGH": "explicit-value",
     }
@@ -46,6 +48,10 @@ def test_worker_environment_excludes_tokens_and_allows_explicit_passthrough(
 
     names = list(fake_environment)
     manifest = ManifestRepository().get("worker-reference")
+    assert manifest.external_worker is not None
+    inherited = _worker_environment(manifest.external_worker)
+    assert inherited["PROCESSOR_ARCHITECTURE"] == "AMD64"
+    assert inherited["PROCESSOR_ARCHITEW6432"] == "AMD64"
     source = tmp_path / "source.png"
     Image.new("RGB", (8, 8), (1, 2, 3)).save(source)
 
@@ -87,6 +93,10 @@ def test_worker_environment_excludes_tokens_and_allows_explicit_passthrough(
     assert filtered["GITHUB_TOKEN"] is None
     assert filtered["HF_TOKEN"] is None
     assert filtered["PYTHONPATH"] is None
+    assert filtered["PROCESSOR_ARCHITECTURE"] == "AMD64"
+    # Windows may remove this special marker when a 64-bit child is created;
+    # the direct environment assertion above proves the adapter inherited it.
+    assert filtered["PROCESSOR_ARCHITEW6432"] in {"AMD64", None}
     assert filtered["RASTER_UPSCALE_TEST_PASSTHROUGH"] is None
     assert filtered["CUDA_VISIBLE_DEVICES"] == "7"
 

@@ -1,0 +1,723 @@
+{
+  "schema_version": 5,
+  "document_type": "run",
+  "run_id": "20260814T233733Z_realplksr-nomos-webphoto-4x_technical-seams_5af14547",
+  "created_at": "2026-08-14T23:37:33.418698Z",
+  "completed_at": "2026-08-14T23:37:34.185739Z",
+  "status": "succeeded",
+  "precision_status": "verified",
+  "reproducibility_status": "unqualified",
+  "provenance": {
+    "reasons": [
+      "asset 'checkpoint' has no immutable revision",
+      "runtime cache unverified: CUDA cache identity lacks driver, runtime, or device fingerprint"
+    ],
+    "assets": [
+      {
+        "id": "implementation-code",
+        "role": "code",
+        "source": "https://github.com/chaiNNer-org/spandrel",
+        "revision": "0.4.2",
+        "resolved_path": "C:\\fixture\\raster-upscale\\.venv\\Lib\\site-packages\\spandrel",
+        "digest_kind": "tree",
+        "sha256": "30d256b0643bebb7385548096ce30544b783cc289b0e6036adccc9bbd9bea17f",
+        "declared_sha256": null,
+        "size_bytes": 1230034,
+        "immutable": true,
+        "verified": true
+      },
+      {
+        "id": "checkpoint",
+        "role": "checkpoint",
+        "source": "https://huggingface.co/Phips/4xNomosWebPhoto_RealPLKSR/resolve/main/4xNomosWebPhoto_RealPLKSR.safetensors?download=true",
+        "revision": "main",
+        "resolved_path": "C:\\fixture\\raster-upscale-data\\models\\realplksr-nomos-webphoto-4x\\4xNomosWebPhoto_RealPLKSR.safetensors",
+        "digest_kind": "file",
+        "sha256": "9be0228f98156a100d6636d99b373ed2785b999723f9adc4cca504329ab157f2",
+        "declared_sha256": "9be0228f98156a100d6636d99b373ed2785b999723f9adc4cca504329ab157f2",
+        "size_bytes": 29590440,
+        "immutable": false,
+        "verified": true
+      }
+    ],
+    "environment": {
+      "sha256": "b99c9fb936e133a29567ed0093fe215c5cc31583b3d02588263dab4b3d95f417",
+      "details": {
+        "os": "Windows",
+        "os_release": "11",
+        "machine": "AMD64",
+        "processor": "Intel64 Family 6 Model 151 Stepping 2, GenuineIntel",
+        "python": "3.13.7",
+        "executable": "C:\\fixture\\raster-upscale\\.venv\\Scripts\\python.exe",
+        "packages": {
+          "raster-upscale": "0.5.0",
+          "Pillow": "12.3.0",
+          "numpy": "2.5.2",
+          "pydantic": "2.13.4",
+          "torch": "2.13.0+cu130",
+          "spandrel": "0.4.2",
+          "mflux": null,
+          "mlx": null
+        }
+      }
+    },
+    "worker_environment": null
+  },
+  "runtime": {
+    "status": "verified",
+    "requested": {
+      "provider": "auto",
+      "device": "cuda",
+      "dtype": "bf16"
+    },
+    "resolved": {
+      "runtime_id": "spandrel-pytorch",
+      "framework": "pytorch-spandrel",
+      "execution": "in-process",
+      "provider": "torch-cuda",
+      "device": "cuda",
+      "dtype": "bf16",
+      "conversion": {
+        "mode": "load-time",
+        "format": "torch-module",
+        "cacheable": true
+      },
+      "cache": {
+        "mode": "memory",
+        "scope": "session",
+        "key_fields": [
+          "weights",
+          "runtime",
+          "provider",
+          "device",
+          "driver",
+          "dtype",
+          "quantization",
+          "tiling",
+          "shapes"
+        ]
+      }
+    },
+    "reasons": [],
+    "fallbacks": []
+  },
+  "runtime_cache": {
+    "key_version": 1,
+    "status": "unverified",
+    "key_sha256": "8d0821ee3a19136b111567bdeed34247f7e01e86ac7d099808c7db78928a524b",
+    "scope": "session",
+    "mode": "memory",
+    "isolation": "loaded-session-instance",
+    "key_fields": [
+      "weights",
+      "runtime",
+      "provider",
+      "device",
+      "driver",
+      "dtype",
+      "quantization",
+      "tiling",
+      "shapes"
+    ],
+    "material": {
+      "weights": [
+        {
+          "id": "checkpoint",
+          "role": "checkpoint",
+          "sha256": "9be0228f98156a100d6636d99b373ed2785b999723f9adc4cca504329ab157f2",
+          "revision": "main"
+        },
+        {
+          "id": "implementation-code",
+          "role": "code",
+          "sha256": "30d256b0643bebb7385548096ce30544b783cc289b0e6036adccc9bbd9bea17f",
+          "revision": "0.4.2"
+        }
+      ],
+      "runtime": {
+        "id": "spandrel-pytorch",
+        "framework": "pytorch-spandrel",
+        "execution": "in-process",
+        "environment_sha256": "b99c9fb936e133a29567ed0093fe215c5cc31583b3d02588263dab4b3d95f417",
+        "conversion": {
+          "mode": "load-time",
+          "format": "torch-module",
+          "cacheable": true
+        }
+      },
+      "provider": "torch-cuda",
+      "device": {
+        "requested": "cuda",
+        "resolved": "cuda",
+        "fingerprint": {
+          "family": "cuda",
+          "os_release": "11",
+          "machine": "AMD64",
+          "status": "unverified",
+          "driver": null,
+          "runtime": null,
+          "device": null,
+          "reason": "CUDA cache identity lacks driver, runtime, or device fingerprint"
+        }
+      },
+      "driver": {
+        "family": "cuda",
+        "os_release": "11",
+        "machine": "AMD64",
+        "status": "unverified",
+        "driver": null,
+        "runtime": null,
+        "device": null,
+        "reason": "CUDA cache identity lacks driver, runtime, or device fingerprint"
+      },
+      "dtype": "bf16",
+      "quantization": {},
+      "tiling": {
+        "tile_overlap": 32,
+        "tile_size": 0
+      },
+      "shapes": {
+        "profile": "dynamic-per-request"
+      }
+    },
+    "reasons": [
+      "CUDA cache identity lacks driver, runtime, or device fingerprint"
+    ]
+  },
+  "request": {
+    "model_id": "realplksr-nomos-webphoto-4x",
+    "source_path": "C:\\fixture\\raster-upscale\\corpus\\smoke-v0.2\\inputs\\technical\\technical-seams.png",
+    "scale": null,
+    "target_width": 640,
+    "target_height": 480,
+    "device": "cuda",
+    "dtype": "bf16",
+    "requested_dtype": "bf16",
+    "actual_dtype": "bf16",
+    "seed": 42,
+    "parameters": {
+      "tile_size": 0,
+      "tile_overlap": 32,
+      "allow_tf32": false
+    },
+    "model_path": "C:\\fixture\\raster-upscale-data\\models\\realplksr-nomos-webphoto-4x\\4xNomosWebPhoto_RealPLKSR.safetensors",
+    "model_path_sha256": "9be0228f98156a100d6636d99b373ed2785b999723f9adc4cca504329ab157f2",
+    "model_security": {
+      "schema_version": 1,
+      "serialization": "safetensors",
+      "risk": "data-only",
+      "scanner": "safetensors-header-v1",
+      "scan_status": "passed",
+      "findings": [
+        "tensor_count=340",
+        "header_bytes=31712"
+      ],
+      "sha256": "9be0228f98156a100d6636d99b373ed2785b999723f9adc4cca504329ab157f2",
+      "size_bytes": 29590440,
+      "expected_sha256": "9be0228f98156a100d6636d99b373ed2785b999723f9adc4cca504329ab157f2",
+      "expected_size_bytes": 29590440,
+      "integrity_status": "pinned",
+      "network_access": "not-applicable",
+      "isolation_backend": null,
+      "trust_decision": "preferred"
+    },
+    "reference_path": "C:\\fixture\\raster-upscale\\corpus\\smoke-v0.2\\references\\technical\\technical-seams.png",
+    "reference_path_sha256": "b0519cb9899354cc63b97430ca3c723cfbb32feec8ce3d3d2a122dbb511a9657"
+  },
+  "model_manifest": {
+    "schema_version": 2,
+    "id": "realplksr-nomos-webphoto-4x",
+    "display_name": "4x NomosWebPhoto RealPLKSR",
+    "status": "experimental",
+    "model": {
+      "family": "convolutional-super-resolution",
+      "task": "image-super-resolution",
+      "domains": [
+        "photo"
+      ],
+      "native_scales": [
+        4
+      ],
+      "arbitrary_target_size": true,
+      "channels": {
+        "input": [
+          "rgb",
+          "rgba"
+        ],
+        "output": [
+          "rgb",
+          "rgba"
+        ],
+        "alpha": "passthrough"
+      },
+      "deterministic_seed": true,
+      "tiling": {
+        "pixel": true,
+        "latent": false,
+        "vae": false
+      },
+      "controls": {
+        "tile_size": {
+          "type": "integer",
+          "default": 512,
+          "minimum": 0,
+          "maximum": 4096,
+          "choices": null,
+          "description": "Core tile edge in source pixels; 0 disables external tiling."
+        },
+        "tile_overlap": {
+          "type": "integer",
+          "default": 32,
+          "minimum": 0,
+          "maximum": 256,
+          "choices": null,
+          "description": "Source-pixel context added around each core tile."
+        },
+        "allow_tf32": {
+          "type": "boolean",
+          "default": false,
+          "minimum": null,
+          "maximum": null,
+          "choices": null,
+          "description": "Permit CUDA TF32 kernels; disabled by default for reproducibility."
+        }
+      },
+      "implementation": {
+        "repository": "https://github.com/chaiNNer-org/spandrel",
+        "revision": "v0.4.2",
+        "code_license": "MIT",
+        "python": ">=3.11",
+        "trust_remote_code": false
+      },
+      "checkpoint": {
+        "source": "https://huggingface.co/Phips/4xNomosWebPhoto_RealPLKSR/resolve/main/4xNomosWebPhoto_RealPLKSR.safetensors?download=true",
+        "revision": "main",
+        "sha256": "9be0228f98156a100d6636d99b373ed2785b999723f9adc4cca504329ab157f2",
+        "filename": "4xNomosWebPhoto_RealPLKSR.safetensors",
+        "size_bytes": 29590440,
+        "license": "CC-BY-4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "attribution": "Phips � 4xNomosWebPhoto RealPLKSR model card and checkpoint",
+        "redistributable": true,
+        "commercial_use": true,
+        "required": true,
+        "serialization": "safetensors"
+      },
+      "base_models": [],
+      "assets": []
+    },
+    "runtime": {
+      "id": "spandrel-pytorch",
+      "framework": "pytorch-spandrel",
+      "adapter": "spandrel",
+      "execution": "in-process",
+      "providers": [
+        {
+          "id": "torch-cuda",
+          "device": "cuda",
+          "dtypes": [
+            "bf16",
+            "fp32"
+          ]
+        },
+        {
+          "id": "torch-mps",
+          "device": "mps",
+          "dtypes": [
+            "fp32"
+          ]
+        },
+        {
+          "id": "torch-cpu",
+          "device": "cpu",
+          "dtypes": [
+            "fp32",
+            "bf16"
+          ]
+        }
+      ],
+      "conversion": {
+        "mode": "load-time",
+        "format": "torch-module",
+        "cacheable": true
+      },
+      "cache": {
+        "mode": "memory",
+        "scope": "session",
+        "key_fields": [
+          "weights",
+          "runtime",
+          "provider",
+          "device",
+          "driver",
+          "dtype",
+          "quantization",
+          "tiling",
+          "shapes"
+        ]
+      },
+      "external_worker": null,
+      "contract_status": "declared"
+    },
+    "notes": [
+      "Managed checkpoint with a pinned SHA-256 and explicit checkpoint licence.",
+      "Spandrel 0.4.2 reports supports_half=false and supports_bfloat16=true for this PLKSR checkpoint.",
+      "The application records attribution but does not bundle model weights.",
+      "Native 4x output is resized with Lanczos only for a different exact target size."
+    ]
+  },
+  "environment": {
+    "os": "Windows",
+    "os_release": "11",
+    "machine": "AMD64",
+    "processor": "Intel64 Family 6 Model 151 Stepping 2, GenuineIntel",
+    "python": "3.13.7",
+    "executable": "C:\\fixture\\raster-upscale\\.venv\\Scripts\\python.exe",
+    "packages": {
+      "raster-upscale": "0.5.0",
+      "Pillow": "12.3.0",
+      "numpy": "2.5.2",
+      "pydantic": "2.13.4",
+      "torch": "2.13.0+cu130",
+      "spandrel": "0.4.2",
+      "mflux": null,
+      "mlx": null
+    }
+  },
+  "context": {
+    "corpus_id": "smoke-v0-2",
+    "case_id": "technical-seams",
+    "family": "technical",
+    "recipe_id": "technical-seams-v1",
+    "rois": [
+      {
+        "id": "detail-a",
+        "label": "Upper-left",
+        "x": 48,
+        "y": 48,
+        "width": 192,
+        "height": 144
+      },
+      {
+        "id": "detail-b",
+        "label": "Centre",
+        "x": 224,
+        "y": 144,
+        "width": 192,
+        "height": 192
+      },
+      {
+        "id": "detail-c",
+        "label": "Lower-right",
+        "x": 400,
+        "y": 288,
+        "width": 192,
+        "height": 144
+      }
+    ],
+    "preflight_plan_hash": "8a81437074952fcda10e6cecdd4ed205537f30af73760245619dae40b2dc8e2b",
+    "model_session": {
+      "session_id": "e9ca828434d547349c26cd54c11f4ab3",
+      "use_index": 1,
+      "shared_load_seconds": 2.7037545000202954
+    }
+  },
+  "geometry": {
+    "source_width": 160,
+    "source_height": 120,
+    "target_width": 640,
+    "target_height": 480,
+    "effective_scale_x": 4,
+    "effective_scale_y": 4
+  },
+  "input": {
+    "source": {
+      "path": "C:\\fixture\\raster-upscale\\corpus\\smoke-v0.2\\inputs\\technical\\technical-seams.png",
+      "sha256": "f679d4b602796d7b719fbfa02128dfac6d363ec681cc481d77e419b710047c32",
+      "format": "PNG",
+      "width": 160,
+      "height": 120,
+      "display_width": 160,
+      "display_height": 120,
+      "mode": "RGB",
+      "bit_depth": 8,
+      "bands": [
+        "R",
+        "G",
+        "B"
+      ],
+      "has_alpha": false,
+      "icc_profile_sha256": "2474dc30ebd371bd21c88834214fe124d6b31722d332a7db9ffa407c1f642364",
+      "icc_profile_bytes": 588,
+      "exif_present": false,
+      "exif_orientation": null,
+      "gps_present": false,
+      "thumbnail_present": false,
+      "orientation_applied": false
+    },
+    "normalized": {
+      "path": "C:\\fixture\\raster-upscale\\benchmarks\\rtx-4080\\realplksr-smoke\\full-frame\\20260814T233730Z_realplksr-nomos-webphoto-4x_38a4c14c\\runs\\20260814T233733Z_realplksr-nomos-webphoto-4x_technical-seams_5af14547\\artifacts\\input-normalized.png",
+      "sha256": "f679d4b602796d7b719fbfa02128dfac6d363ec681cc481d77e419b710047c32",
+      "format": "PNG",
+      "width": 160,
+      "height": 120,
+      "display_width": 160,
+      "display_height": 120,
+      "mode": "RGB",
+      "bit_depth": 8,
+      "bands": [
+        "R",
+        "G",
+        "B"
+      ],
+      "has_alpha": false,
+      "icc_profile_sha256": "2474dc30ebd371bd21c88834214fe124d6b31722d332a7db9ffa407c1f642364",
+      "icc_profile_bytes": 588,
+      "exif_present": false,
+      "exif_orientation": null,
+      "gps_present": false,
+      "thumbnail_present": false,
+      "orientation_applied": false
+    }
+  },
+  "reference": {
+    "source": {
+      "path": "C:\\fixture\\raster-upscale\\corpus\\smoke-v0.2\\references\\technical\\technical-seams.png",
+      "sha256": "b0519cb9899354cc63b97430ca3c723cfbb32feec8ce3d3d2a122dbb511a9657",
+      "format": "PNG",
+      "width": 640,
+      "height": 480,
+      "display_width": 640,
+      "display_height": 480,
+      "mode": "RGB",
+      "bit_depth": 8,
+      "bands": [
+        "R",
+        "G",
+        "B"
+      ],
+      "has_alpha": false,
+      "icc_profile_sha256": "2474dc30ebd371bd21c88834214fe124d6b31722d332a7db9ffa407c1f642364",
+      "icc_profile_bytes": 588,
+      "exif_present": false,
+      "exif_orientation": null,
+      "gps_present": false,
+      "thumbnail_present": false,
+      "orientation_applied": false
+    },
+    "normalized": {
+      "path": "C:\\fixture\\raster-upscale\\benchmarks\\rtx-4080\\realplksr-smoke\\full-frame\\20260814T233730Z_realplksr-nomos-webphoto-4x_38a4c14c\\runs\\20260814T233733Z_realplksr-nomos-webphoto-4x_technical-seams_5af14547\\artifacts\\reference-normalized.png",
+      "sha256": "b0519cb9899354cc63b97430ca3c723cfbb32feec8ce3d3d2a122dbb511a9657",
+      "format": "PNG",
+      "width": 640,
+      "height": 480,
+      "display_width": 640,
+      "display_height": 480,
+      "mode": "RGB",
+      "bit_depth": 8,
+      "bands": [
+        "R",
+        "G",
+        "B"
+      ],
+      "has_alpha": false,
+      "icc_profile_sha256": "2474dc30ebd371bd21c88834214fe124d6b31722d332a7db9ffa407c1f642364",
+      "icc_profile_bytes": 588,
+      "exif_present": false,
+      "exif_orientation": null,
+      "gps_present": false,
+      "thumbnail_present": false,
+      "orientation_applied": false
+    }
+  },
+  "output": {
+    "path": "C:\\fixture\\raster-upscale\\benchmarks\\rtx-4080\\realplksr-smoke\\full-frame\\20260814T233730Z_realplksr-nomos-webphoto-4x_38a4c14c\\runs\\20260814T233733Z_realplksr-nomos-webphoto-4x_technical-seams_5af14547\\artifacts\\output.png",
+    "sha256": "eace02313b4e291d4aa49e90d46ef289e89c1598c6397cbe95f7da9786b86c62",
+    "format": "PNG",
+    "width": 640,
+    "height": 480,
+    "display_width": 640,
+    "display_height": 480,
+    "mode": "RGB",
+    "bit_depth": 8,
+    "bands": [
+      "R",
+      "G",
+      "B"
+    ],
+    "has_alpha": false,
+    "icc_profile_sha256": "2474dc30ebd371bd21c88834214fe124d6b31722d332a7db9ffa407c1f642364",
+    "icc_profile_bytes": 588,
+    "exif_present": false,
+    "exif_orientation": null,
+    "gps_present": false,
+    "thumbnail_present": false,
+    "orientation_applied": false
+  },
+  "timings": {
+    "prepare_seconds": 0.0072480000089854,
+    "load_seconds": 0,
+    "infer_seconds": 0.3258597000967711,
+    "unload_seconds": 0,
+    "report_seconds": 0.24214380013290793,
+    "total_seconds": 1.0027089001378044
+  },
+  "memory": {
+    "rss_start_mb": 779.941,
+    "rss_peak_mb": 1177.977,
+    "rss_end_mb": 1133.258,
+    "gpu_peak_memory_mb": 30.824
+  },
+  "adapter_metrics": {
+    "model_session_reused": true,
+    "model_session_use_index": 1,
+    "native_output_width": 640,
+    "native_output_height": 480,
+    "native_scale": 4,
+    "exact_target_resample": false,
+    "device": "cuda",
+    "dtype": "torch.bfloat16",
+    "architecture_id": "PLKSR",
+    "architecture_name": "PLKSR",
+    "purpose": "SR",
+    "tags": [
+      "64dim",
+      "28nb",
+      "17ks",
+      "Real"
+    ],
+    "parameter_count": 7389680,
+    "supports_half": false,
+    "supports_bfloat16": true,
+    "tiling_recommendation": "SUPPORTED",
+    "tile_count": 1,
+    "tile_size": 0,
+    "tile_overlap": 0,
+    "gpu_peak_memory_mb": 30.824,
+    "technical_alpha_preserved": true,
+    "technical_icc_preserved": true,
+    "postprocess_diagnostics_sha256": "3c8e3f450d2eb627fea9e9672d69c030e3c17573c22987c985b470337ebed1cb"
+  },
+  "quality_metrics": {
+    "reference_mae_rgb": 45.930546,
+    "reference_mse_rgb": 5047.868164,
+    "reference_rmse_rgb": 71.048351,
+    "reference_psnr_db": 11.099724,
+    "reference_ssim": 0.260454,
+    "reference_edge_mae": 86.28904,
+    "reference_mean_bias_r": -6.875648,
+    "reference_mean_bias_g": -9.24754,
+    "reference_mean_bias_b": -11.835518,
+    "reference_color_bias_magnitude_rgb": 16.518808,
+    "reference_luma_bias": -8.930135,
+    "reference_luma_mae": 46.240566,
+    "reference_chroma_mae": 4.233186,
+    "reference_output_clip_fraction": 0.01999023,
+    "reference_clip_fraction_delta": 0.01999023,
+    "redgrad_input_mae_rgb": 10.300694,
+    "redgrad_input_ssim": 0.983239,
+    "redgrad_input_mae_std": 0.442511,
+    "roi_metrics": {
+      "detail-a": {
+        "label": "Upper-left",
+        "box": {
+          "x": 48,
+          "y": 48,
+          "width": 192,
+          "height": 144
+        },
+        "reference_mae_rgb": 45.992756,
+        "reference_mse_rgb": 5049.569336,
+        "reference_rmse_rgb": 71.060322,
+        "reference_psnr_db": 11.09826,
+        "reference_ssim": 0.266069,
+        "reference_edge_mae": 84.42202,
+        "reference_mean_bias_r": -6.791739,
+        "reference_mean_bias_g": -8.958732,
+        "reference_mean_bias_b": -11.543475,
+        "reference_color_bias_magnitude_rgb": 16.113298,
+        "reference_luma_bias": -8.684656,
+        "reference_luma_mae": 46.256222,
+        "reference_chroma_mae": 4.312039,
+        "reference_output_clip_fraction": 0.02231626,
+        "reference_clip_fraction_delta": 0.02231626
+      },
+      "detail-b": {
+        "label": "Centre",
+        "box": {
+          "x": 224,
+          "y": 144,
+          "width": 192,
+          "height": 192
+        },
+        "reference_mae_rgb": 47.09819,
+        "reference_mse_rgb": 5161.74707,
+        "reference_rmse_rgb": 71.8453,
+        "reference_psnr_db": 11.002836,
+        "reference_ssim": 0.248414,
+        "reference_edge_mae": 85.243736,
+        "reference_mean_bias_r": -7.087049,
+        "reference_mean_bias_g": -9.824517,
+        "reference_mean_bias_b": -12.503337,
+        "reference_color_bias_magnitude_rgb": 17.409218,
+        "reference_luma_bias": -9.435952,
+        "reference_luma_mae": 47.503674,
+        "reference_chroma_mae": 4.184704,
+        "reference_output_clip_fraction": 0.02734375,
+        "reference_clip_fraction_delta": 0.02734375
+      },
+      "detail-c": {
+        "label": "Lower-right",
+        "box": {
+          "x": 400,
+          "y": 288,
+          "width": 192,
+          "height": 144
+        },
+        "reference_mae_rgb": 45.855396,
+        "reference_mse_rgb": 5026.991699,
+        "reference_rmse_rgb": 70.901281,
+        "reference_psnr_db": 11.117722,
+        "reference_ssim": 0.267496,
+        "reference_edge_mae": 84.906433,
+        "reference_mean_bias_r": -6.677662,
+        "reference_mean_bias_g": -8.865198,
+        "reference_mean_bias_b": -11.426975,
+        "reference_color_bias_magnitude_rgb": 15.929805,
+        "reference_luma_bias": -8.585097,
+        "reference_luma_mae": 46.131863,
+        "reference_chroma_mae": 4.307855,
+        "reference_output_clip_fraction": 0.0202908,
+        "reference_clip_fraction_delta": 0.0202908
+      }
+    }
+  },
+  "artifacts": {
+    "input_normalized": "artifacts\\input-normalized.png",
+    "reference_normalized": "artifacts\\reference-normalized.png",
+    "output": "artifacts\\output.png",
+    "postprocess_diagnostics": "artifacts\\postprocess.json",
+    "roi_detail-a_input": "artifacts\\rois\\detail-a-input.png",
+    "roi_detail-a_output": "artifacts\\rois\\detail-a-output.png",
+    "roi_detail-a_reference": "artifacts\\rois\\detail-a-reference.png",
+    "roi_detail-a_difference": "artifacts\\rois\\detail-a-difference.png",
+    "roi_detail-b_input": "artifacts\\rois\\detail-b-input.png",
+    "roi_detail-b_output": "artifacts\\rois\\detail-b-output.png",
+    "roi_detail-b_reference": "artifacts\\rois\\detail-b-reference.png",
+    "roi_detail-b_difference": "artifacts\\rois\\detail-b-difference.png",
+    "roi_detail-c_input": "artifacts\\rois\\detail-c-input.png",
+    "roi_detail-c_output": "artifacts\\rois\\detail-c-output.png",
+    "roi_detail-c_reference": "artifacts\\rois\\detail-c-reference.png",
+    "roi_detail-c_difference": "artifacts\\rois\\detail-c-difference.png",
+    "report": "report.html",
+    "input_preview": "artifacts\\input-preview.png",
+    "output_preview": "artifacts\\output-preview.png",
+    "difference_preview": "artifacts\\difference-preview.png",
+    "reference_preview": "artifacts\\reference-preview.png",
+    "reference_difference_preview": "artifacts\\reference-difference-preview.png"
+  },
+  "warnings": [
+    "EXIF is recorded from the source but not reconstructed on resized output."
+  ],
+  "error": null
+}

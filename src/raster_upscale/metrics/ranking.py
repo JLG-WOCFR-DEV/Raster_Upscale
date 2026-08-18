@@ -23,7 +23,7 @@ class RankingSessionIndex(BaseModel):
 
     model_config = ConfigDict(extra="ignore")
 
-    schema_version: int | None = Field(default=None, ge=1, le=5)
+    schema_version: int | None = Field(default=None, ge=1, le=6)
     document_type: Literal["benchmark-session"] = "benchmark-session"
     session_id: str
     model_id: str

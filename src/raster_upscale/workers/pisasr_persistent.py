@@ -14,6 +14,7 @@ from PIL import Image
 
 from raster_upscale.image.io import save_with_source_metadata
 from raster_upscale.manifests.schema import ModelAssetRole
+from raster_upscale.measurement import BackendFamily, ReceiptScope, collect_hardware_receipt
 from raster_upscale.models.provenance import (
     fingerprint_environment,
     fingerprint_path,
@@ -77,9 +78,12 @@ class PiSAEngine:
         os.chdir(self.repo)
         try:
             import torch
-            import torchvision.transforms.functional as tv_functional
-            from pisasr import PiSASR_eval
-            from src.my_utils.wavelet_color_fix import adain_color_fix, wavelet_color_fix
+            import torchvision.transforms.functional as tv_functional  # type: ignore[import-untyped]
+            from pisasr import PiSASR_eval  # type: ignore[import-not-found]
+            from src.my_utils.wavelet_color_fix import (  # type: ignore[import-not-found]
+                adain_color_fix,
+                wavelet_color_fix,
+            )
             from torchvision import transforms
         except Exception as exc:
             raise PiSAConfigurationError(
@@ -98,11 +102,25 @@ class PiSAEngine:
         self.device_name = torch.cuda.get_device_name(0)
         self.requested_dtype = command.dtype or "auto"
         self.dtype_name = _resolve_precision(command.dtype)
+        resolved_device = "cuda:0"
         self.runtime_resolution = runtime_resolution_payload(
             command.manifest,
             provider="torch-cuda",
-            device="cuda",
+            device=resolved_device,
             dtype=self.dtype_name,
+        )
+        self.hardware_receipt = collect_hardware_receipt(
+            scope=ReceiptScope.EXECUTION,
+            backend_family=BackendFamily.CUDA,
+            runtime_id=str(self.runtime_resolution["runtime_id"]),
+            framework=str(self.runtime_resolution["framework"]),
+            provider=str(self.runtime_resolution["provider"]),
+            requested_device=command.device or "auto",
+            resolved_device=resolved_device,
+            requested_dtype=command.dtype or "auto",
+            resolved_dtype=self.dtype_name,
+            torch_module=torch,
+            device_index=0,
         )
         self.args = _build_upstream_args(
             self.sd21,
@@ -183,6 +201,7 @@ class PiSAEngine:
             "lambda_sem": float(self.args.lambda_sem),
             "runtime_provenance": self.runtime_provenance,
             "runtime_resolution": self.runtime_resolution,
+            "hardware_receipt": self.hardware_receipt.model_dump(mode="json"),
         }
 
     def infer(self, request: WorkerRequest) -> tuple[Path, dict[str, Any], list[str]]:
@@ -251,12 +270,12 @@ class PiSAEngine:
         torch.cuda.synchronize()
         self.request_count += 1
         wall_seconds = time.perf_counter() - wall_started
+        peak_allocated_bytes = int(torch.cuda.max_memory_allocated())
         metrics = {
             "upstream_inference_seconds": round(float(model_seconds), 6),
             "worker_wall_seconds": round(wall_seconds, 6),
-            "gpu_peak_memory_mb": round(
-                torch.cuda.max_memory_allocated() / (1024 * 1024), 3
-            ),
+            "gpu_peak_memory_bytes": peak_allocated_bytes,
+            "gpu_peak_memory_mb": round(peak_allocated_bytes / (1024 * 1024), 3),
             "persistent_request_index": self.request_count,
             "input_was_pre_enlarged": resize_flag,
             "color_fix": color_fix,

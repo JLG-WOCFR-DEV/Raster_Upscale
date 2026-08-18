@@ -10,6 +10,14 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from raster_upscale import __version__
 from raster_upscale.debug.judge_readiness import probe_judge_readiness
+from raster_upscale.measurement import (
+    BackendFamily,
+    HardwareReceiptRecord,
+    ReceiptScope,
+    SourceIdentityRecord,
+    collect_hardware_receipt,
+    collect_source_identity,
+)
 from raster_upscale.models.cache import default_model_cache
 
 _PACKAGES = (
@@ -46,6 +54,9 @@ class DoctorReport(BaseModel):
     machine: str
     packages: dict[str, str | None]
     accelerators: AcceleratorReport
+    source_identity: SourceIdentityRecord
+    hardware_receipts: list[HardwareReceiptRecord] = Field(default_factory=list)
+    hardware_receipt_errors: list[str] = Field(default_factory=list)
     model_cache: str
     judges: dict[str, Any] = Field(default_factory=dict)
 
@@ -62,9 +73,11 @@ def inspect_environment() -> DoctorReport:
     cuda_device_count = 0
     cuda_devices: list[str] = []
     mps_available = False
+    torch_module: Any | None = None
     if importlib.util.find_spec("torch") is not None:
         import torch
 
+        torch_module = torch
         cuda_available = torch.cuda.is_available()
         cuda_device_count = torch.cuda.device_count()
         if cuda_available:
@@ -79,6 +92,13 @@ def inspect_environment() -> DoctorReport:
         mps_available=mps_available,
         mlx_available=importlib.util.find_spec("mlx") is not None,
     )
+    source_identity = collect_source_identity(package_version=__version__)
+    hardware_receipts, hardware_receipt_errors = _collect_hardware_inventory(
+        packages={"raster-upscale": __version__, **packages},
+        source_identity=source_identity,
+        torch_module=torch_module,
+        accelerators=accelerators,
+    )
 
     return DoctorReport(
         raster_upscale=__version__,
@@ -89,6 +109,81 @@ def inspect_environment() -> DoctorReport:
         machine=platform.machine(),
         packages=packages,
         accelerators=accelerators,
+        source_identity=source_identity,
+        hardware_receipts=hardware_receipts,
+        hardware_receipt_errors=hardware_receipt_errors,
         model_cache=str(default_model_cache()),
         judges=probe_judge_readiness(),
     )
+
+
+def _collect_hardware_inventory(
+    *,
+    packages: dict[str, str | None],
+    source_identity: SourceIdentityRecord,
+    torch_module: Any | None,
+    accelerators: AcceleratorReport,
+) -> tuple[list[HardwareReceiptRecord], list[str]]:
+    receipts: list[HardwareReceiptRecord] = []
+    errors: list[str] = []
+
+    def collect(**values: Any) -> None:
+        try:
+            receipts.append(
+                collect_hardware_receipt(
+                    scope=ReceiptScope.INVENTORY,
+                    source_identity=source_identity,
+                    package_versions=packages,
+                    **values,
+                )
+            )
+        except (AttributeError, ImportError, OSError, RuntimeError, TypeError, ValueError) as exc:
+            errors.append(f"{values['backend_family']}: {type(exc).__name__}: {exc}")
+
+    collect(
+        backend_family=BackendFamily.CPU,
+        runtime_id="doctor-python-cpu-v1",
+        framework="python",
+        provider="python-cpu",
+        requested_device="cpu",
+        resolved_device="cpu",
+        requested_dtype="auto",
+        resolved_dtype=None,
+    )
+    if accelerators.cuda_available and torch_module is not None:
+        for index in range(accelerators.cuda_device_count):
+            collect(
+                backend_family=BackendFamily.CUDA,
+                runtime_id="doctor-torch-cuda-v1",
+                framework="pytorch",
+                provider="torch-cuda",
+                requested_device=f"cuda:{index}",
+                resolved_device=f"cuda:{index}",
+                requested_dtype="auto",
+                resolved_dtype=None,
+                torch_module=torch_module,
+                device_index=index,
+            )
+    if accelerators.mps_available:
+        collect(
+            backend_family=BackendFamily.MPS,
+            runtime_id="doctor-torch-mps-v1",
+            framework="pytorch",
+            provider="torch-mps",
+            requested_device="mps",
+            resolved_device="mps",
+            requested_dtype="auto",
+            resolved_dtype=None,
+        )
+    if accelerators.mlx_available:
+        collect(
+            backend_family=BackendFamily.MLX,
+            runtime_id="doctor-mlx-metal-v1",
+            framework="mlx",
+            provider="mlx-metal",
+            requested_device="mlx",
+            resolved_device="mlx",
+            requested_dtype="auto",
+            resolved_dtype=None,
+        )
+    return receipts, errors

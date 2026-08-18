@@ -1,0 +1,258 @@
+{
+  "$defs": {
+    "SeamCaseObservation": {
+      "additionalProperties": false,
+      "properties": {
+        "amplitude": {
+          "minimum": 0,
+          "title": "Amplitude",
+          "type": "integer"
+        },
+        "bit_exact_replay": {
+          "title": "Bit Exact Replay",
+          "type": "boolean"
+        },
+        "case_id": {
+          "minLength": 1,
+          "title": "Case Id",
+          "type": "string"
+        },
+        "declared_boundary": {
+          "minimum": 0,
+          "title": "Declared Boundary",
+          "type": "integer"
+        },
+        "horizontal_boundaries": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Horizontal Boundaries",
+          "type": "array"
+        },
+        "kind": {
+          "enum": [
+            "absent",
+            "injected",
+            "crossing-edge"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "mean_excess": {
+          "title": "Mean Excess",
+          "type": "number"
+        },
+        "metrics_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Metrics Sha256",
+          "type": "string"
+        },
+        "offset": {
+          "title": "Offset",
+          "type": "integer"
+        },
+        "output_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Output Sha256",
+          "type": "string"
+        },
+        "p95_excess": {
+          "title": "P95 Excess",
+          "type": "number"
+        },
+        "reference_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Reference Sha256",
+          "type": "string"
+        },
+        "replay_metrics_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Replay Metrics Sha256",
+          "type": "string"
+        },
+        "split": {
+          "enum": [
+            "calibration",
+            "holdout"
+          ],
+          "title": "Split",
+          "type": "string"
+        },
+        "suspicious_fraction": {
+          "title": "Suspicious Fraction",
+          "type": "number"
+        },
+        "vertical_boundaries": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Vertical Boundaries",
+          "type": "array"
+        }
+      },
+      "required": [
+        "case_id",
+        "split",
+        "kind",
+        "amplitude",
+        "offset",
+        "declared_boundary",
+        "output_sha256",
+        "reference_sha256",
+        "metrics_sha256",
+        "replay_metrics_sha256",
+        "bit_exact_replay",
+        "mean_excess",
+        "p95_excess",
+        "suspicious_fraction"
+      ],
+      "title": "SeamCaseObservation",
+      "type": "object"
+    },
+    "SeamInstrumentRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "absolute_threshold": {
+          "const": 3.0,
+          "default": 3.0,
+          "title": "Absolute Threshold",
+          "type": "number"
+        },
+        "comparison_window": {
+          "const": 6,
+          "default": 6,
+          "title": "Comparison Window",
+          "type": "integer"
+        },
+        "ratio_threshold": {
+          "const": 1.5,
+          "default": 1.5,
+          "title": "Ratio Threshold",
+          "type": "number"
+        },
+        "residual_mode": {
+          "const": "reference-residual",
+          "default": "reference-residual",
+          "title": "Residual Mode",
+          "type": "string"
+        }
+      },
+      "title": "SeamInstrumentRecord",
+      "type": "object"
+    }
+  },
+  "$id": "https://raster-upscale.local/schemas/seam-calibration-study-v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "calibration": {
+      "const": "uncalibrated",
+      "default": "uncalibrated",
+      "title": "Calibration",
+      "type": "string"
+    },
+    "calibration_case_ids": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Calibration Case Ids",
+      "type": "array"
+    },
+    "calibration_injected_mean_excess_by_amplitude": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "title": "Calibration Injected Mean Excess By Amplitude",
+      "type": "object"
+    },
+    "cases": {
+      "items": {
+        "$ref": "#/$defs/SeamCaseObservation"
+      },
+      "minItems": 1,
+      "title": "Cases",
+      "type": "array"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "decision_status": {
+      "const": "not-a-gate",
+      "default": "not-a-gate",
+      "title": "Decision Status",
+      "type": "string"
+    },
+    "deterministic_claim": {
+      "const": "not-claimed",
+      "default": "not-claimed",
+      "title": "Deterministic Claim",
+      "type": "string"
+    },
+    "document_type": {
+      "const": "seam-calibration-study",
+      "default": "seam-calibration-study",
+      "title": "Document Type",
+      "type": "string"
+    },
+    "holdout_case_ids": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Holdout Case Ids",
+      "type": "array"
+    },
+    "holdout_used_for_threshold": {
+      "const": false,
+      "default": false,
+      "title": "Holdout Used For Threshold",
+      "type": "boolean"
+    },
+    "instrument": {
+      "$ref": "#/$defs/SeamInstrumentRecord"
+    },
+    "limitations": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Limitations",
+      "type": "array"
+    },
+    "protocol": {
+      "const": "seam-calibration-v1",
+      "default": "seam-calibration-v1",
+      "title": "Protocol",
+      "type": "string"
+    },
+    "qualification_status": {
+      "const": "exploratory",
+      "default": "exploratory",
+      "title": "Qualification Status",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "selected_threshold": {
+      "default": null,
+      "title": "Selected Threshold",
+      "type": "null"
+    }
+  },
+  "required": [
+    "created_at",
+    "cases",
+    "calibration_case_ids",
+    "holdout_case_ids",
+    "limitations"
+  ],
+  "title": "SeamCalibrationStudy",
+  "type": "object"
+}

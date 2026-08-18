@@ -58,6 +58,8 @@ _DEFAULT_WORKER_ENVIRONMENT = frozenset(
         "NO_COLOR",
         "PATH",
         "PATHEXT",
+        "PROCESSOR_ARCHITECTURE",
+        "PROCESSOR_ARCHITEW6432",
         "REQUESTS_CA_BUNDLE",
         "SSL_CERT_DIR",
         "SSL_CERT_FILE",

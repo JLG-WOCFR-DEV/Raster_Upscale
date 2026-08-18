@@ -10,6 +10,7 @@ from PIL import Image
 
 from raster_upscale.image.io import save_with_source_metadata
 from raster_upscale.manifests.schema import ModelAssetRole
+from raster_upscale.measurement import BackendFamily, ReceiptScope, collect_hardware_receipt
 from raster_upscale.models.provenance import fingerprint_path, runtime_provenance_payload
 from raster_upscale.workers.persistent import (
     PersistentWorkerCallbacks,
@@ -44,6 +45,24 @@ class ReferencePersistentEngine:
     def __init__(self, command: PersistentCommand) -> None:
         self.command = command
         self.request_count = 0
+        resolved_dtype = "uint8" if command.dtype in {None, "auto"} else command.dtype
+        self.runtime_resolution = runtime_resolution_payload(
+            command.manifest,
+            provider="pillow-cpu",
+            device="cpu",
+            dtype=resolved_dtype,
+        )
+        self.hardware_receipt = collect_hardware_receipt(
+            scope=ReceiptScope.EXECUTION,
+            backend_family=BackendFamily.CPU,
+            runtime_id=str(self.runtime_resolution["runtime_id"]),
+            framework=str(self.runtime_resolution["framework"]),
+            provider=str(self.runtime_resolution["provider"]),
+            requested_device=command.device or "auto",
+            resolved_device="cpu",
+            requested_dtype=command.dtype or "auto",
+            resolved_dtype=resolved_dtype,
+        )
         self.runtime_provenance = runtime_provenance_payload(
             assets=[
                 fingerprint_path(
@@ -67,16 +86,8 @@ class ReferencePersistentEngine:
             "model_load_count": 1,
             "protocol_fixture": True,
             "runtime_provenance": self.runtime_provenance,
-            "runtime_resolution": runtime_resolution_payload(
-                self.command.manifest,
-                provider="pillow-cpu",
-                device="cpu",
-                dtype=(
-                    "uint8"
-                    if self.command.dtype in {None, "auto"}
-                    else self.command.dtype
-                ),
-            ),
+            "runtime_resolution": self.runtime_resolution,
+            "hardware_receipt": self.hardware_receipt.model_dump(mode="json"),
         }
 
     def infer(

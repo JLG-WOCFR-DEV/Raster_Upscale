@@ -34,6 +34,7 @@ This file is generated from the Typer command tree. Do not edit it manually; run
 | `raster-upscale corpus validate` | Validate corpus schema, file hashes, dimensions and ROIs. |
 | `raster-upscale benchmark` | — |
 | `raster-upscale benchmark run` | Run one model over a validated corpus and create an aggregate report. |
+| `raster-upscale benchmark measure` | Time first/warmup/measured inferences. Does not publish a quality floor or Pareto. |
 | `raster-upscale batch` | — |
 | `raster-upscale batch run` | Upscale files, directories, or globs with one bounded model session. |
 | `raster-upscale recipe` | — |
@@ -62,6 +63,7 @@ This file is generated from the Typer command tree. Do not edit it manually; run
 | `raster-upscale export` | — |
 | `raster-upscale export commercial-challenge` | Export corpus inputs for Topaz/Adobe/Upscayl; re-import with import-session. |
 | `raster-upscale export nvidia` | Build a portable NVIDIA RTX pack (RUN_ME.ps1 + START.html button). |
+| `raster-upscale export rtx-transfer` | Build the Mac-bound RTX evidence pack. No answer key, no winner. |
 
 ## `raster-upscale version`
 
@@ -402,7 +404,7 @@ No description.
 
 Usage: `raster-upscale benchmark COMMAND`
 
-Subcommands: `run`
+Subcommands: `run`, `measure`
 
 ## `raster-upscale benchmark run`
 
@@ -431,6 +433,28 @@ Usage: `raster-upscale benchmark run [OPTIONS]`
 | `--dry-run` | boolean | default: `false` | Validate and hash without mutation. |
 | `--progress` | choice: auto \| plain \| off | default: `auto` | Progress display: auto, plain, or off. |
 | `--require-qualified` | boolean | default: `false` | Fail after model load unless resolved provenance is reproducibility-qualified. |
+
+## `raster-upscale benchmark measure`
+
+Time first/warmup/measured inferences. Does not publish a quality floor or Pareto.
+
+Usage: `raster-upscale benchmark measure [OPTIONS]`
+
+| Parameter | Type | Requirement | Description |
+| --- | --- | --- | --- |
+| `--corpus` | file | required | — |
+| `--model, -m` | str | required | — |
+| `--output-root, -o` | path | default: `benchmarks` | Dedicated root for repeated-measurement sessions. |
+| `--device` | str | default: `auto` | — |
+| `--dtype` | str | default: `auto` | — |
+| `--seed` | int | default: `42` | — |
+| `--model-path` | file | optional | — |
+| `--case` | str, repeatable | optional | Repeatable exact corpus case id. Same cases for each lane. |
+| `--param` | str, repeatable | optional | — |
+| `--warmup` | int range (>= 0) | default: `2` | Warmup inferences discarded after the first timed sample. |
+| `--repeats` | int range (>= 3) | default: `5` | Measured warm repetitions used for p50/p95. Minimum 3. |
+| `--resume` | directory | optional | Resume this measurement session after exact identity verification. |
+| `--json` | boolean | default: `false` | Emit a machine-result envelope. |
 
 ## `raster-upscale batch`
 
@@ -790,7 +814,7 @@ No description.
 
 Usage: `raster-upscale export COMMAND`
 
-Subcommands: `commercial-challenge`, `nvidia`
+Subcommands: `commercial-challenge`, `nvidia`, `rtx-transfer`
 
 ## `raster-upscale export commercial-challenge`
 
@@ -819,3 +843,20 @@ Usage: `raster-upscale export nvidia [OPTIONS]`
 | `--mac-context, --no-mac-context` | boolean | default: `true` | Include Mac ranking rollup docs for comparison context |
 | `--zip, --no-zip` | boolean | default: `true` | Also write a .zip archive |
 | `--on-conflict` | choice: fail \| skip \| rename \| overwrite | default: `fail` | — |
+
+## `raster-upscale export rtx-transfer`
+
+Build the Mac-bound RTX evidence pack. No answer key, no winner.
+
+Usage: `raster-upscale export rtx-transfer [OPTIONS]`
+
+| Parameter | Type | Requirement | Description |
+| --- | --- | --- | --- |
+| `--full-frame-bundle` | file | required | — |
+| `--tiled-bundle` | file | required | — |
+| `--evaluator-package` | file | required | Blind evaluator ZIP. Must not contain answer-key.json. |
+| `--output, -o` | path | default: `exports/rtx-4080-transfer-v1` | — |
+| `--hardware-receipt` | file | optional | — |
+| `--machine-summary` | file | optional | — |
+| `--case` | str, repeatable | optional | Common case ids for a later CUDA↔MLX comparison. Default: technical-seams. |
+| `--verify-bundles, --skip-verify` | boolean | default: `true` | Verify evidence ZIPs before copy. Default: verify. |

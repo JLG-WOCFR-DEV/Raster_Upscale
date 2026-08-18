@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from raster_upscale.cli import app
 from raster_upscale.conflicts import ConflictError, ConflictPolicy
 from raster_upscale.export import nvidia
 from raster_upscale.export.nvidia import build_nvidia_export
+from raster_upscale.measurement import SourceIdentityRecord, hash_source_tree
 
 
 def test_build_nvidia_export_minimal(tmp_path: Path) -> None:
@@ -35,7 +37,20 @@ def test_build_nvidia_export_minimal(tmp_path: Path) -> None:
     assert (pack / "scripts" / "rtx" / "rtx-4080-day.ps1").is_file()
     assert (pack / "scripts" / "rtx" / "install-pytorch-cuda.ps1").is_file()
     assert (pack / "docs" / "rtx-4080-day.md").is_file()
+    assert (pack / "docs" / "hardware-receipt-v1.md").is_file()
     assert result["zip"] and Path(result["zip"]).is_file()
+    export_manifest = json.loads(
+        (pack / "EXPORT_MANIFEST.json").read_text(encoding="utf-8")
+    )
+    assert export_manifest["schema_version"] == 2
+    source_identity = SourceIdentityRecord.model_validate(
+        export_manifest["source_identity"]
+    )
+    assert source_identity.package_tree_sha256
+    assert export_manifest["payload_tree_sha256"] == hash_source_tree(
+        pack,
+        exclude_relative_paths=("EXPORT_MANIFEST.json",),
+    )
     html = (pack / "START.html").read_text(encoding="utf-8")
     assert "Export / Test NVIDIA" in html
     assert "RUN_ME.ps1" in html

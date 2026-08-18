@@ -45,6 +45,10 @@ remplacent pas les gates normatifs `G0` à `G4` de la roadmap ; le gate normatif
 
 ### NG0 — Baseline de reprise
 
+- **État Windows (15 août 2026) :** gate automatisé exécuté sur Python 3.13.7 :
+  générateurs, Ruff, slice mypy strict et `pip check` verts ; suite complète à 462 tests
+  réussis, 2 skips autorisés et 82,19 % de couverture. Les `--basetemp` locaux sont ignorés
+  explicitement ; les répertoires inaccessibles restent hors Git, sans nettoyage forcé.
 - **Propriétaire :** `LUNA`
 - **Effort :** `high`
 - **Charge :** `S`
@@ -58,6 +62,11 @@ remplacent pas les gates normatifs `G0` à `G4` de la roadmap ; le gate normatif
 
 ### NG1 — Empreinte matérielle et contrat de mesure S10
 
+- **État Windows (15 août 2026) :** contrat et intégration technique implémentés : identité
+  source exacte, reçus `inventory`/`execution`, cache runtime v2, schémas run/session v6,
+  mémoire CUDA typée, validation autonome de la qualification et vérification bundle. Le
+  collecteur d'exécution est vérifié sur la RTX 4080 locale. Le runner répété et toute
+  publication p50/p95 restent NG2.
 - **Propriétaire :** `SOL`
 - **Effort :** `xhigh`
 - **Charge :** `L`
@@ -79,6 +88,11 @@ remplacent pas les gates normatifs `G0` à `G4` de la roadmap ; le gate normatif
 
 ### NG2 — Runner RTX répété et preuve technique
 
+- **État Windows (18 août 2026) :** runner et runbook exécutés sur la RTX 4080
+  locale (`scripts/rtx/realplksr-repeated.ps1 -SkipDownload`). p50/p95 publiés
+  uniquement depuis `benchmarks/rtx-4080/realplksr-repeated/machine-summary.json`
+  pour 160×120→640×480, warmup=2, measured=5, BF16, driver 610.62. Le checkout
+  était `git_dirty=true`. Pas de Pareto, pas de plancher qualité, pas d'énergie.
 - **Propriétaire :** `LUNA` pour le runner, `SOL` pour la revue du protocole
 - **Effort :** `high` puis `xhigh`
 - **Charge :** `M`
@@ -93,6 +107,11 @@ remplacent pas les gates normatifs `G0` à `G4` de la roadmap ; le gate normatif
 
 ### NG3 — Calibration seams et déterminisme
 
+- **État Windows (18 août 2026) :** protocole figé `seam-calibration-v1`,
+  générateur de mires, split calibration/holdout, replay bit-exact du détecteur
+  et étude `not-a-gate`. Observation RTX tiled `technical-seams` enregistrée
+  sans servir au seuil. Revue visuelle humaine et claim `deterministic` restent
+  ouverts.
 - **Propriétaire :** `SOL`
 - **Effort :** `xhigh`
 - **Charge :** `L`
@@ -108,6 +127,10 @@ remplacent pas les gates normatifs `G0` à `G4` de la roadmap ; le gate normatif
 
 ### NG4 — Consolidation du smoke Real-PLKSR et transfert macOS
 
+- **État Windows (18 août 2026) :** paquet `exports/rtx-4080-transfer-v1/`
+  (bundles vérifiés ici, evaluator aveugle, reçu redacted, `winner=null`).
+  Workspace local full/tiled sur `technical-seams` pour inspection, pas pour
+  voter. La vérification hors machine et les votes restent un gate Mac.
 - **Propriétaire :** `LUNA`
 - **Effort :** `high`
 - **Charge :** `M` + gate Mac

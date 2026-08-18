@@ -3,7 +3,7 @@ from __future__ import annotations
 import io
 import subprocess
 from pathlib import Path
-from types import SimpleNamespace
+from types import ModuleType, SimpleNamespace
 
 import pytest
 from PIL import Image, ImageCms
@@ -103,6 +103,110 @@ def test_pisasr_configuration_helpers_validate_precision_paths_and_arguments(
 def test_pisasr_engine_rejects_non_cuda_before_loading_dependencies(tmp_path: Path) -> None:
     with pytest.raises(pisa.PiSAConfigurationError, match="requires CUDA"):
         pisa.PiSAEngine(_load_command(tmp_path, device="cpu"))
+
+
+def test_pisasr_runtime_and_receipt_resolve_the_same_cuda_device(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    repository = tmp_path / "pisasr-repository"
+    sd21 = tmp_path / "sd21"
+    checkpoint = tmp_path / "checkpoint.pkl"
+    repository.mkdir()
+    sd21.mkdir()
+    checkpoint.write_bytes(b"fixture")
+    monkeypatch.setenv("RASTER_UPSCALE_PISASR_REPO", str(repository))
+    monkeypatch.setenv("RASTER_UPSCALE_PISASR_SD21", str(sd21))
+
+    fake_torch = ModuleType("torch")
+    fake_torch.version = SimpleNamespace(cuda="13.0")
+    fake_torch.manual_seed = lambda _seed: None
+    fake_torch.cuda = SimpleNamespace(
+        is_available=lambda: True,
+        get_device_name=lambda _index: "Fixture RTX",
+        manual_seed_all=lambda _seed: None,
+        reset_peak_memory_stats=lambda: None,
+        synchronize=lambda: None,
+        empty_cache=lambda: None,
+    )
+    torchvision = ModuleType("torchvision")
+    transforms = ModuleType("torchvision.transforms")
+    tv_functional = ModuleType("torchvision.transforms.functional")
+    torchvision.__path__ = []
+    transforms.__path__ = []
+    transforms.functional = tv_functional
+    torchvision.transforms = transforms
+    upstream = ModuleType("pisasr")
+
+    class FakePiSASR:
+        def __init__(self, _args: object) -> None:
+            self.evaluating = False
+
+        def set_eval(self) -> None:
+            self.evaluating = True
+
+    upstream.PiSASR_eval = FakePiSASR
+    src_package = ModuleType("src")
+    my_utils = ModuleType("src.my_utils")
+    wavelet = ModuleType("src.my_utils.wavelet_color_fix")
+    src_package.__path__ = []
+    my_utils.__path__ = []
+    wavelet.adain_color_fix = lambda *, target, source: target
+    wavelet.wavelet_color_fix = lambda *, target, source: target
+    for name, module in (
+        ("torch", fake_torch),
+        ("torchvision", torchvision),
+        ("torchvision.transforms", transforms),
+        ("torchvision.transforms.functional", tv_functional),
+        ("pisasr", upstream),
+        ("src", src_package),
+        ("src.my_utils", my_utils),
+        ("src.my_utils.wavelet_color_fix", wavelet),
+    ):
+        monkeypatch.setitem(pisa.sys.modules, name, module)
+
+    receipt_arguments: dict[str, object] = {}
+    receipt = SimpleNamespace(model_dump=lambda **_kwargs: {})
+
+    def collect_receipt(**kwargs: object) -> SimpleNamespace:
+        receipt_arguments.update(kwargs)
+        return receipt
+
+    monkeypatch.setattr(pisa, "collect_hardware_receipt", collect_receipt)
+    monkeypatch.setattr(pisa, "_git_revision", lambda _repository: None)
+    monkeypatch.setattr(pisa, "_resolved_model_revision", lambda _directory: None)
+    monkeypatch.setattr(pisa, "_cuda_driver_version", lambda: "610.62")
+    monkeypatch.setattr(
+        pisa,
+        "fingerprint_path",
+        lambda *_args, **_kwargs: SimpleNamespace(),
+    )
+    monkeypatch.setattr(pisa, "runtime_provenance_payload", lambda **_kwargs: {})
+    command = _load_command(
+        tmp_path,
+        model_path=str(checkpoint),
+        manifest={
+            "model": {"implementation": {"revision": ""}},
+            "runtime": {
+                "id": "pisasr-pytorch",
+                "framework": "pytorch",
+                "execution": "external-worker",
+                "conversion": {},
+                "cache": {},
+            },
+        },
+    )
+    original_directory = Path.cwd()
+    original_sys_path = list(pisa.sys.path)
+    try:
+        engine = pisa.PiSAEngine(command)
+    finally:
+        pisa.os.chdir(original_directory)
+        pisa.sys.path[:] = original_sys_path
+
+    assert engine.runtime_resolution["device"] == "cuda:0"
+    assert receipt_arguments["resolved_device"] == "cuda:0"
+    assert engine.runtime_resolution["device"] == receipt_arguments["resolved_device"]
 
 
 def test_pisasr_run_request_writes_success_and_failure_responses(tmp_path: Path) -> None:
@@ -229,6 +333,7 @@ def test_pisasr_infer_contract_with_mocked_torch_runtime(tmp_path: Path) -> None
         assert result.info.get("icc_profile") == profile
     assert color_calls == [((64, 64), (64, 64))]
     assert metrics["upstream_inference_seconds"] == 0.25
+    assert metrics["gpu_peak_memory_bytes"] == 16 * 1024 * 1024
     assert metrics["gpu_peak_memory_mb"] == 16.0
     assert metrics["input_was_pre_enlarged"] is True
     assert metrics["persistent_request_index"] == 1

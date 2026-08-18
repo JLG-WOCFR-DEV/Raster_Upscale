@@ -5,6 +5,7 @@ __pycache__/
 .venv/
 .venvs/
 .pytest_cache/
+/.tmp-*/
 .ruff_cache/
 .coverage
 .coverage.*

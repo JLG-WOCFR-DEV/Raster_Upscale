@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+import pytest
 from PIL import Image
 
 from raster_upscale.adapters.base import (
@@ -15,10 +16,12 @@ from raster_upscale.adapters.base import (
 )
 from raster_upscale.adapters.registry import AdapterRegistry
 from raster_upscale.benchmark.runner import BenchmarkRunner
+from raster_upscale.benchmark.schema import BenchmarkSessionRecord
 from raster_upscale.corpus.generate import generate_smoke_corpus
 from raster_upscale.image.io import save_with_source_metadata
 from raster_upscale.manifests.schema import AdapterKind, ModelManifest
 from raster_upscale.runs.orchestrator import RunOrchestrator
+from raster_upscale.runs.schema import RunRecord
 
 
 class CountingAdapter(ModelAdapter):
@@ -90,9 +93,46 @@ def test_benchmark_reuses_one_loaded_model(tmp_path: Path) -> None:
     assert session.model_session["reuse_count"] == 2
     assert session.model_session["load_seconds"] >= 0
     assert session.model_session["unload_seconds"] >= 0
+    assert session.hardware_receipt is not None
+    assert session.hardware_receipt.scope == "execution"
+    assert session.hardware_receipt.backend_family == "cpu"
+    assert session.model_session["hardware_receipt"]["receipt_sha256"] == (
+        session.hardware_receipt.receipt_sha256
+    )
 
     for result in session.results:
         run = json.loads((directory / result.run_directory / "run.json").read_text())
         assert run["adapter_metrics"]["model_session_reused"] is True
         assert run["timings"]["load_seconds"] == 0
         assert run["timings"]["unload_seconds"] == 0
+        assert run["hardware_receipt"]["receipt_sha256"] == (
+            session.hardware_receipt.receipt_sha256
+        )
+        assert run["measurement_qualification"]["status"] == "not-measured"
+
+    qualified = {
+        "profile_id": "s10-warm-v1",
+        "status": "qualified",
+        "reasons": [],
+        "warnings": [],
+    }
+    session_payload = session.model_dump(mode="json")
+    session_payload["measurement_qualification"] = qualified
+    BenchmarkSessionRecord.model_validate(session_payload)
+    without_receipt = {**session_payload, "hardware_receipt": None}
+    with pytest.raises(ValueError, match="qualified measurement requires a hardware receipt"):
+        BenchmarkSessionRecord.model_validate(without_receipt)
+
+    mismatched_runtime = json.loads(json.dumps(session_payload))
+    mismatched_runtime["runtime"]["resolved"]["provider"] = "different-provider"
+    with pytest.raises(ValueError, match="receipt provider"):
+        BenchmarkSessionRecord.model_validate(mismatched_runtime)
+
+    run_payload = json.loads(
+        (directory / session.results[0].run_directory / "run.json").read_text()
+    )
+    run_payload["measurement_qualification"] = qualified
+    RunRecord.model_validate(run_payload)
+    run_payload["hardware_receipt"] = None
+    with pytest.raises(ValueError, match="qualified measurement requires a hardware receipt"):
+        RunRecord.model_validate(run_payload)

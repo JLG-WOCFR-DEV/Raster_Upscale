@@ -1,0 +1,495 @@
+{
+  "$defs": {
+    "PerformanceProtocolRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "clock": {
+          "const": "time.perf_counter",
+          "default": "time.perf_counter",
+          "title": "Clock",
+          "type": "string"
+        },
+        "cuda_synchronization": {
+          "enum": [
+            "before-and-after",
+            "not-applicable",
+            "missing"
+          ],
+          "title": "Cuda Synchronization",
+          "type": "string"
+        },
+        "first_inference_count": {
+          "const": 1,
+          "default": 1,
+          "title": "First Inference Count",
+          "type": "integer"
+        },
+        "measured_count": {
+          "minimum": 3,
+          "title": "Measured Count",
+          "type": "integer"
+        },
+        "percentile_method": {
+          "const": "linear-interpolation",
+          "default": "linear-interpolation",
+          "title": "Percentile Method",
+          "type": "string"
+        },
+        "timing_scope": {
+          "const": "adapter-infer",
+          "default": "adapter-infer",
+          "title": "Timing Scope",
+          "type": "string"
+        },
+        "warmup_count": {
+          "minimum": 0,
+          "title": "Warmup Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "cuda_synchronization",
+        "warmup_count",
+        "measured_count"
+      ],
+      "title": "PerformanceProtocolRecord",
+      "type": "object"
+    },
+    "PublishedTimingRow": {
+      "additionalProperties": false,
+      "description": "Warm p50/p95 published only with the exact measurement identity.",
+      "properties": {
+        "case_id": {
+          "minLength": 1,
+          "title": "Case Id",
+          "type": "string"
+        },
+        "driver_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Driver Version"
+        },
+        "input_height": {
+          "minimum": 1,
+          "title": "Input Height",
+          "type": "integer"
+        },
+        "input_width": {
+          "minimum": 1,
+          "title": "Input Width",
+          "type": "integer"
+        },
+        "measured_count": {
+          "minimum": 3,
+          "title": "Measured Count",
+          "type": "integer"
+        },
+        "measurement_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Measurement Sha256",
+          "type": "string"
+        },
+        "model_id": {
+          "minLength": 1,
+          "title": "Model Id",
+          "type": "string"
+        },
+        "output_height": {
+          "minimum": 1,
+          "title": "Output Height",
+          "type": "integer"
+        },
+        "output_megapixels_per_second_at_p50_latency": {
+          "minimum": 0,
+          "title": "Output Megapixels Per Second At P50 Latency",
+          "type": "number"
+        },
+        "output_width": {
+          "minimum": 1,
+          "title": "Output Width",
+          "type": "integer"
+        },
+        "qualification_reasons": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Qualification Reasons",
+          "type": "array"
+        },
+        "qualification_status": {
+          "enum": [
+            "qualified",
+            "unqualified"
+          ],
+          "title": "Qualification Status",
+          "type": "string"
+        },
+        "resolved_dtype": {
+          "minLength": 1,
+          "title": "Resolved Dtype",
+          "type": "string"
+        },
+        "tile_overlap": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tile Overlap"
+        },
+        "tile_size": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tile Size"
+        },
+        "warm_p50_seconds": {
+          "minimum": 0,
+          "title": "Warm P50 Seconds",
+          "type": "number"
+        },
+        "warm_p95_seconds": {
+          "minimum": 0,
+          "title": "Warm P95 Seconds",
+          "type": "number"
+        },
+        "warmup_count": {
+          "minimum": 0,
+          "title": "Warmup Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "case_id",
+        "model_id",
+        "resolved_dtype",
+        "input_width",
+        "input_height",
+        "output_width",
+        "output_height",
+        "warmup_count",
+        "measured_count",
+        "warm_p50_seconds",
+        "warm_p95_seconds",
+        "output_megapixels_per_second_at_p50_latency",
+        "qualification_status",
+        "measurement_sha256"
+      ],
+      "title": "PublishedTimingRow",
+      "type": "object"
+    },
+    "RepeatedMeasurementCaseIndex": {
+      "additionalProperties": false,
+      "properties": {
+        "case_id": {
+          "minLength": 1,
+          "title": "Case Id",
+          "type": "string"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        },
+        "measurement_path": {
+          "title": "Measurement Path",
+          "type": "string"
+        },
+        "output_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Output Path"
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "complete",
+            "failed"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "case_id",
+        "status",
+        "measurement_path"
+      ],
+      "title": "RepeatedMeasurementCaseIndex",
+      "type": "object"
+    }
+  },
+  "$id": "https://raster-upscale.local/schemas/repeated-measurement-session-v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "case_ids": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Case Ids",
+      "type": "array"
+    },
+    "cases": {
+      "items": {
+        "$ref": "#/$defs/RepeatedMeasurementCaseIndex"
+      },
+      "title": "Cases",
+      "type": "array"
+    },
+    "completed_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Completed At"
+    },
+    "corpus_id": {
+      "minLength": 1,
+      "title": "Corpus Id",
+      "type": "string"
+    },
+    "corpus_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Corpus Sha256",
+      "type": "string"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "device": {
+      "minLength": 1,
+      "title": "Device",
+      "type": "string"
+    },
+    "document_type": {
+      "const": "repeated-measurement-session",
+      "default": "repeated-measurement-session",
+      "title": "Document Type",
+      "type": "string"
+    },
+    "driver_version": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Driver Version"
+    },
+    "gpu_name": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Gpu Name"
+    },
+    "hardware_identity_sha256": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Hardware Identity Sha256"
+    },
+    "hardware_receipt_sha256": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Hardware Receipt Sha256"
+    },
+    "identity_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Identity Sha256",
+      "type": "string"
+    },
+    "model_id": {
+      "minLength": 1,
+      "title": "Model Id",
+      "type": "string"
+    },
+    "parameters": {
+      "additionalProperties": true,
+      "title": "Parameters",
+      "type": "object"
+    },
+    "protocol": {
+      "$ref": "#/$defs/PerformanceProtocolRecord"
+    },
+    "published_timings": {
+      "items": {
+        "$ref": "#/$defs/PublishedTimingRow"
+      },
+      "title": "Published Timings",
+      "type": "array"
+    },
+    "reasons": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Reasons",
+      "type": "array"
+    },
+    "requested_dtype": {
+      "minLength": 1,
+      "title": "Requested Dtype",
+      "type": "string"
+    },
+    "resolved_dtype": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Resolved Dtype"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "session_id": {
+      "minLength": 1,
+      "title": "Session Id",
+      "type": "string"
+    },
+    "source_identity_sha256": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Source Identity Sha256"
+    },
+    "status": {
+      "enum": [
+        "running",
+        "succeeded",
+        "partial",
+        "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "tile_overlap": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tile Overlap"
+    },
+    "tile_size": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tile Size"
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    }
+  },
+  "required": [
+    "session_id",
+    "created_at",
+    "status",
+    "identity_sha256",
+    "model_id",
+    "device",
+    "requested_dtype",
+    "corpus_id",
+    "corpus_sha256",
+    "case_ids",
+    "protocol"
+  ],
+  "title": "RepeatedMeasurementSessionRecord",
+  "type": "object"
+}

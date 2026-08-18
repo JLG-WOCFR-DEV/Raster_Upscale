@@ -4,10 +4,11 @@ import time
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from raster_upscale.adapters.base import ModelAdapter
 from raster_upscale.manifests.schema import ModelManifest
+from raster_upscale.measurement import HardwareReceiptRecord
 from raster_upscale.models.provenance import ReproducibilityRecord
 from raster_upscale.runs.runtime import RuntimeResolutionRecord
 from raster_upscale.runs.runtime_cache import (
@@ -31,10 +32,11 @@ class ModelSession:
     model_path: Path | None
     model_path_sha256: str | None
     model_security: dict[str, Any] | None
-    reproducibility_status: str
+    reproducibility_status: Literal["qualified", "unqualified"]
     provenance: ReproducibilityRecord
     runtime: RuntimeResolutionRecord
     runtime_cache: RuntimeCacheIdentity
+    hardware_receipt: HardwareReceiptRecord | None
     runtime_cache_directory: Path | None
     directory: Path
     load_seconds: float

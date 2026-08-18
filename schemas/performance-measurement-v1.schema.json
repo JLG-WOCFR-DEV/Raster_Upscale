@@ -1,0 +1,467 @@
+{
+  "$defs": {
+    "BackendFamily": {
+      "enum": [
+        "cpu",
+        "cuda",
+        "mlx",
+        "mps",
+        "other"
+      ],
+      "title": "BackendFamily",
+      "type": "string"
+    },
+    "MeasurementQualificationRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "profile_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Profile Id"
+        },
+        "reasons": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Reasons",
+          "type": "array"
+        },
+        "status": {
+          "$ref": "#/$defs/MeasurementQualificationStatus",
+          "default": "not-measured"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "title": "MeasurementQualificationRecord",
+      "type": "object"
+    },
+    "MeasurementQualificationStatus": {
+      "enum": [
+        "not-measured",
+        "unqualified",
+        "qualified"
+      ],
+      "title": "MeasurementQualificationStatus",
+      "type": "string"
+    },
+    "PerformanceMeasurementStatus": {
+      "enum": [
+        "incomplete",
+        "complete"
+      ],
+      "title": "PerformanceMeasurementStatus",
+      "type": "string"
+    },
+    "PerformanceProtocolRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "clock": {
+          "const": "time.perf_counter",
+          "default": "time.perf_counter",
+          "title": "Clock",
+          "type": "string"
+        },
+        "cuda_synchronization": {
+          "enum": [
+            "before-and-after",
+            "not-applicable",
+            "missing"
+          ],
+          "title": "Cuda Synchronization",
+          "type": "string"
+        },
+        "first_inference_count": {
+          "const": 1,
+          "default": 1,
+          "title": "First Inference Count",
+          "type": "integer"
+        },
+        "measured_count": {
+          "minimum": 3,
+          "title": "Measured Count",
+          "type": "integer"
+        },
+        "percentile_method": {
+          "const": "linear-interpolation",
+          "default": "linear-interpolation",
+          "title": "Percentile Method",
+          "type": "string"
+        },
+        "timing_scope": {
+          "const": "adapter-infer",
+          "default": "adapter-infer",
+          "title": "Timing Scope",
+          "type": "string"
+        },
+        "warmup_count": {
+          "minimum": 0,
+          "title": "Warmup Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "cuda_synchronization",
+        "warmup_count",
+        "measured_count"
+      ],
+      "title": "PerformanceProtocolRecord",
+      "type": "object"
+    },
+    "PerformanceSampleRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "allocated_memory_bytes": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Allocated Memory Bytes"
+        },
+        "index": {
+          "minimum": 0,
+          "title": "Index",
+          "type": "integer"
+        },
+        "infer_seconds": {
+          "exclusiveMinimum": 0,
+          "title": "Infer Seconds",
+          "type": "number"
+        },
+        "output_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Output Sha256"
+        },
+        "phase": {
+          "enum": [
+            "first",
+            "warmup",
+            "measured"
+          ],
+          "title": "Phase",
+          "type": "string"
+        }
+      },
+      "required": [
+        "phase",
+        "index",
+        "infer_seconds"
+      ],
+      "title": "PerformanceSampleRecord",
+      "type": "object"
+    },
+    "PerformanceSummaryRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "output_megapixels_per_second_at_p50_latency": {
+          "minimum": 0,
+          "title": "Output Megapixels Per Second At P50 Latency",
+          "type": "number"
+        },
+        "warm_p50_seconds": {
+          "minimum": 0,
+          "title": "Warm P50 Seconds",
+          "type": "number"
+        },
+        "warm_p95_seconds": {
+          "minimum": 0,
+          "title": "Warm P95 Seconds",
+          "type": "number"
+        }
+      },
+      "required": [
+        "warm_p50_seconds",
+        "warm_p95_seconds",
+        "output_megapixels_per_second_at_p50_latency"
+      ],
+      "title": "PerformanceSummaryRecord",
+      "type": "object"
+    },
+    "RuntimeCacheIdentityRecord": {
+      "additionalProperties": false,
+      "description": "Portable cache identity embedded in a performance measurement.\n\nThis mirrors the persisted runtime-cache contract without importing the run\npackage, which already depends on measurement records.",
+      "properties": {
+        "isolation": {
+          "title": "Isolation",
+          "type": "string"
+        },
+        "key_fields": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Key Fields",
+          "type": "array"
+        },
+        "key_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Key Sha256"
+        },
+        "key_version": {
+          "default": 2,
+          "enum": [
+            1,
+            2
+          ],
+          "title": "Key Version",
+          "type": "integer"
+        },
+        "material": {
+          "additionalProperties": true,
+          "title": "Material",
+          "type": "object"
+        },
+        "mode": {
+          "title": "Mode",
+          "type": "string"
+        },
+        "reasons": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Reasons",
+          "type": "array"
+        },
+        "scope": {
+          "title": "Scope",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "disabled",
+            "verified",
+            "unverified"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "scope",
+        "mode",
+        "isolation"
+      ],
+      "title": "RuntimeCacheIdentityRecord",
+      "type": "object"
+    }
+  },
+  "$id": "https://raster-upscale.local/schemas/performance-measurement-v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "backend_family": {
+      "$ref": "#/$defs/BackendFamily"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "document_type": {
+      "const": "performance-measurement",
+      "default": "performance-measurement",
+      "title": "Document Type",
+      "type": "string"
+    },
+    "hardware_identity_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Hardware Identity Sha256",
+      "type": "string"
+    },
+    "hardware_receipt_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Hardware Receipt Sha256",
+      "type": "string"
+    },
+    "input_height": {
+      "minimum": 1,
+      "title": "Input Height",
+      "type": "integer"
+    },
+    "input_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Input Sha256",
+      "type": "string"
+    },
+    "input_width": {
+      "minimum": 1,
+      "title": "Input Width",
+      "type": "integer"
+    },
+    "load_seconds": {
+      "minimum": 0,
+      "title": "Load Seconds",
+      "type": "number"
+    },
+    "measurement_id": {
+      "minLength": 1,
+      "title": "Measurement Id",
+      "type": "string"
+    },
+    "model_id": {
+      "minLength": 1,
+      "title": "Model Id",
+      "type": "string"
+    },
+    "output_height": {
+      "minimum": 1,
+      "title": "Output Height",
+      "type": "integer"
+    },
+    "output_width": {
+      "minimum": 1,
+      "title": "Output Width",
+      "type": "integer"
+    },
+    "protocol": {
+      "$ref": "#/$defs/PerformanceProtocolRecord"
+    },
+    "provider": {
+      "minLength": 1,
+      "title": "Provider",
+      "type": "string"
+    },
+    "qualification": {
+      "$ref": "#/$defs/MeasurementQualificationRecord"
+    },
+    "resolved_dtype": {
+      "minLength": 1,
+      "title": "Resolved Dtype",
+      "type": "string"
+    },
+    "runtime_cache": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RuntimeCacheIdentityRecord"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "samples": {
+      "items": {
+        "$ref": "#/$defs/PerformanceSampleRecord"
+      },
+      "title": "Samples",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "source_identity_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Source Identity Sha256",
+      "type": "string"
+    },
+    "status": {
+      "$ref": "#/$defs/PerformanceMeasurementStatus"
+    },
+    "summary": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PerformanceSummaryRecord"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "tile_overlap": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tile Overlap"
+    },
+    "tile_size": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tile Size"
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    }
+  },
+  "required": [
+    "measurement_id",
+    "created_at",
+    "status",
+    "qualification",
+    "backend_family",
+    "hardware_receipt_sha256",
+    "hardware_identity_sha256",
+    "source_identity_sha256",
+    "model_id",
+    "input_sha256",
+    "input_width",
+    "input_height",
+    "output_width",
+    "output_height",
+    "provider",
+    "resolved_dtype",
+    "load_seconds",
+    "protocol"
+  ],
+  "title": "PerformanceMeasurementRecord",
+  "type": "object"
+}

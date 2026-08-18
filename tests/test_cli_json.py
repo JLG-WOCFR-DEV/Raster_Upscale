@@ -64,6 +64,15 @@ def _failure_payload(result, *, exit_code: int) -> dict:
     return payload
 
 
+def test_doctor_human_output_prints_receipt_scope() -> None:
+    result = CliRunner().invoke(app, ["doctor"], prog_name="raster-upscale")
+
+    assert result.exit_code == 0, result.output
+    assert "Hardware receipts" in result.stdout
+    assert "inventory" in result.stdout
+    assert "inventory ·" in result.stdout
+
+
 def test_doctor_require_cuda_fails_after_emitting_diagnostic(
     monkeypatch,
 ) -> None:

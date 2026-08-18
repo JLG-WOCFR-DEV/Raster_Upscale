@@ -4,12 +4,25 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SerializerFunctionWrapHandler,
+    field_validator,
+    model_serializer,
+    model_validator,
+)
 
 from raster_upscale.contracts.migrations import DocumentKind, migrate_evidence_document
+from raster_upscale.measurement import HardwareReceiptRecord, MeasurementQualificationRecord
 from raster_upscale.models.provenance import (
     ReproducibilityRecord,
     unqualified_reproducibility,
+)
+from raster_upscale.runs.measurement_validation import (
+    revalidate_evidence_serialization,
+    validate_measurement_qualification_contract,
 )
 from raster_upscale.runs.runtime import RuntimeResolutionRecord, unresolved_runtime
 from raster_upscale.runs.runtime_cache import (
@@ -44,7 +57,7 @@ class CaseBenchmarkRecord(StrictModel):
 
 
 class BenchmarkSessionRecord(StrictModel):
-    schema_version: Literal[5] = 5
+    schema_version: Literal[6] = 6
     document_type: Literal["benchmark-session"] = "benchmark-session"
     session_id: str
     created_at: datetime
@@ -74,6 +87,10 @@ class BenchmarkSessionRecord(StrictModel):
         default_factory=lambda: unresolved_runtime_cache(
             "runtime cache has not been resolved"
         )
+    )
+    hardware_receipt: HardwareReceiptRecord | None = None
+    measurement_qualification: MeasurementQualificationRecord = Field(
+        default_factory=MeasurementQualificationRecord
     )
     seed: int | None
     parameters: dict[str, Any] = Field(default_factory=dict)
@@ -108,4 +125,17 @@ class BenchmarkSessionRecord(StrictModel):
             raise ValueError("qualified reproducibility cannot contain failure reasons")
         if self.reproducibility_status == "unqualified" and not self.provenance.reasons:
             raise ValueError("unqualified reproducibility requires at least one reason")
+        validate_measurement_qualification_contract(
+            qualification=self.measurement_qualification,
+            hardware_receipt=self.hardware_receipt,
+            runtime=self.runtime,
+            runtime_cache=self.runtime_cache,
+        )
         return self
+
+    @model_serializer(mode="wrap")
+    def revalidate_before_serialization(
+        self,
+        handler: SerializerFunctionWrapHandler,
+    ) -> Any:
+        return revalidate_evidence_serialization(self, handler)

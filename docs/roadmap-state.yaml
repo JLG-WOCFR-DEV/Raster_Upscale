@@ -2,7 +2,7 @@
 # The normative text lives in docs/ROADMAP_TERRA_LUNA.md.
 # Rendered into STATUS.md by scripts/generate_roadmap_state.py.
 schema_version: 1
-updated: "2026-08-15"
+updated: "2026-08-18"
 items:
   I1: {status: done, date: "2026-08-11", note: "Hardening lot on main; release hash reconcile still a release-time step."}
   I2: {status: done, date: "2026-08-11", note: "Historical MFLUX sessions marked precision_unverified; requested/actual dtype split."}
@@ -19,7 +19,7 @@ items:
   A4: {status: done, date: "2026-08-11", note: "Uniform exit codes."}
   A5: {status: done, date: "2026-08-11", note: "Hashed preflight and --dry-run."}
   A6: {status: done, date: "2026-08-11", note: "Conflict/overwrite policies."}
-  A7: {status: partial, date: "2026-08-13", note: "Multi-asset provenance exists; PiSA/SD2.1 hashes incomplete; MFLUX Metal cache unqualified."}
+  A7: {status: partial, date: "2026-08-15", note: "Exact app source identity, hardware receipts v1 and runtime cache v2 are implemented; PiSA/SD2.1 asset hashes and the MFLUX Metal cache gate remain incomplete."}
   A8: {status: deferred, date: "2026-08-11", note: "Local immutable artefacts exist; GitHub immutable releases deferred by owner."}
   A9: {status: done, date: "2026-08-11", note: "Model vs runtime contracts separated."}
   A10: {status: done, date: "2026-08-11", note: "Bundle privacy profiles."}
@@ -47,15 +47,15 @@ items:
   P4: {status: open, date: "2026-08-13", note: "Explainable advisor waits for G4."}
   S0: {status: done, date: "2026-08-13", note: "Admission gate live. VOSR and AuraSR-v2 reports are research-external-only."}
   S1: {status: partial, date: "2026-08-13", note: "q8 and 7B q8 smokes exist. Controlled fp16/bf16/q8 replay still open."}
-  S2: {status: partial, date: "2026-08-15", note: "RTX 4080 Real-PLKSR BF16 full/tiled smoke and local bundle verification done. Real-ESRGAN control, shared corpus and off-box verification remain."}
-  S3: {status: partial, date: "2026-08-15", note: "Real tiled CUDA outputs now exist. Repetitions, deterministic tolerance and seam calibration remain open."}
+  S2: {status: partial, date: "2026-08-18", note: "RTX smoke, local verify, transfer pack and common-case workspace exist. Off-box Mac verify, blind votes and Real-ESRGAN control remain."}
+  S3: {status: partial, date: "2026-08-18", note: "Tiled CUDA outputs and seam-calibration-v1 instrument study exist. Holdout unused. No pass/fail, no tiled determinism claim, human review still required."}
   S4: {status: partial, date: "2026-08-13", note: "Preregistration exists. Owner deferred raters: OCR is the document-task judge. Not S4, not G4."}
   S5: {status: partial, date: "2026-08-13", note: "float64 ICC protocol + Mac SeedVR2 chart. No 16-bit delivery, no CUDA colour."}
   S6: {status: partial, date: "2026-08-13", note: "Glyph and line charts published as hallucination-charts-v1. Faces/textures/human missing."}
   S7: {status: partial, date: "2026-08-13", note: "48-case spec + Lanczos 48/48. SeedVR2 executed on 6 text-ui medoids only. Holdout unused."}
   S8: {status: partial, date: "2026-08-13", note: "Real EN/FR scale-gate holds. Synthetic text-ui ×4 agrees Seed; ×2 mid/severe n=1 disagrees. Digits unstable at ×4."}
   S9: {status: open, date: "2026-08-13", note: "Face proxies exist; not a portrait gate."}
-  S10: {status: partial, date: "2026-08-15", note: "RTX smoke captured load, single-run timings and PyTorch peak allocation. Warm p50/p95, full profiles, quality floor and Pareto remain open."}
+  S10: {status: partial, date: "2026-08-18", note: "RTX 4080 Real-PLKSR p50/p95 published from machine-summary.json on 160x120 smoke cases, n=5, git_dirty. No quality floor, energy or Pareto."}
   S11: {status: open, date: "2026-08-13", note: "Commercial-challenge export exists; no imported Topaz session."}
   S12: {status: open, date: "2026-08-13", note: "Shortlist recalculated at shootout open. No generative product add."}
   U1: {status: open, date: "2026-08-13", note: "Blocked until §7.1 and G4 rules are settled."}

@@ -1,16 +1,25 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import shutil
 import tempfile
 from enum import StrEnum
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from raster_upscale.manifests.schema import AdapterKind, ModelManifest
+from raster_upscale.measurement import HardwareReceiptRecord
+from raster_upscale.measurement.schema import (
+    BackendFamily,
+    ReceiptScope,
+    VerificationStatus,
+    hardware_receipt_missing,
+    runtime_cache_v2_contract_errors,
+)
 from raster_upscale.models.provenance import ReproducibilityRecord
 from raster_upscale.runs.runtime import RuntimeResolutionRecord, RuntimeResolutionStatus
 
@@ -26,7 +35,7 @@ class RuntimeCacheStatus(StrEnum):
 
 
 class RuntimeCacheIdentity(StrictModel):
-    key_version: int = Field(default=1, ge=1)
+    key_version: Literal[1, 2] = 2
     status: RuntimeCacheStatus
     key_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     scope: str
@@ -38,11 +47,31 @@ class RuntimeCacheIdentity(StrictModel):
 
     @model_validator(mode="after")
     def validate_status(self) -> RuntimeCacheIdentity:
+        if self.key_sha256 is not None:
+            expected = runtime_cache_key_sha256(
+                key_version=self.key_version,
+                key_fields=self.key_fields,
+                material=self.material,
+            )
+            if not hmac.compare_digest(self.key_sha256, expected):
+                raise ValueError(
+                    "runtime cache key SHA-256 does not match its canonical material"
+                )
         if self.status is RuntimeCacheStatus.VERIFIED:
             if self.key_sha256 is None:
                 raise ValueError("verified runtime cache requires a key")
             if self.reasons:
                 raise ValueError("verified runtime cache cannot contain failure reasons")
+            if self.key_version == 2:
+                contract_errors = runtime_cache_v2_contract_errors(
+                    key_fields=self.key_fields,
+                    material=self.material,
+                    scope=self.scope,
+                    mode=self.mode,
+                    isolation=self.isolation,
+                )
+                if contract_errors:
+                    raise ValueError("; ".join(contract_errors))
         elif self.status is RuntimeCacheStatus.UNVERIFIED and not self.reasons:
             raise ValueError("unverified runtime cache requires at least one reason")
         elif self.status is RuntimeCacheStatus.DISABLED:
@@ -53,6 +82,7 @@ class RuntimeCacheIdentity(StrictModel):
 
 def disabled_runtime_cache() -> RuntimeCacheIdentity:
     return RuntimeCacheIdentity(
+        key_version=2,
         status=RuntimeCacheStatus.DISABLED,
         scope="request",
         mode="none",
@@ -62,6 +92,7 @@ def disabled_runtime_cache() -> RuntimeCacheIdentity:
 
 def unresolved_runtime_cache(reason: str) -> RuntimeCacheIdentity:
     return RuntimeCacheIdentity(
+        key_version=2,
         status=RuntimeCacheStatus.UNVERIFIED,
         scope="unknown",
         mode="unknown",
@@ -102,6 +133,7 @@ def resolve_runtime_cache_identity(
     provenance: ReproducibilityRecord,
     parameters: dict[str, Any],
     model_path_sha256: str | None,
+    hardware_receipt: HardwareReceiptRecord | None = None,
 ) -> RuntimeCacheIdentity:
     cache = manifest.runtime.cache
     if cache.mode == "none":
@@ -147,6 +179,17 @@ def resolve_runtime_cache_identity(
     if any(not item["sha256"] for item in assets):
         reasons.append("one or more runtime assets lack a content fingerprint")
 
+    effective_device = (
+        resolved.device if resolved is not None else runtime.requested.device
+    )
+    hardware_identity_sha256: str | None = None
+    if _device_family(effective_device) == "cuda":
+        hardware_identity_sha256, receipt_reasons = _hardware_receipt_identity(
+            hardware_receipt,
+            resolved_dtype=resolved.dtype if resolved is not None else runtime.requested.dtype,
+        )
+        reasons.extend(receipt_reasons)
+
     environment = (
         provenance.worker_environment
         if manifest.adapter is AdapterKind.EXTERNAL
@@ -155,10 +198,13 @@ def resolve_runtime_cache_identity(
     if environment is None:
         reasons.append("runtime environment fingerprint is missing")
     environment_hash = environment.sha256 if environment is not None else None
-    driver = _driver_material(
-        resolved.device if resolved is not None else "unknown",
-        environment.details if environment is not None else {},
-    )
+    if _device_family(effective_device) == "cuda":
+        driver = _cuda_driver_material(hardware_identity_sha256)
+    else:
+        driver = _driver_material(
+            effective_device,
+            environment.details if environment is not None else {},
+        )
     if driver["status"] != "verified":
         reasons.append(str(driver["reason"]))
 
@@ -178,8 +224,12 @@ def resolve_runtime_cache_identity(
     else:
         isolation = f"{cache.scope}-{cache.mode}"
 
+    weights = [item for item in assets if item["role"] != "code"]
+    code = [item for item in assets if item["role"] == "code"]
     material: dict[str, Any] = {
-        "weights": assets,
+        "hardware_identity_sha256": hardware_identity_sha256,
+        "weights": weights,
+        "code": code,
         "runtime": {
             "id": resolved.runtime_id if resolved is not None else manifest.runtime.id,
             "framework": resolved.framework if resolved is not None else manifest.runtime.framework,
@@ -201,15 +251,14 @@ def resolve_runtime_cache_identity(
         "tiling": _selected_parameters(parameters, ("tile", "overlap")),
         "shapes": {"profile": "dynamic-per-request"},
     }
-    key_sha256 = _canonical_sha256(
-        {
-            "key_version": 1,
-            "key_fields": list(cache.key_fields),
-            "material": material,
-        }
+    key_sha256 = runtime_cache_key_sha256(
+        key_version=2,
+        key_fields=list(cache.key_fields),
+        material=material,
     )
     unique_reasons = list(dict.fromkeys(reasons))
     return RuntimeCacheIdentity(
+        key_version=2,
         status=(
             RuntimeCacheStatus.UNVERIFIED
             if unique_reasons
@@ -236,9 +285,72 @@ def _selected_parameters(
     }
 
 
+def _hardware_receipt_identity(
+    receipt: HardwareReceiptRecord | Any | None,
+    *,
+    resolved_dtype: str,
+) -> tuple[str | None, list[str]]:
+    """Resolve the immutable CUDA identity used by cache keys.
+
+    The measurement package owns the receipt contract and its canonical hashes.
+    Only the immutable hardware identity is consumed here; timestamps, power
+    state and observed power draw deliberately never enter the cache key.
+    """
+
+    if receipt is None:
+        return None, ["CUDA hardware receipt is missing"]
+    try:
+        typed = (
+            receipt
+            if isinstance(receipt, HardwareReceiptRecord)
+            else HardwareReceiptRecord.model_validate(receipt)
+        )
+    except ValueError as exc:
+        return None, [f"CUDA hardware receipt is incompatible or incomplete: {exc}"]
+    missing = hardware_receipt_missing(typed)
+    if not typed.memory_definitions:
+        missing.append("memory definitions")
+    if typed.status is not VerificationStatus.VERIFIED:
+        missing.append("verified receipt status")
+    if typed.backend_family is not BackendFamily.CUDA:
+        return None, ["CUDA hardware receipt is incompatible: backend is not CUDA"]
+    if typed.scope is not ReceiptScope.EXECUTION:
+        return None, ["CUDA hardware receipt is incompatible: scope is not execution"]
+    if (
+        typed.runtime.resolved_device is None
+        or _device_family(typed.runtime.resolved_device) != "cuda"
+    ):
+        missing.append("CUDA resolved device")
+    if resolved_dtype != "auto" and typed.runtime.resolved_dtype != resolved_dtype:
+        return None, [
+            "CUDA hardware receipt is incompatible: resolved dtype does not match runtime"
+        ]
+    if missing:
+        return None, [
+            "CUDA hardware receipt is incomplete: " + ", ".join(dict.fromkeys(missing))
+        ]
+    return typed.hardware_identity_sha256, []
+
+
+def _cuda_driver_material(identity: str | None) -> dict[str, Any]:
+    if identity is None:
+        return {
+            "family": "cuda",
+            "status": "unverified",
+            "reason": "CUDA cache identity requires a verified hardware receipt",
+        }
+    return {
+        "family": "cuda",
+        "status": "verified",
+        "source": "hardware-receipt",
+        "hardware_identity_sha256": identity,
+    }
+
+
 def _driver_material(device: str, details: dict[str, Any]) -> dict[str, Any]:
     family = device.lower().split(":", maxsplit=1)[0]
-    runtime = details.get("runtime") if isinstance(details.get("runtime"), dict) else {}
+    runtime_value = details.get("runtime")
+    runtime: dict[str, Any] = runtime_value if isinstance(runtime_value, dict) else {}
     base = {
         "family": family,
         "os_release": details.get("os_release"),
@@ -281,11 +393,58 @@ def _driver_material(device: str, details: dict[str, Any]) -> dict[str, Any]:
     return {**base, "status": "verified"}
 
 
+def _device_family(value: str) -> str:
+    return value.lower().split(":", maxsplit=1)[0]
+
+
+def runtime_cache_key_sha256(
+    *,
+    key_version: int,
+    key_fields: list[str],
+    material: dict[str, Any],
+) -> str:
+    """Hash runtime-cache material with the selected immutable key contract."""
+
+    if key_version == 1:
+        envelope = _runtime_cache_key_v1(key_fields=key_fields, material=material)
+    elif key_version == 2:
+        envelope = _runtime_cache_key_v2(key_fields=key_fields, material=material)
+    else:
+        raise ValueError(f"unsupported runtime cache key version: {key_version}")
+    return _canonical_sha256(envelope)
+
+
+def _runtime_cache_key_v1(
+    *,
+    key_fields: list[str],
+    material: dict[str, Any],
+) -> dict[str, Any]:
+    # Historical v1 records used this exact envelope. Keep it byte-compatible.
+    return {
+        "key_version": 1,
+        "key_fields": list(key_fields),
+        "material": material,
+    }
+
+
+def _runtime_cache_key_v2(
+    *,
+    key_fields: list[str],
+    material: dict[str, Any],
+) -> dict[str, Any]:
+    return {
+        "key_version": 2,
+        "key_fields": list(key_fields),
+        "material": material,
+    }
+
+
 def _canonical_sha256(value: Any) -> str:
     payload = json.dumps(
         value,
         sort_keys=True,
         separators=(",", ":"),
         ensure_ascii=False,
+        allow_nan=False,
     ).encode("utf-8")
     return hashlib.sha256(payload).hexdigest()

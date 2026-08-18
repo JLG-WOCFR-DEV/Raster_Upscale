@@ -54,6 +54,12 @@ def test_diagnostics_service_has_stable_shape_without_optional_packages(
         "mps_available": False,
         "mlx_available": False,
     }
+    assert payload["source_identity"]["source_identity_sha256"]
+    assert [receipt["backend_family"] for receipt in payload["hardware_receipts"]] == [
+        "cpu"
+    ]
+    assert payload["hardware_receipts"][0]["scope"] == "inventory"
+    assert payload["hardware_receipt_errors"] == []
     assert payload["model_cache"] == str(tmp_path / "models")
 
 

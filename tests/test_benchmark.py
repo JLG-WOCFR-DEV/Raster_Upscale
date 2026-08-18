@@ -12,6 +12,11 @@ from raster_upscale.jobs.cancellation import CancellationToken, JobInterrupted
 from raster_upscale.jobs.fingerprint import build_job_fingerprint
 from raster_upscale.jobs.journal import load_job_journal
 from raster_upscale.jobs.schema import JobState
+from raster_upscale.measurement import (
+    HardwareReceiptRecord,
+    canonical_sha256,
+    hardware_identity_material,
+)
 from raster_upscale.planning import build_benchmark_plan
 from raster_upscale.runs.schema import RunStatus
 
@@ -39,7 +44,7 @@ def test_batch_benchmark_creates_aggregate_report(tmp_path: Path) -> None:
     assert session.requested_dtype == "uint8"
     assert session.actual_dtype == "uint8"
     assert session.precision_status == "verified"
-    assert session.schema_version == 5
+    assert session.schema_version == 6
     assert session.runtime_cache.status == "disabled"
     assert (session_directory / "session.json").is_file()
     assert (session_directory / "summary.json").is_file()
@@ -224,6 +229,145 @@ def test_benchmark_resume_invalidates_success_when_output_hash_changed(
         "succeeded",
     ]
     assert "SHA-256 differs" in attempts[1]["error"]
+
+
+def test_partial_v5_resume_reruns_success_without_current_hardware_receipt(
+    tmp_path: Path,
+) -> None:
+    manifest_path, output_root, plan = _interrupted_benchmark(tmp_path, "legacy-v5")
+    session_directory = next(output_root.iterdir())
+    session_path = session_directory / "session.json"
+    legacy_session = json.loads(session_path.read_text(encoding="utf-8"))
+    first_result = legacy_session["results"][0]
+    first_run_directory = first_result["run_directory"]
+    legacy_session["schema_version"] = 5
+    legacy_session.pop("hardware_receipt", None)
+    legacy_session.pop("measurement_qualification", None)
+    legacy_session["runtime_cache"]["key_version"] = 1
+    legacy_session["model_session"].pop("hardware_receipt", None)
+    session_path.write_text(json.dumps(legacy_session), encoding="utf-8")
+
+    run_path = session_directory / first_run_directory / "run.json"
+    legacy_run = json.loads(run_path.read_text(encoding="utf-8"))
+    legacy_run["schema_version"] = 5
+    legacy_run.pop("hardware_receipt", None)
+    legacy_run.pop("measurement_qualification", None)
+    legacy_run["runtime_cache"]["key_version"] = 1
+    legacy_run["memory"].pop("accelerator_metrics", None)
+    run_path.write_text(json.dumps(legacy_run), encoding="utf-8")
+
+    session, _ = BenchmarkRunner().run(
+        corpus_manifest=manifest_path,
+        model_id="lanczos",
+        output_root=output_root,
+        device="cpu",
+        dtype="uint8",
+        seed=42,
+        parameters={},
+        limit=2,
+        preflight_plan_hash=plan.plan_hash,
+        job_fingerprint=build_job_fingerprint(plan),
+        resume_session=session_directory,
+    )
+
+    assert session.results[0].run_directory != first_run_directory
+    attempts = session.model_session["case_attempts"][first_result["case_id"]]
+    assert [attempt["status"] for attempt in attempts] == [
+        "succeeded",
+        "invalidated",
+        "succeeded",
+    ]
+    assert "hardware receipt" in attempts[1]["error"]
+
+
+def test_partial_resume_reruns_success_when_hardware_identity_changes(
+    tmp_path: Path,
+) -> None:
+    manifest_path, output_root, plan = _interrupted_benchmark(tmp_path, "hardware")
+    session_directory = next(output_root.iterdir())
+    interrupted = json.loads((session_directory / "session.json").read_text("utf-8"))
+    first_result = interrupted["results"][0]
+    first_run_directory = first_result["run_directory"]
+    runner = BenchmarkRunner()
+    open_session = runner.orchestrator.open_session
+
+    def open_with_changed_hardware(*args, **kwargs):
+        model_session = open_session(*args, **kwargs)
+        receipt = model_session.hardware_receipt
+        assert receipt is not None
+        changed_host = receipt.host.model_copy(update={"machine": "CHANGED-MACHINE"})
+        draft = receipt.model_copy(update={"host": changed_host})
+        hardware_sha256 = canonical_sha256(hardware_identity_material(draft))
+        payload = receipt.model_dump(mode="json")
+        payload["host"]["machine"] = "CHANGED-MACHINE"
+        payload["hardware_identity_sha256"] = hardware_sha256
+        payload.pop("receipt_sha256")
+        payload["receipt_sha256"] = canonical_sha256(payload)
+        model_session.hardware_receipt = HardwareReceiptRecord.model_validate(payload)
+        return model_session
+
+    with patch.object(
+        runner.orchestrator,
+        "open_session",
+        side_effect=open_with_changed_hardware,
+    ):
+        session, _ = runner.run(
+            corpus_manifest=manifest_path,
+            model_id="lanczos",
+            output_root=output_root,
+            device="cpu",
+            dtype="uint8",
+            seed=42,
+            parameters={},
+            limit=2,
+            preflight_plan_hash=plan.plan_hash,
+            job_fingerprint=build_job_fingerprint(plan),
+            resume_session=session_directory,
+        )
+
+    assert session.results[0].run_directory != first_run_directory
+    attempts = session.model_session["case_attempts"][first_result["case_id"]]
+    assert "hardware identity differs" in attempts[1]["error"]
+
+
+def test_resume_resets_prior_measurement_qualification(tmp_path: Path) -> None:
+    manifest_path, output_root, plan = _interrupted_benchmark(tmp_path, "qualification")
+    session_directory = next(output_root.iterdir())
+    session_path = session_directory / "session.json"
+    session_payload = json.loads(session_path.read_text(encoding="utf-8"))
+    first_result = session_payload["results"][0]
+    first_run_directory = first_result["run_directory"]
+    qualified = {
+        "profile_id": "s10-warm-v1",
+        "status": "qualified",
+        "reasons": [],
+        "warnings": [],
+    }
+    session_payload["measurement_qualification"] = qualified
+    session_path.write_text(json.dumps(session_payload), encoding="utf-8")
+    run_path = session_directory / first_run_directory / "run.json"
+    run_payload = json.loads(run_path.read_text(encoding="utf-8"))
+    run_payload["measurement_qualification"] = qualified
+    run_path.write_text(json.dumps(run_payload), encoding="utf-8")
+
+    session, _ = BenchmarkRunner().run(
+        corpus_manifest=manifest_path,
+        model_id="lanczos",
+        output_root=output_root,
+        device="cpu",
+        dtype="uint8",
+        seed=42,
+        parameters={},
+        limit=2,
+        preflight_plan_hash=plan.plan_hash,
+        job_fingerprint=build_job_fingerprint(plan),
+        resume_session=session_directory,
+    )
+
+    assert session.measurement_qualification.status == "not-measured"
+    assert session.results[0].run_directory != first_run_directory
+    attempts = session.model_session["case_attempts"][first_result["case_id"]]
+    assert "qualification belongs to a prior" in attempts[1]["error"]
 
 
 def test_benchmark_resume_after_cases_finalizes_without_reloading_model(

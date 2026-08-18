@@ -1,12 +1,12 @@
-
- Usage: raster-upscale judge [OPTIONS] COMMAND [ARGS]...
-
-┌─ Options ───────────────────────────────────────────────────────────────────┐
-│ --help          Show this message and exit.                                 │
-└─────────────────────────────────────────────────────────────────────────────┘
-┌─ Commands ──────────────────────────────────────────────────────────────────┐
-│ evaluators  List versioned evaluator protocols, pins, and qualification     │
-│             status.                                                         │
-│ run         Unified automatic judge runner over completed sessions.         │
-└─────────────────────────────────────────────────────────────────────────────┘
+[1m                                                                               [0m
+[1m [0m[1;33mUsage: [0m[1mraster-upscale judge [OPTIONS] COMMAND [ARGS]...[0m[1m                      [0m[1m [0m
+[1m                                                                               [0m
+[2m┌─[0m[2m Options [0m[2m──────────────────────────────────────────────────────────────────[0m[2m─┐[0m
+[2m│[0m [1;36m-[0m[1;36m-help[0m          Show this message and exit.                                 [2m│[0m
+[2m└─────────────────────────────────────────────────────────────────────────────┘[0m
+[2m┌─[0m[2m Commands [0m[2m─────────────────────────────────────────────────────────────────[0m[2m─┐[0m
+[2m│[0m [1;36mevaluators[0m[1;36m [0m List versioned evaluator protocols, pins, and qualification     [2m│[0m
+[2m│[0m [1;36m           [0m status.                                                         [2m│[0m
+[2m│[0m [1;36mrun       [0m[1;36m [0m Unified automatic judge runner over completed sessions.         [2m│[0m
+[2m└─────────────────────────────────────────────────────────────────────────────┘[0m
 

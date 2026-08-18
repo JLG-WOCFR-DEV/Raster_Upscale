@@ -1,0 +1,114 @@
+{
+  "$defs": {
+    "TransferFileRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "evidence-bundle",
+            "evaluator-package",
+            "hardware-receipt",
+            "machine-summary",
+            "instructions",
+            "manifest"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "role",
+        "size_bytes",
+        "sha256"
+      ],
+      "title": "TransferFileRecord",
+      "type": "object"
+    }
+  },
+  "$id": "https://raster-upscale.local/schemas/rtx-transfer-pack-v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "common_cases": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Common Cases",
+      "type": "array"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "document_type": {
+      "const": "rtx-transfer-pack",
+      "default": "rtx-transfer-pack",
+      "title": "Document Type",
+      "type": "string"
+    },
+    "files": {
+      "items": {
+        "$ref": "#/$defs/TransferFileRecord"
+      },
+      "minItems": 1,
+      "title": "Files",
+      "type": "array"
+    },
+    "limitations": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Limitations",
+      "type": "array"
+    },
+    "mac_gate_closed": {
+      "const": false,
+      "default": false,
+      "title": "Mac Gate Closed",
+      "type": "boolean"
+    },
+    "protocol": {
+      "const": "rtx-4080-transfer-v1",
+      "default": "rtx-4080-transfer-v1",
+      "title": "Protocol",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "winner": {
+      "default": null,
+      "title": "Winner",
+      "type": "null"
+    }
+  },
+  "required": [
+    "created_at",
+    "common_cases",
+    "files",
+    "limitations"
+  ],
+  "title": "TransferManifestRecord",
+  "type": "object"
+}

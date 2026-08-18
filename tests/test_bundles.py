@@ -23,6 +23,11 @@ from raster_upscale.corpus.generate import generate_smoke_corpus
 from raster_upscale.jobs.fingerprint import build_job_fingerprint
 from raster_upscale.jobs.journal import load_job_journal
 from raster_upscale.jobs.schema import JobState
+from raster_upscale.measurement import (
+    HardwareReceiptRecord,
+    canonical_sha256,
+    hardware_identity_material,
+)
 from raster_upscale.planning import build_benchmark_plan
 
 
@@ -62,6 +67,31 @@ def _attach_text_artifacts(
     return run_path
 
 
+def _read_bundle_payloads(bundle_path: Path) -> dict[str, bytes]:
+    with zipfile.ZipFile(bundle_path, "r") as source:
+        return {name: source.read(name) for name in source.namelist()}
+
+
+def _replace_declared_json_member(
+    payloads: dict[str, bytes],
+    member: str,
+    payload: dict[str, object],
+) -> None:
+    encoded = json.dumps(payload).encode("utf-8")
+    payloads[member] = encoded
+    manifest = json.loads(payloads["bundle-manifest.json"])
+    record = next(item for item in manifest["files"] if item["path"] == member)
+    record["size_bytes"] = len(encoded)
+    record["sha256"] = hashlib.sha256(encoded).hexdigest()
+    payloads["bundle-manifest.json"] = json.dumps(manifest).encode("utf-8")
+
+
+def _write_bundle_payloads(path: Path, payloads: dict[str, bytes]) -> None:
+    with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for name, payload in payloads.items():
+            archive.writestr(name, payload)
+
+
 def test_bundle_audit_create_verify_and_extract(tmp_path: Path) -> None:
     session = _make_session(tmp_path)
     audit = audit_benchmark_session(session)
@@ -87,6 +117,191 @@ def test_bundle_audit_create_verify_and_extract(tmp_path: Path) -> None:
     )
     assert extracted_session["corpus_manifest"].startswith("redacted://local/")
     assert (extracted / "bundle-manifest.json").is_file()
+
+
+def test_bundle_rejects_successful_result_without_run_id_in_audit_and_verify(
+    tmp_path: Path,
+) -> None:
+    session = _make_session(tmp_path)
+    _, bundle_path = create_session_bundle(
+        session_directory=session,
+        output_path=tmp_path / "evidence.zip",
+    )
+
+    session_path = session / "session.json"
+    local_payload = json.loads(session_path.read_text(encoding="utf-8"))
+    local_payload["results"][0]["run_id"] = None
+    session_path.write_text(json.dumps(local_payload), encoding="utf-8")
+    audit = audit_benchmark_session(session)
+    assert any("Successful case" in error and "no run id" in error for error in audit.errors)
+
+    payloads = _read_bundle_payloads(bundle_path)
+    bundled_session = json.loads(payloads["session/session.json"])
+    bundled_session["results"][0]["run_id"] = None
+    _replace_declared_json_member(payloads, "session/session.json", bundled_session)
+    forged = tmp_path / "forged-missing-run-id.zip"
+    _write_bundle_payloads(forged, payloads)
+
+    with pytest.raises(BundleError, match="Successful case .* has no run id"):
+        verify_session_bundle(forged)
+
+
+def test_bundle_rechecks_failed_result_run_record_in_audit_and_verify(
+    tmp_path: Path,
+) -> None:
+    session = _make_session(tmp_path)
+    _, bundle_path = create_session_bundle(
+        session_directory=session,
+        output_path=tmp_path / "evidence.zip",
+    )
+
+    session_path = session / "session.json"
+    local_payload = json.loads(session_path.read_text(encoding="utf-8"))
+    local_payload["results"][0]["status"] = "failed"
+    local_payload["results"][0]["error"] = "forged failure"
+    session_path.write_text(json.dumps(local_payload), encoding="utf-8")
+    audit = audit_benchmark_session(session)
+    assert audit.successful_runs == 0
+    assert audit.failed_runs == 1
+    assert any("is not marked failed" in error for error in audit.errors)
+
+    payloads = _read_bundle_payloads(bundle_path)
+    bundled_session = json.loads(payloads["session/session.json"])
+    bundled_session["results"][0]["status"] = "failed"
+    bundled_session["results"][0]["error"] = "forged failure"
+    _replace_declared_json_member(payloads, "session/session.json", bundled_session)
+    manifest = json.loads(payloads["bundle-manifest.json"])
+    manifest["audit"]["successful_runs"] = 0
+    manifest["audit"]["failed_runs"] = 1
+    payloads["bundle-manifest.json"] = json.dumps(manifest).encode("utf-8")
+    forged = tmp_path / "forged-failed-result.zip"
+    _write_bundle_payloads(forged, payloads)
+
+    with pytest.raises(BundleError, match="is not marked failed"):
+        verify_session_bundle(forged)
+
+
+def test_bundle_verify_rejects_manifest_audit_run_count_mismatch(tmp_path: Path) -> None:
+    session = _make_session(tmp_path)
+    _, bundle_path = create_session_bundle(
+        session_directory=session,
+        output_path=tmp_path / "evidence.zip",
+    )
+    payloads = _read_bundle_payloads(bundle_path)
+    manifest = json.loads(payloads["bundle-manifest.json"])
+    manifest["audit"]["successful_runs"] = 0
+    manifest["audit"]["failed_runs"] = 1
+    payloads["bundle-manifest.json"] = json.dumps(manifest).encode("utf-8")
+    forged = tmp_path / "forged-audit-counts.zip"
+    _write_bundle_payloads(forged, payloads)
+
+    with pytest.raises(BundleError, match="audit run counts do not match"):
+        verify_session_bundle(forged)
+
+
+def test_bundle_rejects_missing_v6_model_session_contract_in_audit_and_verify(
+    tmp_path: Path,
+) -> None:
+    session = _make_session(tmp_path)
+    _, bundle_path = create_session_bundle(
+        session_directory=session,
+        output_path=tmp_path / "evidence.zip",
+    )
+
+    session_path = session / "session.json"
+    local_payload = json.loads(session_path.read_text(encoding="utf-8"))
+    del local_payload["model_session"]["runtime"]
+    session_path.write_text(json.dumps(local_payload), encoding="utf-8")
+    audit = audit_benchmark_session(session)
+    assert any("missing required runtime" in error for error in audit.errors)
+
+    payloads = _read_bundle_payloads(bundle_path)
+    bundled_session = json.loads(payloads["session/session.json"])
+    del bundled_session["model_session"]["runtime"]
+    _replace_declared_json_member(payloads, "session/session.json", bundled_session)
+    forged = tmp_path / "forged-missing-model-session-contract.zip"
+    _write_bundle_payloads(forged, payloads)
+
+    with pytest.raises(BundleError, match="missing required runtime"):
+        verify_session_bundle(forged)
+
+
+def test_bundle_preserves_legacy_v5_session_without_embedded_contracts(
+    tmp_path: Path,
+) -> None:
+    session = _make_session(tmp_path)
+    session_path = session / "session.json"
+    session_payload = json.loads(session_path.read_text(encoding="utf-8"))
+    run_path = session / session_payload["results"][0]["run_directory"] / "run.json"
+    run_payload = json.loads(run_path.read_text(encoding="utf-8"))
+    for payload in (session_payload, run_payload):
+        payload["schema_version"] = 5
+        payload.pop("hardware_receipt", None)
+        payload.pop("measurement_qualification", None)
+    for key in (
+        "hardware_receipt",
+        "provenance",
+        "runtime",
+        "runtime_cache",
+        "reproducibility_status",
+    ):
+        session_payload["model_session"].pop(key, None)
+    session_path.write_text(json.dumps(session_payload), encoding="utf-8")
+    run_path.write_text(json.dumps(run_payload), encoding="utf-8")
+
+    audit = audit_benchmark_session(session)
+    assert audit.errors == []
+    _, bundle_path = create_session_bundle(
+        session_directory=session,
+        output_path=tmp_path / "legacy-v5-evidence.zip",
+    )
+    verify_session_bundle(bundle_path)
+
+
+def test_one_shot_worker_session_adopts_execution_receipt_before_bundle(
+    tmp_path: Path,
+) -> None:
+    _, corpus_path = generate_smoke_corpus(
+        tmp_path / "corpus-one-shot",
+        cases_per_family=1,
+        include_technical=False,
+    )
+    session, session_directory = BenchmarkRunner().run(
+        corpus_manifest=corpus_path,
+        model_id="worker-reference",
+        output_root=tmp_path / "benchmarks-one-shot",
+        device="cpu",
+        dtype="uint8",
+        seed=9,
+        parameters={},
+        limit=2,
+    )
+
+    assert session.hardware_receipt is not None
+    assert session.model_session["hardware_receipt"]["receipt_sha256"] == (
+        session.hardware_receipt.receipt_sha256
+    )
+    run_receipts = [
+        json.loads(
+            (session_directory / result.run_directory / "run.json").read_text(
+                encoding="utf-8"
+            )
+        )["hardware_receipt"]
+        for result in session.results
+    ]
+    assert all(
+        receipt["hardware_identity_sha256"]
+        == session.hardware_receipt.hardware_identity_sha256
+        for receipt in run_receipts
+    )
+    assert len({receipt["receipt_sha256"] for receipt in run_receipts}) == 2
+    assert run_receipts[-1]["receipt_sha256"] == session.hardware_receipt.receipt_sha256
+    _, bundle_path = create_session_bundle(
+        session_directory=session_directory,
+        output_path=tmp_path / "one-shot-evidence.zip",
+        redact_structured_paths=True,
+    )
+    verify_session_bundle(bundle_path)
 
 
 def test_bundle_includes_and_validates_declared_benchmark_job(tmp_path: Path) -> None:
@@ -287,6 +502,80 @@ def test_bundle_verify_cross_checks_session_result_summaries(tmp_path: Path) -> 
 
         with pytest.raises(BundleError, match=expected_error):
             verify_session_bundle(forged)
+
+
+def test_bundle_verify_rejects_run_hardware_identity_rewritten_in_outer_manifest(
+    tmp_path: Path,
+) -> None:
+    session = _make_session(tmp_path)
+    _, bundle_path = create_session_bundle(
+        session_directory=session,
+        output_path=tmp_path / "evidence.zip",
+    )
+    with zipfile.ZipFile(bundle_path, "r") as source:
+        payloads = {name: source.read(name) for name in source.namelist()}
+    session_payload = json.loads(payloads["session/session.json"])
+    run_directory = session_payload["results"][0]["run_directory"]
+    run_member = f"session/{run_directory}/run.json"
+    run_payload = json.loads(payloads[run_member])
+    receipt = HardwareReceiptRecord.model_validate(run_payload["hardware_receipt"])
+    draft = receipt.model_copy(
+        update={"host": receipt.host.model_copy(update={"machine": "forged-machine"})}
+    )
+    forged_receipt = json.loads(json.dumps(run_payload["hardware_receipt"]))
+    forged_receipt["host"]["machine"] = "forged-machine"
+    forged_receipt["hardware_identity_sha256"] = canonical_sha256(
+        hardware_identity_material(draft)
+    )
+    forged_receipt.pop("receipt_sha256", None)
+    forged_receipt["receipt_sha256"] = canonical_sha256(forged_receipt)
+    HardwareReceiptRecord.model_validate(forged_receipt)
+    run_payload["hardware_receipt"] = forged_receipt
+    encoded_run = json.dumps(run_payload).encode("utf-8")
+    payloads[run_member] = encoded_run
+    manifest = json.loads(payloads["bundle-manifest.json"])
+    run_manifest = next(item for item in manifest["files"] if item["path"] == run_member)
+    run_manifest["size_bytes"] = len(encoded_run)
+    run_manifest["sha256"] = hashlib.sha256(encoded_run).hexdigest()
+    payloads["bundle-manifest.json"] = json.dumps(manifest).encode("utf-8")
+    forged = tmp_path / "forged-hardware-identity.zip"
+    with zipfile.ZipFile(forged, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for name, payload in payloads.items():
+            archive.writestr(name, payload)
+
+    with pytest.raises(BundleError, match="Hardware receipt mismatch"):
+        verify_session_bundle(forged)
+
+
+def test_bundle_verify_rejects_run_runtime_rewritten_in_outer_manifest(
+    tmp_path: Path,
+) -> None:
+    session = _make_session(tmp_path)
+    _, bundle_path = create_session_bundle(
+        session_directory=session,
+        output_path=tmp_path / "evidence.zip",
+    )
+    with zipfile.ZipFile(bundle_path, "r") as source:
+        payloads = {name: source.read(name) for name in source.namelist()}
+    session_payload = json.loads(payloads["session/session.json"])
+    run_directory = session_payload["results"][0]["run_directory"]
+    run_member = f"session/{run_directory}/run.json"
+    run_payload = json.loads(payloads[run_member])
+    run_payload["runtime"]["resolved"]["provider"] = "forged-provider"
+    encoded_run = json.dumps(run_payload).encode("utf-8")
+    payloads[run_member] = encoded_run
+    manifest = json.loads(payloads["bundle-manifest.json"])
+    run_manifest = next(item for item in manifest["files"] if item["path"] == run_member)
+    run_manifest["size_bytes"] = len(encoded_run)
+    run_manifest["sha256"] = hashlib.sha256(encoded_run).hexdigest()
+    payloads["bundle-manifest.json"] = json.dumps(manifest).encode("utf-8")
+    forged = tmp_path / "forged-runtime.zip"
+    with zipfile.ZipFile(forged, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for name, payload in payloads.items():
+            archive.writestr(name, payload)
+
+    with pytest.raises(BundleError, match="Runtime resolution mismatch"):
+        verify_session_bundle(forged)
 
 
 def test_bundle_verify_rejects_explicit_directory_members(tmp_path: Path) -> None:

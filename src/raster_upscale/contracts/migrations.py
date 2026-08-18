@@ -17,8 +17,8 @@ class DocumentKind(StrEnum):
 
 
 CURRENT_EVIDENCE_SCHEMA_VERSIONS = {
-    DocumentKind.RUN: 5,
-    DocumentKind.BENCHMARK_SESSION: 5,
+    DocumentKind.RUN: 6,
+    DocumentKind.BENCHMARK_SESSION: 6,
     DocumentKind.EVIDENCE_BUNDLE: 3,
 }
 
@@ -67,6 +67,10 @@ def migrate_evidence_document(value: Any, *, kind: DocumentKind) -> Any:
         if version == 4 and kind in {DocumentKind.RUN, DocumentKind.BENCHMARK_SESSION}:
             payload = _migrate_v4_to_v5(payload)
             version = 5
+            continue
+        if version == 5 and kind in {DocumentKind.RUN, DocumentKind.BENCHMARK_SESSION}:
+            payload = _migrate_v5_to_v6(payload, kind=kind)
+            version = 6
             continue
         raise SchemaMigrationError(
             f"no migration from {kind.value} schema_version {version}"
@@ -162,6 +166,25 @@ def _migrate_v4_to_v5(payload: dict[str, Any]) -> dict[str, Any]:
             "reasons": ["evidence predates runtime cache identity"],
         },
     )
+    return migrated
+
+
+def _migrate_v5_to_v6(
+    payload: dict[str, Any], *, kind: DocumentKind
+) -> dict[str, Any]:
+    migrated = dict(payload)
+    migrated["schema_version"] = 6
+    migrated["hardware_receipt"] = None
+    migrated["measurement_qualification"] = {
+        "profile_id": "s10-warm-v1",
+        "status": "unqualified",
+        "reasons": ["evidence predates measurement qualification"],
+    }
+    if kind is DocumentKind.RUN:
+        raw_memory = migrated.get("memory")
+        memory = dict(raw_memory) if isinstance(raw_memory, dict) else {}
+        memory["accelerator_metrics"] = {}
+        migrated["memory"] = memory
     return migrated
 
 

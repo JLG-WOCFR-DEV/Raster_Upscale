@@ -48,9 +48,9 @@ raster-upscale bundle verify evidence/rtx-4080/realplksr-tiled.zip
 # puis blind A/B vs SeedVR2 sur cases communes, etc.
 ```
 
-Pour déplacer l'A/B, copier uniquement
-`evaluations/rtx-4080/realplksr-full-vs-tiled/evaluator-package.zip`. Garder
-`answer-key.json` séparé jusqu'à l'export des votes.
+Pour déplacer l'A/B, copier le paquet `exports/rtx-4080-transfer-v1/` ou
+uniquement `evaluator-package.zip`. Garder `answer-key.json` hors de cette
+machine jusqu'à l'export des votes. Voir `docs/rtx-4080-transfer-v1.md`.
 
 ## Contenu du pack
 

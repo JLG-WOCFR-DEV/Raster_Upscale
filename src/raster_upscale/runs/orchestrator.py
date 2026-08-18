@@ -8,7 +8,7 @@ from collections.abc import Callable
 from contextlib import suppress
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import yaml
 
@@ -23,6 +23,13 @@ from raster_upscale.jobs.schema import JobFingerprint, JobState
 from raster_upscale.manifests.parameters import resolve_parameters
 from raster_upscale.manifests.repository import ManifestRepository
 from raster_upscale.manifests.schema import AdapterKind, ModelManifest
+from raster_upscale.measurement import (
+    BackendFamily,
+    HardwareReceiptRecord,
+    ReceiptScope,
+    collect_hardware_receipt,
+    cuda_allocated_memory_metric,
+)
 from raster_upscale.metrics.reference import compute_reference_metrics
 from raster_upscale.metrics.seams import compute_seam_metrics
 from raster_upscale.models.cache import AssetState, ModelAssetError, ModelAssetStore
@@ -55,7 +62,6 @@ from raster_upscale.runs.runtime_cache import (
 from raster_upscale.runs.schema import (
     ErrorRecord,
     GeometryRecord,
-    MemoryRecord,
     RunRecord,
     RunRequestRecord,
     RunStatus,
@@ -153,18 +159,27 @@ class RunOrchestrator:
                     f"provenance collection failed: {type(exc).__name__}: {exc}"
                 )
             provenance = _qualify_provenance_with_runtime(provenance, runtime_resolution)
+            hardware_receipt = _collect_execution_hardware_receipt(
+                manifest=manifest,
+                loaded_model=loaded_model,
+                runtime=runtime_resolution,
+                package_versions=environment.packages,
+            )
             runtime_cache = resolve_runtime_cache_identity(
                 manifest=manifest,
                 runtime=runtime_resolution,
                 provenance=provenance,
                 parameters=effective_parameters,
                 model_path_sha256=model_path_hash,
+                hardware_receipt=hardware_receipt,
             )
             provenance = _qualify_provenance_with_runtime_cache(
                 provenance,
                 runtime_cache,
             )
-            reproducibility_status = "qualified" if not provenance.reasons else "unqualified"
+            reproducibility_status: Literal["qualified", "unqualified"] = (
+                "qualified" if not provenance.reasons else "unqualified"
+            )
             return ModelSession(
                 manifest=manifest,
                 adapter=adapter,
@@ -181,6 +196,7 @@ class RunOrchestrator:
                 provenance=provenance,
                 runtime=runtime_resolution,
                 runtime_cache=runtime_cache,
+                hardware_receipt=hardware_receipt,
                 runtime_cache_directory=runtime_cache_directory,
                 directory=session_directory,
                 load_seconds=load_seconds,
@@ -272,7 +288,7 @@ class RunOrchestrator:
             record_context["job"] = {
                 "job_id": job_journal.record.job_id,
                 "journal": "job.json",
-                "fingerprint": job_fingerprint.value,
+                "fingerprint": job_journal.record.fingerprint.value,
             }
         request_record = RunRequestRecord(
             model_id=model_id,
@@ -325,6 +341,9 @@ class RunOrchestrator:
                 model_session.runtime_cache
                 if model_session is not None
                 else unresolved_runtime_cache("runtime cache has not been loaded")
+            ),
+            hardware_receipt=(
+                model_session.hardware_receipt if model_session is not None else None
             ),
             environment=environment,
             context=record_context,
@@ -498,6 +517,12 @@ class RunOrchestrator:
                         record.provenance,
                         record.runtime,
                     )
+                    record.hardware_receipt = _collect_execution_hardware_receipt(
+                        manifest=manifest,
+                        loaded_model=loaded_model,
+                        runtime=record.runtime,
+                        package_versions=environment.packages,
+                    )
                     record.reproducibility_status = (
                         "qualified" if not record.provenance.reasons else "unqualified"
                     )
@@ -507,6 +532,7 @@ class RunOrchestrator:
                         provenance=record.provenance,
                         parameters=effective_parameters,
                         model_path_sha256=model_path_hash,
+                        hardware_receipt=record.hardware_receipt,
                     )
                     record.provenance = _qualify_provenance_with_runtime_cache(
                         record.provenance,
@@ -563,25 +589,76 @@ class RunOrchestrator:
                     run_directory
                 ).as_posix()
                 record.warnings.extend(result.warnings)
-                record.adapter_metrics.update(result.metrics)
-                if record.runtime.status is RuntimeResolutionStatus.UNVERIFIED:
+                record.adapter_metrics.update(_adapter_metrics_without_receipts(result.metrics))
+                refresh_runtime_cache = False
+                if manifest.adapter is AdapterKind.EXTERNAL:
+                    one_shot_external = (
+                        manifest.external_worker is not None
+                        and manifest.external_worker.mode == "one-shot"
+                    )
                     result_runtime = resolve_result_runtime(
                         manifest,
                         result.metrics,
                         requested_device=device,
                         requested_dtype=dtype,
                     )
+                    if (
+                        one_shot_external
+                        and result_runtime.status is not RuntimeResolutionStatus.VERIFIED
+                    ):
+                        raise RuntimeError(
+                            "one-shot worker response lacks a verified execution runtime"
+                        )
                     if result_runtime.resolved is not None:
+                        if (
+                            record.runtime.status is RuntimeResolutionStatus.VERIFIED
+                            and record.runtime != result_runtime
+                        ):
+                            raise RuntimeError(
+                                "external worker result runtime contradicts the loaded session"
+                            )
+                        if record.runtime.status is RuntimeResolutionStatus.UNVERIFIED:
+                            record.request.actual_dtype = result_runtime.resolved.dtype
+                            record.precision_status = "verified"
+                            record.provenance = _qualify_provenance_with_runtime(
+                                record.provenance,
+                                result_runtime,
+                            )
+                            refresh_runtime_cache = True
                         record.runtime = result_runtime
-                        record.request.actual_dtype = result_runtime.resolved.dtype
-                        record.precision_status = "verified"
-                        record.provenance = _qualify_provenance_with_runtime(
-                            record.provenance,
+                    result_receipt = _hardware_receipt_from_metrics(result.metrics)
+                    if one_shot_external and result_receipt is None:
+                        raise RuntimeError(
+                            "one-shot worker response lacks a valid execution hardware receipt"
+                        )
+                    if result_receipt is not None:
+                        _assert_external_hardware_receipt_matches_runtime(
+                            result_receipt,
                             record.runtime,
                         )
-                        record.reproducibility_status = (
-                            "qualified" if not record.provenance.reasons else "unqualified"
-                        )
+                        if record.hardware_receipt is not None:
+                            _assert_compatible_hardware_receipts(
+                                record.hardware_receipt,
+                                result_receipt,
+                            )
+                        record.hardware_receipt = result_receipt
+                        refresh_runtime_cache = True
+                if refresh_runtime_cache:
+                    record.runtime_cache = resolve_runtime_cache_identity(
+                        manifest=manifest,
+                        runtime=record.runtime,
+                        provenance=record.provenance,
+                        parameters=effective_parameters,
+                        model_path_sha256=model_path_hash,
+                        hardware_receipt=record.hardware_receipt,
+                    )
+                    record.provenance = _qualify_provenance_with_runtime_cache(
+                        record.provenance,
+                        record.runtime_cache,
+                    )
+                record.reproducibility_status = (
+                    "qualified" if not record.provenance.reasons else "unqualified"
+                )
                 resolved_dtype = result.metrics.get("actual_dtype")
                 if not isinstance(resolved_dtype, str) or not resolved_dtype:
                     resolved_dtype = record.request.actual_dtype
@@ -597,6 +674,8 @@ class RunOrchestrator:
                         )
                     record.request.actual_dtype = resolved_dtype
                     record.precision_status = "verified"
+                if model_session is not None and manifest.adapter is AdapterKind.EXTERNAL:
+                    _synchronize_external_model_session(model_session, record)
                 alpha_preserved = not prepared.metadata.has_alpha or output_metadata.has_alpha
                 icc_preserved = (
                     prepared.metadata.icc_profile_sha256 == output_metadata.icc_profile_sha256
@@ -643,8 +722,8 @@ class RunOrchestrator:
                 if vertical_boundaries or horizontal_boundaries:
                     seam_metrics, seam_preview = compute_seam_metrics(
                         result.output_path,
-                        vertical_boundaries=vertical_boundaries,
-                        horizontal_boundaries=horizontal_boundaries,
+                        vertical_boundaries=tuple(vertical_boundaries),
+                        horizontal_boundaries=tuple(horizontal_boundaries),
                         reference_path=(
                             prepared_reference.path if prepared_reference is not None else None
                         ),
@@ -663,8 +742,8 @@ class RunOrchestrator:
                         record=record,
                         input_path=prepared.path,
                         output_path=result.output_path,
-                        vertical_boundaries=vertical_boundaries,
-                        horizontal_boundaries=horizontal_boundaries,
+                        vertical_boundaries=tuple(vertical_boundaries),
+                        horizontal_boundaries=tuple(horizontal_boundaries),
                     )
                 except (OSError, ValueError) as diagnostics_exc:
                     record.warnings.append(
@@ -677,6 +756,11 @@ class RunOrchestrator:
 
                 if "gpu_peak_memory_mb" in result.metrics:
                     record.memory.gpu_peak_memory_mb = float(result.metrics["gpu_peak_memory_mb"])
+                if "gpu_peak_memory_bytes" in result.metrics:
+                    metric = cuda_allocated_memory_metric(
+                        int(result.metrics["gpu_peak_memory_bytes"])
+                    )
+                    record.memory.accelerator_metrics[metric.metric_id] = metric
                 progress_tracker.update(1, message="Output validation completed")
                 _check_cancellation(cancellation)
 
@@ -755,11 +839,9 @@ class RunOrchestrator:
             timings.total_seconds = time.perf_counter() - total_start
             record.timings = timings
             memory = memory_sampler.result()
-            record.memory = MemoryRecord(
-                rss_start_mb=round(memory.start_mb, 3),
-                rss_peak_mb=round(memory.peak_mb, 3),
-                rss_end_mb=round(memory.end_mb, 3),
-            )
+            record.memory.rss_start_mb = round(memory.start_mb, 3)
+            record.memory.rss_peak_mb = round(memory.peak_mb, 3)
+            record.memory.rss_end_mb = round(memory.end_mb, 3)
             record.status = RunStatus.FAILED
             record.completed_at = datetime.now(UTC)
             record.error = ErrorRecord(
@@ -793,11 +875,9 @@ class RunOrchestrator:
             timings.total_seconds = time.perf_counter() - total_start
             record.timings = timings
             memory = memory_sampler.result()
-            record.memory = MemoryRecord(
-                rss_start_mb=round(memory.start_mb, 3),
-                rss_peak_mb=round(memory.peak_mb, 3),
-                rss_end_mb=round(memory.end_mb, 3),
-            )
+            record.memory.rss_start_mb = round(memory.start_mb, 3)
+            record.memory.rss_peak_mb = round(memory.peak_mb, 3)
+            record.memory.rss_end_mb = round(memory.end_mb, 3)
             record.status = RunStatus.FAILED
             record.completed_at = datetime.now(UTC)
             record.error = ErrorRecord(
@@ -943,10 +1023,162 @@ def _normalise_dtype_name(value: str) -> str:
     return value
 
 
-def _qualify_provenance_with_runtime(
-    provenance,
+def _collect_execution_hardware_receipt(
+    *,
+    manifest: ModelManifest,
+    loaded_model: Any,
     runtime: RuntimeResolutionRecord,
-):
+    package_versions: dict[str, str | None],
+) -> HardwareReceiptRecord | None:
+    """Return the receipt produced where inference actually executes.
+
+    External workers must report their own receipt. Querying the parent process would
+    describe the wrong Python environment and, for remote/isolated runtimes, potentially
+    the wrong accelerator.
+    """
+
+    if manifest.adapter is AdapterKind.EXTERNAL:
+        ready_metrics = getattr(loaded_model, "ready_metrics", None)
+        receipt = _hardware_receipt_from_metrics(ready_metrics)
+        if receipt is not None:
+            _assert_external_hardware_receipt_matches_runtime(receipt, runtime)
+        return receipt
+    if runtime.resolved is None:
+        return None
+    torch_module = loaded_model.get("torch") if isinstance(loaded_model, dict) else None
+    try:
+        return collect_hardware_receipt(
+            scope=ReceiptScope.EXECUTION,
+            backend_family=_backend_family(runtime.resolved.device),
+            runtime_id=runtime.resolved.runtime_id,
+            framework=runtime.resolved.framework,
+            provider=runtime.resolved.provider,
+            requested_device=runtime.requested.device,
+            resolved_device=runtime.resolved.device,
+            requested_dtype=runtime.requested.dtype,
+            resolved_dtype=runtime.resolved.dtype,
+            package_versions=package_versions,
+            torch_module=torch_module,
+            device_index=_device_index(runtime.resolved.device),
+        )
+    except (AttributeError, ImportError, OSError, RuntimeError, TypeError, ValueError):
+        # Receipt failure must make qualification fail closed, not discard the run itself.
+        return None
+
+
+def _hardware_receipt_from_metrics(metrics: Any) -> HardwareReceiptRecord | None:
+    if not isinstance(metrics, dict):
+        return None
+    payload = metrics.get("hardware_receipt")
+    if payload is None and isinstance(metrics.get("worker_ready_metrics"), dict):
+        payload = metrics["worker_ready_metrics"].get("hardware_receipt")
+    if payload is None:
+        return None
+    try:
+        return HardwareReceiptRecord.model_validate(payload)
+    except ValueError as exc:
+        raise RuntimeError(
+            "external worker supplied an invalid hardware receipt"
+        ) from exc
+
+
+def _adapter_metrics_without_receipts(metrics: dict[str, Any]) -> dict[str, Any]:
+    """Keep the canonical typed receipt as the only receipt stored in a run."""
+
+    sanitized = dict(metrics)
+    sanitized.pop("hardware_receipt", None)
+    ready_metrics = sanitized.get("worker_ready_metrics")
+    if isinstance(ready_metrics, dict):
+        sanitized_ready = dict(ready_metrics)
+        sanitized_ready.pop("hardware_receipt", None)
+        sanitized["worker_ready_metrics"] = sanitized_ready
+    return sanitized
+
+
+def _assert_compatible_hardware_receipts(
+    expected: HardwareReceiptRecord,
+    observed: HardwareReceiptRecord,
+) -> None:
+    if expected.hardware_identity_sha256 != observed.hardware_identity_sha256:
+        raise RuntimeError("external worker hardware identity changed within a model session")
+    if (
+        expected.source_identity.source_identity_sha256
+        != observed.source_identity.source_identity_sha256
+    ):
+        raise RuntimeError("external worker source identity changed within a model session")
+
+
+def _assert_external_hardware_receipt_matches_runtime(
+    receipt: HardwareReceiptRecord,
+    runtime: RuntimeResolutionRecord,
+) -> None:
+    errors: list[str] = []
+    if receipt.scope is not ReceiptScope.EXECUTION:
+        errors.append("scope is not execution")
+    if runtime.status is not RuntimeResolutionStatus.VERIFIED or runtime.resolved is None:
+        errors.append("runtime resolution is not verified")
+    else:
+        resolved = runtime.resolved
+        if receipt.backend_family is not _backend_family(resolved.device):
+            errors.append("backend does not match resolved device")
+        comparisons = (
+            ("runtime_id", receipt.runtime.runtime_id, resolved.runtime_id),
+            ("framework", receipt.runtime.framework, resolved.framework),
+            ("provider", receipt.runtime.provider, resolved.provider),
+            ("resolved_device", receipt.runtime.resolved_device, resolved.device),
+            ("resolved_dtype", receipt.runtime.resolved_dtype, resolved.dtype),
+        )
+        errors.extend(
+            f"{label} does not match resolved runtime"
+            for label, observed, expected in comparisons
+            if observed != expected
+        )
+    if errors:
+        raise RuntimeError(
+            "external worker hardware receipt contradicts resolved runtime: "
+            + "; ".join(errors)
+        )
+
+
+def _synchronize_external_model_session(
+    model_session: ModelSession,
+    record: RunRecord,
+) -> None:
+    if model_session.hardware_receipt is not None and record.hardware_receipt is not None:
+        _assert_compatible_hardware_receipts(
+            model_session.hardware_receipt,
+            record.hardware_receipt,
+        )
+    model_session.actual_dtype = record.request.actual_dtype
+    model_session.reproducibility_status = record.reproducibility_status
+    model_session.provenance = record.provenance
+    model_session.runtime = record.runtime
+    model_session.runtime_cache = record.runtime_cache
+    model_session.hardware_receipt = record.hardware_receipt
+
+
+def _backend_family(device: str) -> BackendFamily:
+    family = device.lower().split(":", maxsplit=1)[0]
+    try:
+        return BackendFamily(family)
+    except ValueError:
+        return BackendFamily.OTHER
+
+
+def _device_index(device: str) -> int:
+    _, separator, raw_index = device.partition(":")
+    if not separator:
+        return 0
+    try:
+        return int(raw_index)
+    except ValueError:
+        return 0
+
+
+def _qualify_provenance_with_runtime(
+    provenance: ReproducibilityRecord,
+    runtime: RuntimeResolutionRecord,
+) -> ReproducibilityRecord:
     base_reasons = [
         reason
         for reason in provenance.reasons
@@ -1013,7 +1245,7 @@ def _integer_metric_list(value: Any) -> list[int]:
 def _lpips_enabled() -> bool:
     """LPIPS is optional and relatively heavy; enable with RASTER_UPSCALE_ENABLE_LPIPS=1."""
 
-    return getenv("RASTER_UPSCALE_ENABLE_LPIPS", "").strip().lower() in {
+    return (getenv("RASTER_UPSCALE_ENABLE_LPIPS", "") or "").strip().lower() in {
         "1",
         "true",
         "yes",

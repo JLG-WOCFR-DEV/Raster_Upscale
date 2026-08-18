@@ -65,7 +65,7 @@
 ### Reproducible benchmark core
 
 - installable Python package and cross-platform CLI;
-- eight validated built-in model manifests;
+- eleven validated built-in model manifests;
 - deterministic smoke corpus with eight content families and four technical sentinels;
 - complete-image batch execution followed by fixed ROI extraction;
 - known-reference metrics, difference artifacts, HTML reports, summary JSON and CSV;
@@ -467,6 +467,24 @@ This closes the Real-PLKSR execution part of R4 only. The sessions remain
 and the captured CUDA cache identity lacks a driver/runtime/device receipt.
 There are too few repetitions and no quality floor for an S10 Pareto or speed claim.
 
+### Windows 11 · RTX 4080 · Real-PLKSR repeated measure (executed 18 August 2026)
+
+Local only, `scripts/rtx/realplksr-repeated.ps1 -SkipDownload`. Values copied
+from `benchmarks/rtx-4080/realplksr-repeated/machine-summary.json`. Checkout
+`c2882eb` with `git_dirty=true`. 160×120 → 640×480, warmup 2, measured 5,
+CUDA sync before-and-after, driver 610.62, BF16.
+
+| Lane | Case | tiles | p50 s | p95 s |
+|------|------|------:|------:|------:|
+| full-frame | technical-seams | 0/32 | 0.0508719 | 0.05542716 |
+| full-frame | technical-alpha | 0/32 | 0.0658594 | 0.0702688 |
+| tiled | technical-seams | 96/32 | 0.1293016 | 0.13465216 |
+| tiled | technical-alpha | 96/32 | 0.1400969 | 0.15024854 |
+
+Protocol-qualified `s10-warm-v1` timings on this smoke geometry only. Not a
+quality floor, not energy, not Pareto. Transfer hashes:
+`docs/rtx-4080-transfer-v1.md`.
+
 ### NVIDIA export workflow (checkout validated; pack to revalidate)
 
 | Item | Value |
@@ -576,7 +594,7 @@ this file or `docs/ROADMAP_TERRA_LUNA.md`. Week-1 hygiene started in this sessio
 ## Roadmap item status
 
 <!-- roadmap-state:start -->
-Source: `docs/roadmap-state.yaml` (updated 2026-08-15).
+Source: `docs/roadmap-state.yaml` (updated 2026-08-18).
 This table is generated. Edit the YAML, then run `python scripts/generate_roadmap_state.py`.
 Counts: done 34, partial 15, open 10, deferred 1.
 
@@ -598,7 +616,7 @@ Counts: done 34, partial 15, open 10, deferred 1.
 | A4 | `done` | 2026-08-11 | Uniform exit codes. |
 | A5 | `done` | 2026-08-11 | Hashed preflight and --dry-run. |
 | A6 | `done` | 2026-08-11 | Conflict/overwrite policies. |
-| A7 | `partial` | 2026-08-13 | Multi-asset provenance exists; PiSA/SD2.1 hashes incomplete; MFLUX Metal cache unqualified. |
+| A7 | `partial` | 2026-08-15 | Exact app source identity, hardware receipts v1 and runtime cache v2 are implemented; PiSA/SD2.1 asset hashes and the MFLUX Metal cache gate remain incomplete. |
 | A8 | `deferred` | 2026-08-11 | Local immutable artefacts exist; GitHub immutable releases deferred by owner. |
 | A9 | `done` | 2026-08-11 | Model vs runtime contracts separated. |
 | A10 | `done` | 2026-08-11 | Bundle privacy profiles. |
@@ -626,15 +644,15 @@ Counts: done 34, partial 15, open 10, deferred 1.
 | P4 | `open` | 2026-08-13 | Explainable advisor waits for G4. |
 | S0 | `done` | 2026-08-13 | Admission gate live. VOSR and AuraSR-v2 reports are research-external-only. |
 | S1 | `partial` | 2026-08-13 | q8 and 7B q8 smokes exist. Controlled fp16/bf16/q8 replay still open. |
-| S2 | `partial` | 2026-08-15 | RTX 4080 Real-PLKSR BF16 full/tiled smoke and local bundle verification done. Real-ESRGAN control, shared corpus and off-box verification remain. |
-| S3 | `partial` | 2026-08-15 | Real tiled CUDA outputs now exist. Repetitions, deterministic tolerance and seam calibration remain open. |
+| S2 | `partial` | 2026-08-18 | RTX smoke, local verify, transfer pack and common-case workspace exist. Off-box Mac verify, blind votes and Real-ESRGAN control remain. |
+| S3 | `partial` | 2026-08-18 | Tiled CUDA outputs and seam-calibration-v1 instrument study exist. Holdout unused. No pass/fail, no tiled determinism claim, human review still required. |
 | S4 | `partial` | 2026-08-13 | Preregistration exists. Owner deferred raters: OCR is the document-task judge. Not S4, not G4. |
 | S5 | `partial` | 2026-08-13 | float64 ICC protocol + Mac SeedVR2 chart. No 16-bit delivery, no CUDA colour. |
 | S6 | `partial` | 2026-08-13 | Glyph and line charts published as hallucination-charts-v1. Faces/textures/human missing. |
 | S7 | `partial` | 2026-08-13 | 48-case spec + Lanczos 48/48. SeedVR2 executed on 6 text-ui medoids only. Holdout unused. |
 | S8 | `partial` | 2026-08-13 | Real EN/FR scale-gate holds. Synthetic text-ui ×4 agrees Seed; ×2 mid/severe n=1 disagrees. Digits unstable at ×4. |
 | S9 | `open` | 2026-08-13 | Face proxies exist; not a portrait gate. |
-| S10 | `partial` | 2026-08-15 | RTX smoke captured load, single-run timings and PyTorch peak allocation. Warm p50/p95, full profiles, quality floor and Pareto remain open. |
+| S10 | `partial` | 2026-08-18 | RTX 4080 Real-PLKSR p50/p95 published from machine-summary.json on 160x120 smoke cases, n=5, git_dirty. No quality floor, energy or Pareto. |
 | S11 | `open` | 2026-08-13 | Commercial-challenge export exists; no imported Topaz session. |
 | S12 | `open` | 2026-08-13 | Shortlist recalculated at shootout open. No generative product add. |
 | U1 | `open` | 2026-08-13 | Blocked until §7.1 and G4 rules are settled. |
@@ -648,7 +666,7 @@ Counts: done 34, partial 15, open 10, deferred 1.
 ## Deliberately pending
 
 - off-box verification and blind review of the RTX Real-PLKSR bundles;
-- PiSA-SR execution on the target RTX and a repeatable S10 timing protocol;
+- PiSA-SR execution on the target RTX; S10 quality floor, energy and Pareto on a shared corpus;
 - licence resolution and immutable asset hashes for PiSA-SR, SD 2.1 and MFLUX-managed SeedVR2 files
   (PiSA worker in use; README Apache-2.0 but `LICENSE` 404; owner deferred
   contacting upstream; hashes still open);
@@ -663,8 +681,7 @@ Counts: done 34, partial 15, open 10, deferred 1.
 
 Use `docs/NEXT_GOAL_LUNA_SOL.md` for the next `/goal`:
 
-1. close the review baseline and keep generators/tests green (`LUNA`, high);
-2. add a repeated, hardware-fingerprinted S10 protocol (`SOL`, xhigh);
-3. calibrate seam/determinism diagnostics from synthetic and real tiled outputs (`SOL`, xhigh);
-4. verify the RTX bundles on macOS before cross-engine claims;
-5. keep PiSA and the product shell behind their recorded licence/owner gates.
+1. copy `exports/rtx-4080-transfer-v1/` to the Mac; verify both ZIPs there;
+2. vote the blind full/tiled package before any answer key exists on that machine;
+3. only then inspect seams / prepare CUDA↔MLX on `technical-seams`;
+4. keep PiSA and the product shell behind their recorded licence/owner gates.

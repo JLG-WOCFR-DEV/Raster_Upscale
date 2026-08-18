@@ -13,6 +13,7 @@ from PIL import Image, ImageOps
 
 from raster_upscale.image.io import save_with_source_metadata
 from raster_upscale.manifests.schema import ModelAssetRole
+from raster_upscale.measurement import BackendFamily, ReceiptScope, collect_hardware_receipt
 from raster_upscale.models.provenance import (
     fingerprint_environment,
     fingerprint_path,
@@ -100,6 +101,17 @@ class MFluxSeedVR2Engine:
             device="mlx",
             dtype=self.dtype_name,
         )
+        self.hardware_receipt = collect_hardware_receipt(
+            scope=ReceiptScope.EXECUTION,
+            backend_family=BackendFamily.MLX,
+            runtime_id=str(self.runtime_resolution["runtime_id"]),
+            framework=str(self.runtime_resolution["framework"]),
+            provider=str(self.runtime_resolution["provider"]),
+            requested_device=command.device or "auto",
+            resolved_device="mlx",
+            requested_dtype=command.dtype or "auto",
+            resolved_dtype=self.dtype_name,
+        )
         ModelConfig.precision = {
             "fp16": mx.float16,
             "fp32": mx.float32,
@@ -176,6 +188,7 @@ class MFluxSeedVR2Engine:
             "machine": platform.machine(),
             "runtime_provenance": self.runtime_provenance,
             "runtime_resolution": self.runtime_resolution,
+            "hardware_receipt": self.hardware_receipt.model_dump(mode="json"),
         }
         metrics.update(_mlx_memory_metrics(self.mx, prefix="mlx_ready"))
         return metrics

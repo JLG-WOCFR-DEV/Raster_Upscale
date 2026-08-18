@@ -26,6 +26,7 @@ from raster_upscale.jobs.journal import (
     load_job_journal,
 )
 from raster_upscale.jobs.schema import JobFingerprint, JobState
+from raster_upscale.measurement import MeasurementQualificationRecord
 from raster_upscale.progress import ProgressCallback, ProgressTracker
 from raster_upscale.reporting.html import build_report
 from raster_upscale.runs.orchestrator import RunExecutionError, RunOrchestrator
@@ -96,7 +97,7 @@ class BenchmarkRunner:
         resumed = resume_session is not None
         model_session_history: list[dict[str, Any]] = []
         case_attempts: dict[str, list[dict[str, Any]]] = {}
-        if resumed:
+        if resume_session is not None:
             if job_fingerprint is None:
                 raise ValueError("benchmark resume requires a job fingerprint")
             session_directory = resume_session.expanduser().resolve()
@@ -225,6 +226,9 @@ class BenchmarkRunner:
                 model_path=model_path,
                 cancellation=cancellation,
             )
+            # Loading a new model session starts a new measurement attempt. A
+            # qualification from a prior/partial session must never transfer.
+            session.measurement_qualification = MeasurementQualificationRecord()
             session.parameters = model_session.parameters
             session.model_path = (
                 str(model_session.model_path.resolve()) if model_session.model_path else None
@@ -239,6 +243,7 @@ class BenchmarkRunner:
             session.provenance = model_session.provenance
             session.runtime = model_session.runtime
             session.runtime_cache = model_session.runtime_cache
+            session.hardware_receipt = model_session.hardware_receipt
             session.model_session = {
                 "session_id": model_session.session_id,
                 "load_seconds": model_session.load_seconds,
@@ -252,6 +257,11 @@ class BenchmarkRunner:
                 "provenance": model_session.provenance.model_dump(mode="json"),
                 "runtime": model_session.runtime.model_dump(mode="json"),
                 "runtime_cache": model_session.runtime_cache.model_dump(mode="json"),
+                "hardware_receipt": (
+                    model_session.hardware_receipt.model_dump(mode="json")
+                    if model_session.hardware_receipt is not None
+                    else None
+                ),
                 "preflight_plan_hash": preflight_plan_hash,
                 "job": session.model_session.get("job"),
                 "case_attempts": case_attempts,
@@ -259,6 +269,18 @@ class BenchmarkRunner:
                 "resume_count": int(session.model_session.get("resume_count") or 0),
                 "history": model_session_history,
             }
+            if resumed and results_by_id:
+                pending_cases = _revalidate_reused_results_for_model_session(
+                    session_directory=session_directory,
+                    selected=selected,
+                    results=results_by_id,
+                    pending=pending_cases,
+                    case_attempts=case_attempts,
+                    model_session=model_session,
+                    expected_measurement_qualification=session.measurement_qualification,
+                )
+                session.results = _ordered_results(selected, results_by_id)
+                session.model_session["case_attempts"] = case_attempts
             _write_session(session_directory, session)
             progress_tracker.update(
                 1,
@@ -317,6 +339,8 @@ class BenchmarkRunner:
                         progress=progress,
                         cancellation=cancellation,
                     )
+                    _synchronize_benchmark_session_evidence(session, model_session)
+                    record.measurement_qualification = session.measurement_qualification
                     try:
                         roi_start = time.perf_counter()
                         attach_roi_artifacts(
@@ -698,6 +722,9 @@ def _prepare_case_selection(
 def _invalid_reusable_success(
     session_directory: Path,
     result: CaseBenchmarkRecord,
+    *,
+    expected_model_session: ModelSession | None = None,
+    expected_measurement_qualification: MeasurementQualificationRecord | None = None,
 ) -> str | None:
     if result.run_directory is None:
         return "successful case has no run directory"
@@ -719,6 +746,14 @@ def _invalid_reusable_success(
         return "run record case id differs from the session"
     if record.quality_metrics != result.quality_metrics:
         return "session and run quality metrics disagree"
+    if expected_model_session is not None:
+        incompatibility = _model_session_reuse_incompatibility(
+            record,
+            expected_model_session,
+            expected_measurement_qualification=expected_measurement_qualification,
+        )
+        if incompatibility is not None:
+            return incompatibility
     output_relative = record.artifacts.get("output")
     if not output_relative or record.output is None:
         return "run record has no verified output"
@@ -736,6 +771,110 @@ def _invalid_reusable_success(
     if report_relative and not (run_directory / report_relative).is_file():
         return "run report is missing"
     return None
+
+
+def _revalidate_reused_results_for_model_session(
+    *,
+    session_directory: Path,
+    selected: list[CorpusCase],
+    results: dict[str, CaseBenchmarkRecord],
+    pending: list[CorpusCase],
+    case_attempts: dict[str, list[dict[str, Any]]],
+    model_session: ModelSession,
+    expected_measurement_qualification: MeasurementQualificationRecord,
+) -> list[CorpusCase]:
+    pending_ids = {case.id for case in pending}
+    for case in selected:
+        result = results.get(case.id)
+        if result is None or result.status is not CaseBenchmarkStatus.SUCCEEDED:
+            continue
+        invalid_reason = _invalid_reusable_success(
+            session_directory,
+            result,
+            expected_model_session=model_session,
+            expected_measurement_qualification=expected_measurement_qualification,
+        )
+        if invalid_reason is None:
+            continue
+        _record_case_attempt(
+            case_attempts,
+            result,
+            attempt_status="invalidated",
+            reason=invalid_reason,
+        )
+        results.pop(case.id)
+        pending_ids.add(case.id)
+    return [case for case in selected if case.id in pending_ids]
+
+
+def _model_session_reuse_incompatibility(
+    record: RunRecord,
+    model_session: ModelSession,
+    *,
+    expected_measurement_qualification: MeasurementQualificationRecord | None,
+) -> str | None:
+    run_receipt = record.hardware_receipt
+    current_receipt = model_session.hardware_receipt
+    if (run_receipt is None) != (current_receipt is None):
+        return "run hardware receipt is incompatible with the loaded model session"
+    if run_receipt is not None and current_receipt is not None:
+        if (
+            run_receipt.hardware_identity_sha256
+            != current_receipt.hardware_identity_sha256
+        ):
+            return "run hardware identity differs from the loaded model session"
+        if (
+            run_receipt.source_identity.source_identity_sha256
+            != current_receipt.source_identity.source_identity_sha256
+        ):
+            return "run source identity differs from the loaded model session"
+    if (
+        expected_measurement_qualification is not None
+        and record.measurement_qualification != expected_measurement_qualification
+    ):
+        return "run measurement qualification belongs to a prior model session"
+    if record.runtime != model_session.runtime:
+        return "run runtime resolution differs from the loaded model session"
+    if (
+        record.runtime_cache.key_version,
+        record.runtime_cache.status,
+        record.runtime_cache.key_sha256,
+    ) != (
+        model_session.runtime_cache.key_version,
+        model_session.runtime_cache.status,
+        model_session.runtime_cache.key_sha256,
+    ):
+        return "run runtime cache identity differs from the loaded model session"
+    if record.reproducibility_status != model_session.reproducibility_status:
+        return "run reproducibility status differs from the loaded model session"
+    if _provenance_identity(record) != _provenance_identity(model_session):
+        return "run model provenance differs from the loaded model session"
+    return None
+
+
+def _provenance_identity(value: RunRecord | ModelSession) -> tuple[Any, ...]:
+    provenance = value.provenance
+    assets = tuple(
+        sorted(
+            (
+                asset.id,
+                asset.role.value,
+                asset.revision,
+                asset.sha256,
+                asset.verified,
+            )
+            for asset in provenance.assets
+        )
+    )
+    return (
+        assets,
+        provenance.environment.sha256 if provenance.environment is not None else None,
+        (
+            provenance.worker_environment.sha256
+            if provenance.worker_environment is not None
+            else None
+        ),
+    )
 
 
 def _record_case_attempt(
@@ -770,6 +909,36 @@ def _ordered_results(
 
 def _write_run(directory: Path, record: RunRecord) -> None:
     write_json_atomic(directory / "run.json", record.model_dump(mode="json"))
+
+
+def _synchronize_benchmark_session_evidence(
+    session: BenchmarkSessionRecord,
+    model_session: ModelSession,
+) -> None:
+    session.actual_dtype = model_session.actual_dtype
+    session.precision_status = (
+        "verified" if model_session.actual_dtype is not None else "unverified"
+    )
+    session.reproducibility_status = model_session.reproducibility_status
+    session.provenance = model_session.provenance
+    session.runtime = model_session.runtime
+    session.runtime_cache = model_session.runtime_cache
+    session.hardware_receipt = model_session.hardware_receipt
+    session.model_session.update(
+        {
+            "actual_dtype": model_session.actual_dtype,
+            "precision_status": session.precision_status,
+            "reproducibility_status": model_session.reproducibility_status,
+            "provenance": model_session.provenance.model_dump(mode="json"),
+            "runtime": model_session.runtime.model_dump(mode="json"),
+            "runtime_cache": model_session.runtime_cache.model_dump(mode="json"),
+            "hardware_receipt": (
+                model_session.hardware_receipt.model_dump(mode="json")
+                if model_session.hardware_receipt is not None
+                else None
+            ),
+        }
+    )
 
 
 def _mark_run_failed(directory: Path, record: RunRecord, exc: BaseException) -> None:

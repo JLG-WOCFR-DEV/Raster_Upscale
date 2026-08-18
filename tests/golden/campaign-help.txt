@@ -1,12 +1,12 @@
-
- Usage: raster-upscale campaign [OPTIONS] COMMAND [ARGS]...
-
-┌─ Options ───────────────────────────────────────────────────────────────────┐
-│ --help          Show this message and exit.                                 │
-└─────────────────────────────────────────────────────────────────────────────┘
-┌─ Commands ──────────────────────────────────────────────────────────────────┐
-│ validate  Validate a campaign YAML/JSON manifest and corpus path.           │
-│ run       Run campaign benchmarks (and judges unless --skip-judges).        │
-│ judge     Run automatic judges on latest sessions for a campaign.           │
-└─────────────────────────────────────────────────────────────────────────────┘
+[1m                                                                               [0m
+[1m [0m[1;33mUsage: [0m[1mraster-upscale campaign [OPTIONS] COMMAND [ARGS]...[0m[1m                   [0m[1m [0m
+[1m                                                                               [0m
+[2m┌─[0m[2m Options [0m[2m──────────────────────────────────────────────────────────────────[0m[2m─┐[0m
+[2m│[0m [1;36m-[0m[1;36m-help[0m          Show this message and exit.                                 [2m│[0m
+[2m└─────────────────────────────────────────────────────────────────────────────┘[0m
+[2m┌─[0m[2m Commands [0m[2m─────────────────────────────────────────────────────────────────[0m[2m─┐[0m
+[2m│[0m [1;36mvalidate[0m[1;36m [0m Validate a campaign YAML/JSON manifest and corpus path.           [2m│[0m
+[2m│[0m [1;36mrun     [0m[1;36m [0m Run campaign benchmarks (and judges unless [1;36m-[0m[1;36m-skip[0m[1;36m-judges[0m).        [2m│[0m
+[2m│[0m [1;36mjudge   [0m[1;36m [0m Run automatic judges on latest sessions for a campaign.           [2m│[0m
+[2m└─────────────────────────────────────────────────────────────────────────────┘[0m
 

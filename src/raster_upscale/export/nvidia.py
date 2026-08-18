@@ -21,6 +21,7 @@ from raster_upscale.conflicts import (
     ConflictPolicy,
     ConflictResolution,
 )
+from raster_upscale.measurement import collect_source_identity, hash_source_tree
 from raster_upscale.storage import publish_file_atomic
 
 _REPO_FILES = (
@@ -38,6 +39,7 @@ _REPO_TREES = (
     "scripts/bootstrap.ps1",
     "scripts/bootstrap.sh",
     "docs/hardware-smokes.md",
+    "docs/hardware-receipt-v1.md",
     "docs/pisasr-setup.md",
     "docs/engine-selection.md",
     "docs/nvidia-export.md",
@@ -365,12 +367,26 @@ def build_nvidia_export(
     _write_text(pack_root / "START.html", _start_html())
     _write_text(pack_root / "README_NVIDIA.md", _readme_nvidia())
 
+    source_identity = collect_source_identity(
+        project_root=repo_root,
+        package_root=repo_root / "src" / "raster_upscale",
+        package_version=__version__,
+    )
+    payload_tree_sha256 = hash_source_tree(
+        pack_root,
+        exclude_relative_paths=("EXPORT_MANIFEST.json",),
+    )
     manifest = {
-        "schema_version": 1,
+        "schema_version": 2,
         "kind": "nvidia-export-pack",
         "raster_upscale_version": __version__,
         "created_at": datetime.now(UTC).isoformat(),
         "pack_name": pack_name,
+        "source_identity": source_identity.model_dump(mode="json"),
+        "payload_tree_sha256": payload_tree_sha256,
+        "payload_digest_scope": (
+            "pack tree before EXPORT_MANIFEST.json; relative NFC paths, byte-exact files"
+        ),
         "entrypoints": ["START.html", "RUN_ME.ps1", "README_NVIDIA.md"],
         "copied": copied,
         "missing": missing,

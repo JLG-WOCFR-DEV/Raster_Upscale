@@ -104,6 +104,24 @@ def doctor(
         typer.echo("Accelerators")
         for name, value in result["accelerators"].items():
             typer.echo(f"  {name:<20} {value}")
+        source = result["source_identity"]
+        revision = source.get("git_revision") or source.get("package_tree_sha256") or "unknown"
+        dirty = source.get("git_dirty")
+        dirty_label = " · dirty" if dirty is True else ""
+        typer.echo(
+            f"Source       {source['status']} · {source['source_mode']} · "
+            f"{revision[:12]}{dirty_label}"
+        )
+        typer.echo("Hardware receipts")
+        for receipt in result["hardware_receipts"]:
+            scope = receipt.get("scope") or "unknown"
+            resolved_device = receipt["runtime"].get("resolved_device") or "unresolved"
+            typer.echo(
+                f"  {receipt['backend_family']:<8} {receipt['status']:<10} "
+                f"{scope} · {resolved_device} · {receipt['receipt_sha256'][:12]}"
+            )
+        for error in result["hardware_receipt_errors"]:
+            typer.echo(f"  error    {error}")
         judges = result["judges"]
         typer.echo(f"Automatic judges  {judges.get('ready_count')}/{judges.get('total')} ready")
         for name, info in (judges.get("judges") or {}).items():

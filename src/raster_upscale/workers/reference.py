@@ -9,6 +9,7 @@ from pathlib import Path
 from PIL import Image
 
 from raster_upscale.image.io import save_with_source_metadata
+from raster_upscale.measurement import BackendFamily, ReceiptScope, collect_hardware_receipt
 from raster_upscale.workers.protocol import (
     WorkerError,
     WorkerResponse,
@@ -47,6 +48,24 @@ def run(request_path: Path, response_path: Path) -> int:
                 Image.Resampling.LANCZOS,
             )
             save_with_source_metadata(output, input_path, output_path)
+        resolved_dtype = "uint8" if request.dtype == "auto" else request.dtype
+        runtime_resolution = runtime_resolution_payload(
+            request.manifest,
+            provider="pillow-cpu",
+            device="cpu",
+            dtype=resolved_dtype,
+        )
+        hardware_receipt = collect_hardware_receipt(
+            scope=ReceiptScope.EXECUTION,
+            backend_family=BackendFamily.CPU,
+            runtime_id=str(runtime_resolution["runtime_id"]),
+            framework=str(runtime_resolution["framework"]),
+            provider=str(runtime_resolution["provider"]),
+            requested_device=request.device,
+            resolved_device="cpu",
+            requested_dtype=request.dtype,
+            resolved_dtype=resolved_dtype,
+        )
         write_response(
             response_path,
             WorkerResponse(
@@ -61,12 +80,8 @@ def run(request_path: Path, response_path: Path) -> int:
                         name: os.environ.get(name)
                         for name in request.parameters.get("_report_environment", [])
                     },
-                    "runtime_resolution": runtime_resolution_payload(
-                        request.manifest,
-                        provider="pillow-cpu",
-                        device="cpu",
-                        dtype="uint8" if request.dtype == "auto" else request.dtype,
-                    ),
+                    "runtime_resolution": runtime_resolution,
+                    "hardware_receipt": hardware_receipt.model_dump(mode="json"),
                 },
             ),
         )

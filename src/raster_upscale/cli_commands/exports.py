@@ -9,6 +9,7 @@ from raster_upscale.cli_support import resolve_cli_conflict
 from raster_upscale.conflicts import ConflictPolicy
 from raster_upscale.corpus.repository import load_corpus
 from raster_upscale.export.nvidia import build_nvidia_export
+from raster_upscale.export.transfer import build_rtx_transfer_pack
 
 export_app = typer.Typer(no_args_is_help=True)
 
@@ -123,3 +124,83 @@ def export_nvidia(
     typer.echo("Open:   START.html  →  bouton « Export / Test NVIDIA »")
     typer.echo("Or:     powershell -ExecutionPolicy Bypass -File .\\RUN_ME.ps1")
     typer.echo("Docs:   README_NVIDIA.md · docs/nvidia-export.md")
+
+
+@export_app.command("rtx-transfer")
+def export_rtx_transfer(
+    full_frame_bundle: Path = typer.Option(
+        ...,
+        "--full-frame-bundle",
+        exists=True,
+        file_okay=True,
+        dir_okay=False,
+        readable=True,
+    ),
+    tiled_bundle: Path = typer.Option(
+        ...,
+        "--tiled-bundle",
+        exists=True,
+        file_okay=True,
+        dir_okay=False,
+        readable=True,
+    ),
+    evaluator_package: Path = typer.Option(
+        ...,
+        "--evaluator-package",
+        exists=True,
+        file_okay=True,
+        dir_okay=False,
+        readable=True,
+        help="Blind evaluator ZIP. Must not contain answer-key.json.",
+    ),
+    output: Path = typer.Option(
+        Path("exports/rtx-4080-transfer-v1"),
+        "--output",
+        "-o",
+    ),
+    hardware_receipt: Path | None = typer.Option(
+        None,
+        "--hardware-receipt",
+        exists=True,
+        file_okay=True,
+        dir_okay=False,
+        readable=True,
+    ),
+    machine_summary: Path | None = typer.Option(
+        None,
+        "--machine-summary",
+        exists=True,
+        file_okay=True,
+        dir_okay=False,
+        readable=True,
+    ),
+    case: list[str] | None = typer.Option(
+        None,
+        "--case",
+        help="Common case ids for a later CUDA↔MLX comparison. Default: technical-seams.",
+    ),
+    verify_bundles: bool = typer.Option(
+        True,
+        "--verify-bundles/--skip-verify",
+        help="Verify evidence ZIPs before copy. Default: verify.",
+    ),
+) -> None:
+    """Build the Mac-bound RTX evidence pack. No answer key, no winner."""
+    try:
+        manifest = build_rtx_transfer_pack(
+            destination=output,
+            full_frame_bundle=full_frame_bundle,
+            tiled_bundle=tiled_bundle,
+            evaluator_package=evaluator_package,
+            hardware_receipt=hardware_receipt,
+            machine_summary=machine_summary,
+            common_cases=case or None,
+            verify_bundles=verify_bundles,
+        )
+    except (FileExistsError, OSError, ValueError) as exc:
+        typer.echo(f"RTX transfer export failed: {exc}", err=True)
+        raise typer.Exit(2) from exc
+    typer.echo(f"Pack:     {output}")
+    typer.echo(f"Manifest: {output / 'transfer-manifest.json'}")
+    typer.echo(f"Cases:    {', '.join(manifest.common_cases)}")
+    typer.echo("Mac gate remains open. Do not copy answer-key.json.")

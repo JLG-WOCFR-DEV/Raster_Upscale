@@ -51,6 +51,18 @@ What it does:
 5. Evidence ZIPs + blind A/B full vs tiled → `evidence/rtx-4080/`, `evaluations/rtx-4080/`.
 6. Optional PiSA research smoke (`-SkipPiSA` to omit). No managed PiSA weights.
 
+Repeated timings (warmup + measured samples, same cases full-frame and tiled) are a
+separate lane:
+
+```powershell
+.\scripts\rtx\realplksr-repeated.ps1
+```
+
+Output: `benchmarks/rtx-4080/realplksr-repeated/`. Publish only values from
+`machine-summary.json`. This is not an S10 Pareto and not a quality claim.
+
+Executed 18 August 2026 on this PC. See `docs/rtx-4080-transfer-v1.md`.
+
 Or the older entry: `.\scripts\rtx\realplksr-smoke.ps1` (writes the legacy `benchmarks/realplksr-smoke/` paths).
 
 ## Bring back to the Mac

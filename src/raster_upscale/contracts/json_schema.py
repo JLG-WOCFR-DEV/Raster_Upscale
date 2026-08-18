@@ -18,6 +18,7 @@ from raster_upscale.color.schema import (
 from raster_upscale.comparison.schema import ComparisonWorkspaceRecord
 from raster_upscale.contracts.machine import MACHINE_EVENT_ADAPTER, MachineResultEnvelope
 from raster_upscale.corpus.distribution import DegradationDistributionSpec
+from raster_upscale.export.transfer import TransferManifestRecord
 from raster_upscale.hallucination.schema import (
     GlyphHallucinationEvaluation,
     GlyphHallucinationSeedStudy,
@@ -26,8 +27,15 @@ from raster_upscale.hallucination.schema import (
 from raster_upscale.image.io_benchmark import ImageIoBenchmarkRecord
 from raster_upscale.jobs.schema import JobJournalRecord
 from raster_upscale.manifests.schema import ModelManifest
+from raster_upscale.measurement import (
+    HardwareReceiptRecord,
+    PerformanceMeasurementRecord,
+    RepeatedMeasurementSessionRecord,
+    SourceIdentityRecord,
+)
 from raster_upscale.metrics.evaluators import EvaluatorCatalog, EvaluatorSnapshot
 from raster_upscale.metrics.registry import MetricCatalog
+from raster_upscale.metrics.seam_study import SeamCalibrationStudy
 from raster_upscale.models.admission import ModelAdmissionAssessment, ModelAdmissionReport
 from raster_upscale.models.readiness import ModelReadiness
 from raster_upscale.postprocess.schema import PostprocessDiagnosticRecord
@@ -41,8 +49,12 @@ def exported_json_schemas() -> dict[str, dict[str, Any]]:
     models: dict[str, type[BaseModel]] = {
         "backend-catalog-v1.schema.json": BackendCatalog,
         "backend-probe-report-v1.schema.json": BackendProbeReport,
-        "run-record-v5.schema.json": RunRecord,
-        "benchmark-session-v5.schema.json": BenchmarkSessionRecord,
+        "run-record-v6.schema.json": RunRecord,
+        "benchmark-session-v6.schema.json": BenchmarkSessionRecord,
+        "source-identity-v1.schema.json": SourceIdentityRecord,
+        "hardware-receipt-v1.schema.json": HardwareReceiptRecord,
+        "performance-measurement-v1.schema.json": PerformanceMeasurementRecord,
+        "repeated-measurement-session-v1.schema.json": RepeatedMeasurementSessionRecord,
         "comparison-workspace-v2.schema.json": ComparisonWorkspaceRecord,
         "color-reference-evaluation-v2.schema.json": ColorReferenceEvaluation,
         "color-engine-roundtrip-v1.schema.json": ColorEngineRoundtrip,
@@ -50,6 +62,7 @@ def exported_json_schemas() -> dict[str, dict[str, Any]]:
         "glyph-hallucination-evaluation-v2.schema.json": GlyphHallucinationEvaluation,
         "glyph-hallucination-seed-study-v1.schema.json": GlyphHallucinationSeedStudy,
         "line-hallucination-evaluation-v2.schema.json": LineHallucinationEvaluation,
+        "seam-calibration-study-v1.schema.json": SeamCalibrationStudy,
         "evidence-bundle-v3.schema.json": EvidenceBundleManifest,
         "evaluator-catalog-v1.schema.json": EvaluatorCatalog,
         "evaluator-snapshot-v1.schema.json": EvaluatorSnapshot,
@@ -60,6 +73,7 @@ def exported_json_schemas() -> dict[str, dict[str, Any]]:
         "postprocess-diagnostics-v1.schema.json": PostprocessDiagnosticRecord,
         "job-journal-v1.schema.json": JobJournalRecord,
         "image-io-benchmark-v1.schema.json": ImageIoBenchmarkRecord,
+        "rtx-transfer-pack-v1.schema.json": TransferManifestRecord,
         "user-batch-v5.schema.json": BatchRecord,
         "degradation-distribution-spec-v1.schema.json": DegradationDistributionSpec,
         "upscale-recipe-v1.schema.json": UpscaleRecipe,
