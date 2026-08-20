@@ -78,7 +78,8 @@ Lanczos stays ~0.4–1.2 s/case on the same hardware (~100× faster).
 ## What is not decided yet
 
 - Broader Gallica / admin FR archives beyond XFUND.
-- CUDA engines (Real-PLKSR, PiSA) vs SeedVR2.
+- Imported CUDA outputs (Real-PLKSR, later PiSA) vs SeedVR2 on identical inputs; hardware
+  performance remains a separate per-host profile.
 - Multi-rater human CIs.
 - Commercial apps (Topaz, etc.) under the same protocol — see **`docs/competitive-landscape.md`**.
 

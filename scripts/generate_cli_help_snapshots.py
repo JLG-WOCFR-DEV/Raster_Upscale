@@ -5,8 +5,11 @@ from __future__ import annotations
 
 import argparse
 import re
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
+import typer.rich_utils
 from typer.testing import CliRunner
 
 from raster_upscale.cli import app
@@ -27,23 +30,41 @@ COMMANDS = (
     "judge",
 )
 ANSI_STYLE = re.compile(r"\x1b\[[0-9;]*m")
+BOX_STYLE = str.maketrans({"╭": "┌", "╮": "┐", "╰": "└", "╯": "┘"})
+SNAPSHOT_WIDTH = 79
+
+
+@contextmanager
+def deterministic_help_layout() -> Iterator[None]:
+    """Use one explicit width on every host, including legacy Windows consoles."""
+    previous = typer.rich_utils.MAX_WIDTH
+    typer.rich_utils.MAX_WIDTH = SNAPSHOT_WIDTH
+    try:
+        yield
+    finally:
+        typer.rich_utils.MAX_WIDTH = previous
 
 
 def canonicalize_help(content: str) -> str:
-    """Remove terminal-only styles/padding while preserving help layout."""
-    plain = ANSI_STYLE.sub("", content)
+    """Remove terminal-only style and platform-specific Rich box corners."""
+    plain = ANSI_STYLE.sub("", content).translate(BOX_STYLE)
     return "\n".join(line.rstrip() for line in plain.splitlines()) + "\n"
 
 
-def render_snapshots() -> dict[Path, str]:
-    runner = CliRunner()
-    snapshots: dict[Path, str] = {}
-    for command in COMMANDS:
-        result = runner.invoke(
+def render_help(command: str):
+    """Render one stable public-help snapshot across macOS, Linux and Windows."""
+    with deterministic_help_layout():
+        return CliRunner().invoke(
             app,
             [command, "--help"],
             prog_name="raster-upscale",
         )
+
+
+def render_snapshots() -> dict[Path, str]:
+    snapshots: dict[Path, str] = {}
+    for command in COMMANDS:
+        result = render_help(command)
         if result.exit_code != 0:
             raise SystemExit(f"{command} --help failed: {result.output}")
         snapshots[GOLDEN / f"{command}-help.txt"] = canonicalize_help(result.stdout)

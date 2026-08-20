@@ -57,8 +57,9 @@ version qu'il accepte. Les schémas publics sont :
 - `schemas/user-batch-v5.schema.json` (courant) ;
 - `schemas/upscale-recipe-v1.schema.json`.
 
-Ils sont régénérés avec `scripts/export_json_schemas.py` et contrôlés en CI. Le câblage des
-commandes CLI est progressif ; les codes de sortie uniformes relèvent d'A4.
+Ils sont régénérés avec `scripts/export_json_schemas.py` et contrôlés par
+`scripts/check-local.sh`. Le câblage des commandes CLI est progressif ; les codes de sortie
+uniformes relèvent d'A4.
 
 ## Commandes raccordées
 

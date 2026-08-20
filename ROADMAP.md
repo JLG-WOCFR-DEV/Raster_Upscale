@@ -48,6 +48,7 @@ définitions de done et amendements soumis au propriétaire, est dans
 - [x] RTX Real-PLKSR full-frame/tiled smoke script;
 - [x] PiSA-SR balanced smoke runner;
 - [x] verified, weight-free evidence bundles for hardware transfer;
+- [x] fail-closed macOS transfer-pack verifier with retained receipt and blind-package guard;
 - [x] execute Real-PLKSR BF16 full-frame and tiled smokes on the RTX 4080;
 - [ ] verify both RTX evidence bundles on another machine and record blind full/tiled votes;
 - [ ] execute PiSA-SR on the RTX 4080;
@@ -84,7 +85,7 @@ définitions de done et amendements soumis au propriétaire, est dans
 - [x] FaceNet cosine identity on portrait ROIs (SeedVR2 12–0; optional `.[face]`);
 - [x] consolidated auto-judge dashboard (`docs/lab-auto-judges.md`);
 - [x] lab scoreboard roll-up (`scripts/metrics/lab_scoreboard.py` → `evaluations/lab-scoreboard-mac/`);
-- [x] CI hardening (concurrency, fail-fast false, pip cache, scoreboard smoke);
+- [x] local source-gate hardening on macOS (GitHub automation retired by owner on 20 August 2026);
 - [x] source-redgradation rank (Lanczos wins LR-cycle; SeedVR2 wins perceptual axes);
 - [x] face-artifact rank on portrait ROIs (SeedVR2 12–0);
 - [x] session inspect/compare debug CLI + doctor judge readiness;
@@ -118,8 +119,8 @@ définitions de done et amendements soumis au propriétaire, est dans
 - [x] competitive landscape doc (measured lab vs market apps; no false Topaz claims);
 - [x] commercial comparison path: `export commercial-challenge` + `import-session`;
 - [ ] optional additional human raters (not required for OCR-led ranking);
-- [ ] complete shared-corpus output and timing comparison against CUDA candidates
-  (the Real-PLKSR technical smoke is captured; cross-engine comparison remains open);
+- [ ] complete shared-corpus output-quality comparison against imported CUDA candidates;
+  keep RTX and Mac timing profiles separate (the Real-PLKSR technical smoke is captured);
 - [ ] add DiffBIR/MPS only if it brings measured value without destabilising the protocol.
 
 ## M4 — Evaluation and safeguards · blind A/B foundation complete in 0.5
@@ -160,4 +161,4 @@ définitions de done et amendements soumis au propriétaire, est dans
 4. Verify the RTX bundles independently on macOS and complete the blind full/tiled review
 5. Calibrate seams and build repeated S10 timings; a single smoke is not a Pareto benchmark
 6. Run PiSA only after exact local paths, hashes and licence boundaries are recorded
-7. Then run shared-corpus CUDA↔MLX comparisons; no OSEDiff or product GUI before its gates
+7. Then compare shared-corpus CUDA/MLX outputs; never merge RTX/Mac timings or hardware Pareto

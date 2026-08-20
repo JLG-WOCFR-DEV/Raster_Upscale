@@ -50,12 +50,14 @@ Ce document remplace l’inventaire brut par un backlog fondé sur le code coura
   ou `Content-Length`. Une taille déclarée reste vérifiée exactement.
 - Le wheel `upscale_lab` obsolète a été retiré de `dist/`. `CHECKSUMS.txt` a été supprimé :
   aucun checksum n’est désormais publié sans l’artefact immuable correspondant.
-- La CI teste Python 3.11, 3.12 et 3.13, active tout le profil Ruff déclaré et impose un
-  seuil de couverture initial de 67 %. Les exceptions Ruff `B008` (API Typer) et `E501`
-  (prose/HTML historique) sont explicites.
-- Pytest échoue sur tout skip non déclaré. La matrice core n’autorise que FaceNet, Torch et
-  les deux tests symlink dépendants de la plateforme ; les jobs Spandrel, Face et OCR ne
-  tolèrent aucun skip. Des tests directs portent campagne à 81 %, XFUND à 100 %, readiness
+- Le source gate local `scripts/check-local.sh` active tout le profil Ruff déclaré, le slice
+  mypy strict, les générateurs et un seuil de couverture initial de 67 %. Les exceptions Ruff
+  `B008` (API Typer) et `E501` (prose/HTML historique) sont explicites. L’ancienne matrice CI
+  Python 3.11–3.13 / trois OS a été retirée par décision propriétaire le 20 août 2026.
+- Pytest échoue sur tout skip non déclaré. Le profil local n’autorise que FaceNet, Torch,
+  les deux tests symlink dépendants de la plateforme et, sur APFS, le test de collision Unicode
+  que le système de fichiers normalise avant l’application. Les environnements locaux Spandrel,
+  Face et OCR ne tolèrent aucun skip. Des tests directs portent campagne à 81 %, XFUND à 100 %, readiness
   à 94 % et PiSA à 67 % ; la couverture totale atteint 74,13 %.
 
 ## Backlog restant, par valeur

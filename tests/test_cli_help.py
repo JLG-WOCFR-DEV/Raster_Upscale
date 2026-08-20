@@ -1,18 +1,12 @@
 from pathlib import Path
 
 import pytest
-from typer.testing import CliRunner
 
-from raster_upscale.cli import app
-from scripts.generate_cli_help_snapshots import canonicalize_help
+from scripts.generate_cli_help_snapshots import canonicalize_help, render_help
 
 
 def _render_help(command: str):
-    return CliRunner().invoke(
-        app,
-        [command, "--help"],
-        prog_name="raster-upscale",
-    )
+    return render_help(command)
 
 
 def test_models_help_matches_public_snapshot() -> None:

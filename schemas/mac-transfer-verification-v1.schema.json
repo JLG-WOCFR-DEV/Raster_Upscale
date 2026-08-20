@@ -1,0 +1,154 @@
+{
+  "$defs": {
+    "VerifiedEvidenceBundleRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "bundle_id": {
+          "title": "Bundle Id",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "session_id": {
+          "title": "Session Id",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "bundle_id",
+        "session_id"
+      ],
+      "title": "VerifiedEvidenceBundleRecord",
+      "type": "object"
+    }
+  },
+  "$id": "https://raster-upscale.local/schemas/mac-transfer-verification-v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "blind_package_verified": {
+      "const": true,
+      "default": true,
+      "title": "Blind Package Verified",
+      "type": "boolean"
+    },
+    "bundle_verification_completed": {
+      "const": true,
+      "default": true,
+      "title": "Bundle Verification Completed",
+      "type": "boolean"
+    },
+    "common_cases": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Common Cases",
+      "type": "array"
+    },
+    "document_type": {
+      "const": "mac-transfer-verification",
+      "default": "mac-transfer-verification",
+      "title": "Document Type",
+      "type": "string"
+    },
+    "evaluator_package_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Evaluator Package Sha256",
+      "type": "string"
+    },
+    "evidence_bundles": {
+      "items": {
+        "$ref": "#/$defs/VerifiedEvidenceBundleRecord"
+      },
+      "minItems": 2,
+      "title": "Evidence Bundles",
+      "type": "array"
+    },
+    "host_machine": {
+      "minLength": 1,
+      "title": "Host Machine",
+      "type": "string"
+    },
+    "host_system": {
+      "const": "Darwin",
+      "title": "Host System",
+      "type": "string"
+    },
+    "limitations": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Limitations",
+      "type": "array"
+    },
+    "listed_files_verified": {
+      "minimum": 1,
+      "title": "Listed Files Verified",
+      "type": "integer"
+    },
+    "mac_gate_closed": {
+      "const": false,
+      "default": false,
+      "title": "Mac Gate Closed",
+      "type": "boolean"
+    },
+    "macos_version": {
+      "minLength": 1,
+      "title": "Macos Version",
+      "type": "string"
+    },
+    "protocol": {
+      "const": "rtx-4080-transfer-v1",
+      "default": "rtx-4080-transfer-v1",
+      "title": "Protocol",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "transfer_manifest_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Transfer Manifest Sha256",
+      "type": "string"
+    },
+    "verified_at": {
+      "format": "date-time",
+      "title": "Verified At",
+      "type": "string"
+    },
+    "votes_completed": {
+      "const": false,
+      "default": false,
+      "title": "Votes Completed",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "verified_at",
+    "host_system",
+    "host_machine",
+    "macos_version",
+    "transfer_manifest_sha256",
+    "listed_files_verified",
+    "common_cases",
+    "evidence_bundles",
+    "evaluator_package_sha256",
+    "limitations"
+  ],
+  "title": "MacTransferVerificationRecord",
+  "type": "object"
+}

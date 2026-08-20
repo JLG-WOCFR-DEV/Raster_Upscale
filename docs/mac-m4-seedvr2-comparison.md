@@ -62,6 +62,6 @@ raster-upscale evaluation summarize \
 
 ## Explicitly deferred
 
-- RTX Real-PLKSR / PiSA (user: much later)
-- Cross-engine CUDA vs MLX ranking
+- PiSA sur RTX (gate licence/provenance toujours ouvert)
+- Comparaison qualité des sorties CUDA vs MLX sur corpus partagé ; performances par hôte séparées
 - Controlled fp16/bf16/q8 replay with `actual_dtype` recorded

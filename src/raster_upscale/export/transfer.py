@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import json
+import platform
 import shutil
 import zipfile
 from datetime import UTC, datetime
-from pathlib import Path, PureWindowsPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -36,7 +37,14 @@ class TransferFileRecord(StrictModel):
 
     @model_validator(mode="after")
     def validate_path(self) -> TransferFileRecord:
-        if "\\" in self.path or self.path.startswith("/") or PureWindowsPath(self.path).is_absolute():
+        portable = PurePosixPath(self.path)
+        if (
+            "\\" in self.path
+            or self.path.startswith("/")
+            or PureWindowsPath(self.path).is_absolute()
+            or portable.as_posix() != self.path
+            or any(part in {"", ".", ".."} for part in portable.parts)
+        ):
             raise ValueError("transfer file paths must be portable relative POSIX paths")
         name = Path(self.path).name.lower()
         if name in FORBIDDEN_TRANSFER_NAMES:
@@ -65,7 +73,37 @@ class TransferManifestRecord(StrictModel):
         roles = {item.role for item in self.files}
         if "evidence-bundle" not in roles or "evaluator-package" not in roles:
             raise ValueError("transfer pack requires evidence bundles and an evaluator package")
+        paths = [item.path for item in self.files]
+        if len(paths) != len(set(paths)):
+            raise ValueError("transfer pack file paths must be unique")
         return self
+
+
+class VerifiedEvidenceBundleRecord(StrictModel):
+    path: str
+    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    bundle_id: str
+    session_id: str
+
+
+class MacTransferVerificationRecord(StrictModel):
+    schema_version: Literal[1] = 1
+    document_type: Literal["mac-transfer-verification"] = "mac-transfer-verification"
+    protocol: Literal["rtx-4080-transfer-v1"] = "rtx-4080-transfer-v1"
+    verified_at: datetime
+    host_system: Literal["Darwin"]
+    host_machine: str = Field(min_length=1)
+    macos_version: str = Field(min_length=1)
+    transfer_manifest_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    listed_files_verified: int = Field(ge=1)
+    common_cases: list[str] = Field(min_length=1)
+    evidence_bundles: list[VerifiedEvidenceBundleRecord] = Field(min_length=2)
+    evaluator_package_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    bundle_verification_completed: Literal[True] = True
+    blind_package_verified: Literal[True] = True
+    votes_completed: Literal[False] = False
+    mac_gate_closed: Literal[False] = False
+    limitations: list[str] = Field(min_length=1)
 
 
 def redact_hardware_receipt_for_transfer(receipt: dict[str, Any]) -> dict[str, Any]:
@@ -92,6 +130,68 @@ def assert_evaluator_package_is_blind(path: Path) -> None:
     leaked = sorted(members & FORBIDDEN_TRANSFER_NAMES)
     if leaked:
         raise ValueError("evaluator package contains " + ", ".join(leaked))
+
+
+def verify_rtx_transfer_pack(pack_root: Path) -> MacTransferVerificationRecord:
+    """Verify one transferred pack on macOS without revealing or accepting an answer key."""
+    root = pack_root.expanduser().resolve()
+    if not root.is_dir():
+        raise FileNotFoundError(f"RTX transfer pack is missing: {root}")
+    if platform.system() != "Darwin":
+        raise ValueError("RTX off-box transfer verification must run on macOS")
+
+    _refuse_forbidden_files(root)
+    manifest_path = root / "transfer-manifest.json"
+    manifest = TransferManifestRecord.model_validate_json(
+        manifest_path.read_text(encoding="utf-8")
+    )
+
+    verified_bundles: list[VerifiedEvidenceBundleRecord] = []
+    evaluator_sha256: str | None = None
+    for item in manifest.files:
+        relative = PurePosixPath(item.path)
+        target = root.joinpath(*relative.parts).resolve()
+        if not target.is_relative_to(root) or not target.is_file():
+            raise ValueError(f"transfer file is missing or escapes the pack: {item.path}")
+        if target.stat().st_size != item.size_bytes:
+            raise ValueError(f"transfer file size mismatch: {item.path}")
+        actual_sha256 = sha256_file(target)
+        if actual_sha256 != item.sha256:
+            raise ValueError(f"transfer file SHA-256 mismatch: {item.path}")
+        if item.role == "evidence-bundle":
+            bundle = verify_session_bundle(target)
+            verified_bundles.append(
+                VerifiedEvidenceBundleRecord(
+                    path=item.path,
+                    sha256=actual_sha256,
+                    bundle_id=bundle.bundle_id,
+                    session_id=bundle.session_id,
+                )
+            )
+        elif item.role == "evaluator-package":
+            assert_evaluator_package_is_blind(target)
+            evaluator_sha256 = actual_sha256
+
+    if len(verified_bundles) < 2 or evaluator_sha256 is None:
+        raise ValueError("transfer pack did not verify two bundles and one blind evaluator")
+
+    macos_version = platform.mac_ver()[0] or platform.release()
+    return MacTransferVerificationRecord(
+        verified_at=datetime.now(UTC),
+        host_system="Darwin",
+        host_machine=platform.machine() or "unknown",
+        macos_version=macos_version,
+        transfer_manifest_sha256=sha256_file(manifest_path),
+        listed_files_verified=len(manifest.files),
+        common_cases=manifest.common_cases,
+        evidence_bundles=verified_bundles,
+        evaluator_package_sha256=evaluator_sha256,
+        limitations=[
+            "Bundle and transfer integrity verification does not reveal a winner.",
+            "The macOS gate remains open until blind votes are exported.",
+            "This receipt does not qualify an S10 Pareto or a quality claim.",
+        ],
+    )
 
 
 def build_rtx_transfer_pack(
@@ -223,11 +323,11 @@ This pack is for the Mac lab. It is not a winner and not an S10 Pareto.
 ## Do first
 
 1. Copy this folder to the Mac. Do not copy `answer-key.json`.
-2. Verify both evidence ZIPs. A Windows verify does not close this gate.
+2. Verify the complete pack and retain the Mac receipt. A Windows verify does not close this gate.
 
 ```bash
-raster-upscale bundle verify evidence/realplksr-full-frame.zip
-raster-upscale bundle verify evidence/realplksr-tiled.zip
+raster-upscale bundle verify-transfer . \
+  --receipt ../rtx-4080-transfer-verification.json
 ```
 
 3. Extract if you need the sessions:
@@ -245,6 +345,7 @@ unzip evaluations/evaluator-package.zip -d evaluations/rtx-4080/realplksr-full-v
 # open index.html, vote, export votes JSON
 ```
 
-Common case for a later CUDA↔MLX comparison: `{cases}`.
+Common case for a later cross-device output-quality comparison: `{cases}`.
+CUDA timings remain on the RTX host; MLX timings remain on the Mac.
 Do not declare a winner from this pack.
 """

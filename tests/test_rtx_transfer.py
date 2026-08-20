@@ -5,16 +5,20 @@ import zipfile
 from pathlib import Path
 
 import pytest
+from typer.testing import CliRunner
 
 from raster_upscale.benchmark.runner import BenchmarkRunner
 from raster_upscale.bundles.archive import create_session_bundle
+from raster_upscale.cli import app
 from raster_upscale.corpus.generate import generate_smoke_corpus
 from raster_upscale.evaluation.builder import EvaluationBuilder
 from raster_upscale.export.transfer import (
+    MacTransferVerificationRecord,
     TransferManifestRecord,
     assert_evaluator_package_is_blind,
     build_rtx_transfer_pack,
     redact_hardware_receipt_for_transfer,
+    verify_rtx_transfer_pack,
 )
 
 
@@ -70,7 +74,10 @@ def _two_sessions(tmp_path: Path) -> tuple[Path, Path, Path]:
     return corpus, first, second
 
 
-def test_transfer_pack_excludes_answer_key_and_winner(tmp_path: Path) -> None:
+def test_transfer_pack_excludes_answer_key_and_winner(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     _, first, second = _two_sessions(tmp_path)
     full_zip = tmp_path / "full.zip"
     tiled_zip = tmp_path / "tiled.zip"
@@ -121,3 +128,34 @@ def test_transfer_pack_excludes_answer_key_and_winner(tmp_path: Path) -> None:
     readme = (pack / "README_MAC.md").read_text(encoding="utf-8")
     assert "bundle verify" in readme
     assert "winner" not in readme.lower() or "not a winner" in readme.lower()
+
+    monkeypatch.setattr("raster_upscale.export.transfer.platform.system", lambda: "Darwin")
+    monkeypatch.setattr("raster_upscale.export.transfer.platform.machine", lambda: "arm64")
+    monkeypatch.setattr("raster_upscale.export.transfer.platform.mac_ver", lambda: ("15.6", (), ""))
+    verification = verify_rtx_transfer_pack(pack)
+    assert isinstance(verification, MacTransferVerificationRecord)
+    assert verification.host_system == "Darwin"
+    assert verification.host_machine == "arm64"
+    assert verification.bundle_verification_completed is True
+    assert verification.blind_package_verified is True
+    assert verification.votes_completed is False
+    assert verification.mac_gate_closed is False
+    assert len(verification.evidence_bundles) == 2
+
+
+def test_transfer_verification_refuses_non_macos(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    pack = tmp_path / "pack"
+    pack.mkdir()
+    monkeypatch.setattr("raster_upscale.export.transfer.platform.system", lambda: "Windows")
+
+    with pytest.raises(ValueError, match="must run on macOS"):
+        verify_rtx_transfer_pack(pack)
+
+
+def test_transfer_verification_cli_reports_missing_pack() -> None:
+    result = CliRunner().invoke(
+        app,
+        ["bundle", "verify-transfer", "/definitely/missing/rtx-transfer"],
+    )
+
+    assert result.exit_code == 2

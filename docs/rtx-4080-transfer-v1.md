@@ -26,9 +26,12 @@ raster-upscale export rtx-transfer `
   --output exports/rtx-4080-transfer-v1
 ```
 
-On the Mac, follow `README_MAC.md` in that folder: `bundle verify` both ZIPs,
-unzip the evaluator package, vote, export votes. Only then extract sessions
-if you need them. A later CUDA↔MLX comparison is limited to `technical-seams`.
+On the Mac, follow `README_MAC.md` in that folder: run `bundle verify-transfer`
+to validate the manifest, every listed hash, both evidence ZIPs and the blind evaluator,
+then unzip the evaluator package, vote and export votes. Only then extract sessions
+if you need them. A later cross-device **output-quality** comparison is limited to
+`technical-seams`. CUDA remains on the RTX host and MLX remains on the Mac; their timings
+are never compared head-to-head. See `docs/cross-device-comparison.md`.
 
 Windows also verified both smoke bundles on 18 August 2026. That does not
 close the macOS gate.
@@ -47,8 +50,8 @@ the Mac vote machine until votes are exported.
 Off-box:
 
 ```bash
-raster-upscale bundle verify evidence/rtx-4080/realplksr-full-frame.zip
-raster-upscale bundle verify evidence/rtx-4080/realplksr-tiled.zip
+raster-upscale bundle verify-transfer exports/rtx-4080-transfer-v1 \
+  --receipt evaluations/rtx-4080/transfer-verification.json
 ```
 
 A verify on this same Windows PC does not close the macOS gate.

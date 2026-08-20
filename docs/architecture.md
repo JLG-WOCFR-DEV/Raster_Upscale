@@ -103,8 +103,8 @@ junction halo. Neither emits a score or best-of-n ranking.
 The backend-schema, machine-contract, migration, worker-protocol, and application-service boundary is
 checked with strict mypy settings on Python 3.12. This deliberately narrow scope is a ratchet: new
 typed boundaries join it only after they pass without blanket ignores. The public command tree and
-parameter metadata generate [CLI_REFERENCE.md](CLI_REFERENCE.md); CI fails if that checked-in
-reference no longer matches the application.
+parameter metadata generate [CLI_REFERENCE.md](CLI_REFERENCE.md); the local source gate fails if
+that checked-in reference no longer matches the application.
 
 Inference-backend discovery follows a separate, versioned qualification boundary. The backend
 catalog records licences, serialization risk, declared providers, platforms, dtypes, and conversion

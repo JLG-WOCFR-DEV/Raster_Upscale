@@ -13,6 +13,18 @@
 11. Never spend money on this project: no rented GPU, no paid cloud, no paid API.
     CUDA waits for the owner's local RTX 4080 and runs last.
 
+## Local source gate
+
+GitHub automation is intentionally disabled. On the primary macOS checkout, install
+`.[dev,release]` and run the complete source gate before handing work over:
+
+```bash
+scripts/check-local.sh
+```
+
+The script names every accepted platform skip and never publishes, pushes, tags, or downloads
+model weights. Release artifacts are also local-only; see `docs/release-process.md`.
+
 ## Reproduce one evidence chain in 30 minutes
 
 Use a fresh venv. Do not download neural weights. Lanczos only.

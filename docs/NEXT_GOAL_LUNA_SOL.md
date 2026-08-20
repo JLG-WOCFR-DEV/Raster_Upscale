@@ -4,6 +4,11 @@
 mode `/goal`. Il complète la roadmap normative sans renommer rétroactivement ses anciens
 lots. **Aucune tâche n'est affectée à Terra.**
 
+> **Pivot macOS du 20 août 2026 :** l’automatisation GitHub est retirée au profit du source
+> gate local `scripts/check-local.sh`. Le prochain travail actif se concentre sur la partie
+> Mac de NG4. Le pack `exports/rtx-4080-transfer-v1/` étant hors Git, son absence locale ne
+> peut pas être compensée par une preuve synthétique ou un téléchargement implicite.
+
 ## Objectif du goal
 
 Transformer le premier smoke Real-PLKSR réussi sur RTX 4080 en une lane Windows
@@ -138,8 +143,10 @@ remplacent pas les gates normatifs `G0` à `G4` de la roadmap ; le gate normatif
 - **Travail Windows :** produire un manifeste de transfert avec SHA-256 des deux bundles,
   reçu matériel redacted et commandes exactes de vérification. Préparer la comparaison sur un
   corpus commun, sans déclarer vainqueur.
-- **Travail macOS :** vérifier les bundles hors machine, importer les sessions, remplir l'A/B
-  full/tiled avant lecture de l'answer key, puis seulement préparer CUDA↔MLX sur cases communes.
+- **Travail macOS :** vérifier les bundles hors machine sans exécuter CUDA, importer les sessions,
+  remplir l'A/B full/tiled avant lecture de l'answer key, puis préparer une comparaison de
+  **sorties** CUDA↔MLX sur cases communes. Les timings et mémoires restent des profils séparés
+  par hôte ; aucun ratio RTX/Mac ni Pareto fusionné.
 - **Gate :** la partie Mac reste ouverte tant que ces commandes n'ont pas réellement tourné
   sur le Mac. Une vérification sur le même PC ne la ferme pas et NG4 ne ferme ni S2 ni le
   gate normatif G4.

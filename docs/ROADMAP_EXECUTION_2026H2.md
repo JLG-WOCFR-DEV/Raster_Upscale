@@ -7,6 +7,12 @@ autoporteurs, exécutables par un agent (Grok 4.6, Codex ou équivalent) sans ac
 conversation d'origine. Il n'amende la roadmap que là où la section 7 le déclare explicitement,
 et chaque amendement reste une décision du propriétaire.
 
+> **Décision propriétaire du 20 août 2026 :** les jobs GitHub et Dependabot sont retirés.
+> Les mentions CI ci-dessous décrivent l’historique du plan ; le contrôle courant est
+> `scripts/check-local.sh` sur le Mac principal, et la release est construite avec
+> `scripts/release-local.sh`. Les preuves Windows/RTX restent exécutées localement sur la
+> machine propriétaire.
+
 Convention historique d'affectation : `architecte` correspondait au profil `Terra` et
 `implémenteur` au profil `Luna`. Ce document conserve ces libellés pour la traçabilité des
 paquets R1–R18. Les prochains goals utilisent exclusivement `LUNA` / `SOL` avec effort explicite

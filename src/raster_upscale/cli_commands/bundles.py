@@ -15,6 +15,8 @@ from raster_upscale.bundles.archive import (
 from raster_upscale.bundles.schema import BundlePrivacyProfile
 from raster_upscale.cli_support import resolve_cli_conflict
 from raster_upscale.conflicts import ConflictPolicy
+from raster_upscale.export.transfer import verify_rtx_transfer_pack
+from raster_upscale.storage import write_json_atomic
 
 bundle_app = typer.Typer(no_args_is_help=True)
 
@@ -103,6 +105,34 @@ def verify_bundle(
     typer.echo(f"Valid bundle: {manifest.bundle_id}")
     typer.echo(f"Session:      {manifest.session_id}")
     typer.echo(f"Files:        {len(manifest.files)}")
+
+
+@bundle_app.command("verify-transfer")
+def verify_transfer_pack(
+    pack: Path = typer.Argument(..., exists=True, file_okay=False, dir_okay=True, readable=True),
+    receipt: Path = typer.Option(
+        Path("evaluations/rtx-4080/transfer-verification.json"),
+        "--receipt",
+        help="Write the retained macOS verification receipt outside the transferred pack.",
+    ),
+) -> None:
+    """Verify a blind RTX transfer pack on macOS and retain a receipt."""
+    try:
+        pack_root = pack.expanduser().resolve()
+        receipt_path = receipt.expanduser().resolve()
+        if receipt_path.is_relative_to(pack_root):
+            raise ValueError("verification receipt must stay outside the transferred pack")
+        if receipt_path.exists():
+            raise FileExistsError(f"verification receipt already exists: {receipt_path}")
+        verification = verify_rtx_transfer_pack(pack_root)
+        write_json_atomic(receipt_path, verification.model_dump(mode="json"))
+    except (FileExistsError, OSError, ValueError) as exc:
+        typer.echo(f"RTX transfer verification failed: {exc}", err=True)
+        raise typer.Exit(1) from exc
+    typer.echo(f"Verified pack:    {pack_root}")
+    typer.echo(f"Evidence bundles: {len(verification.evidence_bundles)}")
+    typer.echo(f"Receipt:          {receipt_path}")
+    typer.echo("Mac gate remains open until blind votes are exported.")
 
 
 @bundle_app.command("extract")

@@ -3,7 +3,7 @@ set -euo pipefail
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
-pip install -e ".[dev]"
+pip install -e ".[dev,release]"
 raster-upscale doctor
 raster-upscale models validate
-pytest
+scripts/check-local.sh

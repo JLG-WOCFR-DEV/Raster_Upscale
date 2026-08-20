@@ -48,6 +48,7 @@ This file is generated from the Typer command tree. Do not edit it manually; run
 | `raster-upscale bundle audit` | Audit one benchmark session before transfer or archival. |
 | `raster-upscale bundle create` | Create a portable benchmark evidence ZIP without model weights. |
 | `raster-upscale bundle verify` | Verify archive safety, schema, declared members, sizes, and SHA-256 hashes. |
+| `raster-upscale bundle verify-transfer` | Verify a blind RTX transfer pack on macOS and retain a receipt. |
 | `raster-upscale bundle extract` | Verify and safely extract a benchmark evidence bundle. |
 | `raster-upscale session` | — |
 | `raster-upscale session workspace` | Create a portable, static workspace for two to four benchmark sessions. |
@@ -604,7 +605,7 @@ No description.
 
 Usage: `raster-upscale bundle COMMAND`
 
-Subcommands: `audit`, `create`, `verify`, `extract`
+Subcommands: `audit`, `create`, `verify`, `verify-transfer`, `extract`
 
 ## `raster-upscale bundle audit`
 
@@ -642,6 +643,17 @@ Usage: `raster-upscale bundle verify BUNDLE`
 | Parameter | Type | Requirement | Description |
 | --- | --- | --- | --- |
 | `bundle` | file | required | — |
+
+## `raster-upscale bundle verify-transfer`
+
+Verify a blind RTX transfer pack on macOS and retain a receipt.
+
+Usage: `raster-upscale bundle verify-transfer [OPTIONS] PACK`
+
+| Parameter | Type | Requirement | Description |
+| --- | --- | --- | --- |
+| `pack` | directory | required | — |
+| `--receipt` | path | default: `evaluations/rtx-4080/transfer-verification.json` | Write the retained macOS verification receipt outside the transferred pack. |
 
 ## `raster-upscale bundle extract`
 
@@ -858,5 +870,5 @@ Usage: `raster-upscale export rtx-transfer [OPTIONS]`
 | `--output, -o` | path | default: `exports/rtx-4080-transfer-v1` | — |
 | `--hardware-receipt` | file | optional | — |
 | `--machine-summary` | file | optional | — |
-| `--case` | str, repeatable | optional | Common case ids for a later CUDA↔MLX comparison. Default: technical-seams. |
+| `--case` | str, repeatable | optional | Common case ids for a later cross-device output-quality comparison. Timings remain per host. Default: technical-seams. |
 | `--verify-bundles, --skip-verify` | boolean | default: `true` | Verify evidence ZIPs before copy. Default: verify. |

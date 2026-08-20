@@ -90,7 +90,7 @@ protocole Mac existant.
 | GUI polished, presets, batch UX | Oui | Non (protocol gate) |
 | Denoise + sharpen + upscale unifiés | Oui (surtout Topaz) | Partiel (moteur par moteur) |
 | RAW / color managed pro | Oui (Adobe/Topaz) | Limité (RGB encodé) |
-| Vitesse sur RTX desktop | Très optimisé | SeedVR2 = MLX Mac ; CUDA Real-PLKSR **pas encore exécuté** |
+| Vitesse sur RTX desktop | Très optimisé | Smoke Real-PLKSR RTX mesuré séparément ; aucun ratio contre MLX Mac ni Pareto commun |
 | Support commercial, store | Oui | Projet lab |
 | « Un clic pour un beau résultat » | Oui | Non — c’est volontaire |
 
@@ -117,7 +117,7 @@ protocole Mac existant.
 
 ## 6. Comment obtenir un vrai classement « vs Topaz » (protocole)
 
-Quand tu as le PC RTX (ou Topaz sur Mac) :
+Pour une prochaine tranche locale PC RTX ou un import Topaz sur Mac :
 
 ### Option A — Import des sorties (recommandé)
 

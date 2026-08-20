@@ -11,7 +11,7 @@ items:
   I5: {status: done, date: "2026-08-11", note: "Transactional evidence bundles."}
   I6: {status: done, date: "2026-08-11", note: "Worker stdout/stderr bounds."}
   I7: {status: done, date: "2026-08-11", note: "Worker environment allow-list."}
-  I8: {status: done, date: "2026-08-11", note: "Critical tests and extra jobs; unexpected skips fail CI."}
+  I8: {status: done, date: "2026-08-20", note: "Critical tests and local extra profiles; unexpected skips fail the local source gate."}
   I9: {status: partial, date: "2026-08-13", note: "safetensors preferred; PiSA pickle quarantined. Checkpoint hashes still open for PiSA."}
   A1: {status: done, date: "2026-08-11", note: "Schema migrations + exported JSON Schema."}
   A2: {status: done, date: "2026-08-11", note: "Machine envelope and events."}
@@ -20,7 +20,7 @@ items:
   A5: {status: done, date: "2026-08-11", note: "Hashed preflight and --dry-run."}
   A6: {status: done, date: "2026-08-11", note: "Conflict/overwrite policies."}
   A7: {status: partial, date: "2026-08-15", note: "Exact app source identity, hardware receipts v1 and runtime cache v2 are implemented; PiSA/SD2.1 asset hashes and the MFLUX Metal cache gate remain incomplete."}
-  A8: {status: deferred, date: "2026-08-11", note: "Local immutable artefacts exist; GitHub immutable releases deferred by owner."}
+  A8: {status: done, date: "2026-08-20", note: "Local-only release script builds, smoke-installs and hashes immutable artifacts; remote publication is intentionally absent."}
   A9: {status: done, date: "2026-08-11", note: "Model vs runtime contracts separated."}
   A10: {status: done, date: "2026-08-11", note: "Bundle privacy profiles."}
   J1: {status: done, date: "2026-08-11", note: "Job fingerprint and journal."}

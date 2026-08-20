@@ -27,8 +27,8 @@
   root-level commands, completing roadmap item M5;
 - strict mypy checks cover backend schemas, contracts, schema migrations, services, and the worker protocol without
   blanket ignores;
-- `docs/CLI_REFERENCE.md` is generated from the Typer tree and checked for drift in tests, CI, and
-  the release source gate, completing roadmap item M6;
+- `docs/CLI_REFERENCE.md` is generated from the Typer tree and checked for drift in tests and
+  the local source/release gates, completing roadmap item M6;
 - a versioned backend catalog and `models backends` probe retain package versions, requested and
   actual providers, licences, serialization risks, and an environment fingerprint;
 - the ncnn versus ONNX Runtime bakeoff is fail-closed and remains `pending-hardware`; no portable
@@ -322,14 +322,15 @@ Full FR report: `evaluations/ocr-auto-rank-mac-wave1234-fr/`. Docs: `docs/ocr-pa
 OCR metrics store language-suffixed keys (`ocr_cer_fr` / `ocr_cer_en`).  
 Optional face deps: `pip install -e '.[face]'` (facenet-pytorch).
 
-### Lab scoreboard + CI hardening
+### Lab scoreboard + local source-gate hardening
 
 - Consolidated auto-judge scoreboard (OCR / LPIPS / ROI / FaceNet / face-artifacts / redgradation family roll-up).
-- CI: Python 3.11–3.13 on Linux/macOS/Windows, concurrency cancel-in-progress,
-  `fail-fast: false`, pip cache, full Ruff gate, 67% coverage floor, scoreboard smoke step.
-- Dependency maintenance: GitHub Actions v6, `pip check` in CI and weekly Dependabot
-  groups for Python and Actions; focused Linux jobs resolve and test Torch/Spandrel/Face
-  and PaddleOCR extras.
+- Canonical gate: `scripts/check-local.sh` on the primary Mac, with `pip check`, full Ruff,
+  strict mypy slice, generated-file drift checks, a 67% coverage floor and scoreboard smoke.
+- GitHub Actions and Dependabot were retired by owner decision on 20 August 2026. Dependency
+  review and optional Torch/Spandrel/Face/PaddleOCR profiles are now explicit local operations.
+- The APFS Unicode-normalization skip is allowed only on Darwin and remains named in the local
+  script; every other unexpected skip still fails the gate.
 - Unit tests: `tests/test_lab_scoreboard.py`; face tests skip without facenet.
 
 ### Debug tooling (session inspect / doctor judges)
@@ -543,7 +544,7 @@ this file or `docs/ROADMAP_TERRA_LUNA.md`. Week-1 hygiene started in this sessio
   a recommendation. 11-case grid not run. Metal cache still `unqualified`.
 - **R16 done:** `docs/roadmap-state.yaml` is the only item-status source
   (counts live in the generated table below). `STATUS.md` table is generated;
-  `docs/ROADMAP_TERRA_LUNA.md` is normative. CI:
+  `docs/ROADMAP_TERRA_LUNA.md` is normative. Local drift check:
   `python scripts/generate_roadmap_state.py --check`.
 - **R15 done:** frozen identifier `hallucination-charts-v1` in
   `docs/benchmarks/hallucination-charts-v1.md`. CONTRIBUTING has a 30-minute
@@ -597,7 +598,7 @@ this file or `docs/ROADMAP_TERRA_LUNA.md`. Week-1 hygiene started in this sessio
 <!-- roadmap-state:start -->
 Source: `docs/roadmap-state.yaml` (updated 2026-08-20).
 This table is generated. Edit the YAML, then run `python scripts/generate_roadmap_state.py`.
-Counts: done 34, partial 15, open 10, deferred 1.
+Counts: done 35, partial 15, open 10, deferred 0.
 
 
 | ID | Status | Date | Note |
@@ -609,7 +610,7 @@ Counts: done 34, partial 15, open 10, deferred 1.
 | I5 | `done` | 2026-08-11 | Transactional evidence bundles. |
 | I6 | `done` | 2026-08-11 | Worker stdout/stderr bounds. |
 | I7 | `done` | 2026-08-11 | Worker environment allow-list. |
-| I8 | `done` | 2026-08-11 | Critical tests and extra jobs; unexpected skips fail CI. |
+| I8 | `done` | 2026-08-20 | Critical tests and local extra profiles; unexpected skips fail the local source gate. |
 | I9 | `partial` | 2026-08-13 | safetensors preferred; PiSA pickle quarantined. Checkpoint hashes still open for PiSA. |
 | A1 | `done` | 2026-08-11 | Schema migrations + exported JSON Schema. |
 | A2 | `done` | 2026-08-11 | Machine envelope and events. |
@@ -618,7 +619,7 @@ Counts: done 34, partial 15, open 10, deferred 1.
 | A5 | `done` | 2026-08-11 | Hashed preflight and --dry-run. |
 | A6 | `done` | 2026-08-11 | Conflict/overwrite policies. |
 | A7 | `partial` | 2026-08-15 | Exact app source identity, hardware receipts v1 and runtime cache v2 are implemented; PiSA/SD2.1 asset hashes and the MFLUX Metal cache gate remain incomplete. |
-| A8 | `deferred` | 2026-08-11 | Local immutable artefacts exist; GitHub immutable releases deferred by owner. |
+| A8 | `done` | 2026-08-20 | Local-only release script builds, smoke-installs and hashes immutable artifacts; remote publication is intentionally absent. |
 | A9 | `done` | 2026-08-11 | Model vs runtime contracts separated. |
 | A10 | `done` | 2026-08-11 | Bundle privacy profiles. |
 | J1 | `done` | 2026-08-11 | Job fingerprint and journal. |
@@ -682,7 +683,10 @@ Counts: done 34, partial 15, open 10, deferred 1.
 
 Use `docs/NEXT_GOAL_LUNA_SOL.md` for the next `/goal`:
 
-1. copy `exports/rtx-4080-transfer-v1/` to the Mac; verify both ZIPs there;
-2. vote the blind full/tiled package before any answer key exists on that machine;
-3. only then inspect seams / prepare CUDA↔MLX on `technical-seams`;
-4. keep PiSA and the product shell behind their recorded licence/owner gates.
+1. copy `exports/rtx-4080-transfer-v1/` to the Mac; it is intentionally outside Git and is
+   not present in this checkout as of 20 August 2026;
+2. verify both ZIPs locally on this Mac and retain the verification receipt;
+3. vote the blind full/tiled package before any answer key exists on that machine;
+4. only then inspect seams / compare CUDA and MLX **outputs** on `technical-seams`, while
+   keeping RTX and Mac performance profiles separate;
+5. keep PiSA and the product shell behind their recorded licence/owner gates.

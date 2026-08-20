@@ -199,8 +199,21 @@ def _build_workspace(
 ) -> ComparisonWorkspaceRecord:
     candidates = _candidate_records(sessions)
     warnings: list[str] = []
+    cross_device = len({candidate.device for candidate in candidates}) > 1
+    if cross_device:
+        warnings.append(
+            "Cross-device workspace: performance timings are omitted. Compare output quality "
+            "only; latency and memory remain separate per-host profiles."
+        )
     cases = [
-        _build_case(destination, case_id, sessions, candidates, warnings)
+        _build_case(
+            destination,
+            case_id,
+            sessions,
+            candidates,
+            warnings,
+            include_performance_metrics=not cross_device,
+        )
         for case_id in selected_cases
     ]
     metric_ids = sorted(
@@ -269,6 +282,8 @@ def _build_case(
     sessions: list[_LoadedSession],
     candidates: list[WorkspaceCandidate],
     warnings: list[str],
+    *,
+    include_performance_metrics: bool,
 ) -> WorkspaceCase:
     loaded_runs = [
         _load_case_run(session, session.results[case_id]) for session in sessions
@@ -316,13 +331,14 @@ def _build_case(
         )
         output_dimensions.add((output.width, output.height))
         roi_metrics = run.quality_metrics.get("roi_metrics", {})
+        metrics = dict(run.quality_metrics)
+        if include_performance_metrics:
+            metrics["total_seconds"] = result.total_seconds
         views.append(
             WorkspaceCandidateView(
                 candidate_id=candidate.candidate_id,
                 output=output,
-                metrics=_scalar_metrics(
-                    {**run.quality_metrics, "total_seconds": result.total_seconds}
-                ),
+                metrics=_scalar_metrics(metrics),
                 roi_metrics={
                     str(roi_id): _scalar_metrics(values)
                     for roi_id, values in roi_metrics.items()

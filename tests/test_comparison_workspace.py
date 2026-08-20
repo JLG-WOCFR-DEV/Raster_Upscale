@@ -100,6 +100,28 @@ def test_workspace_dry_run_and_json_cli_do_not_write(tmp_path: Path) -> None:
     assert not output.exists()
 
 
+def test_cross_device_workspace_omits_performance_metrics(tmp_path: Path) -> None:
+    sessions = _sessions(tmp_path)
+    second_manifest = sessions[1] / "session.json"
+    payload = json.loads(second_manifest.read_text(encoding="utf-8"))
+    payload["device"] = "mlx"
+    second_manifest.write_text(json.dumps(payload), encoding="utf-8")
+
+    result = ComparisonWorkspaceService().create(
+        session_directories=sessions,
+        output=tmp_path / "cross-device-workspace",
+    )
+
+    assert result.workspace is not None
+    assert "total_seconds" not in result.workspace.metric_ids
+    assert any("Cross-device workspace" in warning for warning in result.workspace.warnings)
+    assert all(
+        "total_seconds" not in view.metrics
+        for case in result.workspace.cases
+        for view in case.candidates
+    )
+
+
 def test_workspace_rejects_path_escape(tmp_path: Path) -> None:
     sessions = _sessions(tmp_path)
     session_path = sessions[1] / "session.json"

@@ -177,7 +177,10 @@ def export_rtx_transfer(
     case: list[str] | None = typer.Option(
         None,
         "--case",
-        help="Common case ids for a later CUDA↔MLX comparison. Default: technical-seams.",
+        help=(
+            "Common case ids for a later cross-device output-quality comparison. "
+            "Timings remain per host. Default: technical-seams."
+        ),
     ),
     verify_bundles: bool = typer.Option(
         True,

@@ -165,4 +165,4 @@ pytest tests/test_schema_migrations.py
 
 Le test compare les schémas générés aux fichiers versionnés et relit les fixtures golden de
 chaque version historique. Une différence non régénérée ou une rupture de migration fait
-échouer la CI.
+échouer le source gate local.

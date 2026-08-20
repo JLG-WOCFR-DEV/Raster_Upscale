@@ -77,11 +77,13 @@ les faits actuels.
 | I5 | Rendre les evidence bundles transactionnels et stricts sur leur arbre source | Terra | high | L | I4 | Extraction en staging puis swap ; ancienne destination intacte si échec ; overwrite sans fichiers obsolètes ; symlinks/fichiers spéciaux rejetés ; seuls les fichiers déclarés sont inclus. |
 | I6 | Borner stdout/stderr et la mémoire des workers | Terra | high | L | I3 | One-shot streamé sans `capture_output` illimité ; cap/rotation persistante ; pipes drainés ; métriques `truncated` et `dropped_bytes` ; test avec worker bavard. |
 | I7 | Réduire l'environnement transmis aux workers | Terra | high | M | tests d'environnements | Allow-list par défaut, passthrough explicite dans le manifeste ; faux tokens AWS/GitHub/HF absents du child ; variables CUDA/MLX requises documentées. |
-| I8 | Compléter les tests critiques et les jobs extras | Luna | high | L | I3–I7 spécifiés | Tests directs campagne/XFUND/readiness/PiSA ; jobs Spandrel et Face ; allow-list des skips ; zéro skip inattendu dans les jobs extras. |
+| I8 | Compléter les tests critiques et les profils extras locaux | Luna | high | L | I3–I7 spécifiés | Tests directs campagne/XFUND/readiness/PiSA ; environnements locaux Spandrel, Face et OCR ; allow-list des skips ; zéro skip inattendu dans les profils extras. |
 | I9 | Durcir la supply chain des modèles | Terra | xhigh | L | I7, A7 spécifié | `safetensors` préféré ; `.pth/.pkl/.ckpt` quarantenés dans un worker sans réseau et à privilèges réduits ; `trust_remote_code` interdit ; taille/hash vérifiés avant chargement ; provenance, scanner et décision de confiance enregistrés. |
 
-Gate `G0` : CI core verte sur Python 3.11–3.13 et les trois OS, extras verts, release
-réconciliée, aucune session officielle avec précision ou assets ambigus.
+Gate `G0` : source gate local vert sur le Mac principal, profils matériels exécutés sur leurs
+machines propriétaires, extras locaux verts, release locale réconciliée, aucune session
+officielle avec précision ou assets ambigus. Les anciennes matrices CI restent des preuves
+historiques, pas une automatisation active.
 
 Les lignes I3, I5, I6 et I7 peuvent être développées en parallèle après accord sur leurs
 contrats. I8 suit leurs interfaces stabilisées ; I9 réutilise l'isolation d'I7.
@@ -99,7 +101,7 @@ Objectif : faire de la CLI une API fiable pour scripts, agents et future UI.
 | A5 | Ajouter un préflight hashé et `--dry-run` | Luna | high | M | A1, A2 | Valide corpus, paramètres, device/dtype, assets, licence, juges, espace et collisions sans modèle chargé ni mutation ; le plan exécuté porte le même hash. |
 | A6 | Uniformiser les politiques de mutation | Luna | high | M | A4, A5 | `--overwrite`, `--yes` seulement lorsqu’utile et `--on-conflict fail\|skip\|rename\|overwrite` sur les commandes concernées ; comportement testé. |
 | A7 | Ajouter provenance multi-assets et `reproducibility_status` | Terra | xhigh | XL | A1 | Checkpoint, base, VAE, tokenizer et code ont révision immuable, hash fichier/arbre et fingerprint d'environnement ; benchmark officiel refusé ou marqué non qualifié si incomplet. |
-| A8 | Automatiser une release immuable | Luna | high | M | A1, G0 | Wheel + sdist construits en CI, install smoke hors source, tag = version, checksum/docs issus du même artefact, actions pinnées, impossible de republier silencieusement `0.5.0`. |
+| A8 | Construire une release locale immuable | Luna | high | M | A1, G0 | Wheel + sdist construits localement, install smoke hors source, tag logique = version, checksum/docs issus du même artefact, worktree sale et sortie préexistante refusés ; aucune publication distante automatique. |
 | A9 | Séparer les contrats modèle et runtime | Terra | xhigh | L | A1, A7, I9 | Le modèle déclare famille, domaines, scale natif, canaux, tiling, contrôles et licences ; le runtime déclare Torch/MLX/ORT/ncnn, provider, device, précision, conversion et cache ; valeurs demandées et réellement résolues sont conservées, sans fallback silencieux. |
 | A10 | Versionner les profils de confidentialité des bundles | Terra puis Luna | high | M | A1, I5 | `strict\|structured\|none` ont une sémantique stable ; `strict` expurge et scanne JSON/YAML/JSONL/TXT/LOG/HTML/CSV, publie un statut par fichier et échoue fermé ; tests sans chemin `HOME`/temp ni secret factice. |
 
@@ -159,7 +161,7 @@ pendant que ses contrats changent.
 | M3 | Registre de métriques et profils de benchmark | Terra | xhigh | L | M2 | Axe `fidelity\|perception\|task\|risk\|cost`, libellé, unité, meilleur sens, domaine, calibration et protocole ne sont plus codés en dur ; résultats bruts, IC et strates sont conservés ; le rapport expose le front de Pareto ; un composite n'existe que dans un profil nommé et conserve ses composantes. |
 | M4 | Couche services puis split progressif de `cli.py` | Terra | high | XL | G2 | Commandes Typer minces, services testables sans `CliRunner`, erreurs/JSON centralisés ; déplacement domaine par domaine, jamais big-bang. |
 | M5 | Implémenter chaque extraction CLI bornée | Luna | high | M par sous-app | M4 | Snapshots `--help`, JSON et codes de sortie inchangés pour chaque sous-app déplacée. |
-| M6 | Type-check progressif et référence CLI générée | Luna | high | M | A1, M4 | Schémas/protocoles/services sous pyright ou mypy strict progressif ; docs de commandes générées et vérifiées en CI. |
+| M6 | Type-check progressif et référence CLI générée | Luna | high | M | A1, M4 | Schémas/protocoles/services sous pyright ou mypy strict progressif ; docs de commandes générées et vérifiées par le source gate local. |
 | M7 | Qualifier les backends d'inférence au lieu de les multiplier | Terra | xhigh | XL | A7, A9, G2 | Matrice Spandrel/PyTorch, CUDA, MLX et bakeoff ncnn vs ONNX Runtime / Windows ML ; Windows = WinML/EP constructeur, ncnn/Vulkan, ORT/CUDA, CPU ; DirectML = mesure de contrôle héritée ; providers demandés/réels, parité, sécurité, licence et mémoire documentés ; au plus un runtime rapide portable retenu initialement. Aucune sélection tant que les ADR 0001/0002 restent `proposed`. |
 | M8 | Versionner les manifestes des évaluateurs | Terra puis Luna | xhigh puis high | L | A1, A7, M3 | Chaque métrique fixe package/commit, poids, prétraitement, espace couleur/transfert, recadrage/alignement, dtype/device, agrégation et licence ; fixtures golden contre l'implémentation officielle ; statut `exploratory\|human-calibrated\|rejected` ; développement et test final gelé sont séparés. |
 

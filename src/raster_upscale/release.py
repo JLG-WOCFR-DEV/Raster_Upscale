@@ -172,8 +172,8 @@ This record was generated from the exact distribution files attached to `{tag}`.
 - Commit: `{commit}`
 - Tag/version identity: verified (`{tag}` = `{version}`)
 - Artifact set: one universal wheel and one source distribution
-- Installation smoke: performed by the release workflow before publication
-- Publication policy: an existing GitHub release for this tag causes a closed failure
+- Installation smoke: performed by scripts/release-local.sh outside the source tree
+- Publication policy: local artifact generation only; no remote publication was performed
 
 | Artifact | Bytes | SHA-256 |
 | --- | ---: | --- |

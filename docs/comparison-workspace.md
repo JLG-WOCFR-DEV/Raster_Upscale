@@ -24,6 +24,8 @@ migre encore un manifeste v1 en mémoire sans lui fabriquer de diagnostics absen
 - chemins absolus, sorties hors session, symlinks et fichiers non réguliers sont refusés ;
 - les entrées originales et références doivent être identiques entre sessions ;
 - les sorties candidates doivent avoir les mêmes dimensions ;
+- si les sessions déclarent plusieurs devices, les timings sont retirés du workspace et un
+  avertissement limite la comparaison aux sorties et métriques qualité ;
 - la publication se fait en staging, puis par remplacement transactionnel ; un échec laisse la
   destination précédente intacte ;
 - `--dry-run`, `--json` et `--on-conflict fail|skip|rename|overwrite` suivent les contrats CLI.
@@ -44,6 +46,10 @@ Les observations post-traitement sont regroupées séparément par géométrie, 
 redégradation et seams. Chaque cellule affiche sa disponibilité, son protocole et son statut de
 calibration. Une session v1 reste comparable, mais sa colonne indique honnêtement que le sidecar est
 absent ; aucune valeur n'est reconstruite.
+
+Une comparaison CUDA↔MLX est donc une comparaison de sorties importées, jamais une tentative
+d’exécuter CUDA sur le Mac. Les profils de coût restent séparés par machine ; voir
+[Comparaison macOS ↔ RTX](cross-device-comparison.md).
 
 Les exports ont deux usages distincts : JSON conserve l'état de vue reproductible ; PNG capture le
 mode A/B courant pour un partage visuel. Aucun des deux ne crée un vote, un gagnant ou une note

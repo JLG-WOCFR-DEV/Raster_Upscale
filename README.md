@@ -35,10 +35,19 @@ cd Raster_Upscale
 python3 -m venv .venv
 source .venv/bin/activate   # Windows : .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
-pip install -e ".[dev]"
+pip install -e ".[dev,release]"
 ```
 
 Ou : `scripts/bootstrap.sh` / `scripts/bootstrap.ps1`.
+
+Sur macOS, le source gate canonique est entièrement local :
+
+```bash
+scripts/check-local.sh
+```
+
+Le dépôt n’exécute plus de GitHub Actions et ne publie rien automatiquement. Les artefacts
+Python se construisent explicitement avec `scripts/release-local.sh vX.Y.Z`.
 
 Optionnels :
 
@@ -266,6 +275,7 @@ Juges auto : [docs/lab-auto-judges.md](docs/lab-auto-judges.md)
 | [docs/metric-registry.md](docs/metric-registry.md) | Axes, profils, intervalles et front de Pareto |
 | [docs/evaluator-manifests.md](docs/evaluator-manifests.md) | Versions, poids et statut des évaluateurs |
 | [docs/blind-evaluation.md](docs/blind-evaluation.md) | A/B à l’aveugle |
+| [docs/cross-device-comparison.md](docs/cross-device-comparison.md) | Comparaison qualité Mac/RTX sans mélanger les performances |
 | [docs/nvidia-export.md](docs/nvidia-export.md) | Pack RTX |
 | [docs/mflux-setup.md](docs/mflux-setup.md) | SeedVR2 sur Apple Silicon |
 | [STATUS.md](STATUS.md) / [ROADMAP.md](ROADMAP.md) | État & feuille de route |
