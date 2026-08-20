@@ -1,0 +1,46 @@
+{
+  "name": "raster-upscale-evidence-app",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run typegen:check && tsc -b && vite build",
+    "preview": "vite preview",
+    "typegen": "node scripts/generate-types.mjs",
+    "typegen:check": "node scripts/generate-types.mjs --check",
+    "lint": "oxlint --deny-warnings --react-plugin --jsx-a11y-plugin --vitest-plugin --ignore-pattern 'src/generated/**' src tests vite.config.ts vitest.config.ts playwright.config.ts",
+    "format": "oxfmt --write .",
+    "format:check": "oxfmt --check .",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "check": "npm run typegen:check && npm run lint && npm run format:check && npm run test && npm run build",
+    "tauri": "tauri",
+    "tauri:build": "tauri build"
+  },
+  "dependencies": {
+    "@base-ui/react": "1.7.0",
+    "@stylexjs/stylex": "0.19.0",
+    "@tauri-apps/api": "2.11.1",
+    "@tauri-apps/plugin-dialog": "2.7.2",
+    "@tauri-apps/plugin-fs": "2.5.1",
+    "lucide-react": "1.33.0",
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.62.1",
+    "@stylexjs/unplugin": "0.19.0",
+    "@tauri-apps/cli": "2.11.4",
+    "@types/node": "26.2.0",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.4",
+    "@vitejs/plugin-react": "6.1.0",
+    "json-schema-to-typescript": "15.0.4",
+    "oxfmt": "0.64.0",
+    "oxlint": "1.79.0",
+    "typescript": "7.0.2",
+    "vite": "8.2.2",
+    "vitest": "4.1.11"
+  }
+}

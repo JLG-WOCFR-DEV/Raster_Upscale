@@ -146,12 +146,12 @@ définitions de done et amendements soumis au propriétaire, est dans
 
 ## M5 — Product shell
 
-- [ ] Tauri 2 + React + Vite;
-- [ ] Base UI + StyleX;
+- [x] Tauri 2 + React + Vite scaffold for the experimental read-only macOS U0 viewer;
+- [x] Base UI + StyleX for the U0 viewer;
 - [ ] queue, presets, before/after viewer and batch mode;
 - [x] headless local model manager with explicit licence acceptance;
 - [ ] graphical model manager;
-- [ ] light/dark interface without decorative gradients or AI-styled excess.
+- [x] light/dark U0 interface without decorative gradients or AI-styled excess.
 
 ## Current sequence (RTX smoke complete; calibration and independent review next)
 

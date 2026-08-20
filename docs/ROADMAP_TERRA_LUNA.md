@@ -207,6 +207,10 @@ statut expérimental, jamais comme recommandation.
 Les spécifications et prototypes visuels peuvent commencer avant G4. Le shell produit ne
 doit pas devenir la priorité d’implémentation avant G4.
 
+Amendement propriétaire §7.1 accepté le 20 août 2026 : la slice U0 strictement en lecture
+seule peut être implémentée avant G4, sans recommandation, claim, exécution de job ou mutation
+des preuves. Voir `docs/ui-alpha-readonly.md`.
+
 | ID | Option app | Modèle | Raisonnement | Réalisation | Dépendances | Définition de done |
 | --- | --- | --- | --- | --- | --- | --- |
 | U1 | Pont Tauri ↔ contrôleur Python persistant | Terra | xhigh | XL | G2, A2 | Sidecar allowlisté, handshake de schéma, IPC/événements bornés et capacités filesystem minimales ; l'UI ne parse jamais le texte humain ; lifecycle et crash recovery E2E. |

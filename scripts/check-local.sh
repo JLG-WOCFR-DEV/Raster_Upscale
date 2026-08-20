@@ -38,6 +38,24 @@ echo "Local validation: $("$PYTHON" -c 'import platform, sys; print(platform.pla
 "$PYTHON" scripts/export_json_schemas.py --check
 "$PYTHON" scripts/generate_roadmap_state.py --check
 
+APP_ROOT="$ROOT/app"
+if ! command -v npm >/dev/null 2>&1; then
+  echo "npm is required for the macOS viewer source gate." >&2
+  exit 1
+fi
+if ! command -v cargo >/dev/null 2>&1; then
+  echo "Rust/cargo is required for the macOS viewer source gate." >&2
+  exit 1
+fi
+if [[ ! -d "$APP_ROOT/node_modules" ]]; then
+  echo "Missing app/node_modules; run: npm --prefix app ci" >&2
+  exit 1
+fi
+
+npm --prefix "$APP_ROOT" run check
+cargo check --locked --manifest-path "$APP_ROOT/src-tauri/Cargo.toml"
+cargo test --locked --manifest-path "$APP_ROOT/src-tauri/Cargo.toml"
+
 PYTEST_ARGS=(
   -ra
   --cov=raster_upscale

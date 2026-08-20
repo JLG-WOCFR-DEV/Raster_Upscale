@@ -2,6 +2,17 @@
 
 ## Implemented and tested
 
+### Experimental macOS evidence viewer
+
+- Tauri 2, React, Vite, Base UI and StyleX provide an offline U0 shell for sessions, jobs,
+  comparison workspaces and history;
+- a macOS system dialog grants one evidence root dynamically; the capability exposes read-only
+  filesystem operations, scan and file sizes are bounded, symlinks and future schemas fail closed;
+- metrics remain separate raw axes, cross-device quality is separated from host timings, and no
+  job, model, recommendation, telemetry or network path exists;
+- light/dark UI, keyboard navigation, fixture tests, browser E2E and a local unsigned `.app` build
+  are validated by the macOS workflow in `app/README.md`.
+
 ### Application service boundary
 
 - environment diagnostics, model catalog/readiness queries, and managed model-asset mutations are
@@ -590,15 +601,15 @@ this file or `docs/ROADMAP_TERRA_LUNA.md`. Week-1 hygiene started in this sessio
 - **§7.2 recorded (13 August 2026): never spend money.** No rented GPU, no paid
   cloud, no paid API. The first CUDA smoke ran on the local RTX 4080; all later CUDA
   work remains local-only.
-- **§7 owner decisions still open:** R13 (readonly UI), R6 `literature-calibrated`,
-  R17 document wedge, R17 two-tier runtime. Those stay blocked until accepted.
+- **§7 owner decisions still open:** R6 `literature-calibrated`, R17 document wedge and R17
+  two-tier runtime. R13 readonly UI was accepted and implemented as the bounded U0 slice.
 
 ## Roadmap item status
 
 <!-- roadmap-state:start -->
 Source: `docs/roadmap-state.yaml` (updated 2026-08-20).
 This table is generated. Edit the YAML, then run `python scripts/generate_roadmap_state.py`.
-Counts: done 35, partial 15, open 10, deferred 0.
+Counts: done 35, partial 18, open 7, deferred 0.
 
 
 | ID | Status | Date | Note |
@@ -657,12 +668,12 @@ Counts: done 35, partial 15, open 10, deferred 0.
 | S10 | `partial` | 2026-08-18 | RTX 4080 Real-PLKSR p50/p95 published from machine-summary.json on 160x120 smoke cases, n=5, git_dirty. No quality floor, energy or Pareto. |
 | S11 | `open` | 2026-08-13 | Commercial-challenge export exists; no imported Topaz session. |
 | S12 | `open` | 2026-08-13 | Shortlist recalculated at shootout open. No generative product add. |
-| U1 | `open` | 2026-08-13 | Blocked until §7.1 and G4 rules are settled. |
-| U2 | `open` | 2026-08-13 | No product shell. |
+| U1 | `open` | 2026-08-20 | U0 intentionally has no Python sidecar; the persistent controller, lifecycle and crash recovery remain open. |
+| U2 | `partial` | 2026-08-20 | Experimental read-only macOS shell exists; onboarding, doctor, Simple/Lab modes and processing remain open. |
 | U3 | `open` | 2026-08-13 | No product shell. |
-| U4 | `open` | 2026-08-13 | HTML workspace exists; no Tauri viewer unless §7.1 accepted. |
+| U4 | `partial` | 2026-08-20 | U0 inventories comparison workspaces and previews declared images; synchronized multi-candidate compare remains open. |
 | U5 | `open` | 2026-08-13 | Headless manager only. |
-| U6 | `open` | 2026-08-13 | CLI history/export only. |
+| U6 | `partial` | 2026-08-20 | U0 provides read-only local history and evidence inspection; recipes, exports and diagnostics remain open. |
 <!-- roadmap-state:end -->
 
 ## Deliberately pending
@@ -677,7 +688,7 @@ Counts: done 35, partial 15, open 10, deferred 0.
 - safe output EXIF reconstruction;
 - larger human studies with confidence intervals;
 - OSEDiff only after the existing candidates are measured;
-- Tauri/React desktop product.
+- write-enabled Tauri product flows (Python sidecar, jobs, models, recipes and exports).
 
 ## Next engineering slice
 
@@ -689,4 +700,5 @@ Use `docs/NEXT_GOAL_LUNA_SOL.md` for the next `/goal`:
 3. vote the blind full/tiled package before any answer key exists on that machine;
 4. only then inspect seams / compare CUDA and MLX **outputs** on `technical-seams`, while
    keeping RTX and Mac performance profiles separate;
-5. keep PiSA and the product shell behind their recorded licence/owner gates.
+5. keep PiSA and all write-enabled product flows behind their recorded licence/architecture gates;
+   U0 stays strictly read-only.

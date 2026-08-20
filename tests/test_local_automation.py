@@ -19,6 +19,9 @@ def test_local_check_keeps_source_gates_and_macos_skip_explicit() -> None:
     assert "generate_cli_help_snapshots.py --check" in script
     assert "export_json_schemas.py --check" in script
     assert "generate_roadmap_state.py --check" in script
+    assert 'npm --prefix "$APP_ROOT" run check' in script
+    assert 'cargo check --locked --manifest-path "$APP_ROOT/src-tauri/Cargo.toml"' in script
+    assert 'cargo test --locked --manifest-path "$APP_ROOT/src-tauri/Cargo.toml"' in script
     assert "--cov-fail-under=67" in script
     assert '"$(uname -s)" == "Darwin"' in script
     assert (

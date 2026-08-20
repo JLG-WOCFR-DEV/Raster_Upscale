@@ -1,0 +1,21 @@
+[package]
+name = "raster-upscale-evidence-app"
+version = "0.1.0"
+description = "Read-only local evidence viewer for Raster Upscale"
+authors = ["Raster Upscale contributors"]
+license = "Apache-2.0"
+repository = "https://github.com/JLG-WOCFR-DEV/Raster_Upscale"
+edition = "2024"
+rust-version = "1.85"
+
+[lib]
+name = "raster_upscale_evidence_app_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"

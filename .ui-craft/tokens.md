@@ -1,0 +1,51 @@
+# Raster Upscale token spine
+
+## Intent
+
+- Product surface: dense local evidence viewer, not a marketing page.
+- Theme: graphite neutrals with a warm copper accent; both light and dark are intentional.
+- Type: macOS system sans for interface text and system monospace for paths, hashes and numeric evidence.
+- Motion: hover/focus feedback only, 80–150 ms; reduced motion removes transforms.
+
+## Primitive tokens
+
+### Colour
+
+- Warm neutral hue: OKLCH 70° with chroma between 0.006 and 0.018.
+- Copper accent hue: OKLCH 48° with restrained chroma between 0.08 and 0.13.
+- Status hues: green 145°, amber 78°, red 25°. Status always includes a text label or icon.
+
+### Spacing
+
+- `4, 8, 12, 16, 24, 32, 48` px.
+- Shell content: 20–24 px; table rows: 44 px minimum.
+
+### Type
+
+- Body: `-apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif`.
+- Data: `ui-monospace, "SFMono-Regular", Menlo, monospace`.
+- Sizes: 12, 13, 15, 18, 24, 32 px.
+
+### Shape, depth and motion
+
+- Inputs/buttons 6 px, panels 10 px, overlays 14 px.
+- Raised light surfaces use two-layer neutral shadows; dark surfaces use a subtle light edge.
+- Durations: 80 ms instant, 150 ms fast, 250 ms overlay.
+
+## Semantic tokens
+
+- Surfaces: canvas, sidebar, raised, sunken and overlay.
+- Text: primary, secondary, tertiary and inverse.
+- Lines: subtle, default, strong and focus.
+- Accent: fill, hover, active, soft background and text.
+- Status: succeeded, failed, running, interrupted and unknown.
+
+Dark mode remaps semantic values only. It uses warm near-black rather than pure black, lowers accent chroma and replaces large shadows with edge contrast.
+
+## Component tokens
+
+Created only where multiple states justify them: navigation item, root picker, evidence row, status marker and artifact preview.
+
+## Accent budget
+
+The copper accent appears in at most five roles in the initial viewport: active navigation marker, selected evidence row, primary root action, focus ring and one key count. Status colours do not compete with it and are limited to recorded state.

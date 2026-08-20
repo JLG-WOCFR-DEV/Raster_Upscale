@@ -5,7 +5,8 @@
 **CLI :** `raster-upscale` (alias historique : `upscale-lab`)
 
 Laboratoire local **reproductible** pour comparer des moteurs de super-résolution d’images.  
-Base technique d’un futur upscaler open-source desktop — **pas encore une interface graphique**.
+La CLI reste la référence ; une première interface macOS expérimentale expose les preuves en
+lecture seule, sans lancer de traitement.
 
 Aucun moteur neural n’est déclaré « meilleur que Topaz » (ou équivalent) sans protocole partagé, corpus verrouillé et validation humaine.
 
@@ -19,7 +20,7 @@ Aucun moteur neural n’est déclaré « meilleur que Topaz » (ou équivalent) 
 | Juges auto (OCR, LPIPS, redgradation, faces, campagnes) | ✅ |
 | Preuves Mac SeedVR2 q8 | ✅ (générées en local ; hors git) |
 | Pack NVIDIA / Real-PLKSR | ✅ `raster-upscale export nvidia` |
-| Interface desktop (Tauri) | ❌ reportée tant que les classements le justifient |
+| Interface desktop (Tauri) | 🧪 viewer macOS U0 en lecture seule |
 
 **Non versionné dans git (volontairement) :** poids de modèles, sessions de bench, corpus générés, evidence ZIP, environnements virtuels. Tout se régénère via scripts et docs.
 
@@ -36,6 +37,7 @@ python3 -m venv .venv
 source .venv/bin/activate   # Windows : .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install -e ".[dev,release]"
+npm --prefix app ci
 ```
 
 Ou : `scripts/bootstrap.sh` / `scripts/bootstrap.ps1`.
@@ -48,6 +50,9 @@ scripts/check-local.sh
 
 Le dépôt n’exécute plus de GitHub Actions et ne publie rien automatiquement. Les artefacts
 Python se construisent explicitement avec `scripts/release-local.sh vX.Y.Z`.
+
+Le viewer macOS se lance avec `npm --prefix app run tauri dev`. Son périmètre, ses permissions
+et son build local sont documentés dans [app/README.md](app/README.md).
 
 Optionnels :
 

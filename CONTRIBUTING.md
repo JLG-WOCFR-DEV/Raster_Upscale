@@ -16,14 +16,16 @@
 ## Local source gate
 
 GitHub automation is intentionally disabled. On the primary macOS checkout, install
-`.[dev,release]` and run the complete source gate before handing work over:
+`.[dev,release]`, Node/npm, Rust, then install the pinned viewer dependencies with
+`npm --prefix app ci`. Run the complete source gate before handing work over:
 
 ```bash
 scripts/check-local.sh
 ```
 
-The script names every accepted platform skip and never publishes, pushes, tags, or downloads
-model weights. Release artifacts are also local-only; see `docs/release-process.md`.
+The script checks Python, the React/Vite viewer and the minimal Tauri shell. It names every
+accepted platform skip and never publishes, pushes, tags or downloads model weights. Release
+artifacts are also local-only; see `docs/release-process.md`.
 
 ## Reproduce one evidence chain in 30 minutes
 

@@ -58,9 +58,9 @@ items:
   S10: {status: partial, date: "2026-08-18", note: "RTX 4080 Real-PLKSR p50/p95 published from machine-summary.json on 160x120 smoke cases, n=5, git_dirty. No quality floor, energy or Pareto."}
   S11: {status: open, date: "2026-08-13", note: "Commercial-challenge export exists; no imported Topaz session."}
   S12: {status: open, date: "2026-08-13", note: "Shortlist recalculated at shootout open. No generative product add."}
-  U1: {status: open, date: "2026-08-13", note: "Blocked until §7.1 and G4 rules are settled."}
-  U2: {status: open, date: "2026-08-13", note: "No product shell."}
+  U1: {status: open, date: "2026-08-20", note: "U0 intentionally has no Python sidecar; the persistent controller, lifecycle and crash recovery remain open."}
+  U2: {status: partial, date: "2026-08-20", note: "Experimental read-only macOS shell exists; onboarding, doctor, Simple/Lab modes and processing remain open."}
   U3: {status: open, date: "2026-08-13", note: "No product shell."}
-  U4: {status: open, date: "2026-08-13", note: "HTML workspace exists; no Tauri viewer unless §7.1 accepted."}
+  U4: {status: partial, date: "2026-08-20", note: "U0 inventories comparison workspaces and previews declared images; synchronized multi-candidate compare remains open."}
   U5: {status: open, date: "2026-08-13", note: "Headless manager only."}
-  U6: {status: open, date: "2026-08-13", note: "CLI history/export only."}
+  U6: {status: partial, date: "2026-08-20", note: "U0 provides read-only local history and evidence inspection; recipes, exports and diagnostics remain open."}

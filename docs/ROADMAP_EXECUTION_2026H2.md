@@ -721,7 +721,8 @@ mesures répétées S10 restent ouverts. Le smoke ne ferme donc ni S2, ni S3, ni
 Chaque amendement doit être reporté dans `docs/ROADMAP_TERRA_LUNA.md` (une ligne chacun) une
 fois accepté. Sans acceptation, les paquets concernés restent bloqués.
 
-1. **§7.1 — Alpha UI lecture seule avant G4 (paquet R13).** La règle « le shell produit ne doit
+1. **§7.1 — Alpha UI lecture seule avant G4 (paquet R13).** **Accepté le 20 août 2026.**
+   La règle « le shell produit ne doit
    pas devenir la priorité d'implémentation avant G4 » est amendée : une slice U0 strictement
    lecture seule, sans recommandation ni claim, étiquetée expérimentale, est autorisée. G4
    continue de bloquer les claims, presets recommandés, recommandations moteur et la 1.0.

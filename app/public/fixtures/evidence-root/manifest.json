@@ -1,0 +1,8 @@
+{
+  "records": [
+    "benchmarks/macos-fixture/session.json",
+    "benchmarks/macos-fixture/runs/macos-text-01/run.json",
+    "evaluations/local-jobs/jobs/macos-review/job.json",
+    "evaluations/macos-output-compare/workspace.json"
+  ]
+}

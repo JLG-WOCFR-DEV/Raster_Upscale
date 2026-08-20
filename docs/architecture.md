@@ -1,7 +1,7 @@
 # Architecture
 
 ```text
-CLI / future Tauri desktop shell
+CLI / future write-enabled Tauri controller
           |
           +---------------- corpus generator / validator
           |                         |
@@ -55,6 +55,12 @@ CLI / future Tauri desktop shell
                               v
                     session.json + aggregate report
 ```
+
+The experimental macOS U0 viewer under `app/` is intentionally outside this execution graph. It
+selects one local evidence root through the system dialog and reads versioned records and declared
+image artifacts directly. It has no Python sidecar, execution command, network path or filesystem
+write capability; a later U1 controller must consume the application services below instead of
+extending the U0 parser into business logic.
 
 ## Application services
 

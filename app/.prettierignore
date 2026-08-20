@@ -1,0 +1,9 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+src/generated/
+src-tauri/icons/
+src-tauri/gen/
+src-tauri/target/
+public/fixtures/

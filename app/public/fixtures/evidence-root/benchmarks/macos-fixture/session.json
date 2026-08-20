@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "session_id": "macos-fixture-seedvr2-q8",
+  "created_at": "2026-08-20T09:12:00Z",
+  "model_id": "mflux-seedvr2-3b",
+  "corpus_manifest": "fixtures/macos-text-v1.yaml",
+  "corpus_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "device": "mlx",
+  "dtype": "q8",
+  "seed": 42,
+  "run_ids": ["macos-text-01"]
+}
