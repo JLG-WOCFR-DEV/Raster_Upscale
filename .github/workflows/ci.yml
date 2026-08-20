@@ -194,7 +194,7 @@ jobs:
           python -m pip install --no-deps --target "$smoke/site" "$wheel"
           cd "$smoke"
           PYTHONPATH="$smoke/site" python -m raster_upscale version --json
-          PYTHONPATH="$smoke/site" python -c 'from raster_upscale.manifests.repository import ManifestRepository; assert len(ManifestRepository().all()) == 11'
+          PYTHONPATH="$smoke/site" python -c 'from raster_upscale.manifests.repository import ManifestRepository; assert len(ManifestRepository().all()) == 12'
       - name: Upload exact CI distributions
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:

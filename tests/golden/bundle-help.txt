@@ -1,14 +1,14 @@
-[1m                                                                               [0m
-[1m [0m[1;33mUsage: [0m[1mraster-upscale bundle [OPTIONS] COMMAND [ARGS]...[0m[1m                     [0m[1m [0m
-[1m                                                                               [0m
-[2m┌─[0m[2m Options [0m[2m──────────────────────────────────────────────────────────────────[0m[2m─┐[0m
-[2m│[0m [1;36m-[0m[1;36m-help[0m          Show this message and exit.                                 [2m│[0m
-[2m└─────────────────────────────────────────────────────────────────────────────┘[0m
-[2m┌─[0m[2m Commands [0m[2m─────────────────────────────────────────────────────────────────[0m[2m─┐[0m
-[2m│[0m [1;36maudit  [0m[1;36m [0m Audit one benchmark session before transfer or archival.           [2m│[0m
-[2m│[0m [1;36mcreate [0m[1;36m [0m Create a portable benchmark evidence ZIP without model weights.    [2m│[0m
-[2m│[0m [1;36mverify [0m[1;36m [0m Verify archive safety, schema, declared members, sizes, and        [2m│[0m
-[2m│[0m [1;36m        [0m SHA-256 hashes.                                                    [2m│[0m
-[2m│[0m [1;36mextract[0m[1;36m [0m Verify and safely extract a benchmark evidence bundle.             [2m│[0m
-[2m└─────────────────────────────────────────────────────────────────────────────┘[0m
+
+ Usage: raster-upscale bundle [OPTIONS] COMMAND [ARGS]...
+
+┌─ Options ───────────────────────────────────────────────────────────────────┐
+│ --help          Show this message and exit.                                 │
+└─────────────────────────────────────────────────────────────────────────────┘
+┌─ Commands ──────────────────────────────────────────────────────────────────┐
+│ audit    Audit one benchmark session before transfer or archival.           │
+│ create   Create a portable benchmark evidence ZIP without model weights.    │
+│ verify   Verify archive safety, schema, declared members, sizes, and        │
+│          SHA-256 hashes.                                                    │
+│ extract  Verify and safely extract a benchmark evidence bundle.             │
+└─────────────────────────────────────────────────────────────────────────────┘
 

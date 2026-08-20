@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import re
 from pathlib import Path
 
 from typer.testing import CliRunner
@@ -25,11 +26,13 @@ COMMANDS = (
     "campaign",
     "judge",
 )
+ANSI_STYLE = re.compile(r"\x1b\[[0-9;]*m")
 
 
 def canonicalize_help(content: str) -> str:
-    """Remove terminal-only right padding while preserving rendered help layout."""
-    return "\n".join(line.rstrip() for line in content.splitlines()) + "\n"
+    """Remove terminal-only styles/padding while preserving help layout."""
+    plain = ANSI_STYLE.sub("", content)
+    return "\n".join(line.rstrip() for line in plain.splitlines()) + "\n"
 
 
 def render_snapshots() -> dict[Path, str]:

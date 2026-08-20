@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import pytest
 from typer.testing import CliRunner
 
 from raster_upscale.cli import app
@@ -119,6 +120,25 @@ def test_judge_help_matches_public_snapshot() -> None:
     expected = Path(__file__).with_name("golden").joinpath("judge-help.txt").read_text(
         encoding="utf-8"
     )
+
+    assert result.exit_code == 0
+    assert canonicalize_help(result.stdout) == expected
+
+
+@pytest.mark.parametrize("no_color", [None, "1"])
+def test_help_snapshot_is_independent_of_terminal_color_policy(
+    monkeypatch: pytest.MonkeyPatch,
+    no_color: str | None,
+) -> None:
+    if no_color is None:
+        monkeypatch.delenv("NO_COLOR", raising=False)
+    else:
+        monkeypatch.setenv("NO_COLOR", no_color)
+    expected = Path(__file__).with_name("golden").joinpath("models-help.txt").read_text(
+        encoding="utf-8"
+    )
+
+    result = _render_help("models")
 
     assert result.exit_code == 0
     assert canonicalize_help(result.stdout) == expected

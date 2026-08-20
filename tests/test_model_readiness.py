@@ -56,6 +56,13 @@ def test_readiness_separates_assets_licenses_runtime_and_storage(tmp_path: Path)
     assert pisasr.assets[0].trust == "isolated-only"
     assert pisasr.licenses.base_models[0]["status"] == "review-required"
 
+    realesrgan = _readiness("realesrgan-x4plus-control", tmp_path)
+    assert ModelCondition.MISSING_ASSETS in realesrgan.conditions
+    assert ModelCondition.LICENSE_UNRESOLVED in realesrgan.conditions
+    assert realesrgan.storage.required_download_bytes == 66_857_836
+    assert realesrgan.assets[0].trust == "preferred"
+    assert realesrgan.assets[0].license_status.value == "review-required"
+
 
 def test_integrity_receipt_is_invalidated_by_file_timestamp_change(
     tmp_path: Path,

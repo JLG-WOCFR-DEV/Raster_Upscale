@@ -65,7 +65,8 @@
 ### Reproducible benchmark core
 
 - installable Python package and cross-platform CLI;
-- eleven validated built-in model manifests;
+- twelve validated built-in model manifests, including a byte-pinned Real-ESRGAN
+  x4plus safetensors research control whose licence and execution gates remain open;
 - deterministic smoke corpus with eight content families and four technical sentinels;
 - complete-image batch execution followed by fixed ROI extraction;
 - known-reference metrics, difference artifacts, HTML reports, summary JSON and CSV;
@@ -594,7 +595,7 @@ this file or `docs/ROADMAP_TERRA_LUNA.md`. Week-1 hygiene started in this sessio
 ## Roadmap item status
 
 <!-- roadmap-state:start -->
-Source: `docs/roadmap-state.yaml` (updated 2026-08-18).
+Source: `docs/roadmap-state.yaml` (updated 2026-08-20).
 This table is generated. Edit the YAML, then run `python scripts/generate_roadmap_state.py`.
 Counts: done 34, partial 15, open 10, deferred 1.
 
@@ -644,7 +645,7 @@ Counts: done 34, partial 15, open 10, deferred 1.
 | P4 | `open` | 2026-08-13 | Explainable advisor waits for G4. |
 | S0 | `done` | 2026-08-13 | Admission gate live. VOSR and AuraSR-v2 reports are research-external-only. |
 | S1 | `partial` | 2026-08-13 | q8 and 7B q8 smokes exist. Controlled fp16/bf16/q8 replay still open. |
-| S2 | `partial` | 2026-08-18 | RTX smoke, local verify, transfer pack and common-case workspace exist. Off-box Mac verify, blind votes and Real-ESRGAN control remain. |
+| S2 | `partial` | 2026-08-20 | RTX smoke, local verify, transfer pack and common-case workspace exist. A pinned Real-ESRGAN safetensors research candidate and opt-in runbook are prepared, not executed; licence review, off-box Mac verify and blind votes remain. |
 | S3 | `partial` | 2026-08-18 | Tiled CUDA outputs and seam-calibration-v1 instrument study exist. Holdout unused. No pass/fail, no tiled determinism claim, human review still required. |
 | S4 | `partial` | 2026-08-13 | Preregistration exists. Owner deferred raters: OCR is the document-task judge. Not S4, not G4. |
 | S5 | `partial` | 2026-08-13 | float64 ICC protocol + Mac SeedVR2 chart. No 16-bit delivery, no CUDA colour. |

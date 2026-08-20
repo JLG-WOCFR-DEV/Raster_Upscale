@@ -22,6 +22,7 @@ def test_all_builtin_manifests_validate() -> None:
         "mflux-seedvr2-3b",
         "mflux-seedvr2-7b",
         "worker-reference",
+        "realesrgan-x4plus-control",
     } <= set(manifests)
     assert manifests["lanczos"].status is ModelStatus.READY
     assert manifests["vosr"].status is ModelStatus.PLANNED
@@ -63,6 +64,19 @@ def test_all_builtin_manifests_validate() -> None:
     )
     assert "bf16" in cuda_provider.dtypes
     assert "fp16" not in cuda_provider.dtypes
+    realesrgan = manifests["realesrgan-x4plus-control"]
+    assert realesrgan.checkpoint is not None
+    assert realesrgan.checkpoint.serialization == "safetensors"
+    assert realesrgan.checkpoint.revision == "d1679e8f2d87472deb367f6f2914afe114a4ccb2"
+    assert (
+        realesrgan.checkpoint.sha256
+        == "37f9a931c215f040aa6d50f711f2cb115f713c46df1d0d6469a8bd7bfe9a60bb"
+    )
+    assert realesrgan.checkpoint.commercial_use is None
+    realesrgan_cuda = next(
+        provider for provider in realesrgan.runtime.providers if provider.device == "cuda"
+    )
+    assert realesrgan_cuda.dtypes == ["fp16", "fp32"]
 
 
 def test_legacy_manifest_migrates_without_claiming_verified_runtime() -> None:

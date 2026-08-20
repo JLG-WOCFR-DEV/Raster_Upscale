@@ -1,0 +1,71 @@
+schema_version: 2
+id: realesrgan-x4plus-control
+display_name: Real-ESRGAN x4plus control
+status: experimental
+model:
+  family: convolutional-super-resolution
+  task: image-super-resolution
+  domains: [general, photo]
+  native_scales: [4]
+  arbitrary_target_size: true
+  channels:
+    input: [rgb, rgba]
+    output: [rgb, rgba]
+    alpha: passthrough
+  deterministic_seed: true
+  tiling: {pixel: true, latent: false, vae: false}
+  controls:
+    tile_size:
+      type: integer
+      default: 0
+      minimum: 0
+      maximum: 4096
+      description: Core tile edge in source pixels; 0 disables external tiling.
+    tile_overlap:
+      type: integer
+      default: 32
+      minimum: 0
+      maximum: 256
+      description: Source-pixel context added around each core tile.
+    allow_tf32:
+      type: boolean
+      default: false
+      description: Permit CUDA TF32 kernels; disabled by default for reproducibility.
+  implementation:
+    repository: https://github.com/chaiNNer-org/spandrel
+    revision: 724cca389f28c38e1050689d4862a452fd644484
+    code_license: MIT
+    python: ">=3.11"
+  checkpoint:
+    source: "https://huggingface.co/wkrettek/real-esrgan-models/resolve/d1679e8f2d87472deb367f6f2914afe114a4ccb2/realesrgan_x4plus.safetensors?download=true"
+    revision: d1679e8f2d87472deb367f6f2914afe114a4ccb2
+    sha256: 37f9a931c215f040aa6d50f711f2cb115f713c46df1d0d6469a8bd7bfe9a60bb
+    filename: realesrgan_x4plus.safetensors
+    size_bytes: 66857836
+    license: BSD-3-Clause-claimed-by-converter-review-required
+    license_url: https://huggingface.co/wkrettek/real-esrgan-models
+    attribution: Xintao Wang et al. — Real-ESRGAN x4plus; safetensors conversion by wkrettek
+    redistributable: false
+    commercial_use: null
+    required: true
+    serialization: safetensors
+runtime:
+  id: spandrel-pytorch
+  framework: pytorch-spandrel
+  adapter: spandrel
+  execution: in-process
+  providers:
+    - {id: torch-cuda, device: cuda, dtypes: [fp16, fp32]}
+    - {id: torch-cpu, device: cpu, dtypes: [fp32]}
+  conversion: {mode: load-time, format: torch-module, cacheable: true}
+  cache:
+    mode: memory
+    scope: session
+    key_fields: [weights, runtime, provider, device, driver, dtype, quantization, tiling, shapes]
+  contract_status: declared
+notes:
+  - Research control required by S2; not admitted for product or distribution.
+  - The safetensors file is a third-party conversion of the upstream RealESRGAN_x4plus checkpoint.
+  - The converter claims BSD-3-Clause, but upstream does not separately clarify the weights licence; legal review remains mandatory.
+  - The application records attribution and never bundles the model weights.
+  - Native 4x output is resized with Lanczos only for a different exact target size.

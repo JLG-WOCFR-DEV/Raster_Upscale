@@ -61,6 +61,18 @@ separate lane:
 Output: `benchmarks/rtx-4080/realplksr-repeated/`. Publish only values from
 `machine-summary.json`. This is not an S10 Pareto and not a quality claim.
 
+The required S2 Real-ESRGAN control is a separate, research-only lane. It never
+downloads weights by default. Read `docs/realesrgan-control.md` and inspect the
+admission report before making the explicit local-download choice:
+
+```powershell
+.\scripts\rtx\realesrgan-control.ps1 -FetchWeights `
+  -AcceptedWeightTerms "BSD-3-Clause-claimed-by-converter-review-required"
+```
+
+This acknowledgement is not legal review. Until that script has actually run,
+no RTX or conversion-fidelity evidence exists for the candidate.
+
 Executed 18 August 2026 on this PC. See `docs/rtx-4080-transfer-v1.md`.
 
 Or the older entry: `.\scripts\rtx\realplksr-smoke.ps1` (writes the legacy `benchmarks/realplksr-smoke/` paths).

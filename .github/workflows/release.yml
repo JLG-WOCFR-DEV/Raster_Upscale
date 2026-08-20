@@ -106,7 +106,7 @@ jobs:
           python -m pip install --no-deps --target "$smoke/site" "$wheel"
           cd "$smoke"
           PYTHONPATH="$smoke/site" python -m raster_upscale version --json
-          PYTHONPATH="$smoke/site" python -c 'from raster_upscale.manifests.repository import ManifestRepository; assert len(ManifestRepository().all()) == 11'
+          PYTHONPATH="$smoke/site" python -c 'from raster_upscale.manifests.repository import ManifestRepository; assert len(ManifestRepository().all()) == 12'
       - name: Derive checksums and validation record from built files
         shell: bash
         run: |

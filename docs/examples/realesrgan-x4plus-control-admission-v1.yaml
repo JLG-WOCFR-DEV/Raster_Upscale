@@ -1,0 +1,59 @@
+# Byte-exact admission input; Git keeps this file LF-normalized.
+schema_version: 1
+document_type: model-admission-assessment
+model_id: realesrgan-x4plus-control
+product_need:
+  problem: >
+    Add the non-generative Real-ESRGAN x4plus baseline required by S2 so RTX
+    comparisons are not limited to the current Real-PLKSR checkpoint.
+  target_users:
+    - benchmark authors
+  domains:
+    - general
+    - photo
+  current_gap: >
+    S2 requires a Real-ESRGAN control on the common corpus. No such managed,
+    byte-pinned control has been executed or admitted in this lab.
+  evidence_status: documented
+training_data:
+  status: partial
+  sources:
+    - name: Real-ESRGAN training corpus described upstream
+      source: https://github.com/xinntao/Real-ESRGAN
+      revision: 4c05b20cb30aded73ed3731848a9fbbf70c7c0ac
+      license: review-required
+      license_url: https://github.com/xinntao/Real-ESRGAN
+  rationale: >
+    Upstream documents the training method and datasets at project level, but
+    this lab has no frozen file-level training-data inventory or rights review.
+target_platforms:
+  - platform: windows-rtx4080
+    provider_id: torch-cuda
+    device: cuda
+    evidence_status: documented
+    evidence_reference: docs/realesrgan-control.md
+resources:
+  max_disk_bytes: null
+  peak_host_ram_bytes: null
+  peak_vram_bytes: null
+  largest_tested_pixels: null
+  evidence_status: unknown
+  evidence_reference: docs/realesrgan-control.md (not measured in this lab)
+tiling:
+  strategy: pixel
+  max_tested_pixels: null
+  evidence_status: documented
+  protocol: realesrgan-control-full-vs-tiled-v1-not-yet-run
+determinism:
+  evidence_status: unknown
+  repeat_count: null
+  equality: unknown
+  protocol: realesrgan-control-repeat-v1-not-yet-run
+hallucination_risk:
+  level: unknown
+  evidence_status: unknown
+  protocol: common-corpus-quality-gate-not-yet-run
+  rationale: >
+    The model is non-diffusion but may still invent or sharpen unsupported
+    detail. No lab measurement or human review exists for this checkpoint.
+distribution_intent: research-only

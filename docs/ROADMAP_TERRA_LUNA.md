@@ -242,7 +242,7 @@ des artefacts distincts.
 
 | Projet | Licence (vérifiée le) | Décision | Condition de réouverture |
 | --- | --- | --- | --- |
-| Real-ESRGAN | code BSD-3-Clause ; poids séparés (13 août 2026) | Contrôle open source du benchmark, pas automatiquement un moteur produit | S2 démontre un profil qualité/vitesse utile au-delà de Real-PLKSR. |
+| Real-ESRGAN | code BSD-3-Clause ; licence des poids non clarifiée séparément ; conversion safetensors tierce pinnée et `review-required` (20 août 2026) | Contrôle open source du benchmark préparé en recherche seulement, pas automatiquement un moteur produit | Revue des droits et fidélité de conversion, puis S2 démontre un profil qualité/vitesse utile au-delà de Real-PLKSR. |
 | VOSR | code Apache-2.0 à `25fbf8e6` ; poids / VAE SD2.1 / Qwen-Image / DINOv2 / decoder à auditer fichier par fichier (13 août 2026) | Admission S0 exécutée : `research-external-only` (R7). Pas d'intégration produit. | Licences poids/VAE explicites fichier par fichier + hashes avant tout worker. |
 | OSEDiff | à auditer fichier par fichier (13 août 2026) | Référence one-step, priorité inférieure à ses descendants PiSA/VOSR | S12 révèle un meilleur compromis réel sur le corpus cible. |
 | PiSA-SR | README Apache-2.0 ; fichier `LICENSE` 404 ; checkpoint / SD 2.1 / RAM non résolus (13 août 2026) | Worker CUDA de recherche **en service** ; pas un slot produit ; contact upstream différé | Promotion gérée / bundle de poids : fichier `LICENSE` publié + hashes checkpoint / SD 2.1 / RAM. L'usage lab local continue sans issue/PR amont. |

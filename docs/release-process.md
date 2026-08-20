@@ -30,7 +30,7 @@ Pour un tag, le workflow :
 3. rejoue Ruff, Pytest avec la gate de couverture et `pip check` ;
 4. construit une seule fois un wheel universel et un sdist ;
 5. installe le wheel dans un répertoire temporaire hors du checkout ;
-6. vérifie les onze manifestes depuis ce wheel ;
+6. vérifie les douze manifestes depuis ce wheel ;
 7. dérive `SHA256SUMS`, `release-manifest.json` et `release-validation.md` des deux artefacts ;
 8. produit une attestation de provenance GitHub, puis crée la release avec `--verify-tag`.
 

@@ -1,26 +1,26 @@
-[1m                                                                               [0m
-[1m [0m[1;33mUsage: [0m[1mraster-upscale models [OPTIONS] COMMAND [ARGS]...[0m[1m                     [0m[1m [0m
-[1m                                                                               [0m
-[2m┌─[0m[2m Options [0m[2m──────────────────────────────────────────────────────────────────[0m[2m─┐[0m
-[2m│[0m [1;36m-[0m[1;36m-help[0m          Show this message and exit.                                 [2m│[0m
-[2m└─────────────────────────────────────────────────────────────────────────────┘[0m
-[2m┌─[0m[2m Commands [0m[2m─────────────────────────────────────────────────────────────────[0m[2m─┐[0m
-[2m│[0m [1;36mlist         [0m[1;36m [0m List built-in model slots, runtime availability, and managed [2m│[0m
-[2m│[0m [1;36m              [0m assets.                                                      [2m│[0m
-[2m│[0m [1;36mbackends     [0m[1;36m [0m Probe declared inference backends without treating           [2m│[0m
-[2m│[0m [1;36m              [0m availability as qualification.                               [2m│[0m
-[2m│[0m [1;36madmission    [0m[1;36m [0m Evaluate evidence required before a model may enter product  [2m│[0m
-[2m│[0m [1;36m              [0m review.                                                      [2m│[0m
-[2m│[0m [1;36mvalidate     [0m[1;36m [0m Validate every built-in model manifest.                      [2m│[0m
-[2m│[0m [1;36mshow         [0m[1;36m [0m Print a model manifest as JSON.                              [2m│[0m
-[2m│[0m [1;36mfetch        [0m[1;36m [0m Download one pinned checkpoint and verify its SHA-256 before [2m│[0m
-[2m│[0m [1;36m              [0m installation.                                                [2m│[0m
-[2m│[0m [1;36minstall      [0m[1;36m [0m Install a local checkpoint only after size and SHA-256       [2m│[0m
-[2m│[0m [1;36m              [0m verification.                                                [2m│[0m
-[2m│[0m [1;36minstall-asset[0m[1;36m [0m Install one declared multi-asset file after integrity        [2m│[0m
-[2m│[0m [1;36m              [0m verification.                                                [2m│[0m
-[2m│[0m [1;36mverify       [0m[1;36m [0m Verify the installed checkpoint size and SHA-256.            [2m│[0m
-[2m│[0m [1;36mpath         [0m[1;36m [0m Print the verified path of an installed managed checkpoint.  [2m│[0m
-[2m│[0m [1;36mremove       [0m[1;36m [0m Delete a managed checkpoint and its local receipt.           [2m│[0m
-[2m└─────────────────────────────────────────────────────────────────────────────┘[0m
+
+ Usage: raster-upscale models [OPTIONS] COMMAND [ARGS]...
+
+┌─ Options ───────────────────────────────────────────────────────────────────┐
+│ --help          Show this message and exit.                                 │
+└─────────────────────────────────────────────────────────────────────────────┘
+┌─ Commands ──────────────────────────────────────────────────────────────────┐
+│ list           List built-in model slots, runtime availability, and managed │
+│                assets.                                                      │
+│ backends       Probe declared inference backends without treating           │
+│                availability as qualification.                               │
+│ admission      Evaluate evidence required before a model may enter product  │
+│                review.                                                      │
+│ validate       Validate every built-in model manifest.                      │
+│ show           Print a model manifest as JSON.                              │
+│ fetch          Download one pinned checkpoint and verify its SHA-256 before │
+│                installation.                                                │
+│ install        Install a local checkpoint only after size and SHA-256       │
+│                verification.                                                │
+│ install-asset  Install one declared multi-asset file after integrity        │
+│                verification.                                                │
+│ verify         Verify the installed checkpoint size and SHA-256.            │
+│ path           Print the verified path of an installed managed checkpoint.  │
+│ remove         Delete a managed checkpoint and its local receipt.           │
+└─────────────────────────────────────────────────────────────────────────────┘
 

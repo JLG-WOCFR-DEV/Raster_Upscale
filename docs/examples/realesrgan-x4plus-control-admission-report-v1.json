@@ -1,0 +1,174 @@
+{
+  "schema_version": 1,
+  "document_type": "model-admission-report",
+  "model_id": "realesrgan-x4plus-control",
+  "manifest_sha256": "4944a0760e9d3e0a4ed90537b6e18b431120fc2132d36d98913339af8c67e080",
+  "assessment_sha256": "b9910b45234fe8edb28c0c21d00aafa994de28b9a68c2ca16ae40189411ac320",
+  "checks": [
+    {
+      "id": "product.need",
+      "category": "product",
+      "status": "passed",
+      "detail": "Product need is evidenced and its domains are supported by the manifest.",
+      "evidence": {
+        "declared_domains": [
+          "general",
+          "photo"
+        ],
+        "supported_domains": [
+          "general",
+          "photo"
+        ],
+        "evidence_status": "documented"
+      }
+    },
+    {
+      "id": "code.provenance",
+      "category": "code",
+      "status": "passed",
+      "detail": "Implementation source, immutable revision, and code licence are explicit.",
+      "evidence": {
+        "repository": "https://github.com/chaiNNer-org/spandrel",
+        "revision": "724cca389f28c38e1050689d4862a452fd644484",
+        "code_license": "MIT",
+        "internal": false
+      }
+    },
+    {
+      "id": "assets.provenance",
+      "category": "assets",
+      "status": "passed",
+      "detail": "Every required asset is pinned, sized, licensed, and uses an admitted serialization.",
+      "evidence": {
+        "required_count": 1,
+        "missing": [],
+        "risky_serialization": []
+      }
+    },
+    {
+      "id": "training-data.provenance",
+      "category": "training-data",
+      "status": "failed",
+      "detail": "Learned-model training data is partial or undisclosed.",
+      "evidence": {
+        "model_family": "convolutional-super-resolution",
+        "disclosure_status": "partial",
+        "source_count": 1
+      }
+    },
+    {
+      "id": "platforms.providers",
+      "category": "platforms",
+      "status": "failed",
+      "detail": "One or more target/provider pairs are undeclared or untested.",
+      "evidence": {
+        "targets": [
+          {
+            "platform": "windows-rtx4080",
+            "provider_id": "torch-cuda",
+            "device": "cuda",
+            "evidence_status": "documented",
+            "evidence_reference": "docs/realesrgan-control.md"
+          }
+        ],
+        "invalid": [
+          "windows-rtx4080:torch-cuda"
+        ]
+      }
+    },
+    {
+      "id": "resources.budget",
+      "category": "resources",
+      "status": "failed",
+      "detail": "Resource budgets are incomplete, unmeasured, or smaller than declared assets.",
+      "evidence": {
+        "required_asset_bytes": 66857836,
+        "non_cpu_target": true,
+        "assessment": {
+          "max_disk_bytes": null,
+          "peak_host_ram_bytes": null,
+          "peak_vram_bytes": null,
+          "largest_tested_pixels": null,
+          "evidence_status": "unknown",
+          "evidence_reference": "docs/realesrgan-control.md (not measured in this lab)"
+        }
+      }
+    },
+    {
+      "id": "tiling.capacity",
+      "category": "tiling",
+      "status": "failed",
+      "detail": "Tiling strategy or maximum tested image size is unresolved.",
+      "evidence": {
+        "manifest": {
+          "pixel": true,
+          "latent": false,
+          "vae": false
+        },
+        "assessment": {
+          "strategy": "pixel",
+          "max_tested_pixels": null,
+          "evidence_status": "documented",
+          "protocol": "realesrgan-control-full-vs-tiled-v1-not-yet-run"
+        }
+      }
+    },
+    {
+      "id": "determinism.evidence",
+      "category": "determinism",
+      "status": "failed",
+      "detail": "Declared determinism lacks at least three measured repetitions.",
+      "evidence": {
+        "manifest_claim": true,
+        "assessment": {
+          "evidence_status": "unknown",
+          "repeat_count": null,
+          "equality": "unknown",
+          "protocol": "realesrgan-control-repeat-v1-not-yet-run"
+        }
+      }
+    },
+    {
+      "id": "hallucination.risk",
+      "category": "hallucination",
+      "status": "failed",
+      "detail": "Hallucination risk is unknown or lacks a measured protocol.",
+      "evidence": {
+        "model_family": "convolutional-super-resolution",
+        "assessment": {
+          "level": "unknown",
+          "evidence_status": "unknown",
+          "protocol": "common-corpus-quality-gate-not-yet-run",
+          "rationale": "The model is non-diffusion but may still invent or sharpen unsupported detail. No lab measurement or human review exists for this checkpoint.\n"
+        }
+      }
+    },
+    {
+      "id": "distribution.rights",
+      "category": "distribution",
+      "status": "failed",
+      "detail": "Assessment intentionally limits the model to external research.",
+      "evidence": {
+        "intent": "research-only",
+        "required_assets": [
+          "checkpoint"
+        ]
+      }
+    }
+  ],
+  "outcome": "research-external-only",
+  "automatic_admission": false,
+  "blocking_checks": [
+    "training-data.provenance",
+    "platforms.providers",
+    "resources.budget",
+    "tiling.capacity",
+    "determinism.evidence",
+    "hallucination.risk",
+    "distribution.rights"
+  ],
+  "limitations": [
+    "Eligibility does not admit, bundle, download, recommend, or qualify a model.",
+    "Legal review, frozen quality gates, platform measurements, and human approval remain separate decisions."
+  ]
+}

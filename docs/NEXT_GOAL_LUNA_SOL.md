@@ -148,8 +148,13 @@ remplacent pas les gates normatifs `G0` à `G4` de la roadmap ; le gate normatif
 
 - PiSA-SR reste un worker de recherche externe tant que chemins, hashes et frontières de
   licence ne sont pas résolus ; son exécution peut être un goal séparé ;
-- Real-ESRGAN reste le contrôle requis par S2, mais son admission et son corpus partagé sont
-  un lot ultérieur après NG1–NG3, pas une diversion pendant le durcissement du smoke ;
+- **État Windows (20 août 2026) :** le slot
+  `realesrgan-x4plus-control`, son admission `research-external-only` et le runbook RTX
+  opt-in sont préparés. Aucun poids n'a été téléchargé et aucune exécution n'est revendiquée.
+  La licence des poids, la fidélité de conversion, les preuves RTX et le transfert Mac restent
+  ouverts ;
+- Real-ESRGAN reste le contrôle requis par S2. Sa préparation statique n'autorise ni promotion
+  produit, ni redistribution, ni fermeture de S2 ;
 - ADR 0001/0002 et §7.1 doivent être acceptés avant toute priorité Tauri/React ;
 - études humaines larges, claims commerciaux, Topaz et shootout génératif restent séparés.
 
