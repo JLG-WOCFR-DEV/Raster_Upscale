@@ -21,5 +21,9 @@ def test_realesrgan_control_script_is_explicit_and_fail_closed() -> None:
     assert '"tile_size=0"' in script
     assert '"tile_size=96"' in script
     assert '"--dtype", "fp16"' in script
+    assert "bundle create" in script
+    assert "bundle verify $BundlePath" in script
+    assert '"realesrgan-control-$($Lane.Name).zip"' in script
+    assert "--privacy structured" in script
     assert "Set-Content" not in script
     assert "not-an-s10-pareto" in script

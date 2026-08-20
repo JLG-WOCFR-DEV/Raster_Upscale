@@ -58,8 +58,19 @@ requires the already-installed asset to verify by exact SHA-256.
 
 The script requires CUDA, runs full-frame and tiled lanes over
 `technical-seams` and `technical-alpha`, and requires repeated measurements
-with warmup. A successful local run would establish only a smoke/performance
-receipt for this exact conversion, runtime and machine.
+with warmup. It then creates and locally verifies structured-privacy bundles:
+
+- `evidence/rtx-4080/realesrgan-control-full-frame.zip`;
+- `evidence/rtx-4080/realesrgan-control-tiled.zip`.
+
+A successful local run would establish only a smoke/performance receipt for
+this exact conversion, runtime and machine. Local bundle verification does not
+close the off-box gate. On the Mac, verify the untouched files before extraction:
+
+```bash
+raster-upscale bundle verify evidence/rtx-4080/realesrgan-control-full-frame.zip
+raster-upscale bundle verify evidence/rtx-4080/realesrgan-control-tiled.zip
+```
 
 S2 remains open until all of the following exist:
 

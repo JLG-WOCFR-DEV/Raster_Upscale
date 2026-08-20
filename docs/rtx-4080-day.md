@@ -71,7 +71,10 @@ admission report before making the explicit local-download choice:
 ```
 
 This acknowledgement is not legal review. Until that script has actually run,
-no RTX or conversion-fidelity evidence exists for the candidate.
+no RTX or conversion-fidelity evidence exists for the candidate. A successful
+run writes locally verified `realesrgan-control-full-frame.zip` and
+`realesrgan-control-tiled.zip` under `evidence/rtx-4080/`; they still require
+untouched off-box verification on the Mac.
 
 Executed 18 August 2026 on this PC. See `docs/rtx-4080-transfer-v1.md`.
 

@@ -79,6 +79,7 @@ function Assert-PublishedTiming {
 
 $Corpus = Join-Path $ProjectRoot "corpus\smoke-v0.2\corpus.json"
 $OutputRoot = Join-Path $ProjectRoot "benchmarks\rtx-4080\realesrgan-control"
+$EvidenceRoot = Join-Path $ProjectRoot "evidence\rtx-4080"
 $Doctor = Join-Path $ProjectRoot "doctor-rtx-4080.json"
 $Cases = @("technical-seams", "technical-alpha")
 
@@ -86,6 +87,7 @@ Write-Host "Research-only Real-ESRGAN control. The weights licence remains revie
 Write-Host "Local acceptance does not resolve legal review or authorize redistribution."
 
 New-Item -ItemType Directory -Force -Path $OutputRoot | Out-Null
+New-Item -ItemType Directory -Force -Path $EvidenceRoot | Out-Null
 
 $DoctorRaw = Invoke-RasterUpscale doctor --json --require-cuda
 $DoctorText = ($DoctorRaw -join [Environment]::NewLine) + [Environment]::NewLine
@@ -143,9 +145,18 @@ foreach ($Lane in $LaneSpecs) {
     }
     $Summary = Get-Content -LiteralPath $SummaryPath -Raw | ConvertFrom-Json
     Assert-PublishedTiming -Summary $Summary -SummaryPath $SummaryPath
+    $BundlePath = Join-Path $EvidenceRoot "realesrgan-control-$($Lane.Name).zip"
+    Invoke-RasterUpscale bundle create `
+        --session $Session `
+        --output $BundlePath `
+        --privacy structured `
+        --overwrite
+    Assert-RequiredArtifact -Path $BundlePath -Label "$($Lane.Name) evidence bundle"
+    Invoke-RasterUpscale bundle verify $BundlePath
     $LaneSummaries[$Lane.Name] = [ordered]@{
         session_directory = $Session
         machine_summary = $SummaryPath
+        evidence_bundle = $BundlePath
         model_id = [string]$Summary.model_id
         device = [string]$Summary.device
         resolved_dtype = [string]$Summary.resolved_dtype
@@ -185,4 +196,5 @@ Assert-RequiredArtifact -Path $IndexPath -Label "combined machine summary"
 Write-Host ""
 Write-Host "Research control output: $OutputRoot"
 Write-Host "Machine summary:        $IndexPath"
+Write-Host "Verified bundles:       $EvidenceRoot\realesrgan-control-*.zip"
 Write-Host "No model weights are stored in Git. This is not S2 closure or an S10 claim."
