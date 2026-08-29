@@ -5,7 +5,7 @@
 - Product surface: direct local upscale workspace with a secondary dense evidence viewer, not a marketing page.
 - Theme: graphite neutrals with a warm copper accent; both light and dark are intentional.
 - Type: macOS system sans for interface text and system monospace for paths, hashes and numeric evidence.
-- Motion: immediate drag-hover, progress and focus feedback only, 80–150 ms; reduced motion removes transforms and progress animation.
+- Motion: immediate drag-hover, progress and focus feedback only, 80–150 ms; reduced motion removes non-essential transforms and progress transitions, while the essential activity wheel keeps a slower linear rotation.
 
 ## Primitive tokens
 

@@ -270,12 +270,14 @@ function EvidenceTable({
 function Inspector({
   detail,
   loading,
+  previewLoading,
   previewUrl,
   previewLabel,
   onPreview,
 }: {
   detail: EvidenceDetail | null;
   loading: boolean;
+  previewLoading: boolean;
   previewUrl: string | null;
   previewLabel: string | null;
   onPreview: (path: string, label: string) => void;
@@ -359,7 +361,7 @@ function Inspector({
                     ? artifact.key
                     : `${artifact.key}, artefact non prévisualisable`
                 }
-                disabled={!artifact.previewable}
+                disabled={!artifact.previewable || previewLoading}
                 key={artifact.key}
                 onClick={() => onPreview(artifact.relativePath, artifact.key)}
                 title={
@@ -378,7 +380,12 @@ function Inspector({
         ) : (
           <p {...stylex.props(styles.stateText)}>Aucun artefact déclaré.</p>
         )}
-        {previewUrl ? (
+        {previewLoading ? (
+          <output {...stylex.props(styles.previewLoading)} aria-live="polite" aria-busy="true">
+            <ActivitySpinner size={18} />
+            Lecture de l’aperçu local…
+          </output>
+        ) : previewUrl ? (
           <img
             {...stylex.props(styles.preview)}
             src={previewUrl}
@@ -632,6 +639,7 @@ function EvidenceWorkspace({
   detailLoading,
   kindFilter,
   previewLabel,
+  previewLoading,
   previewUrl,
   records,
   screen,
@@ -646,6 +654,7 @@ function EvidenceWorkspace({
   detailLoading: boolean;
   kindFilter: EvidenceKind | "all";
   previewLabel: string | null;
+  previewLoading: boolean;
   previewUrl: string | null;
   records: EvidenceSummary[];
   screen: EvidenceScreen;
@@ -671,6 +680,7 @@ function EvidenceWorkspace({
       <Inspector
         detail={detail}
         loading={detailLoading}
+        previewLoading={previewLoading}
         previewUrl={previewUrl}
         previewLabel={previewLabel}
         onPreview={onPreview}
@@ -688,6 +698,7 @@ interface ViewerContentProps {
   kindFilter: EvidenceKind | "all";
   loading: boolean;
   previewLabel: string | null;
+  previewLoading: boolean;
   previewUrl: string | null;
   records: EvidenceSummary[];
   screen: EvidenceScreen;
@@ -744,6 +755,7 @@ function ViewerContent(props: ViewerContentProps) {
           detailLoading={props.detailLoading}
           kindFilter={props.kindFilter}
           previewLabel={props.previewLabel}
+          previewLoading={props.previewLoading}
           previewUrl={props.previewUrl}
           records={props.records}
           screen={screen}
@@ -836,6 +848,7 @@ export default function App() {
   const [previewBlob, setPreviewBlob] = useState<Blob | null>(null);
   const [fixturePreviewUrl, setFixturePreviewUrl] = useState<string | null>(null);
   const [previewLabel, setPreviewLabel] = useState<string | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
   const [search, setSearch] = useState("");
   const [kindFilter, setKindFilter] = useState<EvidenceKind | "all">("all");
   const [loading, setLoading] = useState(false);
@@ -882,6 +895,7 @@ export default function App() {
     setDetailLoading(true);
     setPreviewBlob(null);
     setFixturePreviewUrl(null);
+    setPreviewLoading(false);
     const reader = tauri ? readEvidenceDetail(index, selected) : readFixtureDetail(selected);
     reader
       .then((next) => {
@@ -941,6 +955,8 @@ export default function App() {
   const previewArtifact = useCallback(
     async (path: string, label: string) => {
       if (!index || !selected) return;
+      setPreviewLoading(true);
+      setPreviewLabel(label);
       try {
         if (tauri) {
           setFixturePreviewUrl(null);
@@ -949,9 +965,10 @@ export default function App() {
           setPreviewBlob(null);
           setFixturePreviewUrl(fixtureArtifactUrl(selected, path));
         }
-        setPreviewLabel(label);
       } catch (reason) {
         setError(reason instanceof Error ? reason.message : String(reason));
+      } finally {
+        setPreviewLoading(false);
       }
     },
     [index, selected, tauri],
@@ -1007,6 +1024,7 @@ export default function App() {
       kindFilter={kindFilter}
       loading={loading}
       previewLabel={previewLabel}
+      previewLoading={previewLoading}
       previewUrl={artifactObjectUrl ?? fixturePreviewUrl}
       records={visibleRecords}
       screen={screen}

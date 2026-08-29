@@ -117,6 +117,34 @@ test("persists the workspace depth across local processing screens", async ({ pa
   );
 });
 
+test("keeps the essential activity wheel moving with reduced motion", async ({ page }) => {
+  let releaseManifest = () => {};
+  const manifestGate = new Promise<void>((resolve) => {
+    releaseManifest = resolve;
+  });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route("**/fixtures/evidence-root/manifest.json", async (route) => {
+    await manifestGate;
+    await route.continue();
+  });
+
+  await page.goto("/");
+  await skipFirstRunGuide(page);
+  await page.getByRole("button", { name: "Sessions" }).click();
+
+  const spinner = page.locator('[data-activity-spinner="true"]').first();
+  await expect(spinner).toBeVisible();
+  const animation = await spinner.evaluate((element) => {
+    const style = window.getComputedStyle(element);
+    return { duration: style.animationDuration, name: style.animationName };
+  });
+  expect(animation.name).not.toBe("none");
+  expect(Number.parseFloat(animation.duration)).toBeGreaterThanOrEqual(1.5);
+
+  releaseManifest();
+  await expect(page.getByText("Fixture macOS", { exact: false })).toBeVisible();
+});
+
 test("opens the committed macOS evidence fixture", async ({ page }) => {
   await page.goto("/");
   await skipFirstRunGuide(page);

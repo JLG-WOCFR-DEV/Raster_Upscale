@@ -21,8 +21,7 @@ const styles = stylex.create({
     animationIterationCount: "infinite",
     animationTimingFunction: "linear",
     [reduceMotion]: {
-      animationName: "none",
-      willChange: "auto",
+      animationDuration: "1600ms",
     },
   },
 });
@@ -31,6 +30,7 @@ export function ActivitySpinner({ size = 18 }: { size?: number }) {
   return (
     <span
       {...stylex.props(styles.spinner)}
+      data-activity-spinner="true"
       style={{ width: size, height: size }}
       aria-hidden="true"
     >

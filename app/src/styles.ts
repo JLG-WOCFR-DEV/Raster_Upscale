@@ -493,6 +493,18 @@ export const styles = stylex.create({
     outlineOffset: "-1px",
     backgroundColor: tokens.sunken,
   },
+  previewLoading: {
+    minHeight: "88px",
+    marginTop: "10px",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: "9px",
+    borderRadius: "8px",
+    backgroundColor: tokens.sunken,
+    color: tokens.textSecondary,
+    fontSize: "11px",
+  },
   rawDetails: { color: tokens.textSecondary, fontSize: "12px" },
   rawSummary: { minHeight: "36px", display: "flex", alignItems: "center", cursor: "pointer" },
   rawCode: {

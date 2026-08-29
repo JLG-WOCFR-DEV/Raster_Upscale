@@ -60,8 +60,11 @@ function runDisabledReason(
 export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMode }) {
   const tauri = isTauriRuntime();
   const fileInput = useRef<HTMLInputElement>(null);
+  const [lastBatchOnMount] = useState(() =>
+    tauri ? window.localStorage.getItem(LAST_BATCH_KEY) : null,
+  );
   const { retryRuntime, runtime } = useRuntimeState(tauri);
-  const [state, setState] = useState<QueueState>("idle");
+  const [state, setState] = useState<QueueState>(lastBatchOnMount ? "preparing" : "idle");
   const [scale, setScale] = useState<2 | 4>(2);
   const { engineId, preset, presetId, selectEngine, selectPreset } = useUpscalePresetSelection();
   const [outputFormat, setOutputFormat] = useState<OutputFormat>("png");
@@ -102,13 +105,12 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
   );
 
   useEffect(() => {
-    if (!tauri) return;
-    const lastBatch = window.localStorage.getItem(LAST_BATCH_KEY);
-    if (!lastBatch) return;
-    inspectUpscaleBatch(lastBatch)
+    if (!lastBatchOnMount) return;
+    inspectUpscaleBatch(lastBatchOnMount)
       .then(setResult)
-      .catch(() => window.localStorage.removeItem(LAST_BATCH_KEY));
-  }, [tauri]);
+      .catch(() => window.localStorage.removeItem(LAST_BATCH_KEY))
+      .finally(() => setState("idle"));
+  }, [lastBatchOnMount]);
 
   const chooseImages = useCallback(async () => {
     if (!tauri) {
@@ -169,11 +171,16 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
     try {
       const path = await chooseBatchDirectory();
       if (!path) return;
-      const inspected = await inspectUpscaleBatch(path);
-      setResult(inspected);
-      setImages([]);
-      setError(null);
-      window.localStorage.setItem(LAST_BATCH_KEY, inspected.batchDirectory);
+      setState("preparing");
+      try {
+        const inspected = await inspectUpscaleBatch(path);
+        setResult(inspected);
+        setImages([]);
+        setError(null);
+        window.localStorage.setItem(LAST_BATCH_KEY, inspected.batchDirectory);
+      } finally {
+        setState("idle");
+      }
     } catch (reason) {
       setError(batchQueueErrorMessage(reason));
     }

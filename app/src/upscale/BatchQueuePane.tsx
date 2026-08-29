@@ -226,7 +226,7 @@ export function BatchQueuePane({
       </header>
 
       {state === "running" || state === "cancelling" ? (
-        <div {...stylex.props(styles.progressCard)} aria-live="polite">
+        <div {...stylex.props(styles.progressCard)} aria-live="polite" aria-busy="true">
           <div {...stylex.props(styles.progressTop)}>
             <span>
               <strong {...stylex.props(styles.progressHeading)}>
@@ -249,10 +249,26 @@ export function BatchQueuePane({
             onClick={onCancel}
             disabled={state === "cancelling"}
           >
-            <CircleStop aria-hidden="true" size={15} />
+            {state === "cancelling" ? (
+              <ActivitySpinner size={15} />
+            ) : (
+              <CircleStop aria-hidden="true" size={15} />
+            )}
             {state === "cancelling" ? "Arrêt demandé" : "Arrêter"}
           </Button>
         </div>
+      ) : null}
+
+      {state === "preparing" && (images.length > 0 || result) ? (
+        <output {...stylex.props(styles.progressCard)} aria-live="polite" aria-busy="true">
+          <span {...stylex.props(styles.progressHeading)}>
+            <ActivitySpinner size={16} />
+            Lecture locale en cours
+          </span>
+          <span {...stylex.props(styles.progressDetail)}>
+            Préparation des images ou ouverture de la queue enregistrée.
+          </span>
+        </output>
       ) : null}
 
       {!result && images.length === 0 ? (
