@@ -61,6 +61,7 @@ Légende : **oui** = utilisable dans l’app ; **partiel** = fondation présente
 | Original préservé + destination explicite | Standard pro | **oui** | Garder le dossier et la non-écrasement visibles. |
 | Exécution 100 % locale sans compte | Upscayl, ON1 en local | **oui** | Différenciation centrale, jamais cachée. |
 | Premier lancement guidé | Pixelmator, Adobe, ON1 | **oui** | Trois repères en moins d’une minute : dépôt, intention, comparaison. Le guide est skippable, mémorisé localement, rouvrable et rend le focus à la vraie zone de dépôt. |
+| Profondeur Simple / Lab | Pixelmator, Krea, Topaz, ON1 | **oui** | Simple garde profil, échelle, format et destination ; Lab révèle diagnostic, mémoire et moteur exact dans le même écran. Le choix est local, persistant et commun à l’upscale et à la queue. |
 | Runtime réellement utilisé visible | Rare | **oui** | Diagnostic repliable : version, source Python, mémoire unifiée, état et détail de chaque moteur, puis nouvelle vérification locale. |
 | Avant/après côte à côte | Topaz, ON1 | **oui** | Zoom 100–300 % et pan synchronisé acquis ; conserver les libellés et dimensions ancrés pendant l’inspection. |
 | Wipe draggable / press-and-hold | Topaz, Adobe | **oui** | Wipe glissable, vue résultat et maintien de l’original sont réunis sans ouvrir un workspace séparé. |
@@ -150,6 +151,11 @@ Le premier lancement tient dans un seul dialogue accessible plutôt qu’un carr
 coût sont annoncés, les trois repères restent visibles ensemble, le passage est toujours possible
 et l’action principale ferme le guide sur la zone où déposer la première image. La préférence ne
 quitte pas ce Mac et le bouton d’aide permet de rouvrir le parcours.
+
+La profondeur suit désormais une séparation Simple/Lab persistante. Simple ne masque jamais le
+moteur résolu ni une panne qui exige une action, mais retire le diagnostic Python/MLX et le contrôle
+direct de la hiérarchie principale. Lab réintroduit ces faits sans changer d’écran, de source ou de
+recette ; le sélecteur supporte Tab, les flèches et Espace grâce au groupe de toggles natif.
 
 ### P2 — dépasser le marché sans diluer le produit
 

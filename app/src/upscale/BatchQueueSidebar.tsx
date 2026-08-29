@@ -3,6 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import { AlertTriangle, FolderOpen, ImagePlus, Play, RotateCcw } from "lucide-react";
 
 import { ActivitySpinner } from "../ActivitySpinner";
+import type { WorkspaceMode } from "../workspaceMode";
 import type { BatchProjection } from "./batchProjection";
 import { formatMegapixels } from "./batchProjection";
 import { batchQueueStyles as styles } from "./batchQueueStyles";
@@ -43,6 +44,7 @@ export function BatchQueueSidebar({
   remaining,
   onResume,
   onNewQueue,
+  workspaceMode,
 }: {
   busy: boolean;
   images: PreparedImage[];
@@ -67,6 +69,7 @@ export function BatchQueueSidebar({
   remaining: number;
   onResume: () => void;
   onNewQueue: () => void;
+  workspaceMode: WorkspaceMode;
 }) {
   return (
     <aside {...stylex.props(styles.settingsPane)} aria-label="Réglages de la queue">
@@ -76,6 +79,7 @@ export function BatchQueueSidebar({
             <UpscalePresetPicker
               disabled={busy}
               engineProbes={runtime.status === "ready" ? runtime.probe.engines : []}
+              labMode={workspaceMode === "lab"}
               onSelect={onPresetSelect}
               presetId={presetId}
             />
@@ -96,45 +100,47 @@ export function BatchQueueSidebar({
               ))}
             </div>
           </div>
-          <details {...stylex.props(styles.advancedDetails)}>
-            <summary {...stylex.props(styles.advancedSummary)}>
-              <span>Moteur exact</span>
-              <span {...stylex.props(styles.advancedSummaryMeta)}>
-                {runtime.status === "ready"
-                  ? (runtime.probe.engines.find((engine) => engine.engineId === engineId)?.label ??
-                    "Indisponible")
-                  : "Vérification…"}
-              </span>
-            </summary>
-            <div {...stylex.props(styles.advancedBody, styles.optionStack)}>
-              {(runtime.status === "ready" ? runtime.probe.engines : []).map((engine) => (
-                <label
-                  key={engine.engineId}
-                  {...stylex.props(
-                    styles.engineOption,
-                    engineId === engine.engineId && styles.optionSelected,
-                  )}
-                >
-                  <input
-                    {...stylex.props(styles.engineRadio)}
-                    type="radio"
-                    name="batch-engine"
-                    value={engine.engineId}
-                    checked={engineId === engine.engineId}
-                    onChange={() => onEngineChange(engine.engineId)}
-                    disabled={busy || !engine.available}
-                  />
-                  <span {...stylex.props(styles.engineCopy)}>
-                    <strong>{engine.label}</strong>
-                    <small {...stylex.props(styles.engineMeta)}>
-                      {engine.device} · {engine.dtype}
-                      {engine.experimental ? " · expérimental" : ""}
-                    </small>
-                  </span>
-                </label>
-              ))}
-            </div>
-          </details>
+          {workspaceMode === "lab" ? (
+            <details {...stylex.props(styles.advancedDetails)}>
+              <summary {...stylex.props(styles.advancedSummary)}>
+                <span>Moteur exact</span>
+                <span {...stylex.props(styles.advancedSummaryMeta)}>
+                  {runtime.status === "ready"
+                    ? (runtime.probe.engines.find((engine) => engine.engineId === engineId)
+                        ?.label ?? "Indisponible")
+                    : "Vérification…"}
+                </span>
+              </summary>
+              <div {...stylex.props(styles.advancedBody, styles.optionStack)}>
+                {(runtime.status === "ready" ? runtime.probe.engines : []).map((engine) => (
+                  <label
+                    key={engine.engineId}
+                    {...stylex.props(
+                      styles.engineOption,
+                      engineId === engine.engineId && styles.optionSelected,
+                    )}
+                  >
+                    <input
+                      {...stylex.props(styles.engineRadio)}
+                      type="radio"
+                      name="batch-engine"
+                      value={engine.engineId}
+                      checked={engineId === engine.engineId}
+                      onChange={() => onEngineChange(engine.engineId)}
+                      disabled={busy || !engine.available}
+                    />
+                    <span {...stylex.props(styles.engineCopy)}>
+                      <strong>{engine.label}</strong>
+                      <small {...stylex.props(styles.engineMeta)}>
+                        {engine.device} · {engine.dtype}
+                        {engine.experimental ? " · expérimental" : ""}
+                      </small>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </details>
+          ) : null}
           {engineId === "mflux-seedvr2-3b" ? (
             <p {...stylex.props(styles.engineWarning)}>
               <AlertTriangle aria-hidden="true" size={15} />
@@ -205,6 +211,7 @@ export function BatchQueueSidebar({
                 context="batch"
                 engineId={engineId}
                 projection={resourceProjection}
+                workspaceMode={workspaceMode}
               />
               <p {...stylex.props(styles.projectionNote)}>
                 Projection géométrique locale, sans promesse de durée ni de taille finale.

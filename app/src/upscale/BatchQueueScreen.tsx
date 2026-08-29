@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ActivitySpinner } from "../ActivitySpinner";
 import { isTauriRuntime } from "../evidence/io";
+import type { WorkspaceMode } from "../workspaceMode";
 import { batchProjection } from "./batchProjection";
 import { moveBatchImage } from "./batchOrder";
 import { BatchQueuePane } from "./BatchQueuePane";
@@ -56,7 +57,7 @@ function runDisabledReason(
     : (selectedEngine?.detail ?? "Moteur local indisponible.");
 }
 
-export function BatchQueueScreen() {
+export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMode }) {
   const tauri = isTauriRuntime();
   const fileInput = useRef<HTMLInputElement>(null);
   const { retryRuntime, runtime } = useRuntimeState(tauri);
@@ -238,7 +239,9 @@ export function BatchQueueScreen() {
         </span>
       </output>
 
-      <RuntimeDiagnostic canRetry={tauri} onRetry={retryRuntime} runtime={runtime} />
+      {workspaceMode === "lab" || (tauri && runtime.status === "unavailable") ? (
+        <RuntimeDiagnostic canRetry={tauri} onRetry={retryRuntime} runtime={runtime} />
+      ) : null}
 
       {error ? (
         <div {...stylex.props(styles.errorBar)} role="alert">
@@ -311,6 +314,7 @@ export function BatchQueueScreen() {
             setImages([]);
             setError(null);
           }}
+          workspaceMode={workspaceMode}
         />
       </section>
     </div>

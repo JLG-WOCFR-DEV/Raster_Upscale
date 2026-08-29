@@ -80,14 +80,18 @@ const presetIcons = {
 export function UpscalePresetPicker({
   disabled,
   engineProbes,
+  labMode,
   onSelect,
   presetId,
 }: {
   disabled: boolean;
   engineProbes: readonly UpscaleEngineProbe[];
+  labMode: boolean;
   onSelect: (presetId: UpscalePresetId) => void;
   presetId: UpscalePresetId;
 }) {
+  const selectedPreset = UPSCALE_PRESETS.find((preset) => preset.id === presetId);
+  const selectedProbe = selectedPreset ? presetEngineProbe(selectedPreset, engineProbes) : null;
   return (
     <fieldset {...stylex.props(styles.fieldset)} disabled={disabled}>
       <legend {...stylex.props(styles.legend)}>Profil</legend>
@@ -134,7 +138,9 @@ export function UpscalePresetPicker({
         })}
       </div>
       <p {...stylex.props(styles.helper)}>
-        Choix explicite. Le moteur exact reste visible dans les options avancées.
+        {labMode
+          ? "Mode Lab : la recette reste prioritaire, avec contrôle direct du moteur ci-dessous."
+          : `Moteur résolu : ${selectedProbe?.label ?? "vérification locale…"}. Le mode Lab ouvre les diagnostics et le contrôle direct.`}
       </p>
     </fieldset>
   );

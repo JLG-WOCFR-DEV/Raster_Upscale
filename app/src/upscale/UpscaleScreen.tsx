@@ -13,6 +13,7 @@ import {
 
 import { ActivitySpinner } from "../ActivitySpinner";
 import { isTauriRuntime } from "../evidence/io";
+import type { WorkspaceMode } from "../workspaceMode";
 import {
   acceptsImageName,
   fileExtension,
@@ -339,7 +340,7 @@ function useUpscaleExecution({
   return { cancel, run };
 }
 
-export function UpscaleScreen() {
+export function UpscaleScreen({ workspaceMode }: { workspaceMode: WorkspaceMode }) {
   const tauri = isTauriRuntime();
   const fileInput = useRef<HTMLInputElement>(null);
   const [session, setSession] = useState<UpscaleSession>({ status: "empty" });
@@ -525,7 +526,9 @@ export function UpscaleScreen() {
         </span>
       </output>
 
-      <RuntimeDiagnostic canRetry={tauri} onRetry={retryRuntime} runtime={runtime} />
+      {workspaceMode === "lab" || (tauri && runtime.status === "unavailable") ? (
+        <RuntimeDiagnostic canRetry={tauri} onRetry={retryRuntime} runtime={runtime} />
+      ) : null}
 
       {session.status === "failed" ? (
         <div {...stylex.props(styles.errorBar)} role="alert">
@@ -594,6 +597,7 @@ export function UpscaleScreen() {
             setEngineId={selectEngine}
             setScale={setScale}
             tauri={tauri}
+            workspaceMode={workspaceMode}
           />
         </section>
       )}

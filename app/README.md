@@ -3,7 +3,10 @@
 Application Tauri 2 locale pour agrandir une image depuis un Mac sans passer par le terminal.
 Au premier lancement, un guide local en trois repères explique le dépôt, l’intention et la
 comparaison en moins d’une minute ; il est mémorisé sur ce Mac, reste skippable et peut être
-rouvert depuis la barre d’outils. L’écran principal accepte ensuite un glisser-déposer, prépare une sortie 2× ou 4× avec Lanczos CPU,
+rouvert depuis la barre d’outils. Le mode `Simple`, actif par défaut, conserve les décisions
+produit ; le mode `Lab` ajoute le diagnostic local, le détail mémoire et le contrôle direct du
+moteur. Cette profondeur est mémorisée localement et partagée par l’upscale et la queue.
+L’écran principal accepte ensuite un glisser-déposer, prépare une sortie 2× ou 4× avec Lanczos CPU,
 annonce son nom et ses dimensions, livre en PNG/JPEG/WebP/TIFF, affiche l’avant/après et conserve
 le journal de preuve. Trois profils orientés contenu rendent la recette explicite : `Fidèle` et
 `Texte / illustration` utilisent la lane déterministe Lanczos avec leur domaine enregistré ;
@@ -17,7 +20,8 @@ traitements et annulations en cours partagent un indicateur d’activité animé
 avec `prefers-reduced-motion`. La sonde runtime est mutualisée entre les écrans et chaque
 sous-processus de vérification est arrêté après 20 secondes au lieu de laisser une roue tourner
 indéfiniment. Un diagnostic repliable expose Python, la source du runtime, la mémoire unifiée et
-l’état exact de chaque moteur, avec une action de nouvelle vérification. Après lecture des
+l’état exact de chaque moteur, avec une action de nouvelle vérification en mode Lab ; une panne
+reste néanmoins visible et récupérable en mode Simple. Après lecture des
 dimensions, le préflight compare un plancher de trois surfaces RGBA à la mémoire du Mac ; il
 précise que modèle MLX, caches Metal et autres apps restent hors calcul. Pour une queue, cette
 projection porte sur la plus grande image puisque le traitement est séquentiel. Aucun service
@@ -40,8 +44,9 @@ npm run test:e2e
 npm run tauri dev
 ```
 
-Le navigateur Vite valide le premier lancement, l’état vide, la préparation d’une fixture et le
-viewer sans lancer de processus. La fenêtre Tauri utilise les dialogues système pour choisir une ou plusieurs images
+Le navigateur Vite valide le premier lancement, les modes Simple/Lab, leur persistance, l’état
+vide, la préparation d’une fixture et le viewer sans lancer de processus. La fenêtre Tauri utilise
+les dialogues système pour choisir une ou plusieurs images
 et la destination. Le backend Rust appelle `python -m raster_upscale batch run` avec des arguments
 fixes et parse uniquement l’enveloppe JSON machine ; il ne passe jamais par un shell. Une queue
 charge le modèle une seule fois, diffuse son item actif, conserve chaque résultat durable et

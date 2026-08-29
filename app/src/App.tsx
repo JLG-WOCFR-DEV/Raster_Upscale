@@ -48,6 +48,8 @@ import { styles } from "./styles";
 import { darkTheme, lightTheme } from "./tokens.stylex";
 import { UpscaleScreen } from "./upscale/UpscaleScreen";
 import { BatchQueueScreen } from "./upscale/BatchQueueScreen";
+import { WorkspaceModeSwitch } from "./WorkspaceModeSwitch";
+import { persistWorkspaceMode, readWorkspaceMode, type WorkspaceMode } from "./workspaceMode";
 
 type EvidenceScreen = "sessions" | "jobs" | "compare" | "history";
 type Screen = "upscale" | "queue" | EvidenceScreen;
@@ -468,7 +470,9 @@ function AppTopbar({
   loading,
   screen,
   theme,
+  workspaceMode,
   onChooseRoot,
+  onModeChange,
   onShowGuide,
   onToggleTheme,
 }: {
@@ -476,7 +480,9 @@ function AppTopbar({
   loading: boolean;
   screen: Screen;
   theme: Theme;
+  workspaceMode: WorkspaceMode;
   onChooseRoot: () => void;
+  onModeChange: (mode: WorkspaceMode) => void;
   onShowGuide: () => void;
   onToggleTheme: () => void;
 }) {
@@ -486,15 +492,22 @@ function AppTopbar({
         <h1 {...stylex.props(styles.pageTitle)}>{SCREEN_COPY[screen].title}</h1>
         <div {...stylex.props(styles.pageContext)}>
           {screen === "upscale"
-            ? "Glisser-déposer · moteur explicite · sortie locale"
+            ? workspaceMode === "lab"
+              ? "Moteur · diagnostic · preuve locale"
+              : "Profil · échelle · sortie locale"
             : screen === "queue"
-              ? "Plusieurs images · reprise locale · résultats durables"
+              ? workspaceMode === "lab"
+                ? "Queue · runtime · reprise locale"
+                : "Plusieurs images · ordre · destination"
               : index
                 ? `${index.rootLabel} · lu ${formatDate(index.scannedAt)}`
                 : "Aucune racine locale"}
         </div>
       </div>
       <div {...stylex.props(styles.topbarActions)}>
+        {screen === "upscale" || screen === "queue" ? (
+          <WorkspaceModeSwitch mode={workspaceMode} onChange={onModeChange} />
+        ) : null}
         <span {...stylex.props(styles.experimentBadge)}>
           {screen === "upscale" || screen === "queue"
             ? "Local · originaux préservés"
@@ -759,8 +772,10 @@ interface ViewerShellProps extends Omit<ViewerContentProps, "screen"> {
   guideOpen: boolean;
   screen: Screen;
   theme: Theme;
+  workspaceMode: WorkspaceMode;
   guideFinalFocus: () => HTMLElement | null;
   onDismissGuide: () => void;
+  onModeChange: (mode: WorkspaceMode) => void;
   onSelectScreen: (screen: Screen) => void;
   onShowGuide: () => void;
   onStartGuide: () => void;
@@ -784,14 +799,16 @@ function ViewerShell(props: ViewerShellProps) {
           loading={props.loading}
           screen={props.screen}
           theme={props.theme}
+          workspaceMode={props.workspaceMode}
           onChooseRoot={props.onChooseRoot}
+          onModeChange={props.onModeChange}
           onShowGuide={props.onShowGuide}
           onToggleTheme={props.onToggleTheme}
         />
         {props.screen === "upscale" ? (
-          <UpscaleScreen />
+          <UpscaleScreen workspaceMode={props.workspaceMode} />
         ) : props.screen === "queue" ? (
-          <BatchQueueScreen />
+          <BatchQueueScreen workspaceMode={props.workspaceMode} />
         ) : (
           <ViewerContent {...props} screen={props.screen} />
         )}
@@ -809,6 +826,7 @@ function ViewerShell(props: ViewerShellProps) {
 
 export default function App() {
   const [theme, setTheme] = useState<Theme>(initialTheme);
+  const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>(readWorkspaceMode);
   const [screen, setScreen] = useState<Screen>("upscale");
   const [guideOpen, setGuideOpen] = useState(shouldShowFirstRunGuide);
   const guideFocusTarget = useRef<"drop" | "trigger">("trigger");
@@ -969,6 +987,10 @@ export default function App() {
     switchScreen("upscale");
     dismissGuide();
   };
+  const changeWorkspaceMode = (mode: WorkspaceMode) => {
+    persistWorkspaceMode(mode);
+    setWorkspaceMode(mode);
+  };
   return (
     <ViewerShell
       counts={counts}
@@ -991,6 +1013,7 @@ export default function App() {
       search={search}
       selected={selected}
       theme={theme}
+      workspaceMode={workspaceMode}
       onChooseRoot={chooseRoot}
       onDismissGuide={dismissGuide}
       onFilter={setKindFilter}
@@ -998,6 +1021,7 @@ export default function App() {
       onSearch={setSearch}
       onSelect={setSelected}
       onSelectScreen={switchScreen}
+      onModeChange={changeWorkspaceMode}
       onShowGuide={showGuide}
       onStartGuide={startGuide}
       onToggleTheme={() => setTheme((current) => (current === "dark" ? "light" : "dark"))}

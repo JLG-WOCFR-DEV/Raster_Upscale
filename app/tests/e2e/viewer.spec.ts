@@ -40,11 +40,14 @@ test("prepares an image through the practical upscale surface", async ({ page })
   await skipFirstRunGuide(page);
 
   await expect(page.getByRole("heading", { name: "Upscale" })).toBeVisible();
+  const modeSwitch = page.getByRole("group", { name: "Niveau d’interface" });
+  const simpleMode = modeSwitch.getByRole("button", { name: "Simple", exact: true });
+  const labMode = modeSwitch.getByRole("button", { name: "Lab", exact: true });
+  await expect(simpleMode).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("Diagnostic local", { exact: true })).toBeHidden();
   await expect(
     page.getByRole("button", { name: "Déposer ou choisir une image à agrandir" }),
   ).toBeVisible();
-  await page.getByText("Diagnostic local", { exact: true }).click();
-  await expect(page.getByText("Le traitement réel s’exécute dans l’app macOS.")).toBeVisible();
 
   await page
     .locator("#upscale-file-input")
@@ -58,6 +61,13 @@ test("prepares an image through the practical upscale surface", async ({ page })
   await expect(page.getByRole("heading", { name: "Préparer l’upscale" })).toBeVisible();
   await expect(page.getByText("output-preview-upscaled-2x.png")).toBeVisible();
   await expect(page.getByText(/320 × 240 px/)).toBeVisible();
+  await expect(page.getByText("Moteur exact", { exact: true })).toBeHidden();
+  await labMode.focus();
+  await page.keyboard.press("Space");
+  await expect(labMode).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("Moteur exact", { exact: true })).toBeVisible();
+  await page.getByText("Diagnostic local", { exact: true }).click();
+  await expect(page.getByText("Le traitement réel s’exécute dans l’app macOS.")).toBeVisible();
   const resourcePreflight = page.getByRole("region", {
     name: "Préflight des ressources de ce Mac",
   });
@@ -73,6 +83,38 @@ test("prepares an image through the practical upscale surface", async ({ page })
   await page.getByRole("button", { name: "JPEG", exact: true }).click();
   await expect(page.getByText("output-preview-upscaled-4x.jpg")).toBeVisible();
   await expect(page.getByText("Le traitement réel est disponible dans l’app macOS.")).toBeVisible();
+});
+
+test("persists the workspace depth across local processing screens", async ({ page }) => {
+  await page.goto("/");
+  await skipFirstRunGuide(page);
+
+  let modeSwitch = page.getByRole("group", { name: "Niveau d’interface" });
+  await modeSwitch.getByRole("button", { name: "Lab", exact: true }).click();
+  await expect(page.getByText("Diagnostic local", { exact: true })).toBeVisible();
+
+  await page.reload();
+  await expect(
+    page.getByRole("dialog", { name: "De l’image au résultat, sans quitter ce Mac" }),
+  ).toBeHidden();
+  modeSwitch = page.getByRole("group", { name: "Niveau d’interface" });
+  await expect(modeSwitch.getByRole("button", { name: "Lab", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+
+  await page.getByRole("button", { name: "Queue locale" }).click();
+  await expect(page.getByText("Diagnostic local", { exact: true })).toBeVisible();
+  modeSwitch = page.getByRole("group", { name: "Niveau d’interface" });
+  await modeSwitch.getByRole("button", { name: "Simple", exact: true }).click();
+  await expect(page.getByText("Diagnostic local", { exact: true })).toBeHidden();
+
+  await page.reload();
+  modeSwitch = page.getByRole("group", { name: "Niveau d’interface" });
+  await expect(modeSwitch.getByRole("button", { name: "Simple", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 });
 
 test("opens the committed macOS evidence fixture", async ({ page }) => {
