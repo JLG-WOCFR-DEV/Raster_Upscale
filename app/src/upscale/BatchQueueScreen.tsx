@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { isTauriRuntime } from "../evidence/io";
 import { batchProgressOutcome } from "./batchProgress";
 import { batchProjection } from "./batchProjection";
+import { moveBatchImage } from "./batchOrder";
 import { BatchQueuePane } from "./BatchQueuePane";
 import { BatchQueueSidebar } from "./BatchQueueSidebar";
 import { progressPercentage, progressPhase } from "./format";
@@ -24,6 +25,7 @@ import type {
   OutputFormat,
   RuntimeState,
   UpscaleBatchResult,
+  UpscaleEngineProbe,
   UpscaleEngineId,
   UpscaleProgressEvent,
 } from "./types";
@@ -68,6 +70,19 @@ function useRuntimeState(tauri: boolean): RuntimeState {
 
 function currentItemId(message: string | null): string | null {
   return message?.match(/\[?(item-\d{6})\]?/)?.[1] ?? null;
+}
+
+function runDisabledReason(
+  tauri: boolean,
+  runtime: RuntimeState,
+  selectedEngine: UpscaleEngineProbe | null,
+): string {
+  if (!tauri) return "Ouvre l’app macOS pour lancer le traitement.";
+  if (runtime.status === "checking") return "Runtime local en cours de vérification.";
+  if (runtime.status === "unavailable") return runtime.detail;
+  return selectedEngine?.available
+    ? "Ajoute au moins une image."
+    : (selectedEngine?.detail ?? "Moteur local indisponible.");
 }
 
 export function BatchQueueScreen() {
@@ -270,15 +285,7 @@ export function BatchQueueScreen() {
     if (result.status === "interrupted") return `Interrompue · ${remaining} image(s) à reprendre`;
     return `${result.succeeded} terminée(s) · ${result.failed} échec(s)`;
   }, [remaining, result]);
-  const disabledReason = !tauri
-    ? "Ouvre l’app macOS pour lancer le traitement."
-    : runtime.status === "checking"
-      ? "Runtime local en cours de vérification."
-      : runtime.status === "unavailable"
-        ? runtime.detail
-        : !selectedEngine?.available
-          ? (selectedEngine?.detail ?? "Moteur local indisponible.")
-          : "Ajoute au moins une image.";
+  const disabledReason = runDisabledReason(tauri, runtime, selectedEngine ?? null);
 
   return (
     <div {...stylex.props(styles.screen)}>
@@ -327,6 +334,9 @@ export function BatchQueueScreen() {
           onRememberDimensions={rememberDimensions}
           onRemoveImage={(path) =>
             setImages((current) => current.filter((entry) => entry.path !== path))
+          }
+          onMoveImage={(path, direction) =>
+            setImages((current) => moveBatchImage(current, path, direction))
           }
           onReveal={(path) =>
             void revealOutput(path).catch((reason) => setError(errorMessage(reason)))

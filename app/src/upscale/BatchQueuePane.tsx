@@ -1,6 +1,8 @@
 import { Button } from "@base-ui/react/button";
 import * as stylex from "@stylexjs/stylex";
 import {
+  ArrowDown,
+  ArrowUp,
   Check,
   CircleStop,
   Clock3,
@@ -165,6 +167,7 @@ export function BatchQueuePane({
   onBrowserFiles,
   onRememberDimensions,
   onRemoveImage,
+  onMoveImage,
   onReveal,
   onRetry,
 }: {
@@ -187,6 +190,7 @@ export function BatchQueuePane({
   onBrowserFiles: (files: FileList | null) => void;
   onRememberDimensions: (path: string, width: number, height: number) => void;
   onRemoveImage: (path: string) => void;
+  onMoveImage: (path: string, direction: "up" | "down") => void;
   onReveal: (path: string) => void;
   onRetry: (itemId: string) => void;
 }) {
@@ -278,7 +282,7 @@ export function BatchQueuePane({
 
       {!result && images.length ? (
         <ul {...stylex.props(styles.draftList)}>
-          {images.map((image) => (
+          {images.map((image, index) => (
             <li key={image.path} {...stylex.props(styles.draftRow)}>
               <QueueThumbnail
                 path={image.path}
@@ -294,14 +298,35 @@ export function BatchQueuePane({
                   {image.extension.toUpperCase()} · {formatBytes(image.sizeBytes)}
                 </span>
               </span>
-              <Button
-                {...stylex.props(styles.iconButton)}
-                aria-label={`Retirer ${image.fileName}`}
-                onClick={() => onRemoveImage(image.path)}
-                disabled={busy}
-              >
-                <Trash2 aria-hidden="true" size={15} />
-              </Button>
+              <span {...stylex.props(styles.draftActions)}>
+                <Button
+                  {...stylex.props(styles.iconButton)}
+                  aria-label={`Monter ${image.fileName}`}
+                  title="Monter"
+                  onClick={() => onMoveImage(image.path, "up")}
+                  disabled={busy || index === 0}
+                >
+                  <ArrowUp aria-hidden="true" size={14} />
+                </Button>
+                <Button
+                  {...stylex.props(styles.iconButton)}
+                  aria-label={`Descendre ${image.fileName}`}
+                  title="Descendre"
+                  onClick={() => onMoveImage(image.path, "down")}
+                  disabled={busy || index === images.length - 1}
+                >
+                  <ArrowDown aria-hidden="true" size={14} />
+                </Button>
+                <Button
+                  {...stylex.props(styles.iconButton, styles.removeButton)}
+                  aria-label={`Retirer ${image.fileName}`}
+                  title="Retirer"
+                  onClick={() => onRemoveImage(image.path)}
+                  disabled={busy}
+                >
+                  <Trash2 aria-hidden="true" size={14} />
+                </Button>
+              </span>
             </li>
           ))}
         </ul>

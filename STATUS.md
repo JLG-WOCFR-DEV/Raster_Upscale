@@ -680,7 +680,7 @@ Counts: done 35, partial 19, open 6, deferred 0.
 | S12 | `open` | 2026-08-13 | Shortlist recalculated at shootout open. No generative product add. |
 | U1 | `open` | 2026-08-20 | U0 intentionally has no Python sidecar; the persistent controller, lifecycle and crash recovery remain open. |
 | U2 | `partial` | 2026-08-29 | The macOS shell now runs local 2x/4x Lanczos and optional experimental MLX with explicit destination, progress and cancel. Onboarding, doctor and Simple/Lab modes remain open. |
-| U3 | `partial` | 2026-08-29 | The local multi-image queue adds scoped previews and geometric workload projection, and supports cancel, durable restart recovery, resume and targeted retry with one bounded model session. Reorder and pause-between-items remain open. |
+| U3 | `partial` | 2026-08-29 | The local multi-image queue adds accessible pre-run reorder, scoped previews and geometric workload projection, and supports cancel, durable restart recovery, resume and targeted retry with one bounded model session. Pause-between-items remains open. |
 | U4 | `partial` | 2026-08-29 | The macOS app provides result, wipe and side-by-side views with synchronized zoom/pan. Two-to-four candidate comparison remains open. |
 | U5 | `open` | 2026-08-13 | Headless manager only. |
 | U6 | `partial` | 2026-08-20 | U0 provides read-only local history and evidence inspection; recipes, exports and diagnostics remain open. |
