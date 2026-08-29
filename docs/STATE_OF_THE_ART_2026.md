@@ -23,8 +23,10 @@ gestion des modèles et preuve de ce qui a réellement tourné.
 Raster_Upscale possède déjà sa différenciation la plus rare : corpus versionnés, métriques
 par domaine, runs hashés et evidence bundles. Au 30 août, la surface macOS couvre désormais
 les trois premiers fondamentaux d'usage — **intention, batch et comparaison** — dans un flux
-local. L'écart produit se concentre sur la livraison professionnelle, la comparaison de
-plusieurs moteurs sur un ROI commun et la gestion graphique des modèles.
+local. Une source active peut conserver deux à quatre variantes et les examiner sur une zone
+relative synchronisée. L'écart produit se concentre sur la livraison professionnelle, la
+réouverture durable de ces comparaisons avec les axes qualité du lab et la gestion graphique
+des modèles.
 
 ## Ce que dit la recherche
 
@@ -141,7 +143,7 @@ choix n'est donc pas de cacher ce compromis, mais de le rendre explicite et mesu
 | --- | --- | --- | --- |
 | Intention | Presets orientés usage | Profils Fidèle, Photo et Texte / illustration résolus en recettes explicites sans fallback silencieux | Conserver le moteur réel, le domaine et l'intention dans chaque preuve. |
 | Batch | Standard dans toutes les apps matures | Queue locale multi-image avec réordonnancement, vignettes, projection pixels, annulation, pause sûre, reprise et retry ciblé | Durcir les très gros lots et les erreurs partielles avant 1.0. |
-| Comparaison | Wipe, side-by-side, parfois quatre candidats | Résultat, wipe et côte à côte avec zoom/pan synchronisé, accessibles aussi depuis chaque sortie batch | Étendre ensuite à 2–4 moteurs sur un ROI commun. |
+| Comparaison | Wipe, side-by-side, parfois quatre candidats | Résultat, wipe et côte à côte, plus grille de 2–4 variantes de la source active avec zoom/pan synchronisé et runtime visible | Relier ensuite une comparaison durable aux axes qualité et ROIs nommés du lab. |
 | Livraison | Dimensions, PPI, formats, ICC, metadata | PNG canonique solide, dérivé produit limité | J6/J9, P3 et S5. |
 | Automation | CLI ou API déclarative | CLI riche mais sortie machine partielle | A1–A6 puis contrôleur de jobs. |
 | Modèles | Cartes, compatibilité et téléchargement | Gestionnaire headless partiel | I9, A7/A9, J8 et U5. |
@@ -153,7 +155,7 @@ choix n'est donc pas de cacher ce compromis, mais de le rendre explicite et mesu
 
 - détails avancés séparés pour fidélité pixel et reconstruction sémantique ;
 - cibles scale, dimensions, mégapixels, taille physique + PPI et restauration `1x` ;
-- preview ROI et comparaison de deux à quatre candidats ;
+- réouverture durable d'une comparaison de deux à quatre candidats avec ROIs nommés et axes du lab ;
 - cartes modèle/runtime séparées, avec valeurs demandées et réellement appliquées ;
 - profils de benchmark fidélité, perception, tâche, risque et coût ;
 - challenge commercial importable avant tout claim comparatif.

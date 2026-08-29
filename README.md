@@ -6,7 +6,8 @@
 
 Laboratoire local **reproductible** pour comparer des moteurs de super-résolution d’images.  
 La CLI reste le contrat de référence ; l’interface macOS exécute maintenant l’upscale local,
-compare avant/après et fournit une queue multi-image reprenable adossée aux mêmes preuves.
+compare avant/après, conserve jusqu’à quatre versions d’une image sur une zone synchronisée et
+fournit une queue multi-image reprenable adossée aux mêmes preuves.
 
 Aucun moteur neural n’est déclaré « meilleur que Topaz » (ou équivalent) sans protocole partagé, corpus verrouillé et validation humaine.
 
@@ -20,7 +21,7 @@ Aucun moteur neural n’est déclaré « meilleur que Topaz » (ou équivalent) 
 | Juges auto (OCR, LPIPS, redgradation, faces, campagnes) | ✅ |
 | Preuves Mac SeedVR2 q8 | ✅ (générées en local ; hors git) |
 | Pack NVIDIA / Real-PLKSR | ✅ `raster-upscale export nvidia` |
-| Interface desktop (Tauri) | 🧪 upscale, comparaison et queue locale reprenable sur macOS |
+| Interface desktop (Tauri) | 🧪 upscale, comparaison 2–4 versions et queue locale reprenable sur macOS |
 
 **Non versionné dans git (volontairement) :** poids de modèles, sessions de bench, corpus générés, evidence ZIP, environnements virtuels. Tout se régénère via scripts et docs.
 

@@ -69,6 +69,11 @@ export interface UpscaleResult {
   domain: UpscaleDomain | null;
 }
 
+export interface UpscaleVariant {
+  result: UpscaleResult;
+  previewUrl: string;
+}
+
 export type OutputFormat = "png" | "jpeg" | "webp" | "tiff";
 
 export interface UpscaleRequest {

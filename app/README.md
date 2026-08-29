@@ -8,7 +8,10 @@ produit ; le mode `Lab` ajoute le diagnostic local, le détail mémoire et le co
 moteur. Cette profondeur est mémorisée localement et partagée par l’upscale et la queue.
 L’écran principal accepte ensuite un glisser-déposer, prépare une sortie 2× ou 4× avec Lanczos CPU,
 annonce son nom et ses dimensions, livre en PNG/JPEG/WebP/TIFF, affiche l’avant/après et conserve
-le journal de preuve. Trois profils orientés contenu rendent la recette explicite : `Fidèle` et
+le journal de preuve. Jusqu’à quatre versions successives de la source active restent disponibles
+dans la session : une grille compare leurs sorties sur la même zone relative avec zoom et pan
+synchronisés, tout en gardant moteur, profil, dimensions et runtime visibles par version. Trois
+profils orientés contenu rendent la recette explicite : `Fidèle` et
 `Texte / illustration` utilisent la lane déterministe Lanczos avec leur domaine enregistré ;
 `Photo` n’est sélectionnable que si le moteur SeedVR2 MLX/Metal expérimental est réellement
 disponible. Le moteur exact reste visible dans les options avancées et aucun repli silencieux
@@ -28,7 +31,9 @@ reste néanmoins visible et récupérable en mode Simple. Après lecture des
 dimensions, le préflight compare un plancher de trois surfaces RGBA à la mémoire du Mac ; il
 précise que modèle MLX, caches Metal et autres apps restent hors calcul. Pour une queue, cette
 projection porte sur la plus grande image puisque le traitement est séquentiel. Aucun service
-réseau n’est contacté.
+réseau n’est contacté. Les fichiers et preuves de chaque version sont durables sur disque ; la
+sélection multi-versions elle-même est encore liée à la source active et n’est pas restaurée après
+fermeture de l’application.
 
 ## Prérequis macOS
 
@@ -48,8 +53,8 @@ npm run tauri dev
 ```
 
 Le navigateur Vite valide le premier lancement, les modes Simple/Lab, leur persistance, l’état
-vide, la préparation d’une fixture, la comparaison d’une sortie batch persistée et le viewer sans
-lancer de processus. La fenêtre Tauri utilise
+vide, la préparation d’une fixture, deux rendus successifs et leur comparaison synchronisée, la
+comparaison d’une sortie batch persistée et le viewer sans lancer de processus. La fenêtre Tauri utilise
 les dialogues système pour choisir une ou plusieurs images
 et la destination. Le backend Rust appelle `python -m raster_upscale batch run` avec des arguments
 fixes et parse uniquement l’enveloppe JSON machine ; il ne passe jamais par un shell. Une queue

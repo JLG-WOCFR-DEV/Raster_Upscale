@@ -6,6 +6,7 @@ import {
   Cpu,
   FileImage,
   FolderOpen,
+  GalleryHorizontal,
   ImageUp,
   RotateCcw,
   ShieldCheck,
@@ -37,6 +38,7 @@ interface UpscaleSettingsProps {
   expectedOutputName: string | null;
   isRunning: boolean;
   onChooseDestination: () => void;
+  onCompareVariants: (trigger: HTMLButtonElement) => void;
   onCreateAnother: () => void;
   onPresetSelect: (presetId: UpscalePresetId) => void;
   onReveal: () => void;
@@ -51,7 +53,93 @@ interface UpscaleSettingsProps {
   setEngineId: (engineId: UpscaleEngineId) => void;
   setScale: (scale: 2 | 4) => void;
   tauri: boolean;
+  variantCount: number;
   workspaceMode: WorkspaceMode;
+}
+
+function UpscaleResultBlock({
+  onCompareVariants,
+  onCreateAnother,
+  onReveal,
+  result,
+  variantCount,
+}: {
+  onCompareVariants: (trigger: HTMLButtonElement) => void;
+  onCreateAnother: () => void;
+  onReveal: () => void;
+  result: UpscaleResult;
+  variantCount: number;
+}) {
+  return (
+    <div {...stylex.props(styles.resultBlock)} aria-live="polite">
+      <div {...stylex.props(styles.resultHeader)}>
+        <CheckCircle2 aria-hidden="true" size={18} />
+        <span {...stylex.props(styles.resultTitle)}>Fichier créé</span>
+      </div>
+      <dl {...stylex.props(styles.resultFacts)}>
+        <dt {...stylex.props(styles.resultTerm)}>Sortie</dt>
+        <dd {...stylex.props(styles.resultValue)}>{fileName(result.outputPath)}</dd>
+        <dt {...stylex.props(styles.resultTerm)}>Dimensions</dt>
+        <dd {...stylex.props(styles.resultValue)}>
+          {result.outputWidth} × {result.outputHeight} px
+        </dd>
+        <dt {...stylex.props(styles.resultTerm)}>Fichier</dt>
+        <dd {...stylex.props(styles.resultValue)}>
+          {result.outputFormat.toUpperCase()} · {formatBytes(result.outputSizeBytes)}
+        </dd>
+        <dt {...stylex.props(styles.resultTerm)}>Durée</dt>
+        <dd {...stylex.props(styles.resultValue)}>{formatDuration(result.durationMs)}</dd>
+        <dt {...stylex.props(styles.resultTerm)}>Profil</dt>
+        <dd {...stylex.props(styles.resultValue)}>
+          {presetLabelForRecipe(result.engineId, result.domain)} · {result.intent ?? "inconnu"}
+        </dd>
+        <dt {...stylex.props(styles.resultTerm)}>Runtime</dt>
+        <dd {...stylex.props(styles.resultValue)}>
+          {result.runtime.runtimeId ?? result.runtime.provider ?? "Lanczos CPU"}
+        </dd>
+        <dt {...stylex.props(styles.resultTerm)}>Preuve</dt>
+        <dd {...stylex.props(styles.resultValue)}>
+          {result.reproducibilityStatus} · {result.deliveryVerificationStatus}
+        </dd>
+      </dl>
+      {result.conflictAction === "rename" ? (
+        <p {...stylex.props(styles.settingHint)}>
+          Un fichier portait déjà ce nom ; la nouvelle version a été renommée sans écrasement.
+        </p>
+      ) : null}
+      <p {...stylex.props(styles.variantSummary)}>
+        {variantCount === 1
+          ? "1 version conservée pour cette image."
+          : `${variantCount} versions conservées pour cette image.`}
+      </p>
+      {variantCount >= 2 ? (
+        <Button
+          {...stylex.props(styles.primaryAction)}
+          onClick={(event) => onCompareVariants(event.currentTarget)}
+        >
+          <GalleryHorizontal aria-hidden="true" size={17} />
+          Comparer les {variantCount} versions
+        </Button>
+      ) : null}
+      <Button
+        {...stylex.props(variantCount >= 2 ? styles.secondaryAction : styles.primaryAction)}
+        onClick={onReveal}
+      >
+        <FolderOpen aria-hidden="true" size={17} />
+        Afficher dans le Finder
+      </Button>
+      {variantCount < 4 ? (
+        <Button {...stylex.props(styles.secondaryAction)} onClick={onCreateAnother}>
+          <RotateCcw aria-hidden="true" size={16} />
+          Créer une autre version
+        </Button>
+      ) : (
+        <p {...stylex.props(styles.variantLimit)}>
+          Quatre versions prêtes : ouvre la comparaison ou recommence avec une autre image.
+        </p>
+      )}
+    </div>
+  );
 }
 
 export function UpscaleSettings({
@@ -63,6 +151,7 @@ export function UpscaleSettings({
   expectedOutputName,
   isRunning,
   onChooseDestination,
+  onCompareVariants,
   onCreateAnother,
   onPresetSelect,
   onReveal,
@@ -77,6 +166,7 @@ export function UpscaleSettings({
   setEngineId,
   setScale,
   tauri,
+  variantCount,
   workspaceMode,
 }: UpscaleSettingsProps) {
   const locked = isRunning || Boolean(result);
@@ -285,51 +375,13 @@ export function UpscaleSettings({
           ) : null}
         </div>
       ) : (
-        <div {...stylex.props(styles.resultBlock)} aria-live="polite">
-          <div {...stylex.props(styles.resultHeader)}>
-            <CheckCircle2 aria-hidden="true" size={18} />
-            <span {...stylex.props(styles.resultTitle)}>Fichier créé</span>
-          </div>
-          <dl {...stylex.props(styles.resultFacts)}>
-            <dt {...stylex.props(styles.resultTerm)}>Sortie</dt>
-            <dd {...stylex.props(styles.resultValue)}>{fileName(result.outputPath)}</dd>
-            <dt {...stylex.props(styles.resultTerm)}>Dimensions</dt>
-            <dd {...stylex.props(styles.resultValue)}>
-              {result.outputWidth} × {result.outputHeight} px
-            </dd>
-            <dt {...stylex.props(styles.resultTerm)}>Fichier</dt>
-            <dd {...stylex.props(styles.resultValue)}>
-              {result.outputFormat.toUpperCase()} · {formatBytes(result.outputSizeBytes)}
-            </dd>
-            <dt {...stylex.props(styles.resultTerm)}>Durée</dt>
-            <dd {...stylex.props(styles.resultValue)}>{formatDuration(result.durationMs)}</dd>
-            <dt {...stylex.props(styles.resultTerm)}>Profil</dt>
-            <dd {...stylex.props(styles.resultValue)}>
-              {presetLabelForRecipe(result.engineId, result.domain)} · {result.intent ?? "inconnu"}
-            </dd>
-            <dt {...stylex.props(styles.resultTerm)}>Runtime</dt>
-            <dd {...stylex.props(styles.resultValue)}>
-              {result.runtime.runtimeId ?? result.runtime.provider ?? "Lanczos CPU"}
-            </dd>
-            <dt {...stylex.props(styles.resultTerm)}>Preuve</dt>
-            <dd {...stylex.props(styles.resultValue)}>
-              {result.reproducibilityStatus} · {result.deliveryVerificationStatus}
-            </dd>
-          </dl>
-          {result.conflictAction === "rename" ? (
-            <p {...stylex.props(styles.settingHint)}>
-              Un fichier portait déjà ce nom ; la nouvelle version a été renommée sans écrasement.
-            </p>
-          ) : null}
-          <Button {...stylex.props(styles.primaryAction)} onClick={onReveal}>
-            <FolderOpen aria-hidden="true" size={17} />
-            Afficher dans le Finder
-          </Button>
-          <Button {...stylex.props(styles.secondaryAction)} onClick={onCreateAnother}>
-            <RotateCcw aria-hidden="true" size={16} />
-            Créer une autre version
-          </Button>
-        </div>
+        <UpscaleResultBlock
+          onCompareVariants={onCompareVariants}
+          onCreateAnother={onCreateAnother}
+          onReveal={onReveal}
+          result={result}
+          variantCount={variantCount}
+        />
       )}
 
       <div {...stylex.props(styles.settingSection)}>

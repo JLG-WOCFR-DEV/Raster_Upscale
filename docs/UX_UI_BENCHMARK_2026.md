@@ -12,6 +12,8 @@ pas un audit exhaustif de leurs applications installées ni la qualité de leurs
 locale couvre l’état vide, la préparation 2×, un résultat PNG 320 × 240 → 640 × 480 marqué
 `qualified · verified` en 1,4 s avec `pillow-lanczos`, le comparateur sur une sortie MLX/TIFF,
 puis une queue multi-image avec interruption, reprise et restauration après redémarrage.
+La passe du 30 août ajoute deux variantes Lanczos réelles 2×/4× d’une même source, inspectées à
+200 % sur une zone synchronisée dans le bundle macOS fraîchement reconstruit.
 
 ## Verdict
 
@@ -22,9 +24,9 @@ fonctionnel des meilleures applications du marché.
   sélectionner une destination, produire localement, comparer avant/après et révéler le fichier.
 - L’interface est déjà au-dessus de nombreuses apps techniques sur trois points : frontière locale
   lisible, runtime réellement résolu visible, et preuve reproductible attachée au résultat.
-- La progression structurée, l’ETA prudente, l’annulation, la comparaison détaillée et la queue
+- La progression structurée, l’ETA prudente, l’annulation, la comparaison détaillée, la queue
   reprenable et les profils orientés contenu sont désormais acquis. La parité professionnelle
-  manque surtout sur la pause entre deux items, les réglages de livraison avancés et la
+  manque surtout sur les réglages de livraison avancés, l’historique qui rouvre un travail et la
   qualification d’un moteur Apple Silicon de qualité.
 - Lanczos reste le mode fidèle par défaut. Un chemin SeedVR2 3B q8 sur MLX/Metal est désormais
   sélectionnable sur Apple Silicon, mais il reste explicitement `creative-experimental` et
@@ -73,7 +75,7 @@ Légende : **oui** = utilisable dans l’app ; **partiel** = fondation présente
 | Metadata/ICC/alpha | Adobe, ON1, Upscayl | **partiel** | P1 : politique visible alimentée par le contrat de delivery existant. |
 | Dimensions, long edge, MP, PPI | Topaz, ON1 | **partiel** | Dimensions et MP prévus sont visibles ; long edge et PPI restent P1 en divulgation progressive. |
 | Historique qui rouvre/rejoue un run | Krea, Lightroom | **partiel** | P1 : lier automatiquement résultat, journal et action « Rejouer ». |
-| Comparaison de 2–4 moteurs | Topaz | **partiel côté preuves** | P2 : comparer la qualité, jamais les performances Mac/RTX. |
+| Comparaison de 2–4 versions/moteurs | Topaz | **oui dans la source active** | Deux à quatre sorties gardent un ROI relatif, le zoom/pan et leur runtime. P2 : restaurer cette sélection depuis les preuves et ajouter les axes qualité, jamais comparer les performances Mac/RTX. |
 | Face recovery opt-in | Topaz, ON1 | **non** | P2 après métrique identité et avertissement d’invention. |
 | Fidèle vs créatif explicite | Magnific | **oui** | `Photo` annonce `creative-experimental` et reste indisponible tant que le moteur MLX vérifié manque ; les deux autres profils restent fidèles. |
 | Presets print/soft proof | ON1 | **non** | Après 1.0 ; ne pas transformer l’app en suite d’impression. |
@@ -132,6 +134,13 @@ Validation native du comparateur : le Wipe a été déplacé de 50 à 74, le zoo
 dimensions restent ancrés dans chaque viewport pendant le déplacement. Le même parcours a été
 rejoué sur une sortie SeedVR2/MLX TIFF 640 × 480, toujours marquée `unqualified · verified`.
 
+Validation native de la grille multi-versions : une source 160 × 120 a produit une version
+`Fidèle` 2× puis une version `Texte / illustration` 4× avec Lanczos CPU. Le zoom a été porté à
+200 %, puis le pan vertical du premier panneau a recadré le second sur la même zone. `Escape` a
+fermé le dialogue et rendu le focus à `Comparer les 2 versions`. Les fichiers et preuves sont
+durables ; la sélection des variantes reste volontairement limitée à la source active pour cette
+première tranche.
+
 Validation native de la queue : deux images ont produit deux livrables 2× en 1,3 s avec Lanczos,
 puis le résultat a été restauré après redémarrage. Une seconde passe de cinq PNG 3000 × 3000 a été
 interrompue pendant le premier item ; les cinq états sont restés reprenables, puis la tentative 2
@@ -159,7 +168,9 @@ recette ; le sélecteur supporte Tab, les flèches et Espace grâce au groupe de
 
 ### P2 — dépasser le marché sans diluer le produit
 
-1. Grille de comparaison de deux à quatre moteurs sur un ROI commun, avec axes qualité du lab.
+1. **Acquis le 30 août côté session :** grille de deux à quatre variantes sur une zone relative
+   commune, avec zoom/pan synchronisé, profil, dimensions et runtime par sortie. Restent la
+   réouverture durable, les ROIs nommés et les axes qualité du lab.
 2. Presets de destination enregistrables et raccourcis clavier macOS.
 3. Face recovery seulement après gate identité/hallucination.
 4. Cartes modèles/runtime avec provenance, licence, mémoire attendue et device réellement résolu.

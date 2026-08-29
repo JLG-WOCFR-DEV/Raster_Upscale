@@ -85,6 +85,140 @@ test("prepares an image through the practical upscale surface", async ({ page })
   await expect(page.getByText("Le traitement réel est disponible dans l’app macOS.")).toBeVisible();
 });
 
+test("keeps two local versions and compares the same relative zone", async ({ page }) => {
+  const fixtureUrl =
+    "/fixtures/evidence-root/benchmarks/macos-fixture/runs/macos-text-01/artifacts/output-preview.png";
+  await page.addInitScript((assetUrl) => {
+    window.localStorage.setItem("raster-upscale:first-run-guide:v1", "completed");
+    let runIndex = 0;
+    Object.defineProperty(window, "__TAURI_INTERNALS__", {
+      configurable: true,
+      value: {
+        metadata: {
+          currentWindow: { label: "main" },
+          currentWebview: { label: "main" },
+        },
+        convertFileSrc: () => assetUrl,
+        transformCallback: () => 1,
+        unregisterCallback: () => {},
+        invoke: async (
+          command: string,
+          args?: {
+            options?: { directory?: boolean };
+            request?: { scale?: 2 | 4; outputFormat?: string };
+          },
+        ) => {
+          if (command === "probe_upscale_runtime") {
+            return {
+              available: true,
+              version: "0.1.0-test",
+              interpreter: "/mock/python",
+              source: "fixture Playwright",
+              totalMemoryBytes: 16 * 1024 ** 3,
+              detail: "Runtime local simulé pour le test navigateur.",
+              engines: [
+                {
+                  engineId: "lanczos",
+                  label: "Lanczos local",
+                  available: true,
+                  experimental: false,
+                  runtimeId: "pillow-cpu",
+                  provider: "Pillow",
+                  device: "CPU",
+                  dtype: "uint8",
+                  detail: "Disponible",
+                },
+              ],
+            };
+          }
+          if (command === "plugin:dialog|open") {
+            return args?.options?.directory ? "/mock/output" : "/mock/source/affiche.png";
+          }
+          if (command === "prepare_image") {
+            return {
+              path: "/mock/source/affiche.png",
+              fileName: "affiche.png",
+              extension: "png",
+              sizeBytes: 12_345,
+              width: 160,
+              height: 120,
+            };
+          }
+          if (command === "run_upscale") {
+            runIndex += 1;
+            const scale = args?.request?.scale ?? 2;
+            return {
+              runId: `variant-${runIndex}`,
+              runDirectory: `/mock/runs/variant-${runIndex}`,
+              outputPath: `/mock/output/affiche-upscaled-${scale}x-${runIndex}.png`,
+              jobJournal: `/mock/runs/variant-${runIndex}/job.json`,
+              status: "succeeded",
+              scale,
+              durationMs: runIndex * 1_000,
+              reproducibilityStatus: "verified",
+              qualityMetrics: {},
+              runtime: {
+                status: "ready",
+                runtimeId: "pillow-cpu",
+                framework: "Pillow",
+                provider: "Pillow",
+                device: "CPU",
+                dtype: "uint8",
+              },
+              outputFormat: args?.request?.outputFormat ?? "png",
+              outputWidth: 160 * scale,
+              outputHeight: 120 * scale,
+              outputSizeBytes: 24_690 * scale,
+              conflictAction: "use",
+              deliveryVerificationStatus: "verified",
+              engineId: "lanczos",
+              intent: "faithful",
+              domain: "photo",
+            };
+          }
+          if (command === "plugin:event|listen") return 1;
+          if (command === "plugin:event|unlisten") return null;
+          throw new Error(`Commande Tauri inattendue : ${command}`);
+        },
+      },
+    });
+    Object.defineProperty(window, "__TAURI_EVENT_PLUGIN_INTERNALS__", {
+      configurable: true,
+      value: { unregisterListener: () => {} },
+    });
+  }, fixtureUrl);
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Déposer ou choisir une image à agrandir" }).click();
+  await expect(page.getByRole("heading", { name: "Préparer l’upscale" })).toBeVisible();
+  await page.getByRole("button", { name: "Choisir le dossier et créer" }).click();
+  await expect(page.getByText("1 version conservée pour cette image.")).toBeVisible();
+
+  await page.getByRole("button", { name: "Créer une autre version" }).click();
+  await page.getByRole("button", { name: "4×", exact: true }).click();
+  await page.getByRole("button", { name: "Créer la version 4×" }).click();
+  await expect(page.getByText("2 versions conservées pour cette image.")).toBeVisible();
+
+  const compare = page.getByRole("button", { name: "Comparer les 2 versions" });
+  await compare.click();
+  const dialog = page.getByRole("dialog", { name: "Comparer 2 versions" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText("Zone commune", { exact: true })).toBeVisible();
+  await expect(
+    dialog.getByText(/même zone relative, zoom et déplacement synchronisés/),
+  ).toBeVisible();
+  await expect(dialog.getByRole("img", { name: /Version 1/ })).toBeVisible();
+  await expect(dialog.getByRole("img", { name: /Version 2/ })).toBeVisible();
+  await expect(dialog.getByText(/jamais une équivalence avec un GPU NVIDIA/)).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "Fermer la comparaison des versions" }),
+  ).toBeFocused();
+
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(compare).toBeFocused();
+});
+
 test("persists the workspace depth across local processing screens", async ({ page }) => {
   await page.goto("/");
   await skipFirstRunGuide(page);

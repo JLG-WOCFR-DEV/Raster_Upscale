@@ -888,6 +888,19 @@ export const upscaleStyles = stylex.create({
   },
   resultHeader: { display: "flex", gap: "9px", alignItems: "center", color: tokens.success },
   resultTitle: { color: tokens.textPrimary, fontSize: "13px", fontWeight: 680 },
+  variantSummary: {
+    margin: "12px 0 0",
+    color: tokens.accentText,
+    fontSize: "11px",
+    fontWeight: 620,
+    lineHeight: 1.45,
+  },
+  variantLimit: {
+    margin: "10px 0 0",
+    color: tokens.textTertiary,
+    fontSize: "10px",
+    lineHeight: 1.45,
+  },
   resultFacts: {
     margin: "13px 0 0",
     display: "grid",

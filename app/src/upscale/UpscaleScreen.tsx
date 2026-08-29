@@ -38,7 +38,9 @@ import type {
   UpscaleEngineId,
   UpscaleProgressEvent,
   UpscaleSession,
+  UpscaleVariant,
 } from "./types";
+import { VariantComparisonDialog } from "./VariantComparisonDialog";
 import { UpscaleSettings } from "./UpscaleSettings";
 import { type Dimensions, UpscaleStage } from "./UpscaleStage";
 import { upscaleStyles as styles } from "./upscaleStyles";
@@ -46,6 +48,7 @@ import { upscaleResourceProjection } from "./resourceProjection";
 import { RuntimeDiagnostic } from "./RuntimeDiagnostic";
 import { useRuntimeState } from "./useRuntimeState";
 import { useUpscalePresetSelection } from "./useUpscalePresetSelection";
+import { useVariantComparison } from "./useVariantComparison";
 
 function readBrowserPreview(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -188,6 +191,7 @@ function useUpscaleExecution({
   runtime,
   scale,
   session,
+  onSucceeded,
   setOutputDimensions,
   setSession,
   tauri,
@@ -200,6 +204,7 @@ function useUpscaleExecution({
   runtime: RuntimeState;
   scale: 2 | 4;
   session: UpscaleSession;
+  onSucceeded: (variant: UpscaleVariant) => void;
   setOutputDimensions: Dispatch<SetStateAction<Dimensions | null>>;
   setSession: Dispatch<SetStateAction<UpscaleSession>>;
   tauri: boolean;
@@ -272,6 +277,8 @@ function useUpscaleExecution({
         },
       );
       cancelledOperations.current.delete(operationId);
+      const outputPreviewUrl = localImageUrl(result.outputPath);
+      onSucceeded({ result, previewUrl: outputPreviewUrl });
       setOutputDimensions(null);
       setSession((current) =>
         current.status === "running" && current.operationId === operationId
@@ -280,7 +287,7 @@ function useUpscaleExecution({
               source,
               outputRoot: destination,
               result,
-              outputPreviewUrl: localImageUrl(result.outputPath),
+              outputPreviewUrl,
             }
           : current,
       );
@@ -300,6 +307,7 @@ function useUpscaleExecution({
     engineId,
     outputFormat,
     outputRoot,
+    onSucceeded,
     runtime,
     scale,
     session,
@@ -343,7 +351,16 @@ function useUpscaleExecution({
 export function UpscaleScreen({ workspaceMode }: { workspaceMode: WorkspaceMode }) {
   const tauri = isTauriRuntime();
   const fileInput = useRef<HTMLInputElement>(null);
+  const dialogPortal = useRef<HTMLDivElement>(null);
   const [session, setSession] = useState<UpscaleSession>({ status: "empty" });
+  const {
+    closeComparison,
+    comparisonTrigger,
+    openComparison,
+    rememberVariant,
+    resetVariants,
+    variants,
+  } = useVariantComparison();
   const { retryRuntime, runtime } = useRuntimeState(tauri);
   const [scale, setScale] = useState<2 | 4>(2);
   const { engineId, preset, presetId, selectEngine, selectPreset } = useUpscalePresetSelection();
@@ -354,53 +371,61 @@ export function UpscaleScreen({ workspaceMode }: { workspaceMode: WorkspaceMode 
   const [outputDimensions, setOutputDimensions] = useState<Dimensions | null>(null);
   const isRunning = session.status === "running";
 
-  const loadTauriPath = useCallback(async (path: string) => {
-    setSession({ status: "preparing" });
-    setInputDimensions(null);
-    setOutputDimensions(null);
-    try {
-      const image = await prepareImage(path);
-      setSession({
-        status: "ready",
-        source: { kind: "tauri", image, previewUrl: localImageUrl(image.path) },
-      });
-    } catch (reason) {
-      setSession({ status: "failed", source: null, message: errorMessage(reason) });
-    }
-  }, []);
-
-  const loadBrowserFile = useCallback(async (file: File | null) => {
-    if (!file) return;
-    if (!acceptsImageName(file.name)) {
-      setSession({
-        status: "failed",
-        source: null,
-        message: "Format non pris en charge. Utilise PNG, JPEG, WebP, TIFF ou BMP.",
-      });
-      return;
-    }
-    setSession({ status: "preparing" });
-    try {
-      const previewUrl = await readBrowserPreview(file);
+  const loadTauriPath = useCallback(
+    async (path: string) => {
+      resetVariants();
+      setSession({ status: "preparing" });
       setInputDimensions(null);
       setOutputDimensions(null);
-      setSession({
-        status: "ready",
-        source: {
-          kind: "browser",
-          image: {
-            path: file.name,
-            fileName: file.name,
-            extension: fileExtension(file.name),
-            sizeBytes: file.size,
+      try {
+        const image = await prepareImage(path);
+        setSession({
+          status: "ready",
+          source: { kind: "tauri", image, previewUrl: localImageUrl(image.path) },
+        });
+      } catch (reason) {
+        setSession({ status: "failed", source: null, message: errorMessage(reason) });
+      }
+    },
+    [resetVariants],
+  );
+
+  const loadBrowserFile = useCallback(
+    async (file: File | null) => {
+      if (!file) return;
+      if (!acceptsImageName(file.name)) {
+        setSession({
+          status: "failed",
+          source: null,
+          message: "Format non pris en charge. Utilise PNG, JPEG, WebP, TIFF ou BMP.",
+        });
+        return;
+      }
+      resetVariants();
+      setSession({ status: "preparing" });
+      try {
+        const previewUrl = await readBrowserPreview(file);
+        setInputDimensions(null);
+        setOutputDimensions(null);
+        setSession({
+          status: "ready",
+          source: {
+            kind: "browser",
+            image: {
+              path: file.name,
+              fileName: file.name,
+              extension: fileExtension(file.name),
+              sizeBytes: file.size,
+            },
+            previewUrl,
           },
-          previewUrl,
-        },
-      });
-    } catch (reason) {
-      setSession({ status: "failed", source: null, message: errorMessage(reason) });
-    }
-  }, []);
+        });
+      } catch (reason) {
+        setSession({ status: "failed", source: null, message: errorMessage(reason) });
+      }
+    },
+    [resetVariants],
+  );
 
   useNativeDrop(tauri, loadTauriPath, setDragging, setSession, isRunning);
 
@@ -439,6 +464,7 @@ export function UpscaleScreen({ workspaceMode }: { workspaceMode: WorkspaceMode 
     runtime,
     scale,
     session,
+    onSucceeded: rememberVariant,
     setOutputDimensions,
     setSession,
     tauri,
@@ -448,8 +474,9 @@ export function UpscaleScreen({ workspaceMode }: { workspaceMode: WorkspaceMode 
     if (fileInput.current) fileInput.current.value = "";
     setInputDimensions(null);
     setOutputDimensions(null);
+    resetVariants();
     setSession({ status: "empty" });
-  }, []);
+  }, [resetVariants]);
 
   const prepareAnotherVersion = useCallback(() => {
     const source = sourceFromSession(session);
@@ -581,6 +608,7 @@ export function UpscaleScreen({ workspaceMode }: { workspaceMode: WorkspaceMode 
             expectedOutputName={expectedOutputName}
             isRunning={isRunning}
             onChooseDestination={() => void chooseDestination()}
+            onCompareVariants={openComparison}
             onCreateAnother={prepareAnotherVersion}
             onPresetSelect={selectPreset}
             onReveal={() => {
@@ -597,10 +625,22 @@ export function UpscaleScreen({ workspaceMode }: { workspaceMode: WorkspaceMode 
             setEngineId={selectEngine}
             setScale={setScale}
             tauri={tauri}
+            variantCount={variants.length}
             workspaceMode={workspaceMode}
           />
         </section>
       )}
+      <VariantComparisonDialog
+        key={
+          comparisonTrigger ? variants.map(({ result: item }) => item.runId).join(":") : "closed"
+        }
+        onClose={closeComparison}
+        portalContainer={dialogPortal}
+        sourceFileName={source?.image.fileName ?? "image"}
+        trigger={comparisonTrigger}
+        variants={variants}
+      />
+      <div ref={dialogPortal} />
     </div>
   );
 }
