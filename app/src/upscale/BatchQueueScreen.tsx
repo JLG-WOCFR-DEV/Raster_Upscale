@@ -15,10 +15,11 @@ import {
   chooseInputImages,
   chooseOutputDirectory,
   inspectUpscaleBatch,
-  probeRuntime,
   revealOutput,
 } from "./io";
 import { batchQueueStyles as styles } from "./batchQueueStyles";
+import { upscaleResourceProjection } from "./resourceProjection";
+import { RuntimeDiagnostic } from "./RuntimeDiagnostic";
 import { useBatchImageSelection } from "./useBatchImageSelection";
 import {
   batchQueueErrorMessage,
@@ -27,6 +28,7 @@ import {
   useBatchRunRequest,
 } from "./useBatchRunRequest";
 import { useUpscalePresetSelection } from "./useUpscalePresetSelection";
+import { useRuntimeState } from "./useRuntimeState";
 import type {
   OutputFormat,
   RuntimeState,
@@ -34,36 +36,6 @@ import type {
   UpscaleEngineProbe,
   UpscaleProgressEvent,
 } from "./types";
-
-function useRuntimeState(tauri: boolean): RuntimeState {
-  const [runtime, setRuntime] = useState<RuntimeState>(
-    tauri
-      ? { status: "checking" }
-      : { status: "unavailable", detail: "Le traitement réel s’exécute dans l’app macOS." },
-  );
-  useEffect(() => {
-    if (!tauri) return;
-    let cancelled = false;
-    probeRuntime()
-      .then((probe) => {
-        if (cancelled) return;
-        setRuntime(
-          probe.available
-            ? { status: "ready", probe }
-            : { status: "unavailable", detail: probe.detail },
-        );
-      })
-      .catch((reason: unknown) => {
-        if (!cancelled) {
-          setRuntime({ status: "unavailable", detail: batchQueueErrorMessage(reason) });
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [tauri]);
-  return runtime;
-}
 
 function currentItemId(message: string | null): string | null {
   return message?.match(/\[?(item-\d{6})\]?/)?.[1] ?? null;
@@ -87,7 +59,7 @@ function runDisabledReason(
 export function BatchQueueScreen() {
   const tauri = isTauriRuntime();
   const fileInput = useRef<HTMLInputElement>(null);
-  const runtime = useRuntimeState(tauri);
+  const { retryRuntime, runtime } = useRuntimeState(tauri);
   const [state, setState] = useState<QueueState>("idle");
   const [scale, setScale] = useState<2 | 4>(2);
   const { engineId, preset, presetId, selectEngine, selectPreset } = useUpscalePresetSelection();
@@ -119,6 +91,14 @@ export function BatchQueueScreen() {
     onError: setError,
   });
   const projection = useMemo(() => batchProjection(images, scale), [images, scale]);
+  const resourceProjection = useMemo(
+    () =>
+      upscaleResourceProjection(
+        projection.largestTargetPixels,
+        runtime.status === "ready" ? runtime.probe.totalMemoryBytes : null,
+      ),
+    [projection.largestTargetPixels, runtime],
+  );
 
   useEffect(() => {
     if (!tauri) return;
@@ -258,6 +238,8 @@ export function BatchQueueScreen() {
         </span>
       </output>
 
+      <RuntimeDiagnostic canRetry={tauri} onRetry={retryRuntime} runtime={runtime} />
+
       {error ? (
         <div {...stylex.props(styles.errorBar)} role="alert">
           <AlertTriangle aria-hidden="true" size={17} />
@@ -314,6 +296,7 @@ export function BatchQueueScreen() {
           outputRoot={outputRoot}
           onChooseDestination={() => void chooseDestination()}
           projection={projection}
+          resourceProjection={resourceProjection}
           canRun={canRun}
           disabledReason={disabledReason}
           onRun={() => void runRequest()}

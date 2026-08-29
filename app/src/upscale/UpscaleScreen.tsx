@@ -27,7 +27,6 @@ import {
   executeUpscale,
   localImageUrl,
   prepareImage,
-  probeRuntime,
   revealOutput,
 } from "./io";
 import type {
@@ -42,6 +41,9 @@ import type {
 import { UpscaleSettings } from "./UpscaleSettings";
 import { type Dimensions, UpscaleStage } from "./UpscaleStage";
 import { upscaleStyles as styles } from "./upscaleStyles";
+import { upscaleResourceProjection } from "./resourceProjection";
+import { RuntimeDiagnostic } from "./RuntimeDiagnostic";
+import { useRuntimeState } from "./useRuntimeState";
 import { useUpscalePresetSelection } from "./useUpscalePresetSelection";
 
 function readBrowserPreview(file: File): Promise<string> {
@@ -73,36 +75,6 @@ function sourceFromSession(session: UpscaleSession): ImageSource | null {
   )
     return session.source;
   return session.status === "failed" ? session.source : null;
-}
-
-function useRuntimeState(tauri: boolean): RuntimeState {
-  const [runtime, setRuntime] = useState<RuntimeState>(
-    tauri
-      ? { status: "checking" }
-      : { status: "unavailable", detail: "Le traitement réel s’exécute dans l’app macOS." },
-  );
-
-  useEffect(() => {
-    if (!tauri) return;
-    let cancelled = false;
-    probeRuntime()
-      .then((probe) => {
-        if (cancelled) return;
-        setRuntime(
-          probe.available
-            ? { status: "ready", probe }
-            : { status: "unavailable", detail: probe.detail },
-        );
-      })
-      .catch((reason: unknown) => {
-        if (!cancelled) setRuntime({ status: "unavailable", detail: errorMessage(reason) });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [tauri]);
-
-  return runtime;
 }
 
 function useNativeDrop(
@@ -370,7 +342,7 @@ export function UpscaleScreen() {
   const tauri = isTauriRuntime();
   const fileInput = useRef<HTMLInputElement>(null);
   const [session, setSession] = useState<UpscaleSession>({ status: "empty" });
-  const runtime = useRuntimeState(tauri);
+  const { retryRuntime, runtime } = useRuntimeState(tauri);
   const [scale, setScale] = useState<2 | 4>(2);
   const { engineId, preset, presetId, selectEngine, selectPreset } = useUpscalePresetSelection();
   const [outputFormat, setOutputFormat] = useState<OutputFormat>("png");
@@ -497,6 +469,14 @@ export function UpscaleScreen() {
     ? outputFileName(source.image.fileName, scale, outputFormat)
     : null;
   const expectedDimensions = scaledDimensions(inputDimensions, scale);
+  const resourceProjection = useMemo(
+    () =>
+      upscaleResourceProjection(
+        expectedDimensions ? expectedDimensions.width * expectedDimensions.height : 0,
+        runtime.status === "ready" ? runtime.probe.totalMemoryBytes : null,
+      ),
+    [expectedDimensions, runtime],
+  );
   const engineProbes = runtime.status === "ready" ? runtime.probe.engines : [];
   const selectedEngine = engineProbes.find((engine) => engine.engineId === engineId);
   const actionDisabled =
@@ -543,6 +523,8 @@ export function UpscaleScreen() {
           {runtimeLabel}
         </span>
       </output>
+
+      <RuntimeDiagnostic canRetry={tauri} onRetry={retryRuntime} runtime={runtime} />
 
       {session.status === "failed" ? (
         <div {...stylex.props(styles.errorBar)} role="alert">
@@ -604,6 +586,7 @@ export function UpscaleScreen() {
             outputFormat={outputFormat}
             outputRoot={outputRoot}
             presetId={presetId}
+            resourceProjection={resourceProjection}
             result={result}
             scale={scale}
             setOutputFormat={setOutputFormat}

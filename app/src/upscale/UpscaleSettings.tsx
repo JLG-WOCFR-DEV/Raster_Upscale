@@ -15,6 +15,8 @@ import {
 import { ActivitySpinner } from "../ActivitySpinner";
 import { fileName, formatBytes, formatDuration } from "./format";
 import { presetLabelForRecipe, type UpscalePresetId } from "./presets";
+import { ResourcePreflight } from "./ResourcePreflight";
+import type { UpscaleResourceProjection } from "./resourceProjection";
 import type { OutputFormat, UpscaleEngineId, UpscaleEngineProbe, UpscaleResult } from "./types";
 import { UpscalePresetPicker } from "./UpscalePresetPicker";
 import { upscaleStyles as styles } from "./upscaleStyles";
@@ -41,6 +43,7 @@ interface UpscaleSettingsProps {
   outputFormat: OutputFormat;
   outputRoot: string | null;
   presetId: UpscalePresetId;
+  resourceProjection: UpscaleResourceProjection | null;
   result: UpscaleResult | null;
   scale: 2 | 4;
   setOutputFormat: (format: OutputFormat) => void;
@@ -65,6 +68,7 @@ export function UpscaleSettings({
   outputFormat,
   outputRoot,
   presetId,
+  resourceProjection,
   result,
   scale,
   setOutputFormat,
@@ -116,6 +120,12 @@ export function UpscaleSettings({
             : "Quatre fois plus large et plus haut."}
         </p>
       </fieldset>
+
+      {resourceProjection ? (
+        <div {...stylex.props(styles.settingSection)}>
+          <ResourcePreflight context="single" engineId={engineId} projection={resourceProjection} />
+        </div>
+      ) : null}
 
       <details {...stylex.props(styles.advancedDetails)}>
         <summary {...stylex.props(styles.advancedSummary)}>

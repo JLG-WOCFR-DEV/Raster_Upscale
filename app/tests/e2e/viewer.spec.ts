@@ -8,6 +8,8 @@ test("prepares an image through the practical upscale surface", async ({ page })
   await expect(
     page.getByRole("button", { name: "Déposer ou choisir une image à agrandir" }),
   ).toBeVisible();
+  await page.getByText("Diagnostic local", { exact: true }).click();
+  await expect(page.getByText("Le traitement réel s’exécute dans l’app macOS.")).toBeVisible();
 
   await page
     .locator("#upscale-file-input")
@@ -21,6 +23,11 @@ test("prepares an image through the practical upscale surface", async ({ page })
   await expect(page.getByRole("heading", { name: "Préparer l’upscale" })).toBeVisible();
   await expect(page.getByText("output-preview-upscaled-2x.png")).toBeVisible();
   await expect(page.getByText(/320 × 240 px/)).toBeVisible();
+  const resourcePreflight = page.getByRole("region", {
+    name: "Préflight des ressources de ce Mac",
+  });
+  await expect(resourcePreflight.getByText("Préflight Mac")).toBeVisible();
+  await expect(resourcePreflight.getByText("900.0 Ko")).toBeVisible();
   await page.getByRole("button", { name: "4×", exact: true }).click();
   await expect(page.getByRole("button", { name: "4×", exact: true })).toHaveAttribute(
     "aria-pressed",
@@ -51,7 +58,7 @@ test("opens the committed macOS evidence fixture", async ({ page }) => {
   await expect(page.getByText(/compare uniquement la qualité des sorties/)).toBeVisible();
   await expect(page.getByRole("button", { name: /macos-output-compare/ })).toBeVisible();
 
-  await page.getByRole("button", { name: "Jobs" }).click();
+  await page.getByRole("button", { name: "Journaux" }).click();
   await expect(page.getByRole("button", { name: /macos-review/ })).toBeVisible();
   await expect(page.getByText("Interrompu").first()).toBeVisible();
 });

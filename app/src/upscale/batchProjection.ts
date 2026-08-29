@@ -4,6 +4,7 @@ export interface BatchProjection {
   sourceBytes: number;
   dimensionsKnown: number;
   targetPixels: number;
+  largestTargetPixels: number;
   pixelMultiplier: number;
 }
 
@@ -16,8 +17,18 @@ export function batchProjection(images: PreparedImage[], scale: 2 | 4): BatchPro
       targetPixels:
         projection.targetPixels +
         (image.width && image.height ? image.width * image.height * scale ** 2 : 0),
+      largestTargetPixels: Math.max(
+        projection.largestTargetPixels,
+        image.width && image.height ? image.width * image.height * scale ** 2 : 0,
+      ),
     }),
-    { sourceBytes: 0, dimensionsKnown: 0, targetPixels: 0, pixelMultiplier: scale ** 2 },
+    {
+      sourceBytes: 0,
+      dimensionsKnown: 0,
+      targetPixels: 0,
+      largestTargetPixels: 0,
+      pixelMultiplier: scale ** 2,
+    },
   );
 }
 

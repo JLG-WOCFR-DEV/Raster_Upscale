@@ -1,6 +1,8 @@
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
 use std::env;
+#[cfg(target_os = "macos")]
+use std::ffi::CString;
 use std::ffi::OsString;
 use std::fs;
 use std::io::{BufRead, BufReader, Read};
@@ -156,6 +158,7 @@ pub struct RuntimeProbe {
     version: Option<String>,
     interpreter: Option<String>,
     source: Option<String>,
+    total_memory_bytes: Option<u64>,
     detail: String,
     engines: Vec<UpscaleEngineProbe>,
 }
@@ -907,6 +910,29 @@ fn resolve_runtime() -> Result<(Interpreter, String), String> {
     ))
 }
 
+#[cfg(target_os = "macos")]
+fn host_total_memory_bytes() -> Option<u64> {
+    let name = CString::new("hw.memsize").ok()?;
+    let mut value = 0_u64;
+    let mut value_size = std::mem::size_of::<u64>();
+    // SAFETY: `hw.memsize` writes one u64 into the provided, correctly sized buffer.
+    let status = unsafe {
+        libc::sysctlbyname(
+            name.as_ptr(),
+            (&mut value as *mut u64).cast::<libc::c_void>(),
+            &mut value_size,
+            std::ptr::null_mut(),
+            0,
+        )
+    };
+    (status == 0 && value_size == std::mem::size_of::<u64>() && value > 0).then_some(value)
+}
+
+#[cfg(not(target_os = "macos"))]
+fn host_total_memory_bytes() -> Option<u64> {
+    None
+}
+
 fn image_extension(path: &Path) -> Result<String, String> {
     let extension = path
         .extension()
@@ -1373,6 +1399,7 @@ pub async fn probe_upscale_runtime() -> Result<RuntimeProbe, String> {
                 version: Some(version),
                 interpreter: Some(interpreter.label),
                 source: Some(interpreter.source),
+                total_memory_bytes: host_total_memory_bytes(),
                 detail: if mflux_available {
                     "Lanczos CPU et SeedVR2/MLX prêts, entièrement locaux".into()
                 } else {
@@ -1386,6 +1413,7 @@ pub async fn probe_upscale_runtime() -> Result<RuntimeProbe, String> {
             version: None,
             interpreter: None,
             source: None,
+            total_memory_bytes: host_total_memory_bytes(),
             detail: error,
             engines: Vec::new(),
         },
@@ -2037,6 +2065,12 @@ mod tests {
                 .unwrap_err();
         assert!(error.contains("a dépassé"));
         assert!(started.elapsed() < Duration::from_millis(500));
+    }
+
+    #[test]
+    #[cfg(target_os = "macos")]
+    fn reads_the_mac_unified_memory_capacity() {
+        assert!(host_total_memory_bytes().is_some_and(|bytes| bytes > 1_000_000_000));
     }
 
     #[test]

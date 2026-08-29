@@ -60,7 +60,7 @@ Légende : **oui** = utilisable dans l’app ; **partiel** = fondation présente
 | Choix simple 2× / 4× | Adobe, Krea | **oui** | Bon premier niveau ; annoncer aussi les dimensions de sortie avant lancement. |
 | Original préservé + destination explicite | Standard pro | **oui** | Garder le dossier et la non-écrasement visibles. |
 | Exécution 100 % locale sans compte | Upscayl, ON1 en local | **oui** | Différenciation centrale, jamais cachée. |
-| Runtime réellement utilisé visible | Rare | **oui** | Avantage produit issu du lab. |
+| Runtime réellement utilisé visible | Rare | **oui** | Diagnostic repliable : version, source Python, mémoire unifiée, état et détail de chaque moteur, puis nouvelle vérification locale. |
 | Avant/après côte à côte | Topaz, ON1 | **oui** | Zoom 100–300 % et pan synchronisé acquis ; conserver les libellés et dimensions ancrés pendant l’inspection. |
 | Wipe draggable / press-and-hold | Topaz, Adobe | **oui** | Wipe glissable, vue résultat et maintien de l’original sont réunis sans ouvrir un workspace séparé. |
 | Progression structurée + annulation | Adobe, Topaz | **oui** | Canal JSONL, phases, temps écoulé, ETA seulement estimée et cancel SIGINT ; un spinner partagé rend aussi visibles vérification, lecture, reprise et arrêt en cours, avec repli statique en reduced motion. La sonde runtime est mutualisée entre écrans et bornée à 20 s. |
@@ -91,8 +91,10 @@ Légende : **oui** = utilisable dans l’app ; **partiel** = fondation présente
 3. **Acquis en U1.1 :** livrable nommé d’après la source, PNG/JPEG/WebP/TIFF, qualité enregistrée,
    renommage anti-écrasement et accès Finder ; la preuve est rangée dans
    `.raster-upscale-evidence` sans exposer `artifacts/output.png` comme livrable.
-4. **Partiel en U1.1 :** dimensions et mégapixels sont annoncés avant lancement. Ajouter une
-   estimation mémoire et un avertissement pour les très grandes images avant le moteur MLX.
+4. **Acquis le 29 août :** dimensions et mégapixels sont annoncés avant lancement. Un préflight
+   compare le plancher vérifiable de trois surfaces RGBA à la mémoire unifiée du Mac et avertit à
+   partir de 10 %. Il ne présente pas ce plancher comme un pic MLX : modèle, caches Metal et autres
+   apps sont explicitement exclus. La queue utilise sa plus grande image, pas le cumul séquentiel.
 
 L’admission produit du moteur MLX est acceptée seulement si :
 

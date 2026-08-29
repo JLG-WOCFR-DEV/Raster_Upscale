@@ -8,6 +8,8 @@ import { formatMegapixels } from "./batchProjection";
 import { batchQueueStyles as styles } from "./batchQueueStyles";
 import { fileName, formatBytes, formatDuration } from "./format";
 import { presetLabelForRecipe, type UpscalePresetId } from "./presets";
+import { ResourcePreflight } from "./ResourcePreflight";
+import type { UpscaleResourceProjection } from "./resourceProjection";
 import type {
   OutputFormat,
   PreparedImage,
@@ -32,6 +34,7 @@ export function BatchQueueSidebar({
   outputRoot,
   onChooseDestination,
   projection,
+  resourceProjection,
   canRun,
   disabledReason,
   onRun,
@@ -55,6 +58,7 @@ export function BatchQueueSidebar({
   outputRoot: string | null;
   onChooseDestination: () => void;
   projection: BatchProjection;
+  resourceProjection: UpscaleResourceProjection | null;
   canRun: boolean;
   disabledReason: string | null;
   onRun: () => void;
@@ -197,6 +201,11 @@ export function BatchQueueSidebar({
                   </dd>
                 </div>
               </dl>
+              <ResourcePreflight
+                context="batch"
+                engineId={engineId}
+                projection={resourceProjection}
+              />
               <p {...stylex.props(styles.projectionNote)}>
                 Projection géométrique locale, sans promesse de durée ni de taille finale.
               </p>

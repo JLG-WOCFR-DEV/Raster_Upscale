@@ -14,7 +14,12 @@ pour inventorier les sessions, journaux et workspaces locaux. Les vérifications
 traitements et annulations en cours partagent un indicateur d’activité animé qui devient statique
 avec `prefers-reduced-motion`. La sonde runtime est mutualisée entre les écrans et chaque
 sous-processus de vérification est arrêté après 20 secondes au lieu de laisser une roue tourner
-indéfiniment. Aucun service réseau n’est contacté.
+indéfiniment. Un diagnostic repliable expose Python, la source du runtime, la mémoire unifiée et
+l’état exact de chaque moteur, avec une action de nouvelle vérification. Après lecture des
+dimensions, le préflight compare un plancher de trois surfaces RGBA à la mémoire du Mac ; il
+précise que modèle MLX, caches Metal et autres apps restent hors calcul. Pour une queue, cette
+projection porte sur la plus grande image puisque le traitement est séquentiel. Aucun service
+réseau n’est contacté.
 
 ## Prérequis macOS
 

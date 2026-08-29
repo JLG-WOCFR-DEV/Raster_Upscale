@@ -20,6 +20,10 @@ const imageFilters = [
 
 let runtimeProbePromise: Promise<RuntimeProbe> | null = null;
 
+export function invalidateRuntimeProbe(): void {
+  runtimeProbePromise = null;
+}
+
 export async function chooseInputImage(): Promise<string | null> {
   const selected = await open({
     title: "Choisir une image à agrandir",

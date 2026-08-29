@@ -20,6 +20,7 @@ describe("upscale presentation helpers", () => {
 
   it("formats local file facts compactly", () => {
     expect(formatBytes(1_572_864)).toBe("1.5 Mo");
+    expect(formatBytes(2 * 1_024 ** 3)).toBe("2.0 Go");
     expect(formatDuration(1_240)).toBe("1.2 s");
     expect(fileName("/tmp/run/artifacts/output.png")).toBe("output.png");
   });

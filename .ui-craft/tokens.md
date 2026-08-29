@@ -44,7 +44,7 @@ Dark mode remaps semantic values only. It uses warm near-black rather than pure 
 
 ## Component tokens
 
-Created only where multiple states justify them: navigation item, image drop target, content-profile selector, scale selector, advanced engine disclosure, destination picker, run action, evidence row, status marker and before/after preview.
+Created only where multiple states justify them: navigation item, image drop target, content-profile selector, scale selector, resource preflight, runtime diagnostic disclosure, advanced engine disclosure, destination picker, run action, evidence row, status marker and before/after preview.
 
 ## Accent budget
 

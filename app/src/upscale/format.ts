@@ -38,6 +38,7 @@ export function fileExtension(name: string): string {
 export function formatBytes(bytes: number): string {
   if (bytes < 1_024) return `${bytes} o`;
   if (bytes < 1_024 * 1_024) return `${(bytes / 1_024).toFixed(1)} Ko`;
+  if (bytes >= 1_024 ** 3) return `${(bytes / 1_024 ** 3).toFixed(1)} Go`;
   return `${(bytes / (1_024 * 1_024)).toFixed(1)} Mo`;
 }
 

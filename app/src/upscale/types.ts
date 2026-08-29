@@ -12,6 +12,7 @@ export interface RuntimeProbe {
   version: string | null;
   interpreter: string | null;
   source: string | null;
+  totalMemoryBytes: number | null;
   detail: string;
   engines: UpscaleEngineProbe[];
 }
