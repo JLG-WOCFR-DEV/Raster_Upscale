@@ -4,6 +4,8 @@ import { open } from "@tauri-apps/plugin-dialog";
 import type {
   PreparedImage,
   RuntimeProbe,
+  UpscaleBatchRequest,
+  UpscaleBatchResult,
   UpscaleProgressEvent,
   UpscaleRequest,
   UpscaleResult,
@@ -26,9 +28,30 @@ export async function chooseInputImage(): Promise<string | null> {
   return typeof selected === "string" ? selected : null;
 }
 
+export async function chooseInputImages(): Promise<string[]> {
+  const selected = await open({
+    title: "Ajouter des images à la queue locale",
+    directory: false,
+    multiple: true,
+    filters: imageFilters,
+  });
+  if (Array.isArray(selected)) return selected;
+  return typeof selected === "string" ? [selected] : [];
+}
+
 export async function chooseOutputDirectory(): Promise<string | null> {
   const selected = await open({
     title: "Choisir le dossier de destination",
+    directory: true,
+    multiple: false,
+    recursive: true,
+  });
+  return typeof selected === "string" ? selected : null;
+}
+
+export async function chooseBatchDirectory(): Promise<string | null> {
+  const selected = await open({
+    title: "Choisir un dossier de queue à reprendre",
     directory: true,
     multiple: false,
     recursive: true,
@@ -52,6 +75,20 @@ export async function executeUpscale(
   const onEvent = new Channel<UpscaleProgressEvent>();
   onEvent.onmessage = onProgress;
   return invoke<UpscaleResult>("run_upscale", { request, operationId, onEvent });
+}
+
+export async function executeUpscaleBatch(
+  request: UpscaleBatchRequest,
+  operationId: string,
+  onProgress: (event: UpscaleProgressEvent) => void,
+): Promise<UpscaleBatchResult> {
+  const onEvent = new Channel<UpscaleProgressEvent>();
+  onEvent.onmessage = onProgress;
+  return invoke<UpscaleBatchResult>("run_upscale_batch", { request, operationId, onEvent });
+}
+
+export async function inspectUpscaleBatch(path: string): Promise<UpscaleBatchResult> {
+  return invoke<UpscaleBatchResult>("inspect_upscale_batch", { path });
 }
 
 export async function cancelUpscale(operationId: string): Promise<boolean> {

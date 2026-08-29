@@ -4,7 +4,7 @@ import uuid
 from contextlib import suppress
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal, cast
 
 from raster_upscale.batch.delivery import (
     encode_delivery_atomic,
@@ -24,13 +24,16 @@ from raster_upscale.jobs.cancellation import CancellationToken, JobInterrupted
 from raster_upscale.jobs.journal import JobJournal, JobJournalError
 from raster_upscale.jobs.schema import JobFingerprint, JobState
 from raster_upscale.planning.preflight import PreflightPlan
-from raster_upscale.progress import ProgressCallback, ProgressTracker
+from raster_upscale.progress import ProgressCallback, ProgressTracker, ProgressUpdate
 from raster_upscale.recipes.artifacts import attach_recipe_artifacts
 from raster_upscale.recipes.schema import UpscaleRecipe
 from raster_upscale.runs.orchestrator import RunExecutionError, RunOrchestrator
 from raster_upscale.runs.schema import RunRecord, RunStatus
 from raster_upscale.runs.session import ModelSession
 from raster_upscale.storage import write_json_atomic
+
+BatchAttemptStatus = Literal["succeeded", "failed", "skipped", "interrupted", "invalidated"]
+ConflictPolicyValue = Literal["fail", "skip", "rename", "overwrite"]
 
 
 class BatchRunner:
@@ -46,6 +49,7 @@ class BatchRunner:
         cancellation: CancellationToken | None = None,
         resume_batch: Path | None = None,
         rerun_failed: bool = False,
+        rerun_items: set[str] | None = None,
         retry: int = 0,
     ) -> tuple[BatchRecord, Path]:
         if plan.command != "batch.run" or job_fingerprint.command != "batch.run":
@@ -61,7 +65,7 @@ class BatchRunner:
         _validate_planned_sources(intent)
         resumed = resume_batch is not None
         journal: JobJournal
-        if resumed:
+        if resume_batch is not None:
             batch_directory = resume_batch.expanduser().resolve()
             if batch_directory.parent != output_root:
                 raise ValueError("resume batch parent does not match the evidence output root")
@@ -90,15 +94,13 @@ class BatchRunner:
                 dtype=str(intent["dtype"]),
                 seed=intent.get("seed"),
                 scale=(float(intent["scale"]) if intent.get("scale") is not None else None),
-                geometry_request=BatchGeometryRequest.model_validate(
-                    intent["geometry_request"]
-                ),
+                geometry_request=BatchGeometryRequest.model_validate(intent["geometry_request"]),
                 parameters=dict(intent.get("parameters") or {}),
                 output_root=str(output_root),
                 output_directory=str(output_directory),
                 preserve_tree=bool(intent.get("preserve_tree")),
                 name_suffix=str(intent.get("name_suffix") or ""),
-                conflict_policy=str(intent["conflict_policy"]),
+                conflict_policy=cast(ConflictPolicyValue, str(intent["conflict_policy"])),
                 delivery_spec=DeliverySpec.model_validate(intent["delivery"]),
                 pipeline=dict(intent["pipeline"]),
                 items=[
@@ -122,6 +124,7 @@ class BatchRunner:
             delivery_root=output_directory,
             delivery_spec=record.delivery_spec,
             rerun_failed=rerun_failed or retry > 0,
+            rerun_items=rerun_items,
         )
         record.model_session["resumed"] = resumed
         record.model_session["resume_count"] = len(journal.record.attempts) - 1
@@ -200,6 +203,7 @@ class BatchRunner:
                     tracker.update(completed, message=f"{completed} outcomes already durable")
 
             for item in inference_items:
+                assert model_session is not None
                 _check_cancellation(cancellation)
                 item.status = BatchItemStatus.RUNNING
                 item.error = None
@@ -241,7 +245,7 @@ class BatchRunner:
                         },
                         generate_report=False,
                         model_session=model_session,
-                        progress=progress,
+                        progress=_item_progress(progress, item.input.item_id),
                         cancellation=cancellation,
                         prepare_hook=lambda prepared_record, prepared_directory: (
                             attach_recipe_artifacts(
@@ -298,9 +302,7 @@ class BatchRunner:
                     raise
                 except RunExecutionError as exc:
                     item.status = BatchItemStatus.FAILED
-                    item.run_directory = exc.run_directory.relative_to(
-                        batch_directory
-                    ).as_posix()
+                    item.run_directory = exc.run_directory.relative_to(batch_directory).as_posix()
                     item.error = str(exc)
                     _append_attempt(item, status="failed", error=item.error)
                 except (OSError, ValueError, RuntimeError) as exc:
@@ -308,13 +310,9 @@ class BatchRunner:
                     item.error = f"{type(exc).__name__}: {exc}"
                     if run_record is not None and run_directory is not None:
                         item.run_id = run_record.run_id
-                        item.run_directory = run_directory.relative_to(
-                            batch_directory
-                        ).as_posix()
+                        item.run_directory = run_directory.relative_to(batch_directory).as_posix()
                         canonical = run_directory / run_record.artifacts["output"]
-                        item.canonical_output = canonical.relative_to(
-                            batch_directory
-                        ).as_posix()
+                        item.canonical_output = canonical.relative_to(batch_directory).as_posix()
                         item.canonical_output_sha256 = sha256_file(canonical)
                     _append_attempt(item, status="failed", error=item.error)
                 completed += 1
@@ -401,6 +399,7 @@ class BatchRunner:
                 cancellation=cancellation,
                 resume_batch=batch_directory,
                 rerun_failed=True,
+                rerun_items=rerun_items,
                 retry=retry - 1,
             )
         return record, batch_directory
@@ -430,7 +429,20 @@ def _prepare_items_for_attempt(
     delivery_root: Path,
     delivery_spec: DeliverySpec,
     rerun_failed: bool,
+    rerun_items: set[str] | None,
 ) -> list[BatchItemRecord]:
+    selected = set(rerun_items or ())
+    known = {item.input.item_id for item in record.items}
+    unknown = selected - known
+    if unknown:
+        raise ValueError(f"unknown batch item ids requested for retry: {sorted(unknown)}")
+    non_failed = {
+        item.input.item_id
+        for item in record.items
+        if item.input.item_id in selected and item.status is not BatchItemStatus.FAILED
+    }
+    if non_failed:
+        raise ValueError(f"only failed batch items can be retried explicitly: {sorted(non_failed)}")
     pending: list[BatchItemRecord] = []
     for item in record.items:
         if item.status is BatchItemStatus.SUCCEEDED:
@@ -441,7 +453,7 @@ def _prepare_items_for_attempt(
             _reset_item(item)
             pending.append(item)
         elif item.status is BatchItemStatus.FAILED:
-            if rerun_failed:
+            if rerun_failed or item.input.item_id in selected:
                 _reset_item(item)
                 pending.append(item)
         elif item.status is BatchItemStatus.SKIPPED:
@@ -463,6 +475,20 @@ def _prepare_items_for_attempt(
                 _reset_item(item)
             pending.append(item)
     return pending
+
+
+def _item_progress(
+    progress: ProgressCallback | None,
+    item_id: str,
+) -> ProgressCallback | None:
+    if progress is None:
+        return None
+
+    def report(update: ProgressUpdate) -> None:
+        message = update.message or ""
+        progress(update.model_copy(update={"message": f"[{item_id}] {message}".rstrip()}))
+
+    return report
 
 
 def _recover_running_delivery(
@@ -581,8 +607,7 @@ def _invalid_success(item: BatchItemRecord, batch_directory: Path) -> str | None
         or delivered_metadata.height != item.delivery.height
         or delivered_metadata.mode != item.delivery.mode
         or delivered_metadata.format != item.delivery.format.value.upper()
-        or delivered_metadata.icc_profile_sha256
-        != item.delivery.output_icc_profile_sha256
+        or delivered_metadata.icc_profile_sha256 != item.delivery.output_icc_profile_sha256
     ):
         return "delivered output metadata differs"
     return None
@@ -629,7 +654,7 @@ def _path_below_root_has_symlink(path: Path, root: Path) -> bool:
 def _append_attempt(
     item: BatchItemRecord,
     *,
-    status: str,
+    status: BatchAttemptStatus,
     run_record: RunRecord | None = None,
     run_directory: Path | None = None,
     error: str | None = None,

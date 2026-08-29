@@ -504,6 +504,7 @@ Usage: `raster-upscale batch run [OPTIONS] INPUT_SPECIFICATIONS`
 | `--continue-on-error, --fail-fast` | boolean | default: `true` | — |
 | `--resume` | directory | optional | Resume a batch evidence directory after exact fingerprint verification. |
 | `--rerun-failed` | boolean | default: `false` | — |
+| `--rerun-item` | str, repeatable | optional | Retry only the named failed batch item id; repeat for multiple items. |
 | `--retry` | int range (>= 0) | default: `0` | — |
 | `--json` | boolean | default: `false` | Emit a machine-result envelope. |
 | `--dry-run` | boolean | default: `false` | Resolve and hash without mutation. |

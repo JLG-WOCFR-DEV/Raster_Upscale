@@ -138,8 +138,8 @@ choix n'est donc pas de cacher ce compromis, mais de le rendre explicite et mesu
 | Capacité | État du marché | Raster_Upscale aujourd'hui | Réponse |
 | --- | --- | --- | --- |
 | Intention | Presets orientés usage | Paramètres surtout moteur | J7 + A9 : intention/domaine → recette explicite. |
-| Batch | Standard dans toutes les apps matures | Corpus/campagnes, pas vrai batch utilisateur | J1–J5 : journal, backpressure, reprise et destination. |
-| Comparaison | Wipe, side-by-side, parfois quatre candidats | Rapports lab, pas workspace produit | P1 puis U4 : original + 2–4 candidats, ROI et métriques. |
+| Batch | Standard dans toutes les apps matures | Queue locale multi-image, annulation, reprise et retry ciblé | Ajouter vignettes, estimation globale et réordonnancement avant lancement. |
+| Comparaison | Wipe, side-by-side, parfois quatre candidats | Résultat, wipe et côte à côte avec zoom/pan synchronisé | Étendre ensuite à 2–4 moteurs sur un ROI commun. |
 | Livraison | Dimensions, PPI, formats, ICC, metadata | PNG canonique solide, dérivé produit limité | J6/J9, P3 et S5. |
 | Automation | CLI ou API déclarative | CLI riche mais sortie machine partielle | A1–A6 puis contrôleur de jobs. |
 | Modèles | Cartes, compatibilité et téléchargement | Gestionnaire headless partiel | I9, A7/A9, J8 et U5. |

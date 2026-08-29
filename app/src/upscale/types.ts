@@ -66,6 +66,68 @@ export interface UpscaleRequest {
   engineId: UpscaleEngineId;
 }
 
+export type UpscaleBatchStatus = "succeeded" | "partial" | "interrupted" | "failed";
+
+export interface UpscaleBatchItem {
+  itemId: string;
+  sourcePath: string;
+  fileName: string;
+  sourceWidth: number;
+  sourceHeight: number;
+  targetWidth: number;
+  targetHeight: number;
+  status: "pending" | "running" | "succeeded" | "failed" | "skipped";
+  outputPath: string | null;
+  outputSizeBytes: number | null;
+  outputWidth: number | null;
+  outputHeight: number | null;
+  conflictAction: "use" | "skip" | "rename" | "overwrite";
+  deliveryVerificationStatus: string | null;
+  error: string | null;
+  attemptCount: number;
+}
+
+export interface UpscaleBatchResult {
+  batchId: string;
+  batchDirectory: string;
+  jobJournal: string;
+  status: UpscaleBatchStatus;
+  scale: 2 | 4;
+  outputFormat: OutputFormat;
+  outputRoot: string;
+  engineId: UpscaleEngineId;
+  durationMs: number;
+  reproducibilityStatus: string;
+  runtime: UpscaleRuntime;
+  succeeded: number;
+  failed: number;
+  skipped: number;
+  attempts: number;
+  items: UpscaleBatchItem[];
+}
+
+export interface NewUpscaleBatchRequest {
+  inputPaths: string[];
+  outputRoot: string;
+  scale: 2 | 4;
+  outputFormat: OutputFormat;
+  engineId: UpscaleEngineId;
+  resumeBatch?: never;
+  rerunItemIds?: never;
+}
+
+export interface ResumeUpscaleBatchRequest {
+  inputPaths?: never;
+  outputRoot?: never;
+  scale?: never;
+  outputFormat?: never;
+  engineId?: never;
+  resumeBatch: string;
+  rerunItemIds: string[];
+}
+
+export type UpscaleBatchRequest = NewUpscaleBatchRequest | ResumeUpscaleBatchRequest;
+
 export interface UpscaleProgressEvent {
   operationId: string;
   event: "started" | "progress";

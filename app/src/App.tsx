@@ -11,6 +11,7 @@ import {
   History,
   ImageIcon,
   ImageUp,
+  ListTodo,
   ListChecks,
   LoaderCircle,
   Moon,
@@ -44,9 +45,10 @@ import { formatDate, kindLabel, statusLabel } from "./format";
 import { styles } from "./styles";
 import { darkTheme, lightTheme } from "./tokens.stylex";
 import { UpscaleScreen } from "./upscale/UpscaleScreen";
+import { BatchQueueScreen } from "./upscale/BatchQueueScreen";
 
 type EvidenceScreen = "sessions" | "jobs" | "compare" | "history";
-type Screen = "upscale" | EvidenceScreen;
+type Screen = "upscale" | "queue" | EvidenceScreen;
 type Theme = "light" | "dark";
 
 const SCREEN_KINDS: Record<EvidenceScreen, readonly EvidenceKind[]> = {
@@ -58,8 +60,9 @@ const SCREEN_KINDS: Record<EvidenceScreen, readonly EvidenceKind[]> = {
 
 const SCREEN_COPY: Record<Screen, { title: string; empty: string }> = {
   upscale: { title: "Upscale", empty: "" },
+  queue: { title: "Queue locale", empty: "" },
   sessions: { title: "Sessions", empty: "Aucune session, run ou batch reconnu dans cette racine." },
-  jobs: { title: "Jobs", empty: "Aucun journal de job reconnu dans cette racine." },
+  jobs: { title: "Journaux", empty: "Aucun journal local reconnu dans cette racine." },
   compare: { title: "Compare", empty: "Aucun workspace de comparaison reconnu dans cette racine." },
   history: { title: "Historique", empty: "Aucune preuve reconnue dans cette racine." },
 };
@@ -79,6 +82,7 @@ function statusStyle(status: EvidenceStatus) {
 function screenIcon(screen: Screen) {
   const Icon = {
     upscale: ImageUp,
+    queue: ListTodo,
     sessions: ListChecks,
     jobs: Archive,
     compare: Columns3,
@@ -416,7 +420,7 @@ function AppSidebar({
         </div>
       </div>
       <nav {...stylex.props(styles.nav)} aria-label="Navigation principale">
-        {(["upscale", "sessions", "jobs", "compare", "history"] as const).map((item) => (
+        {(["upscale", "queue", "sessions", "jobs", "compare", "history"] as const).map((item) => (
           <NavItem
             key={item}
             screen={item}
@@ -427,10 +431,10 @@ function AppSidebar({
       </nav>
       <div {...stylex.props(styles.sidebarFooter)}>
         <div {...stylex.props(styles.boundaryLabel)}>
-          {screen === "upscale" ? "Traitement" : "Frontière de lecture"}
+          {screen === "upscale" || screen === "queue" ? "Traitement" : "Frontière de lecture"}
         </div>
         <div {...stylex.props(styles.boundaryValue)}>
-          {screen === "upscale"
+          {screen === "upscale" || screen === "queue"
             ? "Local uniquement · aucune transmission"
             : (index?.rootPath ?? "Aucune racine accordée")}
         </div>
@@ -461,14 +465,18 @@ function AppTopbar({
         <div {...stylex.props(styles.pageContext)}>
           {screen === "upscale"
             ? "Glisser-déposer · moteur explicite · sortie locale"
-            : index
-              ? `${index.rootLabel} · lu ${formatDate(index.scannedAt)}`
-              : "Aucune racine locale"}
+            : screen === "queue"
+              ? "Plusieurs images · reprise locale · résultats durables"
+              : index
+                ? `${index.rootLabel} · lu ${formatDate(index.scannedAt)}`
+                : "Aucune racine locale"}
         </div>
       </div>
       <div {...stylex.props(styles.topbarActions)}>
         <span {...stylex.props(styles.experimentBadge)}>
-          {screen === "upscale" ? "Local · original préservé" : "Expérimental · lecture seule"}
+          {screen === "upscale" || screen === "queue"
+            ? "Local · originaux préservés"
+            : "Expérimental · lecture seule"}
         </span>
         <Button
           {...stylex.props(styles.iconButton)}
@@ -481,7 +489,7 @@ function AppTopbar({
             <Moon aria-hidden="true" size={17} />
           )}
         </Button>
-        {screen !== "upscale" ? (
+        {screen !== "upscale" && screen !== "queue" ? (
           <Button {...stylex.props(styles.primaryButton)} onClick={onChooseRoot} disabled={loading}>
             {index ? (
               <RefreshCw aria-hidden="true" size={15} />
@@ -740,6 +748,8 @@ function ViewerShell(props: ViewerShellProps) {
         />
         {props.screen === "upscale" ? (
           <UpscaleScreen />
+        ) : props.screen === "queue" ? (
+          <BatchQueueScreen />
         ) : (
           <ViewerContent {...props} screen={props.screen} />
         )}
@@ -838,7 +848,7 @@ export default function App() {
   }, [applyIndex, tauri]);
 
   const visibleRecords = useMemo(() => {
-    if (screen === "upscale") return [];
+    if (screen === "upscale" || screen === "queue") return [];
     const allowed = new Set(SCREEN_KINDS[screen]);
     const needle = search.trim().toLocaleLowerCase("fr");
     return (index?.records ?? []).filter((record) => {

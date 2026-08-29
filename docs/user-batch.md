@@ -92,6 +92,9 @@ raster-upscale batch run photos/ "imports/**/*.jpg" \
   --resume batch-runs/BATCH --rerun-failed --retry 1
 ```
 
+Pour ne retenter qu’un échec précis, remplacer `--rerun-failed` par
+`--rerun-item item-000002`. L’option est répétable et les autres items gardent leur état durable.
+
 La reprise exige exactement le même fingerprint. Un succès n'est réutilisé qu'après
 validation de `run.json` et des hashes canonique/livré. Une divergence invalide seulement
 l'item concerné ; l'historique demeure dans `batch.json`. Un batch déjà `succeeded` ou

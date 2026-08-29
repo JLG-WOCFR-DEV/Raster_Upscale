@@ -143,6 +143,11 @@ def run_batch(
         help="Resume a batch evidence directory after exact fingerprint verification.",
     ),
     rerun_failed: bool = typer.Option(False, "--rerun-failed"),
+    rerun_item: list[str] | None = typer.Option(
+        None,
+        "--rerun-item",
+        help="Retry only the named failed batch item id; repeat for multiple items.",
+    ),
     retry: int = typer.Option(0, "--retry", min=0),
     as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
     dry_run: bool = typer.Option(False, "--dry-run", help="Resolve and hash without mutation."),
@@ -199,9 +204,7 @@ def run_batch(
             frozen_record = BatchRecord.model_validate_json(
                 (resume / "batch.json").read_text(encoding="utf-8")
             )
-            frozen_items = [
-                item.input.model_dump(mode="json") for item in frozen_record.items
-            ]
+            frozen_items = [item.input.model_dump(mode="json") for item in frozen_record.items]
         plan = build_batch_plan(
             input_specifications=input_specifications,
             model_id=model,
@@ -243,6 +246,7 @@ def run_batch(
                 cancellation=cancellation,
                 resume_batch=resume,
                 rerun_failed=rerun_failed,
+                rerun_items=set(rerun_item or ()),
                 retry=retry,
             )
     except JobInterrupted as exc:
@@ -304,16 +308,12 @@ def run_batch(
         typer.echo(f"Evidence:  {batch_directory}")
         typer.echo(f"Output:    {record.output_directory}")
         typer.echo(
-            f"Delivery:  {record.delivery_spec.format.value} / "
-            f"{record.delivery_spec.bit_depth}-bit"
+            f"Delivery:  {record.delivery_spec.format.value} / {record.delivery_spec.bit_depth}-bit"
         )
-        typer.echo(
-            f"Recipe:    {recipe.recipe_id} / {recipe.intent.value} / {recipe.domain.value}"
-        )
+        typer.echo(f"Recipe:    {recipe.recipe_id} / {recipe.intent.value} / {recipe.domain.value}")
         typer.echo(f"Geometry:  {record.geometry_request.mode.value}")
         typer.echo(f"Succeeded: {succeeded}")
         typer.echo(f"Failed:    {failed}")
         typer.echo(f"Skipped:   {skipped}")
     if failed:
         raise typer.Exit(1)
-

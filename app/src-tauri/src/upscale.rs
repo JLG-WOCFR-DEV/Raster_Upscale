@@ -16,6 +16,7 @@ const SUPPORTED_OUTPUT_FORMATS: &[&str] = &["jpeg", "png", "tiff", "webp"];
 const MAX_ERROR_CHARS: usize = 4_096;
 const LANCZOS_ENGINE_ID: &str = "lanczos";
 const MFLUX_ENGINE_ID: &str = "mflux-seedvr2-3b";
+const MAX_BATCH_IMAGES: usize = 200;
 
 #[derive(Debug, Default)]
 struct ActiveUpscale {
@@ -122,6 +123,20 @@ pub struct UpscaleRequest {
     engine_id: String,
 }
 
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpscaleBatchRequest {
+    #[serde(default)]
+    input_paths: Vec<String>,
+    output_root: Option<String>,
+    scale: Option<u8>,
+    output_format: Option<String>,
+    engine_id: Option<String>,
+    resume_batch: Option<String>,
+    #[serde(default)]
+    rerun_item_ids: Vec<String>,
+}
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PreparedImage {
@@ -188,6 +203,48 @@ pub struct UpscaleResponse {
     delivery_verification_status: String,
 }
 
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpscaleBatchResponse {
+    batch_id: String,
+    batch_directory: String,
+    job_journal: String,
+    status: String,
+    scale: u8,
+    output_format: String,
+    output_root: String,
+    engine_id: String,
+    duration_ms: u128,
+    reproducibility_status: String,
+    runtime: UpscaleRuntime,
+    succeeded: u32,
+    failed: u32,
+    skipped: u32,
+    attempts: usize,
+    items: Vec<UpscaleBatchItem>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpscaleBatchItem {
+    item_id: String,
+    source_path: String,
+    file_name: String,
+    source_width: u32,
+    source_height: u32,
+    target_width: u32,
+    target_height: u32,
+    status: String,
+    output_path: Option<String>,
+    output_size_bytes: Option<u64>,
+    output_width: Option<u32>,
+    output_height: Option<u32>,
+    conflict_action: String,
+    delivery_verification_status: Option<String>,
+    error: Option<String>,
+    attempt_count: usize,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UpscaleProgressEvent {
@@ -235,6 +292,10 @@ struct MachineEnvelope<T> {
 struct MachineError {
     code: String,
     message: String,
+    #[serde(default)]
+    details: serde_json::Value,
+    #[serde(default)]
+    retryable: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -277,6 +338,8 @@ struct BatchRunResult {
     job_journal: String,
     succeeded: u32,
     failed: u32,
+    #[serde(default)]
+    skipped: u32,
     outputs: Vec<String>,
     delivery_spec: BatchDeliverySpec,
 }
@@ -284,31 +347,69 @@ struct BatchRunResult {
 #[derive(Debug, Deserialize)]
 struct BatchDeliverySpec {
     format: String,
+    #[serde(default)]
+    bit_depth: Option<u8>,
+    #[serde(default)]
+    quality: Option<u8>,
 }
 
 #[derive(Debug, Deserialize)]
 struct BatchRecord {
+    batch_id: String,
+    model_id: String,
+    device: String,
+    dtype: String,
+    seed: Option<i64>,
+    scale: Option<f64>,
+    #[serde(default)]
+    parameters: BTreeMap<String, serde_json::Value>,
+    output_root: String,
+    output_directory: String,
+    preserve_tree: bool,
+    name_suffix: String,
+    conflict_policy: String,
+    delivery_spec: BatchDeliverySpec,
     model_session: BatchModelSession,
     items: Vec<BatchItemRecord>,
 }
 
 #[derive(Debug, Deserialize)]
 struct BatchModelSession {
-    reproducibility_status: String,
-    runtime: RunRuntime,
+    #[serde(default)]
+    reproducibility_status: Option<String>,
+    #[serde(default)]
+    runtime: Option<RunRuntime>,
+    #[serde(default)]
+    recipe: Option<BatchRecipe>,
+}
+
+#[derive(Debug, Deserialize)]
+struct BatchRecipe {
+    intent: String,
+    domain: String,
 }
 
 #[derive(Debug, Deserialize)]
 struct BatchItemRecord {
     input: BatchInputRecord,
+    status: String,
     run_id: Option<String>,
     run_directory: Option<String>,
     delivered_output: Option<String>,
     delivery: Option<BatchDelivery>,
+    error: Option<String>,
+    #[serde(default)]
+    attempts: Vec<serde_json::Value>,
 }
 
 #[derive(Debug, Deserialize)]
 struct BatchInputRecord {
+    item_id: String,
+    source_path: String,
+    source_width: u32,
+    source_height: u32,
+    target_width: u32,
+    target_height: u32,
     conflict_action: String,
 }
 
@@ -340,6 +441,20 @@ struct ResolvedRuntime {
     provider: Option<String>,
     device: Option<String>,
     dtype: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct JobRecord {
+    state: String,
+    #[serde(default)]
+    attempts: Vec<serde_json::Value>,
+}
+
+struct BatchExecution {
+    interpreter: Interpreter,
+    arguments: Vec<String>,
+    environment: Vec<(OsString, OsString)>,
+    expected_batch_directory: Option<PathBuf>,
 }
 
 fn repo_root() -> PathBuf {
@@ -781,6 +896,313 @@ fn require_path_below(path: &Path, root: &Path, label: &str) -> Result<(), Strin
     }
 }
 
+fn validate_evidence_root(output_root: &Path) -> Result<PathBuf, String> {
+    let evidence_root = output_root.join(".raster-upscale-evidence");
+    if let Ok(metadata) = fs::symlink_metadata(&evidence_root) {
+        if metadata.file_type().is_symlink() {
+            return Err("le dossier de preuve ne peut pas être un lien symbolique".into());
+        }
+        if !metadata.is_dir() {
+            return Err(".raster-upscale-evidence existe mais n’est pas un dossier".into());
+        }
+    }
+    Ok(evidence_root)
+}
+
+fn batch_engine_environment(
+    core: &Interpreter,
+    engine_id: &str,
+) -> Result<
+    (
+        &'static str,
+        &'static str,
+        Vec<String>,
+        Vec<(OsString, OsString)>,
+    ),
+    String,
+> {
+    match engine_id {
+        LANCZOS_ENGINE_ID => Ok((
+            "faithful",
+            "cpu",
+            Vec::new(),
+            Vec::<(OsString, OsString)>::new(),
+        )),
+        MFLUX_ENGINE_ID => {
+            let runtime = probe_mflux_runtime(core)?;
+            let mut environment = mflux_parent_environment(&runtime.interpreter);
+            environment.push((
+                OsString::from("RASTER_UPSCALE_MFLUX_MODEL_PATH"),
+                runtime.model_root.as_os_str().to_owned(),
+            ));
+            Ok((
+                "creative-experimental",
+                "mlx",
+                vec![
+                    "quantize_bits=8".into(),
+                    "softness=0.0".into(),
+                    "mlx_cache_limit_gb=0".into(),
+                ],
+                environment,
+            ))
+        }
+        _ => Err("le moteur doit être Lanczos fidèle ou SeedVR2/MLX expérimental".into()),
+    }
+}
+
+fn parameter_argument(key: &str, value: &serde_json::Value) -> Result<String, String> {
+    let rendered = match value {
+        serde_json::Value::String(value) => value.clone(),
+        serde_json::Value::Bool(value) => value.to_string(),
+        serde_json::Value::Number(value) => value.to_string(),
+        serde_json::Value::Null => "null".into(),
+        _ => {
+            return Err(format!(
+                "paramètre batch complexe non pris en charge : {key}"
+            ));
+        }
+    };
+    Ok(format!("{key}={rendered}"))
+}
+
+fn canonical_batch_directory(path: &str) -> Result<(PathBuf, BatchRecord, JobRecord), String> {
+    let batch_directory = Path::new(path)
+        .canonicalize()
+        .map_err(|error| format!("queue locale inaccessible : {error}"))?;
+    if !batch_directory.is_dir() {
+        return Err("la queue locale doit être un dossier".into());
+    }
+    let parent = batch_directory
+        .parent()
+        .ok_or_else(|| "racine de queue locale absente".to_string())?;
+    if parent.file_name().and_then(|value| value.to_str()) != Some(".raster-upscale-evidence") {
+        return Err("la queue doit appartenir à un dossier .raster-upscale-evidence".into());
+    }
+    let batch: BatchRecord = read_json_file(&batch_directory.join("batch.json"), "preuve batch")?;
+    let recorded_root = Path::new(&batch.output_root)
+        .canonicalize()
+        .map_err(|error| format!("racine de preuve inaccessible : {error}"))?;
+    if recorded_root != parent {
+        return Err("la queue et sa racine de preuve ne concordent pas".into());
+    }
+    let job: JobRecord = read_json_file(&batch_directory.join("job.json"), "journal de queue")?;
+    Ok((batch_directory, batch, job))
+}
+
+fn build_new_batch_execution(request: &UpscaleBatchRequest) -> Result<BatchExecution, String> {
+    if request.resume_batch.is_some() {
+        return Err("une nouvelle queue ne peut pas contenir de dossier de reprise".into());
+    }
+    if request.input_paths.is_empty() || request.input_paths.len() > MAX_BATCH_IMAGES {
+        return Err(format!(
+            "la queue doit contenir entre 1 et {MAX_BATCH_IMAGES} images"
+        ));
+    }
+    if !request.rerun_item_ids.is_empty() {
+        return Err("la reprise ciblée exige une queue existante".into());
+    }
+    let output_root = canonical_output_root(
+        request
+            .output_root
+            .as_deref()
+            .ok_or_else(|| "dossier de destination manquant".to_string())?,
+    )?;
+    let evidence_root = validate_evidence_root(&output_root)?;
+    let scale = request
+        .scale
+        .filter(|value| matches!(value, 2 | 4))
+        .ok_or_else(|| "le facteur d’agrandissement doit être 2× ou 4×".to_string())?;
+    let output_format = validated_output_format(
+        request
+            .output_format
+            .as_deref()
+            .ok_or_else(|| "format de sortie manquant".to_string())?,
+    )?;
+    let engine_id = request
+        .engine_id
+        .as_deref()
+        .ok_or_else(|| "moteur local manquant".to_string())?;
+    let (interpreter, _) = resolve_runtime()?;
+    let (intent, device, parameters, environment) =
+        batch_engine_environment(&interpreter, engine_id)?;
+
+    let mut inputs = Vec::with_capacity(request.input_paths.len());
+    for path in &request.input_paths {
+        let (canonical, _, _) = canonical_image(path)?;
+        if inputs.contains(&canonical) {
+            return Err(format!(
+                "image ajoutée plusieurs fois : {}",
+                canonical.display()
+            ));
+        }
+        inputs.push(canonical);
+    }
+    let mut arguments = vec!["batch".into(), "run".into()];
+    for input in &inputs {
+        arguments.push(
+            input
+                .to_str()
+                .ok_or_else(|| "chemin source non UTF-8".to_string())?
+                .into(),
+        );
+    }
+    arguments.extend([
+        "--model".into(),
+        engine_id.into(),
+        "--intent".into(),
+        intent.into(),
+        "--domain".into(),
+        "photo".into(),
+        "--output-root".into(),
+        evidence_root
+            .to_str()
+            .ok_or_else(|| "chemin de preuve non UTF-8".to_string())?
+            .into(),
+        "--output-dir".into(),
+        output_root
+            .to_str()
+            .ok_or_else(|| "chemin de destination non UTF-8".to_string())?
+            .into(),
+        "--scale".into(),
+        scale.to_string(),
+        "--device".into(),
+        device.into(),
+        "--dtype".into(),
+        if engine_id == MFLUX_ENGINE_ID {
+            "fp16"
+        } else {
+            "uint8"
+        }
+        .into(),
+    ]);
+    for parameter in parameters {
+        arguments.push("--param".into());
+        arguments.push(parameter);
+    }
+    arguments.extend([
+        format!("--name-suffix=-upscaled-{scale}x"),
+        "--output-format".into(),
+        output_format,
+        "--on-conflict".into(),
+        "rename".into(),
+        "--json".into(),
+        "--progress".into(),
+        "jsonl".into(),
+    ]);
+    Ok(BatchExecution {
+        interpreter,
+        arguments,
+        environment,
+        expected_batch_directory: None,
+    })
+}
+
+fn build_resume_batch_execution(request: &UpscaleBatchRequest) -> Result<BatchExecution, String> {
+    if !request.input_paths.is_empty()
+        || request.output_root.is_some()
+        || request.scale.is_some()
+        || request.output_format.is_some()
+        || request.engine_id.is_some()
+    {
+        return Err("la reprise utilise exclusivement les réglages figés de la queue".into());
+    }
+    let resume_path = request
+        .resume_batch
+        .as_deref()
+        .ok_or_else(|| "dossier de reprise manquant".to_string())?;
+    let (batch_directory, batch, _) = canonical_batch_directory(resume_path)?;
+    if batch.items.is_empty() || batch.items.len() > MAX_BATCH_IMAGES {
+        return Err("taille de queue locale non prise en charge".into());
+    }
+    let scale = batch
+        .scale
+        .filter(|value| *value == 2.0 || *value == 4.0)
+        .ok_or_else(|| "seules les queues 2× ou 4× sont reprises dans l’app".to_string())?;
+    let seed = batch
+        .seed
+        .ok_or_else(|| "la queue ne contient pas de graine reproductible".to_string())?;
+    let recipe = batch
+        .model_session
+        .recipe
+        .as_ref()
+        .ok_or_else(|| "recette figée absente de la queue".to_string())?;
+    let output_directory = Path::new(&batch.output_directory)
+        .canonicalize()
+        .map_err(|error| format!("destination de queue inaccessible : {error}"))?;
+    let evidence_root = Path::new(&batch.output_root)
+        .canonicalize()
+        .map_err(|error| format!("racine de preuve inaccessible : {error}"))?;
+    require_path_below(&batch_directory, &evidence_root, "la queue")?;
+
+    let (interpreter, _) = resolve_runtime()?;
+    let (_, _, _, environment) = batch_engine_environment(&interpreter, &batch.model_id)?;
+    let mut arguments = vec!["batch".into(), "run".into()];
+    for item in &batch.items {
+        let (source, _, _) = canonical_image(&item.input.source_path)?;
+        arguments.push(
+            source
+                .to_str()
+                .ok_or_else(|| "chemin source non UTF-8".to_string())?
+                .into(),
+        );
+    }
+    arguments.extend([
+        "--model".into(),
+        batch.model_id.clone(),
+        "--intent".into(),
+        recipe.intent.clone(),
+        "--domain".into(),
+        recipe.domain.clone(),
+        "--output-root".into(),
+        evidence_root.display().to_string(),
+        "--output-dir".into(),
+        output_directory.display().to_string(),
+        "--scale".into(),
+        scale.to_string(),
+        "--device".into(),
+        batch.device.clone(),
+        "--dtype".into(),
+        batch.dtype.clone(),
+        "--seed".into(),
+        seed.to_string(),
+    ]);
+    for (key, value) in &batch.parameters {
+        arguments.push("--param".into());
+        arguments.push(parameter_argument(key, value)?);
+    }
+    arguments.push(if batch.preserve_tree {
+        "--preserve-tree".into()
+    } else {
+        "--flatten".into()
+    });
+    arguments.extend([
+        format!("--name-suffix={}", batch.name_suffix),
+        "--output-format".into(),
+        batch.delivery_spec.format.clone(),
+    ]);
+    if let Some(quality) = batch.delivery_spec.quality {
+        arguments.extend(["--quality".into(), quality.to_string()]);
+    }
+    arguments.extend([
+        "--bit-depth".into(),
+        batch.delivery_spec.bit_depth.unwrap_or(8).to_string(),
+        "--on-conflict".into(),
+        batch.conflict_policy.clone(),
+        "--resume".into(),
+        batch_directory.display().to_string(),
+    ]);
+    for item_id in &request.rerun_item_ids {
+        arguments.extend(["--rerun-item".into(), item_id.clone()]);
+    }
+    arguments.extend(["--json".into(), "--progress".into(), "jsonl".into()]);
+    Ok(BatchExecution {
+        interpreter,
+        arguments,
+        environment,
+        expected_batch_directory: Some(batch_directory),
+    })
+}
+
 #[tauri::command]
 pub fn prepare_image(path: String, app: tauri::AppHandle) -> Result<PreparedImage, String> {
     let (canonical, extension, metadata) = canonical_image(&path)?;
@@ -1076,9 +1498,13 @@ fn run_upscale_blocking(
         .map_err(|error| format!("journal annoncé mais inaccessible : {error}"))?;
     require_path_below(&job_journal, &batch_directory, "le journal")?;
 
-    let resolved = batch.model_session.runtime.resolved;
+    let batch_runtime = batch
+        .model_session
+        .runtime
+        .ok_or_else(|| "preuve runtime absente du batch".to_string())?;
+    let resolved = batch_runtime.resolved;
     let runtime = UpscaleRuntime {
-        status: batch.model_session.runtime.status,
+        status: batch_runtime.status,
         runtime_id: resolved.as_ref().and_then(|value| value.runtime_id.clone()),
         framework: resolved.as_ref().and_then(|value| value.framework.clone()),
         provider: resolved.as_ref().and_then(|value| value.provider.clone()),
@@ -1098,7 +1524,10 @@ fn run_upscale_blocking(
         status: "succeeded".into(),
         scale: request.scale,
         duration_ms: started.elapsed().as_millis(),
-        reproducibility_status: batch.model_session.reproducibility_status,
+        reproducibility_status: batch
+            .model_session
+            .reproducibility_status
+            .ok_or_else(|| "statut de reproductibilité absent du batch".to_string())?,
         quality_metrics: run_evidence.quality_metrics,
         runtime,
         output_format,
@@ -1108,6 +1537,278 @@ fn run_upscale_blocking(
         conflict_action: item.input.conflict_action,
         delivery_verification_status: delivery.verification_status,
     })
+}
+
+fn build_batch_response(
+    batch_directory: &Path,
+    status_override: Option<&str>,
+    duration_ms: u128,
+) -> Result<UpscaleBatchResponse, String> {
+    let (canonical_directory, batch, job) =
+        canonical_batch_directory(&batch_directory.display().to_string())?;
+    let output_root = Path::new(&batch.output_directory)
+        .canonicalize()
+        .map_err(|error| format!("destination de queue inaccessible : {error}"))?;
+    let scale = batch
+        .scale
+        .filter(|value| *value == 2.0 || *value == 4.0)
+        .map(|value| value as u8)
+        .ok_or_else(|| "facteur de queue non pris en charge dans l’app".to_string())?;
+    let job_journal = canonical_directory
+        .join("job.json")
+        .canonicalize()
+        .map_err(|error| format!("journal de queue annoncé mais inaccessible : {error}"))?;
+    require_path_below(&job_journal, &canonical_directory, "le journal")?;
+
+    let runtime = if let Some(record) = batch.model_session.runtime.as_ref() {
+        let resolved = record.resolved.as_ref();
+        UpscaleRuntime {
+            status: record.status.clone(),
+            runtime_id: resolved.and_then(|value| value.runtime_id.clone()),
+            framework: resolved.and_then(|value| value.framework.clone()),
+            provider: resolved.and_then(|value| value.provider.clone()),
+            device: resolved.and_then(|value| value.device.clone()),
+            dtype: resolved.and_then(|value| value.dtype.clone()),
+        }
+    } else {
+        UpscaleRuntime {
+            status: "pending".into(),
+            runtime_id: None,
+            framework: None,
+            provider: None,
+            device: None,
+            dtype: None,
+        }
+    };
+    let mut succeeded = 0;
+    let mut failed = 0;
+    let mut skipped = 0;
+    let mut items = Vec::with_capacity(batch.items.len());
+    for item in batch.items {
+        match item.status.as_str() {
+            "succeeded" => succeeded += 1,
+            "failed" => failed += 1,
+            "skipped" => skipped += 1,
+            _ => {}
+        }
+        let file_name = Path::new(&item.input.source_path)
+            .file_name()
+            .and_then(|value| value.to_str())
+            .ok_or_else(|| "nom d’image de queue non UTF-8".to_string())?
+            .to_string();
+        let (output_path, output_size_bytes, output_width, output_height, verification) = if item
+            .status
+            == "succeeded"
+        {
+            let delivered = item
+                .delivered_output
+                .as_deref()
+                .ok_or_else(|| "sortie réussie absente de la preuve".to_string())?;
+            let canonical_output = Path::new(delivered)
+                .canonicalize()
+                .map_err(|error| format!("sortie de queue inaccessible : {error}"))?;
+            require_path_below(&canonical_output, &output_root, "la sortie")?;
+            image_extension(&canonical_output)?;
+            let delivery = item
+                .delivery
+                .as_ref()
+                .ok_or_else(|| "preuve de livraison absente".to_string())?;
+            let delivery_path = Path::new(&delivery.path)
+                .canonicalize()
+                .map_err(|error| format!("preuve de livraison inaccessible : {error}"))?;
+            if canonical_output != delivery_path || delivery.format != batch.delivery_spec.format {
+                return Err("la sortie et sa preuve de livraison ne concordent pas".into());
+            }
+            let size = fs::metadata(&canonical_output)
+                .map_err(|error| format!("taille de sortie inaccessible : {error}"))?
+                .len();
+            (
+                Some(canonical_output.display().to_string()),
+                Some(size),
+                Some(delivery.width),
+                Some(delivery.height),
+                Some(delivery.verification_status.clone()),
+            )
+        } else {
+            (None, None, None, None, None)
+        };
+        items.push(UpscaleBatchItem {
+            item_id: item.input.item_id,
+            source_path: item.input.source_path,
+            file_name,
+            source_width: item.input.source_width,
+            source_height: item.input.source_height,
+            target_width: item.input.target_width,
+            target_height: item.input.target_height,
+            status: item.status,
+            output_path,
+            output_size_bytes,
+            output_width,
+            output_height,
+            conflict_action: item.input.conflict_action,
+            delivery_verification_status: verification,
+            error: item.error,
+            attempt_count: item.attempts.len(),
+        });
+    }
+    let status = status_override.map(str::to_string).unwrap_or_else(|| {
+        match job.state.as_str() {
+            "succeeded" if failed == 0 => "succeeded",
+            "partial" | "succeeded" => "partial",
+            "interrupted" | "running" | "pending" => "interrupted",
+            "failed" => "failed",
+            _ => "interrupted",
+        }
+        .into()
+    });
+    Ok(UpscaleBatchResponse {
+        batch_id: batch.batch_id,
+        batch_directory: canonical_directory.display().to_string(),
+        job_journal: job_journal.display().to_string(),
+        status,
+        scale,
+        output_format: batch.delivery_spec.format,
+        output_root: output_root.display().to_string(),
+        engine_id: batch.model_id,
+        duration_ms,
+        reproducibility_status: batch
+            .model_session
+            .reproducibility_status
+            .unwrap_or_else(|| "pending".into()),
+        runtime,
+        succeeded,
+        failed,
+        skipped,
+        attempts: job.attempts.len(),
+        items,
+    })
+}
+
+fn run_upscale_batch_blocking(
+    request: UpscaleBatchRequest,
+    operation_id: String,
+    on_event: Channel<UpscaleProgressEvent>,
+    tasks: UpscaleTasks,
+    _task_guard: UpscaleTaskGuard,
+) -> Result<UpscaleBatchResponse, String> {
+    let execution = if request.resume_batch.is_some() {
+        build_resume_batch_execution(&request)?
+    } else {
+        build_new_batch_execution(&request)?
+    };
+    let argument_refs = execution
+        .arguments
+        .iter()
+        .map(String::as_str)
+        .collect::<Vec<_>>();
+    let started = Instant::now();
+    let output = run_python_streaming(
+        &execution.interpreter,
+        &argument_refs,
+        &execution.environment,
+        &operation_id,
+        on_event,
+        &tasks,
+    )?;
+    let envelope: MachineEnvelope<BatchRunResult> = parse_machine_envelope(&output)?;
+    let (batch_directory, response_status) = match envelope.status.as_str() {
+        "succeeded" | "partial" => {
+            let result = envelope
+                .result
+                .ok_or_else(|| "résultat absent de la réponse batch".to_string())?;
+            if result.delivery_spec.format
+                != request
+                    .output_format
+                    .as_deref()
+                    .unwrap_or(&result.delivery_spec.format)
+            {
+                return Err("le format livré diffère du format demandé".into());
+            }
+            if result.succeeded + result.failed + result.skipped == 0 {
+                return Err("la queue locale ne contient aucun résultat".into());
+            }
+            let announced = Path::new(&result.batch_directory)
+                .canonicalize()
+                .map_err(|error| format!("queue annoncée mais inaccessible : {error}"))?;
+            if let Some(expected) = execution.expected_batch_directory.as_ref()
+                && &announced != expected
+            {
+                return Err("la reprise a répondu avec une autre queue".into());
+            }
+            (announced, envelope.status)
+        }
+        "failed" => {
+            let error = envelope
+                .error
+                .ok_or_else(|| "échec batch sans erreur structurée".to_string())?;
+            if error.code.ends_with(".interrupted") && error.retryable {
+                let announced = error
+                    .details
+                    .get("batch_directory")
+                    .and_then(serde_json::Value::as_str)
+                    .ok_or_else(|| "queue interrompue sans dossier de reprise".to_string())?;
+                let announced = Path::new(announced)
+                    .canonicalize()
+                    .map_err(|value| format!("queue interrompue inaccessible : {value}"))?;
+                if let Some(expected) = execution.expected_batch_directory.as_ref()
+                    && &announced != expected
+                {
+                    return Err("l’interruption concerne une autre queue".into());
+                }
+                (announced, "interrupted".into())
+            } else {
+                return Err(format!("{} : {}", error.code, error.message));
+            }
+        }
+        _ => return Err("statut batch local non reconnu".into()),
+    };
+    build_batch_response(
+        &batch_directory,
+        Some(&response_status),
+        started.elapsed().as_millis(),
+    )
+}
+
+#[tauri::command]
+pub async fn run_upscale_batch(
+    request: UpscaleBatchRequest,
+    operation_id: String,
+    on_event: Channel<UpscaleProgressEvent>,
+    tasks: State<'_, UpscaleTasks>,
+    app: tauri::AppHandle,
+) -> Result<UpscaleBatchResponse, String> {
+    let tasks = tasks.inner().clone();
+    let task_guard = tasks.reserve(&operation_id)?;
+    let response = tauri::async_runtime::spawn_blocking(move || {
+        run_upscale_batch_blocking(request, operation_id, on_event, tasks, task_guard)
+    })
+    .await
+    .map_err(|error| format!("queue locale interrompue : {error}"))??;
+    for item in &response.items {
+        if let Some(path) = item.output_path.as_ref() {
+            app.asset_protocol_scope()
+                .allow_file(path)
+                .map_err(|error| format!("sortie créée mais aperçu non autorisé : {error}"))?;
+        }
+    }
+    Ok(response)
+}
+
+#[tauri::command]
+pub fn inspect_upscale_batch(
+    path: String,
+    app: tauri::AppHandle,
+) -> Result<UpscaleBatchResponse, String> {
+    let (batch_directory, _, _) = canonical_batch_directory(&path)?;
+    let response = build_batch_response(&batch_directory, None, 0)?;
+    for item in &response.items {
+        if let Some(path) = item.output_path.as_ref() {
+            app.asset_protocol_scope()
+                .allow_file(path)
+                .map_err(|error| format!("sortie locale non autorisée : {error}"))?;
+        }
+    }
+    Ok(response)
 }
 
 #[tauri::command]
@@ -1375,6 +2076,69 @@ mod tests {
             Path::new(&response.run_directory)
                 .starts_with(canonical_output_root.join(".raster-upscale-evidence"))
         );
+
+        fs::remove_dir_all(output_root).unwrap();
+    }
+
+    #[test]
+    fn executes_and_reloads_a_real_two_image_lanczos_queue() {
+        if !repo_root().join(".venv/bin/python").is_file() {
+            return;
+        }
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let output_root = env::temp_dir().join(format!("raster-upscale-batch-ui-{nonce}"));
+        let input_root = output_root.join("inputs");
+        fs::create_dir_all(&input_root).unwrap();
+        let fixture = repo_root().join(
+            "app/public/fixtures/evidence-root/benchmarks/macos-fixture/runs/\
+             macos-text-01/artifacts/output-preview.png",
+        );
+        let first = input_root.join("premiere.png");
+        let second = input_root.join("seconde.png");
+        fs::copy(&fixture, &first).unwrap();
+        fs::copy(&fixture, &second).unwrap();
+
+        let tasks = UpscaleTasks::default();
+        let task_guard = tasks.reserve("test-batch-operation").unwrap();
+        let response = run_upscale_batch_blocking(
+            UpscaleBatchRequest {
+                input_paths: vec![first.display().to_string(), second.display().to_string()],
+                output_root: Some(output_root.display().to_string()),
+                scale: Some(2),
+                output_format: Some("png".into()),
+                engine_id: Some(LANCZOS_ENGINE_ID.into()),
+                resume_batch: None,
+                rerun_item_ids: Vec::new(),
+            },
+            "test-batch-operation".into(),
+            Channel::new(|_| Ok(())),
+            tasks,
+            task_guard,
+        )
+        .unwrap();
+
+        assert_eq!(response.status, "succeeded");
+        assert_eq!(
+            (response.succeeded, response.failed, response.skipped),
+            (2, 0, 0)
+        );
+        assert_eq!(response.items.len(), 2);
+        assert!(response.items.iter().all(|item| {
+            item.status == "succeeded"
+                && item.attempt_count == 1
+                && item
+                    .output_path
+                    .as_deref()
+                    .is_some_and(|path| Path::new(path).is_file())
+        }));
+        let inspected =
+            build_batch_response(Path::new(&response.batch_directory), None, 0).unwrap();
+        assert_eq!(inspected.batch_id, response.batch_id);
+        assert_eq!(inspected.status, "succeeded");
+        assert_eq!(inspected.items.len(), 2);
 
         fs::remove_dir_all(output_root).unwrap();
     }

@@ -25,6 +25,7 @@ from raster_upscale.recipes.schema import (
     UpscaleIntent,
     UpscaleRecipe,
 )
+from raster_upscale.runs.orchestrator import RunExecutionError
 
 
 def _image(path: Path, color: tuple[int, int, int]) -> Path:
@@ -210,14 +211,10 @@ def test_batch_record_reads_legacy_windows_relative_paths_portably(tmp_path: Pat
     )
     payload = record.model_dump(mode="json")
     item = payload["items"][0]
-    item["input"]["relative_output"] = item["input"]["relative_output"].replace(
-        "/", "\\"
-    )
+    item["input"]["relative_output"] = item["input"]["relative_output"].replace("/", "\\")
     item["run_directory"] = item["run_directory"].replace("/", "\\")
     item["canonical_output"] = item["canonical_output"].replace("/", "\\")
-    item["attempts"][0]["run_directory"] = item["attempts"][0][
-        "run_directory"
-    ].replace("/", "\\")
+    item["attempts"][0]["run_directory"] = item["attempts"][0]["run_directory"].replace("/", "\\")
 
     loaded = BatchRecord.model_validate(payload)
 
@@ -667,9 +664,7 @@ def test_creative_faithful_intermediate_exists_before_selected_inference(
     )
     plan = _batch_plan(tmp_path, recipe=recipe)
     runner = BatchRunner()
-    adapter = runner.orchestrator.adapters.get(
-        runner.orchestrator.manifests.get("lanczos").adapter
-    )
+    adapter = runner.orchestrator.adapters.get(runner.orchestrator.manifests.get("lanczos").adapter)
     original_infer = adapter.infer
 
     def assert_intermediate_before_infer(*args, **kwargs):
@@ -687,6 +682,66 @@ def test_creative_faithful_intermediate_exists_before_selected_inference(
     stored = json.loads((run_directory / "run.json").read_text(encoding="utf-8"))
     assert stored["context"]["recipe"]["intent"] == "creative-experimental"
     assert stored["context"]["recipe"]["faithful_intermediate"]["sha256"]
+
+
+def test_batch_resume_can_retry_one_failed_item_without_repeating_other_outcomes(
+    tmp_path: Path,
+) -> None:
+    _image(tmp_path / "inputs" / "a.png", (10, 20, 30))
+    _image(tmp_path / "inputs" / "b.png", (40, 50, 60))
+    _image(tmp_path / "inputs" / "c.png", (70, 80, 90))
+    plan = _batch_plan(tmp_path)
+    fingerprint = build_job_fingerprint(plan)
+    runner = BatchRunner()
+    original_run = runner.orchestrator.run
+
+    def fail_selected_sources(*args, **kwargs):
+        source_path = Path(kwargs["source_path"])
+        if source_path.name in {"b.png", "c.png"}:
+            failure_directory = Path(kwargs["output_root"]) / f"failed-{source_path.stem}"
+            failure_directory.mkdir(parents=True)
+            raise RunExecutionError(f"synthetic failure for {source_path.name}", failure_directory)
+        return original_run(*args, **kwargs)
+
+    with patch.object(runner.orchestrator, "run", side_effect=fail_selected_sources):
+        partial, batch_directory = runner.run(
+            plan=plan,
+            job_fingerprint=fingerprint,
+        )
+
+    assert [item.status for item in partial.items] == [
+        BatchItemStatus.SUCCEEDED,
+        BatchItemStatus.FAILED,
+        BatchItemStatus.FAILED,
+    ]
+    first_output = partial.items[0].delivered_output
+    assert load_job_journal(batch_directory / "job.json").state is JobState.PARTIAL
+
+    resumed, resumed_directory = BatchRunner().run(
+        plan=plan,
+        job_fingerprint=fingerprint,
+        resume_batch=batch_directory,
+        rerun_items={"item-000002"},
+    )
+
+    assert resumed_directory == batch_directory
+    assert [item.status for item in resumed.items] == [
+        BatchItemStatus.SUCCEEDED,
+        BatchItemStatus.SUCCEEDED,
+        BatchItemStatus.FAILED,
+    ]
+    assert resumed.items[0].delivered_output == first_output
+    assert [attempt.status for attempt in resumed.items[1].attempts] == [
+        "failed",
+        "succeeded",
+    ]
+    assert [attempt.status for attempt in resumed.items[2].attempts] == ["failed"]
+    assert [
+        attempt.state for attempt in load_job_journal(batch_directory / "job.json").attempts
+    ] == [
+        JobState.PARTIAL,
+        JobState.PARTIAL,
+    ]
 
 
 def _batch_plan(

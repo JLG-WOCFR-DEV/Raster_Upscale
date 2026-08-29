@@ -10,6 +10,8 @@ pub fn run() {
             upscale::prepare_image,
             upscale::probe_upscale_runtime,
             upscale::run_upscale,
+            upscale::run_upscale_batch,
+            upscale::inspect_upscale_batch,
             upscale::cancel_upscale,
             upscale::reveal_output,
         ])

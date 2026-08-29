@@ -10,7 +10,8 @@ La passe du 29 août combine des captures de pages officielles actuelles et une 
 du bundle macOS Raster Upscale 0.5.0. Les captures concurrentes prouvent les parcours publiés,
 pas un audit exhaustif de leurs applications installées ni la qualité de leurs sorties. La passe
 locale couvre l’état vide, la préparation 2×, un résultat PNG 320 × 240 → 640 × 480 marqué
-`qualified · verified` en 1,4 s avec `pillow-lanczos`, puis le comparateur sur une sortie MLX/TIFF.
+`qualified · verified` en 1,4 s avec `pillow-lanczos`, le comparateur sur une sortie MLX/TIFF,
+puis une queue multi-image avec interruption, reprise et restauration après redémarrage.
 
 ## Verdict
 
@@ -21,9 +22,9 @@ fonctionnel des meilleures applications du marché.
   sélectionner une destination, produire localement, comparer avant/après et révéler le fichier.
 - L’interface est déjà au-dessus de nombreuses apps techniques sur trois points : frontière locale
   lisible, runtime réellement résolu visible, et preuve reproductible attachée au résultat.
-- La progression structurée, l’ETA prudente, l’annulation et la comparaison détaillée sont
-  désormais acquises. La parité professionnelle manque surtout sur la queue batch, les profils
-  de livraison et la qualification d’un moteur Apple Silicon de qualité.
+- La progression structurée, l’ETA prudente, l’annulation, la comparaison détaillée et la queue
+  reprenable sont désormais acquises. La parité professionnelle manque surtout sur les profils
+  orientés contenu, les aperçus de queue et la qualification d’un moteur Apple Silicon de qualité.
 - Lanczos reste le mode fidèle par défaut. Un chemin SeedVR2 3B q8 sur MLX/Metal est désormais
   sélectionnable sur Apple Silicon, mais il reste explicitement `creative-experimental` et
   `unqualified` : il ne prouve aucune équivalence qualitative avec Gigapixel, Camera Raw ou
@@ -62,7 +63,7 @@ Légende : **oui** = utilisable dans l’app ; **partiel** = fondation présente
 | Avant/après côte à côte | Topaz, ON1 | **oui** | Zoom 100–300 % et pan synchronisé acquis ; conserver les libellés et dimensions ancrés pendant l’inspection. |
 | Wipe draggable / press-and-hold | Topaz, Adobe | **oui** | Wipe glissable, vue résultat et maintien de l’original sont réunis sans ouvrir un workspace séparé. |
 | Progression structurée + annulation | Adobe, Topaz | **oui** | Conserver le canal JSONL, les phases, le temps écoulé, l’ETA seulement estimée et le cancel SIGINT pour tous les futurs moteurs. |
-| Batch et queue | Topaz, Adobe, Upscayl, ON1 | **non dans l’app** | Le journal et le batch headless existent ; P1 : drop multiple/dossier, sélection, reprise et erreurs par item. |
+| Batch et queue | Topaz, Adobe, Upscayl, ON1 | **oui** | Multi-sélection/drop, une session modèle bornée, progression par item, arrêt, reprise après redémarrage et retry ciblé ; ajouter vignettes, réordonnancement et estimation globale. |
 | Modèles/presets orientés contenu | Topaz, Upscayl, Magnific | **non** | P0 : `Fidèle`, `Photo`, `Texte/illustration`; détails moteur secondaires. |
 | Moteur Apple Silicon neural | Topaz, Pixelmator | **oui, expérimental** | SeedVR2 3B q8/MLX est détecté seulement avec Metal, MFLUX 0.18 et poids vérifiés ; Lanczos reste le défaut fidèle, sans fallback silencieux. |
 | Nom et format de sortie maîtrisés | Toutes les apps pro | **oui** | Nom source + suffixe 2×/4×, PNG/JPEG/WebP/TIFF, qualité 95 pour les formats avec perte et renommage anti-écrasement. |
@@ -113,8 +114,8 @@ produit ni un claim de qualité.
 
 1. **Acquis le 29 août :** comparateur `Résultat / Wipe / Côte à côte`, maintien de l’original,
    zoom 100–300 % et pan synchronisé sur les deux images.
-2. Queue batch locale reprenable, progression par image, annulation et retry ciblé, bâtie sur le
-   journal existant plutôt que sur un second orchestrateur frontend.
+2. **Acquis le 29 août :** queue batch locale reprenable, progression par image, annulation et
+   retry ciblé, bâtis sur le journal existant plutôt que sur un second orchestrateur frontend.
 3. Presets `Fidèle`, `Photo`, `Texte/illustration`, puis tiroir avancé pour dimensions, PPI,
    format, ICC et metadata.
 4. Historique relié automatiquement au dernier résultat avec `Afficher`, `Rejouer` et
@@ -124,6 +125,12 @@ Validation native du comparateur : le Wipe a été déplacé de 50 à 74, le zoo
 200 %, puis le pan horizontal d’une vue a maintenu l’autre sur le même ROI. Les libellés et les
 dimensions restent ancrés dans chaque viewport pendant le déplacement. Le même parcours a été
 rejoué sur une sortie SeedVR2/MLX TIFF 640 × 480, toujours marquée `unqualified · verified`.
+
+Validation native de la queue : deux images ont produit deux livrables 2× en 1,3 s avec Lanczos,
+puis le résultat a été restauré après redémarrage. Une seconde passe de cinq PNG 3000 × 3000 a été
+interrompue pendant le premier item ; les cinq états sont restés reprenables, puis la tentative 2
+a livré cinq PNG 6000 × 6000 en 88 s sans répéter un succès durable. Les preuves et sorties restent
+locales ; aucun job GitHub ni service distant n’intervient.
 
 ### P2 — dépasser le marché sans diluer le produit
 

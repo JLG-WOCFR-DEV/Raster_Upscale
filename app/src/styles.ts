@@ -78,7 +78,7 @@ export const styles = stylex.create({
   },
   brandName: { fontSize: "15px", fontWeight: 650, letterSpacing: "-0.015em" },
   brandMeta: { marginTop: "2px", color: tokens.textTertiary, fontSize: "12px" },
-  nav: { display: "grid", gap: "4px", [narrow]: { gridTemplateColumns: "repeat(5, 1fr)" } },
+  nav: { display: "grid", gap: "4px", [narrow]: { gridTemplateColumns: "repeat(6, 1fr)" } },
   navButton: {
     position: "relative",
     minHeight: "44px",
