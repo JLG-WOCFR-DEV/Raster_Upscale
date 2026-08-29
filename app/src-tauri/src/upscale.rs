@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::sync::{Arc, Mutex};
 use std::thread;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 use tauri::{Manager, State, ipc::Channel};
 
 const SUPPORTED_IMAGE_EXTENSIONS: &[&str] = &["bmp", "jpeg", "jpg", "png", "tif", "tiff", "webp"];
@@ -17,6 +17,7 @@ const MAX_ERROR_CHARS: usize = 4_096;
 const LANCZOS_ENGINE_ID: &str = "lanczos";
 const MFLUX_ENGINE_ID: &str = "mflux-seedvr2-3b";
 const MAX_BATCH_IMAGES: usize = 200;
+const RUNTIME_PROBE_TIMEOUT: Duration = Duration::from_secs(20);
 
 #[derive(Debug, Default)]
 struct ActiveUpscale {
@@ -537,17 +538,85 @@ fn run_python_with_environment(
     arguments: &[&str],
     environment: &[(OsString, OsString)],
 ) -> Result<Output, String> {
-    Command::new(&interpreter.program)
+    let mut command = Command::new(&interpreter.program);
+    command
         .args(["-m", "raster_upscale"])
         .args(arguments)
+        .current_dir(repo_root())
         .env("PYTHONUTF8", "1")
-        .envs(environment.iter().cloned())
-        .output()
-        .map_err(|error| format!("impossible de lancer {} : {error}", interpreter.label))
+        .envs(environment.iter().cloned());
+    run_command_with_timeout(&mut command, RUNTIME_PROBE_TIMEOUT, &interpreter.label)
 }
 
 fn run_python(interpreter: &Interpreter, arguments: &[&str]) -> Result<Output, String> {
     run_python_with_environment(interpreter, arguments, &[])
+}
+
+fn run_command_with_timeout(
+    command: &mut Command,
+    timeout: Duration,
+    label: &str,
+) -> Result<Output, String> {
+    let mut child = command
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|error| format!("impossible de lancer {label} : {error}"))?;
+    let stdout = child
+        .stdout
+        .take()
+        .ok_or_else(|| format!("sortie de {label} indisponible"))?;
+    let stderr = child
+        .stderr
+        .take()
+        .ok_or_else(|| format!("diagnostic de {label} indisponible"))?;
+    let stdout_thread = thread::spawn(move || {
+        let mut bytes = Vec::new();
+        let result = BufReader::new(stdout).read_to_end(&mut bytes);
+        (result, bytes)
+    });
+    let stderr_thread = thread::spawn(move || {
+        let mut bytes = Vec::new();
+        let result = BufReader::new(stderr).read_to_end(&mut bytes);
+        (result, bytes)
+    });
+    let started = Instant::now();
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) if started.elapsed() >= timeout => {
+                let _ = child.kill();
+                let _ = child.wait();
+                let _ = stdout_thread.join();
+                let _ = stderr_thread.join();
+                return Err(format!(
+                    "la vérification {label} a dépassé {} secondes et a été arrêtée",
+                    timeout.as_secs()
+                ));
+            }
+            Ok(None) => thread::sleep(Duration::from_millis(50)),
+            Err(error) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                let _ = stdout_thread.join();
+                let _ = stderr_thread.join();
+                return Err(format!("vérification {label} interrompue : {error}"));
+            }
+        }
+    };
+    let (stdout_result, stdout) = stdout_thread
+        .join()
+        .map_err(|_| format!("lecture de la sortie de {label} interrompue"))?;
+    stdout_result.map_err(|error| format!("sortie de {label} illisible : {error}"))?;
+    let (stderr_result, stderr) = stderr_thread
+        .join()
+        .map_err(|_| format!("lecture du diagnostic de {label} interrompue"))?;
+    stderr_result.map_err(|error| format!("diagnostic de {label} illisible : {error}"))?;
+    Ok(Output {
+        status,
+        stdout,
+        stderr,
+    })
 }
 
 fn progress_event_from_line(line: &str, operation_id: &str) -> Option<UpscaleProgressEvent> {
@@ -770,12 +839,14 @@ fn probe_mflux_runtime(core: &Interpreter) -> Result<MfluxRuntime, String> {
     ));
 
     let probe_path = repo_root().join("scripts/mflux/probe.py");
-    let probe_output = Command::new(&interpreter.program)
+    let mut probe_command = Command::new(&interpreter.program);
+    probe_command
         .arg(&probe_path)
+        .current_dir(repo_root())
         .env("PYTHONUTF8", "1")
-        .envs(environment.iter().cloned())
-        .output()
-        .map_err(|error| format!("impossible de sonder MLX/Metal : {error}"))?;
+        .envs(environment.iter().cloned());
+    let probe_output =
+        run_command_with_timeout(&mut probe_command, RUNTIME_PROBE_TIMEOUT, "MLX/Metal")?;
     let probe: MfluxProbeReport =
         serde_json::from_slice(&probe_output.stdout).map_err(|error| {
             let diagnostics = bounded_text(&probe_output.stderr);
@@ -1953,6 +2024,19 @@ mod tests {
                 .unwrap_err()
                 .contains("ne déclare pas")
         );
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn stops_a_runtime_probe_that_exceeds_its_deadline() {
+        let mut command = Command::new("/bin/sleep");
+        command.arg("1");
+        let started = Instant::now();
+        let error =
+            run_command_with_timeout(&mut command, Duration::from_millis(25), "runtime de test")
+                .unwrap_err();
+        assert!(error.contains("a dépassé"));
+        assert!(started.elapsed() < Duration::from_millis(500));
     }
 
     #[test]

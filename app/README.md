@@ -12,7 +12,9 @@ projection géométrique du lot, permet de réordonner les sources, reste annula
 interruption ou redémarrage et permet de retenter un échec précis. Le viewer U0 reste disponible
 pour inventorier les sessions, journaux et workspaces locaux. Les vérifications, lectures,
 traitements et annulations en cours partagent un indicateur d’activité animé qui devient statique
-avec `prefers-reduced-motion`. Aucun service réseau n’est contacté.
+avec `prefers-reduced-motion`. La sonde runtime est mutualisée entre les écrans et chaque
+sous-processus de vérification est arrêté après 20 secondes au lieu de laisser une roue tourner
+indéfiniment. Aucun service réseau n’est contacté.
 
 ## Prérequis macOS
 

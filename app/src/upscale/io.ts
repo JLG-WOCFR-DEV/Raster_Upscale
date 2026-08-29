@@ -18,6 +18,8 @@ const imageFilters = [
   },
 ];
 
+let runtimeProbePromise: Promise<RuntimeProbe> | null = null;
+
 export async function chooseInputImage(): Promise<string | null> {
   const selected = await open({
     title: "Choisir une image à agrandir",
@@ -63,8 +65,15 @@ export async function prepareImage(path: string): Promise<PreparedImage> {
   return invoke<PreparedImage>("prepare_image", { path });
 }
 
-export async function probeRuntime(): Promise<RuntimeProbe> {
-  return invoke<RuntimeProbe>("probe_upscale_runtime");
+export function probeRuntime(): Promise<RuntimeProbe> {
+  if (!runtimeProbePromise) {
+    const request = invoke<RuntimeProbe>("probe_upscale_runtime");
+    runtimeProbePromise = request;
+    void request.catch(() => {
+      if (runtimeProbePromise === request) runtimeProbePromise = null;
+    });
+  }
+  return runtimeProbePromise;
 }
 
 export async function executeUpscale(
