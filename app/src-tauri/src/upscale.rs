@@ -1784,13 +1784,7 @@ pub async fn run_upscale_batch(
     })
     .await
     .map_err(|error| format!("queue locale interrompue : {error}"))??;
-    for item in &response.items {
-        if let Some(path) = item.output_path.as_ref() {
-            app.asset_protocol_scope()
-                .allow_file(path)
-                .map_err(|error| format!("sortie créée mais aperçu non autorisé : {error}"))?;
-        }
-    }
+    allow_batch_preview_assets(&app, &response)?;
     Ok(response)
 }
 
@@ -1801,14 +1795,25 @@ pub fn inspect_upscale_batch(
 ) -> Result<UpscaleBatchResponse, String> {
     let (batch_directory, _, _) = canonical_batch_directory(&path)?;
     let response = build_batch_response(&batch_directory, None, 0)?;
-    for item in &response.items {
-        if let Some(path) = item.output_path.as_ref() {
-            app.asset_protocol_scope()
-                .allow_file(path)
-                .map_err(|error| format!("sortie locale non autorisée : {error}"))?;
-        }
-    }
+    allow_batch_preview_assets(&app, &response)?;
     Ok(response)
+}
+
+fn allow_batch_preview_assets(
+    app: &tauri::AppHandle,
+    response: &UpscaleBatchResponse,
+) -> Result<(), String> {
+    for item in &response.items {
+        let path = item.output_path.as_ref().unwrap_or(&item.source_path);
+        let canonical = Path::new(path)
+            .canonicalize()
+            .map_err(|error| format!("aperçu de queue inaccessible : {error}"))?;
+        image_extension(&canonical)?;
+        app.asset_protocol_scope()
+            .allow_file(&canonical)
+            .map_err(|error| format!("aperçu de queue non autorisé : {error}"))?;
+    }
+    Ok(())
 }
 
 #[tauri::command]

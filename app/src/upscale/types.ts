@@ -3,6 +3,8 @@ export interface PreparedImage {
   fileName: string;
   extension: string;
   sizeBytes: number;
+  width?: number;
+  height?: number;
 }
 
 export interface RuntimeProbe {

@@ -3,8 +3,9 @@
 Application Tauri 2 locale pour agrandir une image depuis un Mac sans passer par le terminal.
 L’écran principal accepte un glisser-déposer, prépare une sortie 2× ou 4× avec Lanczos CPU,
 annonce son nom et ses dimensions, livre en PNG/JPEG/WebP/TIFF, affiche l’avant/après et conserve
-le journal de preuve. La queue locale accepte plusieurs images, reste annulable, reprend après
-interruption ou redémarrage et permet de retenter un échec précis. Le viewer U0 reste disponible
+le journal de preuve. La queue locale accepte plusieurs images, affiche des vignettes et une
+projection géométrique du lot, reste annulable, reprend après interruption ou redémarrage et
+permet de retenter un échec précis. Le viewer U0 reste disponible
 pour inventorier les sessions, journaux et workspaces locaux. Aucun service réseau n’est contacté.
 
 ## Prérequis macOS

@@ -24,7 +24,8 @@ fonctionnel des meilleures applications du marché.
   lisible, runtime réellement résolu visible, et preuve reproductible attachée au résultat.
 - La progression structurée, l’ETA prudente, l’annulation, la comparaison détaillée et la queue
   reprenable sont désormais acquises. La parité professionnelle manque surtout sur les profils
-  orientés contenu, les aperçus de queue et la qualification d’un moteur Apple Silicon de qualité.
+  orientés contenu, le réordonnancement de queue et la qualification d’un moteur Apple Silicon de
+  qualité.
 - Lanczos reste le mode fidèle par défaut. Un chemin SeedVR2 3B q8 sur MLX/Metal est désormais
   sélectionnable sur Apple Silicon, mais il reste explicitement `creative-experimental` et
   `unqualified` : il ne prouve aucune équivalence qualitative avec Gigapixel, Camera Raw ou
@@ -63,7 +64,7 @@ Légende : **oui** = utilisable dans l’app ; **partiel** = fondation présente
 | Avant/après côte à côte | Topaz, ON1 | **oui** | Zoom 100–300 % et pan synchronisé acquis ; conserver les libellés et dimensions ancrés pendant l’inspection. |
 | Wipe draggable / press-and-hold | Topaz, Adobe | **oui** | Wipe glissable, vue résultat et maintien de l’original sont réunis sans ouvrir un workspace séparé. |
 | Progression structurée + annulation | Adobe, Topaz | **oui** | Conserver le canal JSONL, les phases, le temps écoulé, l’ETA seulement estimée et le cancel SIGINT pour tous les futurs moteurs. |
-| Batch et queue | Topaz, Adobe, Upscayl, ON1 | **oui** | Multi-sélection/drop, une session modèle bornée, progression par item, arrêt, reprise après redémarrage et retry ciblé ; ajouter vignettes, réordonnancement et estimation globale. |
+| Batch et queue | Topaz, Adobe, Upscayl, ON1 | **oui** | Multi-sélection/drop, vignettes locales, projection MP/charge pixels, une session modèle bornée, progression par item, arrêt, reprise après redémarrage et retry ciblé ; ajouter le réordonnancement. |
 | Modèles/presets orientés contenu | Topaz, Upscayl, Magnific | **non** | P0 : `Fidèle`, `Photo`, `Texte/illustration`; détails moteur secondaires. |
 | Moteur Apple Silicon neural | Topaz, Pixelmator | **oui, expérimental** | SeedVR2 3B q8/MLX est détecté seulement avec Metal, MFLUX 0.18 et poids vérifiés ; Lanczos reste le défaut fidèle, sans fallback silencieux. |
 | Nom et format de sortie maîtrisés | Toutes les apps pro | **oui** | Nom source + suffixe 2×/4×, PNG/JPEG/WebP/TIFF, qualité 95 pour les formats avec perte et renommage anti-écrasement. |
@@ -131,6 +132,11 @@ puis le résultat a été restauré après redémarrage. Une seconde passe de ci
 interrompue pendant le premier item ; les cinq états sont restés reprenables, puis la tentative 2
 a livré cinq PNG 6000 × 6000 en 88 s sans répéter un succès durable. Les preuves et sorties restent
 locales ; aucun job GitHub ni service distant n’intervient.
+
+La passe suivante recharge les aperçus depuis le scope asset Tauri sans élargir la permission à
+un dossier entier. Sur cinq sources 3000 × 3000, l’écran annonce 3,1 Mo de sources, une charge
+géométrique ×4 et 180 MP de sortie 2×. Ce calcul est explicitement présenté comme une projection,
+sans inventer d’ETA ni de taille de fichier avant le préflight.
 
 ### P2 — dépasser le marché sans diluer le produit
 
