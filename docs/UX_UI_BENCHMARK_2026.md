@@ -6,6 +6,12 @@ parcours, interface, fonctions utilisateur et qualité d’intégration macOS. L
 concurrents viennent de leurs documentations officielles ; elles ne prouvent aucune supériorité
 de qualité d’image sans replay sur le corpus Raster Upscale.
 
+La passe du 29 août combine des captures de pages officielles actuelles et une exécution réelle
+du bundle macOS Raster Upscale 0.5.0. Les captures concurrentes prouvent les parcours publiés,
+pas un audit exhaustif de leurs applications installées ni la qualité de leurs sorties. La passe
+locale couvre l’état vide, la préparation 2× et un résultat PNG 320 × 240 → 640 × 480 marqué
+`qualified · verified` en 1,4 s avec `pillow-lanczos`.
+
 ## Verdict
 
 Raster Upscale est désormais une **alpha pratique crédible**, mais pas encore au niveau
@@ -15,8 +21,11 @@ fonctionnel des meilleures applications du marché.
   sélectionner une destination, produire localement, comparer avant/après et révéler le fichier.
 - L’interface est déjà au-dessus de nombreuses apps techniques sur trois points : frontière locale
   lisible, runtime réellement résolu visible, et preuve reproductible attachée au résultat.
-- La parité professionnelle manque surtout sur la comparaison détaillée, la queue annulable, le
-  batch, les profils de livraison et le choix d’un moteur Apple Silicon de qualité.
+- La progression structurée, l’ETA prudente et l’annulation sont désormais acquises. La parité
+  professionnelle manque surtout sur la comparaison détaillée, la queue batch, les profils de
+  livraison et le choix d’un moteur Apple Silicon de qualité.
+- La qualité produite reste celle d’un Lanczos CPU. L’application ne peut donc pas encore être
+  présentée comme l’équivalent qualitatif de Gigapixel, Camera Raw ou Pixelmator Pro.
 
 La stratégie recommandée n’est pas d’exposer tous les réglages du lab. Il faut conserver la
 simplicité de Pixelmator/Krea au premier niveau, puis ouvrir progressivement la puissance de
@@ -26,11 +35,11 @@ Topaz/ON1 quand le besoin le justifie.
 
 | Produit | Pattern UX/UI structurant | Fonctions confirmées utiles au benchmark |
 | --- | --- | --- |
-| [Topaz Gigapixel](https://docs.topazlabs.com/topaz-gigapixel/user-guide) | Preview centrale, panneau de réglages, filmstrip et modes Single/Split/Side by Side | Drop fichiers/dossiers, batch, Auto ou manuel, comparaison jusqu’à quatre modèles, zoom/navigation, échelles et dimensions, face recovery, export local ou cloud |
-| [Pixelmator Pro](https://support.apple.com/guide/pixelmator-pro/automatically-increase-image-resolution-pix1d6f0eac3/mac) | Une commande native et immédiate, puis outils d’export macOS cohérents | Super Resolution automatique, taille spécifique, formats/qualité/profils de couleur, original non destructif |
-| [Adobe Lightroom](https://helpx.adobe.com/lightroom-cc/using/enhance-details.html) | Amélioration dans le contexte de la photo et suivi en arrière-plan | Preview press-and-hold, déplacement dans le preview, Super Resolution, batch, pile original/résultat, progression globale |
+| [Topaz Gigapixel](https://www.topazlabs.com/topaz-gigapixel) | Preview centrale avec comparaison tap-and-hold, panneau de réglages et filmstrip | Rendu local ou cloud, neuf modèles annoncés, plugin ou standalone ; la [File List](https://docs.topazlabs.com/topaz-gigapixel/functions/file-list) expose batch, scale, taille de sortie, modèle et réglages par image |
+| [Pixelmator Pro](https://support.apple.com/guide/pixelmator-pro/automatically-increase-image-resolution-pix1d6f0eac3/mac) | Une commande native et immédiate, puis outils d’export macOS cohérents | Le parcours publié tient en deux actions : ouvrir, puis Image > Super Resolution ; taille spécifique disponible séparément |
+| [Adobe Camera Raw](https://helpx.adobe.com/fr/camera-raw/using/enhance.html) | Amélioration dans le contexte de la photo avec aperçu inspectable | Super Resolution 2× linéaire, estimation d’achèvement, annulation et press-and-hold de l’original dans l’aperçu ; DNG dans le flux historique |
 | [Adobe Generative Upscale](https://helpx.adobe.com/lightroom-cc/using/enhance-images-with-generative-ai.html) | 2×/4× avec taille résultante annoncée avant lancement | Choix d’échelle, stack, progression, intégration Filmstrip ; consommation de crédits clairement indiquée |
-| [Upscayl](https://upscayl.org/) | Parcours par étapes, surface accessible et options techniques reléguées | Local desktop, batch, plusieurs modèles, Double Upscayl, formats PNG/JPEG/WebP, largeur personnalisée, copie metadata et modèles custom |
+| [Upscayl](https://upscayl.org/) | Promesse simple, comparaison avant/après par slider et options techniques reléguées | Desktop local, modèles multiples, batch et Double Upscayl ; le [dépôt officiel](https://github.com/upscayl/upscayl) confirme macOS 12+ mais conserve une dépendance GPU/Vulkan moins native que la cible Raster Upscale |
 | [ON1 Resize AI 2026](https://www.on1.com/products/resize-ai/features/) | Workspace photo professionnel configurable | Avant/après, zoom, navigator, histogramme, batch/presets, largeur/hauteur/long edge, DPI, crop/fit, sharpening de sortie, formats et bit depth, soft proof/print |
 | [Magnific](https://www.magnific.com/cn/ai/docs/image-upscaler) | Séparation explicite entre reproduction fidèle et invention créative | Precision vs Creative, presets, moteurs, prompt, Creativity/HDR/Resemblance, jusqu’à 16× |
 | [Krea Quick Upscale](https://www.krea.ai/blog/how-to-quick-upscale-images-in-krea) | Une action rapide garde le résultat dans la même session | One-click dans le contexte, résultat ajouté sous la source, téléchargement direct, outil Enhancer séparé pour les réglages avancés |
@@ -40,7 +49,7 @@ Topaz/ON1 quand le besoin le justifie.
 Légende : **oui** = utilisable dans l’app ; **partiel** = fondation présente mais parcours incomplet ;
 **non** = absent de l’alpha.
 
-| Capacité | Meilleures références | Raster Upscale U1 | Décision |
+| Capacité | Meilleures références | Raster Upscale 0.5 | Décision |
 | --- | --- | --- | --- |
 | Drag & drop + dialogue natif | Standard | **oui** | Conserver comme entrée principale. |
 | Aperçu immédiat de la source | Standard | **oui** | Conserver la transformation en place de la drop zone. |
@@ -50,8 +59,8 @@ Légende : **oui** = utilisable dans l’app ; **partiel** = fondation présente
 | Runtime réellement utilisé visible | Rare | **oui** | Avantage produit issu du lab. |
 | Avant/après côte à côte | Topaz, ON1 | **oui** | Ajouter zoom synchronisé et inspection 100 %. |
 | Wipe draggable / press-and-hold | Topaz, Adobe | **non** | P1 : mode de comparaison compact sur une seule image. |
-| Progression structurée + annulation | Adobe, Topaz | **non** | P0 avant moteur MLX long : événements, phase, ETA prudente, cancel. |
-| Batch et queue | Topaz, Adobe, Upscayl, ON1 | **non** | P1 : drop multiple/dossier, sélection, reprise et erreurs par item. |
+| Progression structurée + annulation | Adobe, Topaz | **oui** | Conserver le canal JSONL, les phases, le temps écoulé, l’ETA seulement estimée et le cancel SIGINT pour tous les futurs moteurs. |
+| Batch et queue | Topaz, Adobe, Upscayl, ON1 | **non dans l’app** | Le journal et le batch headless existent ; P1 : drop multiple/dossier, sélection, reprise et erreurs par item. |
 | Modèles/presets orientés contenu | Topaz, Upscayl, Magnific | **non** | P0 : `Fidèle`, `Photo`, `Texte/illustration`; détails moteur secondaires. |
 | Moteur Apple Silicon neural | Topaz, Pixelmator | **non** | P0 : SeedVR2/MLX derrière admission et garde-fous, Lanczos restant fallback. |
 | Nom et format de sortie maîtrisés | Toutes les apps pro | **oui** | Nom source + suffixe 2×/4×, PNG/JPEG/WebP/TIFF, qualité 95 pour les formats avec perte et renommage anti-écrasement. |
@@ -63,6 +72,8 @@ Légende : **oui** = utilisable dans l’app ; **partiel** = fondation présente
 | Fidèle vs créatif explicite | Magnific | **contrat seulement** | P1 : l’interface doit demander l’autorisation avant toute reconstruction créative. |
 | Presets print/soft proof | ON1 | **non** | Après 1.0 ; ne pas transformer l’app en suite d’impression. |
 | Preuve, hash et provenance | Rare | **oui** | Avantage distinctif à rendre ouvrable sans encombrer le chemin principal. |
+| Navigation clavier et sémantique | Apps macOS natives | **partiel** | Contrôles, progression et annulation sont sémantiques ; terminer un audit clavier, focus et VoiceOver sur le bundle. |
+| Intégration macOS | Pixelmator, Adobe | **partiel** | Dialogue d’ouverture et accès Finder acquis ; Quick Look, services Finder et partage restent différés. |
 
 ## Ce qui doit guider la prochaine passe
 
@@ -70,18 +81,30 @@ Légende : **oui** = utilisable dans l’app ; **partiel** = fondation présente
 
 1. Brancher un moteur MLX admis avec un preset sûr, tout en conservant Lanczos comme mode rapide
    et fidèle.
-2. Remplacer l’appel monolithique par le protocole d’événements existant : phase, progression,
-   sortie, erreur et annulation coopérative.
+2. **Acquis le 29 août :** l’appel natif diffuse des événements JSONL, une phase, la progression,
+   le temps écoulé et une ETA seulement lorsqu’elle est estimable ; l’annulation coopérative est
+   reliée à SIGINT et conserve la source pour réessayer.
 3. **Acquis en U1.1 :** livrable nommé d’après la source, PNG/JPEG/WebP/TIFF, qualité enregistrée,
    renommage anti-écrasement et accès Finder ; la preuve est rangée dans
    `.raster-upscale-evidence` sans exposer `artifacts/output.png` comme livrable.
 4. **Partiel en U1.1 :** dimensions et mégapixels sont annoncés avant lancement. Ajouter une
    estimation mémoire et un avertissement pour les très grandes images avant le moteur MLX.
 
+Le prochain lot MLX est accepté seulement si :
+
+- il fonctionne entièrement hors ligne sur Apple Silicon/Metal, sans CUDA ni hypothèse NVIDIA ;
+- le moteur, le modèle, son hash, le runtime, le device et le dtype réellement résolus sont
+  enregistrés dans la preuve, sans fallback CPU silencieux ;
+- un preset fidèle passe le corpus verrouillé face à Lanczos avant toute promesse utilisateur ;
+- latence cold/warm et pic mémoire sont publiés par modèle de Mac, sans comparaison de vitesse
+  avec une RTX 4080 ;
+- progression, annulation, non-écrasement et livraison vérifiée restent identiques au chemin CPU.
+
 ### P1 — atteindre la parité de workflow
 
 1. Comparateur `Single / Wipe / Côte à côte`, zoom synchronisé et raccourci press-and-hold.
-2. Queue batch locale reprenable, progression par image, annulation et retry ciblé.
+2. Queue batch locale reprenable, progression par image, annulation et retry ciblé, bâtie sur le
+   journal existant plutôt que sur un second orchestrateur frontend.
 3. Presets `Fidèle`, `Photo`, `Texte/illustration`, puis tiroir avancé pour dimensions, PPI,
    format, ICC et metadata.
 4. Historique relié automatiquement au dernier résultat avec `Afficher`, `Rejouer` et
