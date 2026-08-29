@@ -23,9 +23,9 @@ fonctionnel des meilleures applications du marché.
 - L’interface est déjà au-dessus de nombreuses apps techniques sur trois points : frontière locale
   lisible, runtime réellement résolu visible, et preuve reproductible attachée au résultat.
 - La progression structurée, l’ETA prudente, l’annulation, la comparaison détaillée et la queue
-  reprenable sont désormais acquises. La parité professionnelle manque surtout sur les profils
-  orientés contenu, la pause entre deux items et la qualification d’un moteur Apple Silicon de
-  qualité.
+  reprenable et les profils orientés contenu sont désormais acquis. La parité professionnelle
+  manque surtout sur la pause entre deux items, les réglages de livraison avancés et la
+  qualification d’un moteur Apple Silicon de qualité.
 - Lanczos reste le mode fidèle par défaut. Un chemin SeedVR2 3B q8 sur MLX/Metal est désormais
   sélectionnable sur Apple Silicon, mais il reste explicitement `creative-experimental` et
   `unqualified` : il ne prouve aucune équivalence qualitative avec Gigapixel, Camera Raw ou
@@ -65,7 +65,7 @@ Légende : **oui** = utilisable dans l’app ; **partiel** = fondation présente
 | Wipe draggable / press-and-hold | Topaz, Adobe | **oui** | Wipe glissable, vue résultat et maintien de l’original sont réunis sans ouvrir un workspace séparé. |
 | Progression structurée + annulation | Adobe, Topaz | **oui** | Canal JSONL, phases, temps écoulé, ETA seulement estimée et cancel SIGINT ; un spinner partagé rend aussi visibles vérification, lecture, reprise et arrêt en cours, avec repli statique en reduced motion. |
 | Batch et queue | Topaz, Adobe, Upscayl, ON1 | **oui** | Multi-sélection/drop, réordonnancement accessible avant lancement, vignettes locales, projection MP/charge pixels, une session modèle bornée, progression par item, arrêt, reprise après redémarrage et retry ciblé. |
-| Modèles/presets orientés contenu | Topaz, Upscayl, Magnific | **non** | P0 : `Fidèle`, `Photo`, `Texte/illustration`; détails moteur secondaires. |
+| Modèles/presets orientés contenu | Topaz, Upscayl, Magnific | **oui** | `Fidèle`, `Photo`, `Texte/illustration` sont des recettes explicites ; le moteur exact reste visible dans une divulgation avancée, sans recommandation ni fallback silencieux. |
 | Moteur Apple Silicon neural | Topaz, Pixelmator | **oui, expérimental** | SeedVR2 3B q8/MLX est détecté seulement avec Metal, MFLUX 0.18 et poids vérifiés ; Lanczos reste le défaut fidèle, sans fallback silencieux. |
 | Nom et format de sortie maîtrisés | Toutes les apps pro | **oui** | Nom source + suffixe 2×/4×, PNG/JPEG/WebP/TIFF, qualité 95 pour les formats avec perte et renommage anti-écrasement. |
 | Metadata/ICC/alpha | Adobe, ON1, Upscayl | **partiel** | P1 : politique visible alimentée par le contrat de delivery existant. |
@@ -73,7 +73,7 @@ Légende : **oui** = utilisable dans l’app ; **partiel** = fondation présente
 | Historique qui rouvre/rejoue un run | Krea, Lightroom | **partiel** | P1 : lier automatiquement résultat, journal et action « Rejouer ». |
 | Comparaison de 2–4 moteurs | Topaz | **partiel côté preuves** | P2 : comparer la qualité, jamais les performances Mac/RTX. |
 | Face recovery opt-in | Topaz, ON1 | **non** | P2 après métrique identité et avertissement d’invention. |
-| Fidèle vs créatif explicite | Magnific | **contrat seulement** | P1 : l’interface doit demander l’autorisation avant toute reconstruction créative. |
+| Fidèle vs créatif explicite | Magnific | **oui** | `Photo` annonce `creative-experimental` et reste indisponible tant que le moteur MLX vérifié manque ; les deux autres profils restent fidèles. |
 | Presets print/soft proof | ON1 | **non** | Après 1.0 ; ne pas transformer l’app en suite d’impression. |
 | Preuve, hash et provenance | Rare | **oui** | Avantage distinctif à rendre ouvrable sans encombrer le chemin principal. |
 | Navigation clavier et sémantique | Apps macOS natives | **partiel** | Contrôles, progression, états occupés et annulation sont sémantiques ; terminer un audit clavier, focus et VoiceOver sur le bundle. |
@@ -117,8 +117,9 @@ produit ni un claim de qualité.
    zoom 100–300 % et pan synchronisé sur les deux images.
 2. **Acquis le 29 août :** queue batch locale reprenable, progression par image, annulation et
    retry ciblé, bâtis sur le journal existant plutôt que sur un second orchestrateur frontend.
-3. Presets `Fidèle`, `Photo`, `Texte/illustration`, puis tiroir avancé pour dimensions, PPI,
-   format, ICC et metadata.
+3. **Acquis le 29 août :** profils `Fidèle`, `Photo`, `Texte/illustration` avec recette durable et
+   moteur exact en divulgation avancée. Le prochain tiroir doit couvrir dimensions, PPI, ICC et
+   metadata sans surcharger le parcours principal.
 4. Historique relié automatiquement au dernier résultat avec `Afficher`, `Rejouer` et
    `Comparer`, sans rescanner manuellement une racine.
 

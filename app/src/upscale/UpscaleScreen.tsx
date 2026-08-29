@@ -34,6 +34,7 @@ import type {
   ImageSource,
   OutputFormat,
   RuntimeState,
+  UpscaleDomain,
   UpscaleEngineId,
   UpscaleProgressEvent,
   UpscaleSession,
@@ -41,6 +42,7 @@ import type {
 import { UpscaleSettings } from "./UpscaleSettings";
 import { type Dimensions, UpscaleStage } from "./UpscaleStage";
 import { upscaleStyles as styles } from "./upscaleStyles";
+import { useUpscalePresetSelection } from "./useUpscalePresetSelection";
 
 function readBrowserPreview(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -205,6 +207,7 @@ function DropSurface({
 
 function useUpscaleExecution({
   chooseDestination,
+  domain,
   engineId,
   outputFormat,
   outputRoot,
@@ -216,6 +219,7 @@ function useUpscaleExecution({
   tauri,
 }: {
   chooseDestination: () => Promise<string | null>;
+  domain: UpscaleDomain;
   engineId: UpscaleEngineId;
   outputFormat: OutputFormat;
   outputRoot: string | null;
@@ -282,6 +286,7 @@ function useUpscaleExecution({
           scale,
           outputFormat,
           engineId,
+          domain,
         },
         operationId,
         (nextProgress) => {
@@ -317,6 +322,7 @@ function useUpscaleExecution({
     }
   }, [
     chooseDestination,
+    domain,
     engineId,
     outputFormat,
     outputRoot,
@@ -366,7 +372,7 @@ export function UpscaleScreen() {
   const [session, setSession] = useState<UpscaleSession>({ status: "empty" });
   const runtime = useRuntimeState(tauri);
   const [scale, setScale] = useState<2 | 4>(2);
-  const [engineId, setEngineId] = useState<UpscaleEngineId>("lanczos");
+  const { engineId, preset, presetId, selectEngine, selectPreset } = useUpscalePresetSelection();
   const [outputFormat, setOutputFormat] = useState<OutputFormat>("png");
   const [outputRoot, setOutputRoot] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -452,6 +458,7 @@ export function UpscaleScreen() {
 
   const { cancel, run } = useUpscaleExecution({
     chooseDestination,
+    domain: preset.domain,
     engineId,
     outputFormat,
     outputRoot,
@@ -589,16 +596,18 @@ export function UpscaleScreen() {
             isRunning={isRunning}
             onChooseDestination={() => void chooseDestination()}
             onCreateAnother={prepareAnotherVersion}
+            onPresetSelect={selectPreset}
             onReveal={() => {
               if (result) void revealOutput(result.outputPath);
             }}
             onRun={() => void run()}
             outputFormat={outputFormat}
             outputRoot={outputRoot}
+            presetId={presetId}
             result={result}
             scale={scale}
             setOutputFormat={setOutputFormat}
-            setEngineId={setEngineId}
+            setEngineId={selectEngine}
             setScale={setScale}
             tauri={tauri}
           />

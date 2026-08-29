@@ -121,6 +121,7 @@ pub struct UpscaleRequest {
     scale: u8,
     output_format: String,
     engine_id: String,
+    domain: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -132,6 +133,7 @@ pub struct UpscaleBatchRequest {
     scale: Option<u8>,
     output_format: Option<String>,
     engine_id: Option<String>,
+    domain: Option<String>,
     resume_batch: Option<String>,
     #[serde(default)]
     rerun_item_ids: Vec<String>,
@@ -201,6 +203,9 @@ pub struct UpscaleResponse {
     output_size_bytes: u64,
     conflict_action: String,
     delivery_verification_status: String,
+    engine_id: String,
+    intent: Option<String>,
+    domain: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -214,6 +219,8 @@ pub struct UpscaleBatchResponse {
     output_format: String,
     output_root: String,
     engine_id: String,
+    intent: Option<String>,
+    domain: Option<String>,
     duration_ms: u128,
     reproducibility_status: String,
     runtime: UpscaleRuntime,
@@ -882,6 +889,23 @@ fn validated_output_format(value: &str) -> Result<String, String> {
     Ok(normalized)
 }
 
+fn validated_recipe_domain(engine_id: &str, domain: &str) -> Result<String, String> {
+    let supported = match engine_id {
+        LANCZOS_ENGINE_ID => matches!(
+            domain,
+            "photo" | "document-text" | "illustration-screen" | "archive"
+        ),
+        MFLUX_ENGINE_ID => domain == "photo",
+        _ => false,
+    };
+    if !supported {
+        return Err(format!(
+            "le moteur {engine_id} ne déclare pas le domaine {domain}"
+        ));
+    }
+    Ok(domain.to_string())
+}
+
 fn read_json_file<T: for<'de> Deserialize<'de>>(path: &Path, label: &str) -> Result<T, String> {
     let payload =
         fs::read_to_string(path).map_err(|error| format!("{label} inaccessible : {error}"))?;
@@ -1022,6 +1046,13 @@ fn build_new_batch_execution(request: &UpscaleBatchRequest) -> Result<BatchExecu
         .engine_id
         .as_deref()
         .ok_or_else(|| "moteur local manquant".to_string())?;
+    let domain = validated_recipe_domain(
+        engine_id,
+        request
+            .domain
+            .as_deref()
+            .ok_or_else(|| "domaine du profil manquant".to_string())?,
+    )?;
     let (interpreter, _) = resolve_runtime()?;
     let (intent, device, parameters, environment) =
         batch_engine_environment(&interpreter, engine_id)?;
@@ -1052,7 +1083,7 @@ fn build_new_batch_execution(request: &UpscaleBatchRequest) -> Result<BatchExecu
         "--intent".into(),
         intent.into(),
         "--domain".into(),
-        "photo".into(),
+        domain,
         "--output-root".into(),
         evidence_root
             .to_str()
@@ -1103,6 +1134,7 @@ fn build_resume_batch_execution(request: &UpscaleBatchRequest) -> Result<BatchEx
         || request.scale.is_some()
         || request.output_format.is_some()
         || request.engine_id.is_some()
+        || request.domain.is_some()
     {
         return Err("la reprise utilise exclusivement les réglages figés de la queue".into());
     }
@@ -1323,6 +1355,7 @@ fn run_upscale_blocking(
         .ok_or_else(|| "chemin de preuve non UTF-8".to_string())?;
     let scale = request.scale.to_string();
     let name_suffix = format!("--name-suffix=-upscaled-{}x", request.scale);
+    let domain = validated_recipe_domain(&request.engine_id, &request.domain)?;
     let (model, intent, device, dtype, parameters, environment) = match request.engine_id.as_str() {
         LANCZOS_ENGINE_ID => (
             LANCZOS_ENGINE_ID,
@@ -1365,7 +1398,7 @@ fn run_upscale_blocking(
         "--intent".to_string(),
         intent.to_string(),
         "--domain".to_string(),
-        "photo".to_string(),
+        domain,
         "--output-root".to_string(),
         evidence.to_string(),
         "--output-dir".to_string(),
@@ -1498,6 +1531,16 @@ fn run_upscale_blocking(
         .map_err(|error| format!("journal annoncé mais inaccessible : {error}"))?;
     require_path_below(&job_journal, &batch_directory, "le journal")?;
 
+    let recipe_intent = batch
+        .model_session
+        .recipe
+        .as_ref()
+        .map(|recipe| recipe.intent.clone());
+    let recipe_domain = batch
+        .model_session
+        .recipe
+        .as_ref()
+        .map(|recipe| recipe.domain.clone());
     let batch_runtime = batch
         .model_session
         .runtime
@@ -1536,6 +1579,9 @@ fn run_upscale_blocking(
         output_size_bytes,
         conflict_action: item.input.conflict_action,
         delivery_verification_status: delivery.verification_status,
+        engine_id: request.engine_id,
+        intent: recipe_intent,
+        domain: recipe_domain,
     })
 }
 
@@ -1559,6 +1605,17 @@ fn build_batch_response(
         .canonicalize()
         .map_err(|error| format!("journal de queue annoncé mais inaccessible : {error}"))?;
     require_path_below(&job_journal, &canonical_directory, "le journal")?;
+
+    let recipe_intent = batch
+        .model_session
+        .recipe
+        .as_ref()
+        .map(|recipe| recipe.intent.clone());
+    let recipe_domain = batch
+        .model_session
+        .recipe
+        .as_ref()
+        .map(|recipe| recipe.domain.clone());
 
     let runtime = if let Some(record) = batch.model_session.runtime.as_ref() {
         let resolved = record.resolved.as_ref();
@@ -1670,6 +1727,8 @@ fn build_batch_response(
         output_format: batch.delivery_spec.format,
         output_root: output_root.display().to_string(),
         engine_id: batch.model_id,
+        intent: recipe_intent,
+        domain: recipe_domain,
         duration_ms,
         reproducibility_status: batch
             .model_session
@@ -1884,6 +1943,19 @@ mod tests {
     }
 
     #[test]
+    fn rejects_a_profile_domain_not_declared_by_the_engine() {
+        assert_eq!(
+            validated_recipe_domain(LANCZOS_ENGINE_ID, "illustration-screen").unwrap(),
+            "illustration-screen"
+        );
+        assert!(
+            validated_recipe_domain(MFLUX_ENGINE_ID, "illustration-screen")
+                .unwrap_err()
+                .contains("ne déclare pas")
+        );
+    }
+
+    #[test]
     fn accepts_only_supported_image_extensions() {
         assert_eq!(image_extension(Path::new("photo.JPEG")).unwrap(), "jpeg");
         assert!(image_extension(Path::new("notes.txt")).is_err());
@@ -2052,6 +2124,7 @@ mod tests {
                 scale: 2,
                 output_format: "png".into(),
                 engine_id: LANCZOS_ENGINE_ID.into(),
+                domain: "illustration-screen".into(),
             },
             "test-operation".into(),
             Channel::new(|_| Ok(())),
@@ -2066,6 +2139,9 @@ mod tests {
         assert!(Path::new(&response.job_journal).is_file());
         assert_eq!(response.runtime.device.as_deref(), Some("cpu"));
         assert_eq!(response.output_format, "png");
+        assert_eq!(response.engine_id, LANCZOS_ENGINE_ID);
+        assert_eq!(response.intent.as_deref(), Some("faithful"));
+        assert_eq!(response.domain.as_deref(), Some("illustration-screen"));
         assert_eq!((response.output_width, response.output_height), (320, 240));
         assert!(
             response
@@ -2115,6 +2191,7 @@ mod tests {
                 scale: Some(2),
                 output_format: Some("png".into()),
                 engine_id: Some(LANCZOS_ENGINE_ID.into()),
+                domain: Some("document-text".into()),
                 resume_batch: None,
                 rerun_item_ids: Vec::new(),
             },
@@ -2131,6 +2208,8 @@ mod tests {
             (2, 0, 0)
         );
         assert_eq!(response.items.len(), 2);
+        assert_eq!(response.intent.as_deref(), Some("faithful"));
+        assert_eq!(response.domain.as_deref(), Some("document-text"));
         assert!(response.items.iter().all(|item| {
             item.status == "succeeded"
                 && item.attempt_count == 1

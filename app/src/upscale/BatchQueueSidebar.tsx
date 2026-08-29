@@ -1,12 +1,13 @@
 import { Button } from "@base-ui/react/button";
 import * as stylex from "@stylexjs/stylex";
-import { FolderOpen, ImagePlus, Play, RotateCcw } from "lucide-react";
+import { AlertTriangle, FolderOpen, ImagePlus, Play, RotateCcw } from "lucide-react";
 
 import { ActivitySpinner } from "../ActivitySpinner";
 import type { BatchProjection } from "./batchProjection";
 import { formatMegapixels } from "./batchProjection";
 import { batchQueueStyles as styles } from "./batchQueueStyles";
 import { fileName, formatBytes, formatDuration } from "./format";
+import { presetLabelForRecipe, type UpscalePresetId } from "./presets";
 import type {
   OutputFormat,
   PreparedImage,
@@ -14,6 +15,7 @@ import type {
   UpscaleBatchResult,
   UpscaleEngineId,
 } from "./types";
+import { UpscalePresetPicker } from "./UpscalePresetPicker";
 
 export function BatchQueueSidebar({
   busy,
@@ -21,6 +23,8 @@ export function BatchQueueSidebar({
   runtime,
   engineId,
   onEngineChange,
+  presetId,
+  onPresetSelect,
   scale,
   onScaleChange,
   outputFormat,
@@ -42,6 +46,8 @@ export function BatchQueueSidebar({
   runtime: RuntimeState;
   engineId: UpscaleEngineId;
   onEngineChange: (engine: UpscaleEngineId) => void;
+  presetId: UpscalePresetId;
+  onPresetSelect: (presetId: UpscalePresetId) => void;
   scale: 2 | 4;
   onScaleChange: (scale: 2 | 4) => void;
   outputFormat: OutputFormat;
@@ -63,8 +69,40 @@ export function BatchQueueSidebar({
       {!result ? (
         <>
           <div {...stylex.props(styles.settingsSection)}>
-            <span {...stylex.props(styles.fieldLabel)}>Moteur</span>
-            <div {...stylex.props(styles.optionStack)}>
+            <UpscalePresetPicker
+              disabled={busy}
+              engineProbes={runtime.status === "ready" ? runtime.probe.engines : []}
+              onSelect={onPresetSelect}
+              presetId={presetId}
+            />
+          </div>
+          <div {...stylex.props(styles.settingsSection)}>
+            <span {...stylex.props(styles.fieldLabel)}>Facteur</span>
+            <div {...stylex.props(styles.segmented)}>
+              {([2, 4] as const).map((value) => (
+                <button
+                  key={value}
+                  {...stylex.props(styles.segment, scale === value && styles.segmentSelected)}
+                  type="button"
+                  onClick={() => onScaleChange(value)}
+                  disabled={busy}
+                >
+                  {value}×
+                </button>
+              ))}
+            </div>
+          </div>
+          <details {...stylex.props(styles.advancedDetails)}>
+            <summary {...stylex.props(styles.advancedSummary)}>
+              <span>Moteur exact</span>
+              <span {...stylex.props(styles.advancedSummaryMeta)}>
+                {runtime.status === "ready"
+                  ? (runtime.probe.engines.find((engine) => engine.engineId === engineId)?.label ??
+                    "Indisponible")
+                  : "Vérification…"}
+              </span>
+            </summary>
+            <div {...stylex.props(styles.advancedBody, styles.optionStack)}>
               {(runtime.status === "ready" ? runtime.probe.engines : []).map((engine) => (
                 <label
                   key={engine.engineId}
@@ -92,23 +130,17 @@ export function BatchQueueSidebar({
                 </label>
               ))}
             </div>
-          </div>
-          <div {...stylex.props(styles.settingsSection)}>
-            <span {...stylex.props(styles.fieldLabel)}>Facteur</span>
-            <div {...stylex.props(styles.segmented)}>
-              {([2, 4] as const).map((value) => (
-                <button
-                  key={value}
-                  {...stylex.props(styles.segment, scale === value && styles.segmentSelected)}
-                  type="button"
-                  onClick={() => onScaleChange(value)}
-                  disabled={busy}
-                >
-                  {value}×
-                </button>
-              ))}
-            </div>
-          </div>
+          </details>
+          {engineId === "mflux-seedvr2-3b" ? (
+            <p {...stylex.props(styles.engineWarning)}>
+              <AlertTriangle aria-hidden="true" size={15} />
+              <span>
+                Expérimental : ce moteur peut inventer textures, texte, visages ou structures. La
+                preuve enregistre le moteur et l’intention réellement utilisés, sans repli
+                silencieux.
+              </span>
+            </p>
+          ) : null}
           <div {...stylex.props(styles.settingsSection)}>
             <label {...stylex.props(styles.fieldLabel)} htmlFor="batch-format">
               Format de sortie
@@ -198,6 +230,12 @@ export function BatchQueueSidebar({
                 <dt {...stylex.props(styles.factLabel)}>Moteur</dt>
                 <dd {...stylex.props(styles.factValue)}>
                   {result.engineId === "lanczos" ? "Lanczos CPU" : "SeedVR2 / MLX"}
+                </dd>
+              </div>
+              <div {...stylex.props(styles.factRow)}>
+                <dt {...stylex.props(styles.factLabel)}>Profil</dt>
+                <dd {...stylex.props(styles.factValue)}>
+                  {presetLabelForRecipe(result.engineId, result.domain)}
                 </dd>
               </div>
               <div {...stylex.props(styles.factRow)}>

@@ -14,7 +14,9 @@ import {
 
 import { ActivitySpinner } from "../ActivitySpinner";
 import { fileName, formatBytes, formatDuration } from "./format";
+import { presetLabelForRecipe, type UpscalePresetId } from "./presets";
 import type { OutputFormat, UpscaleEngineId, UpscaleEngineProbe, UpscaleResult } from "./types";
+import { UpscalePresetPicker } from "./UpscalePresetPicker";
 import { upscaleStyles as styles } from "./upscaleStyles";
 
 interface ExpectedDimensions {
@@ -33,10 +35,12 @@ interface UpscaleSettingsProps {
   isRunning: boolean;
   onChooseDestination: () => void;
   onCreateAnother: () => void;
+  onPresetSelect: (presetId: UpscalePresetId) => void;
   onReveal: () => void;
   onRun: () => void;
   outputFormat: OutputFormat;
   outputRoot: string | null;
+  presetId: UpscalePresetId;
   result: UpscaleResult | null;
   scale: 2 | 4;
   setOutputFormat: (format: OutputFormat) => void;
@@ -55,10 +59,12 @@ export function UpscaleSettings({
   isRunning,
   onChooseDestination,
   onCreateAnother,
+  onPresetSelect,
   onReveal,
   onRun,
   outputFormat,
   outputRoot,
+  presetId,
   result,
   scale,
   setOutputFormat,
@@ -81,6 +87,15 @@ export function UpscaleSettings({
           : "Un réglage simple, une destination locale, puis le moteur produit le fichier."}
       </p>
 
+      <div {...stylex.props(styles.settingSection)}>
+        <UpscalePresetPicker
+          disabled={locked}
+          engineProbes={engineProbes}
+          onSelect={onPresetSelect}
+          presetId={presetId}
+        />
+      </div>
+
       <fieldset {...stylex.props(styles.settingSection, styles.settingFieldset)} disabled={locked}>
         <legend {...stylex.props(styles.settingLabel)}>Facteur d’agrandissement</legend>
         <div {...stylex.props(styles.segment)}>
@@ -102,62 +117,74 @@ export function UpscaleSettings({
         </p>
       </fieldset>
 
-      <fieldset {...stylex.props(styles.settingSection, styles.settingFieldset)} disabled={locked}>
-        <legend {...stylex.props(styles.settingLabel)}>Moteur</legend>
-        <div {...stylex.props(styles.enginePicker)}>
-          {(
-            [
-              {
-                id: "lanczos",
-                name: "Fidèle",
-                meta: "Lanczos · CPU",
-                Icon: Cpu,
-              },
-              {
-                id: "mflux-seedvr2-3b",
-                name: "Détails IA",
-                meta: "SeedVR2 · MLX",
-                Icon: Sparkles,
-              },
-            ] as const
-          ).map(({ id, name, meta, Icon }) => {
-            const probe = engineProbes.find((engine) => engine.engineId === id);
-            const unavailable = !probe?.available;
-            return (
-              <Button
-                key={id}
-                {...stylex.props(styles.engineChoice, engineId === id && styles.engineChoiceActive)}
-                aria-pressed={engineId === id}
-                disabled={locked || unavailable}
-                onClick={() => setEngineId(id)}
-              >
-                <Icon aria-hidden="true" size={17} />
-                <span {...stylex.props(styles.engineChoiceCopy)}>
-                  <span {...stylex.props(styles.engineChoiceName)}>{name}</span>
-                  <span {...stylex.props(styles.engineChoiceMeta)}>{meta}</span>
-                </span>
-              </Button>
-            );
-          })}
-        </div>
-        <p {...stylex.props(styles.settingHint)}>
-          {selectedEngine?.detail ?? "Vérification des moteurs locaux en cours…"}
+      <details {...stylex.props(styles.advancedDetails)}>
+        <summary {...stylex.props(styles.advancedSummary)}>
+          <span>Moteur exact</span>
+          <span {...stylex.props(styles.advancedSummaryMeta)}>
+            {selectedEngine?.label ?? "Vérification…"}
+          </span>
+        </summary>
+        <fieldset {...stylex.props(styles.advancedBody, styles.settingFieldset)} disabled={locked}>
+          <legend {...stylex.props(styles.visuallyHidden)}>Choisir le moteur exact</legend>
+          <div {...stylex.props(styles.enginePicker)}>
+            {(
+              [
+                {
+                  id: "lanczos",
+                  name: "Fidèle",
+                  meta: "Lanczos · CPU",
+                  Icon: Cpu,
+                },
+                {
+                  id: "mflux-seedvr2-3b",
+                  name: "Détails IA",
+                  meta: "SeedVR2 · MLX",
+                  Icon: Sparkles,
+                },
+              ] as const
+            ).map(({ id, name, meta, Icon }) => {
+              const probe = engineProbes.find((engine) => engine.engineId === id);
+              const unavailable = !probe?.available;
+              return (
+                <Button
+                  key={id}
+                  {...stylex.props(
+                    styles.engineChoice,
+                    engineId === id && styles.engineChoiceActive,
+                  )}
+                  aria-pressed={engineId === id}
+                  disabled={locked || unavailable}
+                  onClick={() => setEngineId(id)}
+                >
+                  <Icon aria-hidden="true" size={17} />
+                  <span {...stylex.props(styles.engineChoiceCopy)}>
+                    <span {...stylex.props(styles.engineChoiceName)}>{name}</span>
+                    <span {...stylex.props(styles.engineChoiceMeta)}>{meta}</span>
+                  </span>
+                </Button>
+              );
+            })}
+          </div>
+          <p {...stylex.props(styles.settingHint)}>
+            {selectedEngine?.detail ?? "Vérification des moteurs locaux en cours…"}
+          </p>
+          {mlxEngine && !mlxEngine.available ? (
+            <p {...stylex.props(styles.engineUnavailable)}>
+              MLX indisponible sur cette session : {mlxEngine.detail}
+            </p>
+          ) : null}
+        </fieldset>
+      </details>
+
+      {engineId === "mflux-seedvr2-3b" ? (
+        <p {...stylex.props(styles.engineWarning)}>
+          <AlertTriangle aria-hidden="true" size={15} />
+          <span>
+            Expérimental : ce moteur peut inventer textures, texte, visages ou structures. La preuve
+            enregistre le moteur et l’intention réellement utilisés, sans repli silencieux.
+          </span>
         </p>
-        {mlxEngine && !mlxEngine.available ? (
-          <p {...stylex.props(styles.engineUnavailable)}>
-            MLX indisponible sur cette session : {mlxEngine.detail}
-          </p>
-        ) : null}
-        {engineId === "mflux-seedvr2-3b" ? (
-          <p {...stylex.props(styles.engineWarning)}>
-            <AlertTriangle aria-hidden="true" size={15} />
-            <span>
-              Expérimental : ce moteur peut inventer textures, texte, visages ou structures. Une
-              version Lanczos fidèle reste conservée dans la preuve.
-            </span>
-          </p>
-        ) : null}
-      </fieldset>
+      ) : null}
 
       <fieldset {...stylex.props(styles.settingSection, styles.settingFieldset)} disabled={locked}>
         <legend {...stylex.props(styles.settingLabel)}>Format du fichier</legend>
@@ -252,6 +279,10 @@ export function UpscaleSettings({
             </dd>
             <dt {...stylex.props(styles.resultTerm)}>Durée</dt>
             <dd {...stylex.props(styles.resultValue)}>{formatDuration(result.durationMs)}</dd>
+            <dt {...stylex.props(styles.resultTerm)}>Profil</dt>
+            <dd {...stylex.props(styles.resultValue)}>
+              {presetLabelForRecipe(result.engineId, result.domain)} · {result.intent ?? "inconnu"}
+            </dd>
             <dt {...stylex.props(styles.resultTerm)}>Runtime</dt>
             <dd {...stylex.props(styles.resultValue)}>
               {result.runtime.runtimeId ?? result.runtime.provider ?? "Lanczos CPU"}

@@ -3,7 +3,11 @@
 Application Tauri 2 locale pour agrandir une image depuis un Mac sans passer par le terminal.
 L’écran principal accepte un glisser-déposer, prépare une sortie 2× ou 4× avec Lanczos CPU,
 annonce son nom et ses dimensions, livre en PNG/JPEG/WebP/TIFF, affiche l’avant/après et conserve
-le journal de preuve. La queue locale accepte plusieurs images, affiche des vignettes et une
+le journal de preuve. Trois profils orientés contenu rendent la recette explicite : `Fidèle` et
+`Texte / illustration` utilisent la lane déterministe Lanczos avec leur domaine enregistré ;
+`Photo` n’est sélectionnable que si le moteur SeedVR2 MLX/Metal expérimental est réellement
+disponible. Le moteur exact reste visible dans les options avancées et aucun repli silencieux
+n’est autorisé. La queue locale accepte plusieurs images, affiche des vignettes et une
 projection géométrique du lot, permet de réordonner les sources, reste annulable, reprend après
 interruption ou redémarrage et permet de retenter un échec précis. Le viewer U0 reste disponible
 pour inventorier les sessions, journaux et workspaces locaux. Les vérifications, lectures,
@@ -56,6 +60,7 @@ Le source gate racine `scripts/check-local.sh` rejoue le contrôle frontend, `ca
 documentées et refuse les versions futures inconnues.
 
 Le pont d’upscale renvoie un résultat typé contenant les sorties livrées, leurs dimensions, poids,
-formats, états de vérification, le runtime résolu, la durée, les métriques et le journal. `cargo
-test` exécute aussi la vraie lane Lanczos, une queue de deux images et son rechargement depuis les
-preuves quand le `.venv` du projet est disponible.
+formats, états de vérification, le profil, l’intention et le domaine de recette, le moteur et le
+runtime résolus, la durée, les métriques et le journal. `cargo test` exécute aussi la vraie lane
+Lanczos, une queue de deux images et son rechargement depuis les preuves quand le `.venv` du
+projet est disponible.

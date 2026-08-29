@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ActivitySpinner } from "../ActivitySpinner";
 import { isTauriRuntime } from "../evidence/io";
-import { batchProgressOutcome } from "./batchProgress";
 import { batchProjection } from "./batchProjection";
 import { moveBatchImage } from "./batchOrder";
 import { BatchQueuePane } from "./BatchQueuePane";
@@ -15,31 +14,26 @@ import {
   chooseBatchDirectory,
   chooseInputImages,
   chooseOutputDirectory,
-  executeUpscaleBatch,
   inspectUpscaleBatch,
   probeRuntime,
   revealOutput,
 } from "./io";
 import { batchQueueStyles as styles } from "./batchQueueStyles";
 import { useBatchImageSelection } from "./useBatchImageSelection";
+import {
+  batchQueueErrorMessage,
+  LAST_BATCH_KEY,
+  type QueueState,
+  useBatchRunRequest,
+} from "./useBatchRunRequest";
+import { useUpscalePresetSelection } from "./useUpscalePresetSelection";
 import type {
   OutputFormat,
   RuntimeState,
   UpscaleBatchResult,
   UpscaleEngineProbe,
-  UpscaleEngineId,
   UpscaleProgressEvent,
 } from "./types";
-
-const LAST_BATCH_KEY = "raster-upscale:last-batch";
-
-type QueueState = "idle" | "preparing" | "running" | "cancelling";
-
-function errorMessage(reason: unknown): string {
-  if (reason instanceof Error) return reason.message;
-  if (typeof reason === "string") return reason;
-  return "La queue locale a échoué sans détail exploitable.";
-}
 
 function useRuntimeState(tauri: boolean): RuntimeState {
   const [runtime, setRuntime] = useState<RuntimeState>(
@@ -60,7 +54,9 @@ function useRuntimeState(tauri: boolean): RuntimeState {
         );
       })
       .catch((reason: unknown) => {
-        if (!cancelled) setRuntime({ status: "unavailable", detail: errorMessage(reason) });
+        if (!cancelled) {
+          setRuntime({ status: "unavailable", detail: batchQueueErrorMessage(reason) });
+        }
       });
     return () => {
       cancelled = true;
@@ -94,11 +90,11 @@ export function BatchQueueScreen() {
   const runtime = useRuntimeState(tauri);
   const [state, setState] = useState<QueueState>("idle");
   const [scale, setScale] = useState<2 | 4>(2);
-  const [engineId, setEngineId] = useState<UpscaleEngineId>("lanczos");
+  const { engineId, preset, presetId, selectEngine, selectPreset } = useUpscalePresetSelection();
   const [outputFormat, setOutputFormat] = useState<OutputFormat>("png");
   const [outputRoot, setOutputRoot] = useState<string | null>(null);
   const [result, setResult] = useState<UpscaleBatchResult | null>(null);
-  const operationId = useRef<string | null>(null);
+  const [operationId, setOperationId] = useState<string | null>(null);
   const [progress, setProgress] = useState<UpscaleProgressEvent | null>(null);
   const [error, setError] = useState<string | null>(null);
   const busy = state === "running" || state === "cancelling" || state === "preparing";
@@ -141,7 +137,7 @@ export function BatchQueueScreen() {
     try {
       await addNativePaths(await chooseInputImages());
     } catch (reason) {
-      setError(errorMessage(reason));
+      setError(batchQueueErrorMessage(reason));
     }
   }, [addNativePaths, tauri]);
 
@@ -152,93 +148,40 @@ export function BatchQueueScreen() {
       if (path) setOutputRoot(path);
       return path;
     } catch (reason) {
-      setError(errorMessage(reason));
+      setError(batchQueueErrorMessage(reason));
       return null;
     }
   }, [tauri]);
 
-  const runRequest = useCallback(
-    async (resumeBatch?: string, rerunItemIds: string[] = []) => {
-      if (!tauri || busy) return;
-      let request;
-      if (resumeBatch) {
-        request = { resumeBatch, rerunItemIds } as const;
-      } else {
-        if (!images.length) return;
-        const destination = outputRoot ?? (await chooseDestination());
-        if (!destination) return;
-        request = {
-          inputPaths: images.map((image) => image.path),
-          outputRoot: destination,
-          scale,
-          outputFormat,
-          engineId,
-        } as const;
-      }
-      const nextOperationId = crypto.randomUUID();
-      setState("running");
-      operationId.current = nextOperationId;
-      setError(null);
-      setProgress({
-        operationId: nextOperationId,
-        event: "started",
-        phase: "launch",
-        current: null,
-        total: null,
-        unit: null,
-        elapsedSeconds: 0,
-        phaseElapsedSeconds: 0,
-        etaSeconds: null,
-        etaIsEstimate: false,
-        message: "Préparation de la queue locale",
-      });
-      try {
-        const nextResult = await executeUpscaleBatch(request, nextOperationId, (nextProgress) => {
-          setProgress(nextProgress);
-          const outcome = batchProgressOutcome(nextProgress.message);
-          if (!outcome) return;
-          setResult((current) =>
-            current
-              ? {
-                  ...current,
-                  items: current.items.map((item) =>
-                    item.itemId === outcome.itemId
-                      ? {
-                          ...item,
-                          status: outcome.status,
-                          error: outcome.status === "succeeded" ? null : item.error,
-                          attemptCount: item.attemptCount + 1,
-                        }
-                      : item,
-                  ),
-                }
-              : current,
-          );
-        });
-        setResult(nextResult);
-        setImages([]);
-        window.localStorage.setItem(LAST_BATCH_KEY, nextResult.batchDirectory);
-      } catch (reason) {
-        setError(errorMessage(reason));
-      } finally {
-        setState("idle");
-        operationId.current = null;
-      }
-    },
-    [busy, chooseDestination, engineId, images, outputFormat, outputRoot, scale, setImages, tauri],
-  );
+  const runRequest = useBatchRunRequest({
+    busy,
+    chooseDestination,
+    domain: preset.domain,
+    engineId,
+    images,
+    setOperationId,
+    outputFormat,
+    outputRoot,
+    scale,
+    setError,
+    setImages,
+    setProgress,
+    setResult,
+    setState,
+    tauri,
+  });
 
   const cancel = useCallback(async () => {
-    if (!operationId.current || state !== "running") return;
+    if (!operationId || state !== "running") return;
     setState("cancelling");
     try {
-      const accepted = await cancelUpscale(operationId.current);
+      const accepted = await cancelUpscale(operationId);
       if (!accepted) setError("Le traitement local était déjà terminé.");
     } catch (reason) {
-      setError(errorMessage(reason));
+      setError(batchQueueErrorMessage(reason));
       setState("running");
     }
-  }, [state]);
+  }, [operationId, state]);
 
   const openBatch = useCallback(async () => {
     if (!tauri || busy) return;
@@ -251,7 +194,7 @@ export function BatchQueueScreen() {
       setError(null);
       window.localStorage.setItem(LAST_BATCH_KEY, inspected.batchDirectory);
     } catch (reason) {
-      setError(errorMessage(reason));
+      setError(batchQueueErrorMessage(reason));
     }
   }, [busy, setImages, tauri]);
 
@@ -349,7 +292,7 @@ export function BatchQueueScreen() {
             setImages((current) => moveBatchImage(current, path, direction))
           }
           onReveal={(path) =>
-            void revealOutput(path).catch((reason) => setError(errorMessage(reason)))
+            void revealOutput(path).catch((reason) => setError(batchQueueErrorMessage(reason)))
           }
           onRetry={(itemId) => {
             if (result) void runRequest(result.batchDirectory, [itemId]);
@@ -361,7 +304,9 @@ export function BatchQueueScreen() {
           images={images}
           runtime={runtime}
           engineId={engineId}
-          onEngineChange={setEngineId}
+          onEngineChange={selectEngine}
+          presetId={presetId}
+          onPresetSelect={selectPreset}
           scale={scale}
           onScaleChange={setScale}
           outputFormat={outputFormat}

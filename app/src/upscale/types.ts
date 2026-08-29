@@ -17,6 +17,13 @@ export interface RuntimeProbe {
 }
 
 export type UpscaleEngineId = "lanczos" | "mflux-seedvr2-3b";
+export type UpscaleIntent = "faithful" | "restore" | "creative-experimental";
+export type UpscaleDomain =
+  | "photo"
+  | "portrait"
+  | "document-text"
+  | "illustration-screen"
+  | "archive";
 
 export interface UpscaleEngineProbe {
   engineId: UpscaleEngineId;
@@ -56,6 +63,9 @@ export interface UpscaleResult {
   outputSizeBytes: number;
   conflictAction: "use" | "rename" | "overwrite";
   deliveryVerificationStatus: string;
+  engineId: UpscaleEngineId;
+  intent: UpscaleIntent | null;
+  domain: UpscaleDomain | null;
 }
 
 export type OutputFormat = "png" | "jpeg" | "webp" | "tiff";
@@ -66,6 +76,7 @@ export interface UpscaleRequest {
   scale: 2 | 4;
   outputFormat: OutputFormat;
   engineId: UpscaleEngineId;
+  domain: UpscaleDomain;
 }
 
 export type UpscaleBatchStatus = "succeeded" | "partial" | "interrupted" | "failed";
@@ -98,6 +109,8 @@ export interface UpscaleBatchResult {
   outputFormat: OutputFormat;
   outputRoot: string;
   engineId: UpscaleEngineId;
+  intent: UpscaleIntent | null;
+  domain: UpscaleDomain | null;
   durationMs: number;
   reproducibilityStatus: string;
   runtime: UpscaleRuntime;
@@ -114,6 +127,7 @@ export interface NewUpscaleBatchRequest {
   scale: 2 | 4;
   outputFormat: OutputFormat;
   engineId: UpscaleEngineId;
+  domain: UpscaleDomain;
   resumeBatch?: never;
   rerunItemIds?: never;
 }
@@ -124,6 +138,7 @@ export interface ResumeUpscaleBatchRequest {
   scale?: never;
   outputFormat?: never;
   engineId?: never;
+  domain?: never;
   resumeBatch: string;
   rerunItemIds: string[];
 }
