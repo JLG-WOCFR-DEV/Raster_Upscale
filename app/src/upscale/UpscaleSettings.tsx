@@ -1,6 +1,7 @@
 import { Button } from "@base-ui/react/button";
 import * as stylex from "@stylexjs/stylex";
 import {
+  AlertTriangle,
   CheckCircle2,
   Cpu,
   FileImage,
@@ -9,10 +10,11 @@ import {
   LoaderCircle,
   RotateCcw,
   ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 
 import { fileName, formatBytes, formatDuration } from "./format";
-import type { OutputFormat, UpscaleResult } from "./types";
+import type { OutputFormat, UpscaleEngineId, UpscaleEngineProbe, UpscaleResult } from "./types";
 import { upscaleStyles as styles } from "./upscaleStyles";
 
 interface ExpectedDimensions {
@@ -24,6 +26,8 @@ interface ExpectedDimensions {
 interface UpscaleSettingsProps {
   actionDisabled: boolean;
   actionExplanation: string | null;
+  engineId: UpscaleEngineId;
+  engineProbes: UpscaleEngineProbe[];
   expectedDimensions: ExpectedDimensions | null;
   expectedOutputName: string | null;
   isRunning: boolean;
@@ -36,6 +40,7 @@ interface UpscaleSettingsProps {
   result: UpscaleResult | null;
   scale: 2 | 4;
   setOutputFormat: (format: OutputFormat) => void;
+  setEngineId: (engineId: UpscaleEngineId) => void;
   setScale: (scale: 2 | 4) => void;
   tauri: boolean;
 }
@@ -43,6 +48,8 @@ interface UpscaleSettingsProps {
 export function UpscaleSettings({
   actionDisabled,
   actionExplanation,
+  engineId,
+  engineProbes,
   expectedDimensions,
   expectedOutputName,
   isRunning,
@@ -55,10 +62,13 @@ export function UpscaleSettings({
   result,
   scale,
   setOutputFormat,
+  setEngineId,
   setScale,
   tauri,
 }: UpscaleSettingsProps) {
   const locked = isRunning || Boolean(result);
+  const selectedEngine = engineProbes.find((engine) => engine.engineId === engineId);
+  const mlxEngine = engineProbes.find((engine) => engine.engineId === "mflux-seedvr2-3b");
 
   return (
     <aside {...stylex.props(styles.settings)} aria-label="Réglages de l’upscale">
@@ -90,6 +100,63 @@ export function UpscaleSettings({
             ? "Rapide, idéal pour doubler la définition."
             : "Quatre fois plus large et plus haut."}
         </p>
+      </fieldset>
+
+      <fieldset {...stylex.props(styles.settingSection, styles.settingFieldset)} disabled={locked}>
+        <legend {...stylex.props(styles.settingLabel)}>Moteur</legend>
+        <div {...stylex.props(styles.enginePicker)}>
+          {(
+            [
+              {
+                id: "lanczos",
+                name: "Fidèle",
+                meta: "Lanczos · CPU",
+                Icon: Cpu,
+              },
+              {
+                id: "mflux-seedvr2-3b",
+                name: "Détails IA",
+                meta: "SeedVR2 · MLX",
+                Icon: Sparkles,
+              },
+            ] as const
+          ).map(({ id, name, meta, Icon }) => {
+            const probe = engineProbes.find((engine) => engine.engineId === id);
+            const unavailable = !probe?.available;
+            return (
+              <Button
+                key={id}
+                {...stylex.props(styles.engineChoice, engineId === id && styles.engineChoiceActive)}
+                aria-pressed={engineId === id}
+                disabled={locked || unavailable}
+                onClick={() => setEngineId(id)}
+              >
+                <Icon aria-hidden="true" size={17} />
+                <span {...stylex.props(styles.engineChoiceCopy)}>
+                  <span {...stylex.props(styles.engineChoiceName)}>{name}</span>
+                  <span {...stylex.props(styles.engineChoiceMeta)}>{meta}</span>
+                </span>
+              </Button>
+            );
+          })}
+        </div>
+        <p {...stylex.props(styles.settingHint)}>
+          {selectedEngine?.detail ?? "Vérification des moteurs locaux en cours…"}
+        </p>
+        {mlxEngine && !mlxEngine.available ? (
+          <p {...stylex.props(styles.engineUnavailable)}>
+            MLX indisponible sur cette session : {mlxEngine.detail}
+          </p>
+        ) : null}
+        {engineId === "mflux-seedvr2-3b" ? (
+          <p {...stylex.props(styles.engineWarning)}>
+            <AlertTriangle aria-hidden="true" size={15} />
+            <span>
+              Expérimental : ce moteur peut inventer textures, texte, visages ou structures. Une
+              version Lanczos fidèle reste conservée dans la preuve.
+            </span>
+          </p>
+        ) : null}
       </fieldset>
 
       <fieldset {...stylex.props(styles.settingSection, styles.settingFieldset)} disabled={locked}>
@@ -142,18 +209,6 @@ export function UpscaleSettings({
         </Button>
         <p {...stylex.props(styles.settingHint)}>
           L’original n’est jamais remplacé. Si ce nom existe déjà, un numéro est ajouté.
-        </p>
-      </div>
-
-      <div {...stylex.props(styles.settingSection)}>
-        <div {...stylex.props(styles.settingLabel)}>Moteur</div>
-        <div {...stylex.props(styles.engineRow)}>
-          <Cpu {...stylex.props(styles.engineIcon)} aria-hidden="true" size={17} />
-          <span {...stylex.props(styles.engineName)}>Lanczos · CPU</span>
-          <span {...stylex.props(styles.engineMeta)}>macOS · uint8 · local</span>
-        </div>
-        <p {...stylex.props(styles.settingHint)}>
-          Compatible avec tous les Mac. L’optimisation Apple/MLX viendra comme moteur séparé.
         </p>
       </div>
 

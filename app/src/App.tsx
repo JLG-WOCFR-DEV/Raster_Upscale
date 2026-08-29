@@ -460,7 +460,7 @@ function AppTopbar({
         <h1 {...stylex.props(styles.pageTitle)}>{SCREEN_COPY[screen].title}</h1>
         <div {...stylex.props(styles.pageContext)}>
           {screen === "upscale"
-            ? "Glisser-déposer · Lanczos CPU · sortie locale"
+            ? "Glisser-déposer · moteur explicite · sortie locale"
             : index
               ? `${index.rootLabel} · lu ${formatDate(index.scannedAt)}`
               : "Aucune racine locale"}

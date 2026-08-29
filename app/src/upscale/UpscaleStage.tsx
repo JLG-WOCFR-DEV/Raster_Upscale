@@ -1,6 +1,7 @@
 import { Button } from "@base-ui/react/button";
 import * as stylex from "@stylexjs/stylex";
 import { CircleStop, LoaderCircle, X } from "lucide-react";
+import { useEffect, useState } from "react";
 
 import { formatBytes, formatProgressDuration, progressPercentage, progressPhase } from "./format";
 import type { ImageSource, UpscaleProgressEvent } from "./types";
@@ -31,6 +32,7 @@ interface UpscaleStageProps {
   resultScale: 2 | 4 | null;
   scale: 2 | 4;
   source: ImageSource;
+  startedAtMs: number | null;
 }
 
 function ImagePreview({
@@ -82,9 +84,20 @@ export function UpscaleStage({
   resultScale,
   scale,
   source,
+  startedAtMs,
 }: UpscaleStageProps) {
+  const [clockMs, setClockMs] = useState(() => Date.now());
+  useEffect(() => {
+    if (!isRunning || startedAtMs === null) return;
+    const timer = window.setInterval(() => setClockMs(Date.now()), 1_000);
+    return () => window.clearInterval(timer);
+  }, [isRunning, startedAtMs]);
   const phase = progressPhase(progress?.phase ?? null);
   const percentage = progressPercentage(progress?.current ?? null, progress?.total ?? null);
+  const elapsedSeconds = Math.max(
+    progress?.elapsedSeconds ?? 0,
+    startedAtMs === null ? 0 : (clockMs - startedAtMs) / 1_000,
+  );
 
   return (
     <div {...stylex.props(styles.stage)}>
@@ -150,9 +163,9 @@ export function UpscaleStage({
                 {percentage === null ? "Étape en cours" : `${percentage} %`}
               </span>
               <span>
-                {progress?.elapsedSeconds === null
+                {startedAtMs === null && progress?.elapsedSeconds === null
                   ? "Temps en cours de mesure"
-                  : `${formatProgressDuration(progress?.elapsedSeconds ?? 0)} écoulées`}
+                  : `${formatProgressDuration(elapsedSeconds)} écoulées`}
                 {progress?.etaIsEstimate && progress.etaSeconds !== null
                   ? ` · encore ≈ ${formatProgressDuration(progress.etaSeconds)}`
                   : ""}

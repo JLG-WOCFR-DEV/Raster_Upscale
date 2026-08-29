@@ -33,6 +33,7 @@ import type {
   ImageSource,
   OutputFormat,
   RuntimeState,
+  UpscaleEngineId,
   UpscaleProgressEvent,
   UpscaleSession,
 } from "./types";
@@ -201,6 +202,7 @@ function DropSurface({
 
 function useUpscaleExecution({
   chooseDestination,
+  engineId,
   outputFormat,
   outputRoot,
   runtime,
@@ -211,6 +213,7 @@ function useUpscaleExecution({
   tauri,
 }: {
   chooseDestination: () => Promise<string | null>;
+  engineId: UpscaleEngineId;
   outputFormat: OutputFormat;
   outputRoot: string | null;
   runtime: RuntimeState;
@@ -264,6 +267,7 @@ function useUpscaleExecution({
       outputRoot: destination,
       scale,
       operationId,
+      startedAtMs: Date.now(),
       progress,
       cancelRequested: false,
     });
@@ -274,6 +278,7 @@ function useUpscaleExecution({
           outputRoot: destination,
           scale,
           outputFormat,
+          engineId,
         },
         operationId,
         (nextProgress) => {
@@ -309,6 +314,7 @@ function useUpscaleExecution({
     }
   }, [
     chooseDestination,
+    engineId,
     outputFormat,
     outputRoot,
     runtime,
@@ -357,6 +363,7 @@ export function UpscaleScreen() {
   const [session, setSession] = useState<UpscaleSession>({ status: "empty" });
   const runtime = useRuntimeState(tauri);
   const [scale, setScale] = useState<2 | 4>(2);
+  const [engineId, setEngineId] = useState<UpscaleEngineId>("lanczos");
   const [outputFormat, setOutputFormat] = useState<OutputFormat>("png");
   const [outputRoot, setOutputRoot] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -442,6 +449,7 @@ export function UpscaleScreen() {
 
   const { cancel, run } = useUpscaleExecution({
     chooseDestination,
+    engineId,
     outputFormat,
     outputRoot,
     runtime,
@@ -479,13 +487,19 @@ export function UpscaleScreen() {
     ? outputFileName(source.image.fileName, scale, outputFormat)
     : null;
   const expectedDimensions = scaledDimensions(inputDimensions, scale);
-  const actionDisabled = !tauri || runtime.status !== "ready" || isRunning;
+  const engineProbes = runtime.status === "ready" ? runtime.probe.engines : [];
+  const selectedEngine = engineProbes.find((engine) => engine.engineId === engineId);
+  const actionDisabled =
+    !tauri || runtime.status !== "ready" || !selectedEngine?.available || isRunning;
   const actionExplanation = useMemo(() => {
     if (!tauri) return "Le traitement réel est disponible dans l’app macOS.";
     if (runtime.status === "checking") return "Vérification du runtime local en cours…";
     if (runtime.status === "unavailable") return runtime.detail;
+    if (!selectedEngine?.available) {
+      return selectedEngine?.detail ?? "Ce moteur n’est pas disponible sur ce Mac.";
+    }
     return null;
-  }, [runtime, tauri]);
+  }, [runtime, selectedEngine, tauri]);
 
   const runtimeLabel =
     runtime.status === "ready"
@@ -549,6 +563,7 @@ export function UpscaleScreen() {
             outputDimensions={outputDimensions}
             outputSource={outputSource}
             progress={session.status === "running" ? session.progress : null}
+            startedAtMs={session.status === "running" ? session.startedAtMs : null}
             resultScale={result?.scale ?? null}
             scale={scale}
             source={source}
@@ -557,6 +572,8 @@ export function UpscaleScreen() {
           <UpscaleSettings
             actionDisabled={actionDisabled}
             actionExplanation={actionExplanation}
+            engineId={engineId}
+            engineProbes={engineProbes}
             expectedDimensions={expectedDimensions}
             expectedOutputName={expectedOutputName}
             isRunning={isRunning}
@@ -571,6 +588,7 @@ export function UpscaleScreen() {
             result={result}
             scale={scale}
             setOutputFormat={setOutputFormat}
+            setEngineId={setEngineId}
             setScale={setScale}
             tauri={tauri}
           />

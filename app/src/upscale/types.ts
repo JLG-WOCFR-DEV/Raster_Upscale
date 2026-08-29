@@ -11,6 +11,21 @@ export interface RuntimeProbe {
   interpreter: string | null;
   source: string | null;
   detail: string;
+  engines: UpscaleEngineProbe[];
+}
+
+export type UpscaleEngineId = "lanczos" | "mflux-seedvr2-3b";
+
+export interface UpscaleEngineProbe {
+  engineId: UpscaleEngineId;
+  label: string;
+  available: boolean;
+  experimental: boolean;
+  runtimeId: string;
+  provider: string;
+  device: string;
+  dtype: string;
+  detail: string;
 }
 
 export interface UpscaleRuntime {
@@ -48,6 +63,7 @@ export interface UpscaleRequest {
   outputRoot: string;
   scale: 2 | 4;
   outputFormat: OutputFormat;
+  engineId: UpscaleEngineId;
 }
 
 export interface UpscaleProgressEvent {
@@ -80,6 +96,7 @@ export type UpscaleSession =
       outputRoot: string;
       scale: 2 | 4;
       operationId: string;
+      startedAtMs: number;
       progress: UpscaleProgressEvent;
       cancelRequested: boolean;
       cancelError?: string;

@@ -13,7 +13,10 @@ const PROGRESS_PHASES: Record<string, { label: string; detail: string }> = {
   "batch-files": { label: "Traitement", detail: "Préparation de l’image et de sa sortie." },
   "model-load": { label: "Moteur local", detail: "Initialisation du moteur sur ce Mac." },
   prepare: { label: "Préparation", detail: "Lecture et normalisation de l’image source." },
-  inference: { label: "Agrandissement", detail: "Création des nouveaux pixels sur le CPU." },
+  inference: {
+    label: "Agrandissement",
+    detail: "Création des nouveaux pixels avec le moteur sélectionné.",
+  },
   metrics: { label: "Vérification", detail: "Contrôle des dimensions et du fichier produit." },
   report: { label: "Preuve locale", detail: "Construction du rapport reproductible." },
   finalize: { label: "Enregistrement", detail: "Publication de la preuve du traitement." },

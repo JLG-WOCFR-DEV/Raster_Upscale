@@ -24,8 +24,10 @@ fonctionnel des meilleures applications du marché.
 - La progression structurée, l’ETA prudente et l’annulation sont désormais acquises. La parité
   professionnelle manque surtout sur la comparaison détaillée, la queue batch, les profils de
   livraison et le choix d’un moteur Apple Silicon de qualité.
-- La qualité produite reste celle d’un Lanczos CPU. L’application ne peut donc pas encore être
-  présentée comme l’équivalent qualitatif de Gigapixel, Camera Raw ou Pixelmator Pro.
+- Lanczos reste le mode fidèle par défaut. Un chemin SeedVR2 3B q8 sur MLX/Metal est désormais
+  sélectionnable sur Apple Silicon, mais il reste explicitement `creative-experimental` et
+  `unqualified` : il ne prouve aucune équivalence qualitative avec Gigapixel, Camera Raw ou
+  Pixelmator Pro.
 
 La stratégie recommandée n’est pas d’exposer tous les réglages du lab. Il faut conserver la
 simplicité de Pixelmator/Krea au premier niveau, puis ouvrir progressivement la puissance de
@@ -62,7 +64,7 @@ Légende : **oui** = utilisable dans l’app ; **partiel** = fondation présente
 | Progression structurée + annulation | Adobe, Topaz | **oui** | Conserver le canal JSONL, les phases, le temps écoulé, l’ETA seulement estimée et le cancel SIGINT pour tous les futurs moteurs. |
 | Batch et queue | Topaz, Adobe, Upscayl, ON1 | **non dans l’app** | Le journal et le batch headless existent ; P1 : drop multiple/dossier, sélection, reprise et erreurs par item. |
 | Modèles/presets orientés contenu | Topaz, Upscayl, Magnific | **non** | P0 : `Fidèle`, `Photo`, `Texte/illustration`; détails moteur secondaires. |
-| Moteur Apple Silicon neural | Topaz, Pixelmator | **non** | P0 : SeedVR2/MLX derrière admission et garde-fous, Lanczos restant fallback. |
+| Moteur Apple Silicon neural | Topaz, Pixelmator | **oui, expérimental** | SeedVR2 3B q8/MLX est détecté seulement avec Metal, MFLUX 0.18 et poids vérifiés ; Lanczos reste le défaut fidèle, sans fallback silencieux. |
 | Nom et format de sortie maîtrisés | Toutes les apps pro | **oui** | Nom source + suffixe 2×/4×, PNG/JPEG/WebP/TIFF, qualité 95 pour les formats avec perte et renommage anti-écrasement. |
 | Metadata/ICC/alpha | Adobe, ON1, Upscayl | **partiel** | P1 : politique visible alimentée par le contrat de delivery existant. |
 | Dimensions, long edge, MP, PPI | Topaz, ON1 | **partiel** | Dimensions et MP prévus sont visibles ; long edge et PPI restent P1 en divulgation progressive. |
@@ -79,8 +81,8 @@ Légende : **oui** = utilisable dans l’app ; **partiel** = fondation présente
 
 ### P0 — rendre le résultat réellement compétitif sur Mac
 
-1. Brancher un moteur MLX admis avec un preset sûr, tout en conservant Lanczos comme mode rapide
-   et fidèle.
+1. **Acquis le 29 août :** SeedVR2 3B q8 est branché via MLX/Metal comme moteur IA optionnel,
+   entièrement hors ligne, tandis que Lanczos reste le mode rapide et fidèle.
 2. **Acquis le 29 août :** l’appel natif diffuse des événements JSONL, une phase, la progression,
    le temps écoulé et une ETA seulement lorsqu’elle est estimable ; l’annulation coopérative est
    reliée à SIGINT et conserve la source pour réessayer.
@@ -90,7 +92,7 @@ Légende : **oui** = utilisable dans l’app ; **partiel** = fondation présente
 4. **Partiel en U1.1 :** dimensions et mégapixels sont annoncés avant lancement. Ajouter une
    estimation mémoire et un avertissement pour les très grandes images avant le moteur MLX.
 
-Le prochain lot MLX est accepté seulement si :
+L’admission produit du moteur MLX est acceptée seulement si :
 
 - il fonctionne entièrement hors ligne sur Apple Silicon/Metal, sans CUDA ni hypothèse NVIDIA ;
 - le moteur, le modèle, son hash, le runtime, le device et le dtype réellement résolus sont
@@ -99,6 +101,13 @@ Le prochain lot MLX est accepté seulement si :
 - latence cold/warm et pic mémoire sont publiés par modèle de Mac, sans comparaison de vitesse
   avec une RTX 4080 ;
 - progression, annulation, non-écrasement et livraison vérifiée restent identiques au chemin CPU.
+
+Validation native de cette passe : une image PNG 320 × 240 a produit une sortie 640 × 480 en
+72 s sur le Mac de développement. La livraison est `verified`, le runtime résolu est
+`mflux-seedvr2` / `mlx-metal`, les deux poids sont hashés et vérifiés, et la recette enregistre
+`creative-experimental`. La reproductibilité reste `unqualified` car le cache des kernels Metal
+est géré par le système et n’est pas encore isolable ; ce run ne constitue donc pas une admission
+produit ni un claim de qualité.
 
 ### P1 — atteindre la parité de workflow
 

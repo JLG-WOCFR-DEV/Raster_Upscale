@@ -14,6 +14,8 @@ use tauri::{Manager, State, ipc::Channel};
 const SUPPORTED_IMAGE_EXTENSIONS: &[&str] = &["bmp", "jpeg", "jpg", "png", "tif", "tiff", "webp"];
 const SUPPORTED_OUTPUT_FORMATS: &[&str] = &["jpeg", "png", "tiff", "webp"];
 const MAX_ERROR_CHARS: usize = 4_096;
+const LANCZOS_ENGINE_ID: &str = "lanczos";
+const MFLUX_ENGINE_ID: &str = "mflux-seedvr2-3b";
 
 #[derive(Debug, Default)]
 struct ActiveUpscale {
@@ -103,6 +105,13 @@ struct Interpreter {
     source: String,
 }
 
+#[derive(Debug, Clone)]
+struct MfluxRuntime {
+    interpreter: Interpreter,
+    model_root: PathBuf,
+    version: String,
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UpscaleRequest {
@@ -110,6 +119,7 @@ pub struct UpscaleRequest {
     output_root: String,
     scale: u8,
     output_format: String,
+    engine_id: String,
 }
 
 #[derive(Debug, Serialize)]
@@ -128,6 +138,21 @@ pub struct RuntimeProbe {
     version: Option<String>,
     interpreter: Option<String>,
     source: Option<String>,
+    detail: String,
+    engines: Vec<UpscaleEngineProbe>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpscaleEngineProbe {
+    engine_id: String,
+    label: String,
+    available: bool,
+    experimental: bool,
+    runtime_id: String,
+    provider: String,
+    device: String,
+    dtype: String,
     detail: String,
 }
 
@@ -215,6 +240,34 @@ struct MachineError {
 #[derive(Debug, Deserialize)]
 struct VersionResult {
     version: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct ModelShowResult {
+    readiness: ModelReadiness,
+}
+
+#[derive(Debug, Deserialize)]
+struct ModelReadiness {
+    installed: bool,
+    verified: bool,
+    runtime_ready: bool,
+    runtime_detail: String,
+    assets: Vec<ModelAssetReadiness>,
+}
+
+#[derive(Debug, Deserialize)]
+struct ModelAssetReadiness {
+    required: bool,
+    state: String,
+    path: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct MfluxProbeReport {
+    ready_without_model_load: bool,
+    packages: BTreeMap<String, Option<String>>,
+    imports: BTreeMap<String, serde_json::Value>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -345,21 +398,34 @@ fn bounded_text(bytes: &[u8]) -> String {
 fn parse_machine_envelope<T: for<'de> Deserialize<'de>>(
     output: &Output,
 ) -> Result<MachineEnvelope<T>, String> {
-    let stdout = bounded_text(&output.stdout);
-    serde_json::from_str(&stdout).map_err(|error| {
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    serde_json::from_str(stdout.trim()).map_err(|error| {
         let stderr = bounded_text(&output.stderr);
-        let detail = if stderr.is_empty() { stdout } else { stderr };
+        let detail = if stderr.is_empty() {
+            bounded_text(&output.stdout)
+        } else {
+            stderr
+        };
         format!("réponse JSON locale invalide ({error}) : {detail}")
     })
 }
 
-fn run_python(interpreter: &Interpreter, arguments: &[&str]) -> Result<Output, String> {
+fn run_python_with_environment(
+    interpreter: &Interpreter,
+    arguments: &[&str],
+    environment: &[(OsString, OsString)],
+) -> Result<Output, String> {
     Command::new(&interpreter.program)
         .args(["-m", "raster_upscale"])
         .args(arguments)
         .env("PYTHONUTF8", "1")
+        .envs(environment.iter().cloned())
         .output()
         .map_err(|error| format!("impossible de lancer {} : {error}", interpreter.label))
+}
+
+fn run_python(interpreter: &Interpreter, arguments: &[&str]) -> Result<Output, String> {
+    run_python_with_environment(interpreter, arguments, &[])
 }
 
 fn progress_event_from_line(line: &str, operation_id: &str) -> Option<UpscaleProgressEvent> {
@@ -433,6 +499,7 @@ fn interrupt_process(_pid: u32) -> Result<(), String> {
 fn run_python_streaming(
     interpreter: &Interpreter,
     arguments: &[&str],
+    environment: &[(OsString, OsString)],
     operation_id: &str,
     on_event: Channel<UpscaleProgressEvent>,
     tasks: &UpscaleTasks,
@@ -441,6 +508,7 @@ fn run_python_streaming(
         .args(["-m", "raster_upscale"])
         .args(arguments)
         .env("PYTHONUTF8", "1")
+        .envs(environment.iter().cloned())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
@@ -474,6 +542,146 @@ fn run_python_streaming(
         status,
         stdout: stdout_bytes,
         stderr: stderr_bytes,
+    })
+}
+
+fn mflux_interpreter_candidate() -> Result<Interpreter, String> {
+    if let Some(configured) = env::var_os("RASTER_UPSCALE_MFLUX_PYTHON") {
+        let path = PathBuf::from(configured);
+        if !path.is_absolute() {
+            return Err("RASTER_UPSCALE_MFLUX_PYTHON doit être un chemin absolu".into());
+        }
+        if !path.is_file() {
+            return Err(format!(
+                "runtime MLX configuré introuvable : {}",
+                path.display()
+            ));
+        }
+        return Ok(Interpreter {
+            program: path.as_os_str().to_owned(),
+            label: path.display().to_string(),
+            source: "RASTER_UPSCALE_MFLUX_PYTHON".into(),
+        });
+    }
+
+    let project_python = repo_root().join(".venvs/mflux-seedvr2/bin/python");
+    if !project_python.is_file() {
+        return Err("runtime MLX absent ; exécute ./scripts/mflux/setup.sh".into());
+    }
+    Ok(Interpreter {
+        program: project_python.as_os_str().to_owned(),
+        label: project_python.display().to_string(),
+        source: "environnement MLX du projet".into(),
+    })
+}
+
+fn mflux_parent_environment(interpreter: &Interpreter) -> Vec<(OsString, OsString)> {
+    vec![
+        (
+            OsString::from("RASTER_UPSCALE_MFLUX_PYTHON"),
+            interpreter.program.clone(),
+        ),
+        (OsString::from("HF_HUB_OFFLINE"), OsString::from("1")),
+        (OsString::from("TRANSFORMERS_OFFLINE"), OsString::from("1")),
+        (
+            OsString::from("HF_HUB_DISABLE_TELEMETRY"),
+            OsString::from("1"),
+        ),
+    ]
+}
+
+fn verified_mflux_model_root(readiness: &ModelReadiness) -> Result<PathBuf, String> {
+    if !readiness.installed || !readiness.verified || !readiness.runtime_ready {
+        return Err(format!(
+            "SeedVR2/MLX n’est pas prêt : {}",
+            readiness.runtime_detail
+        ));
+    }
+    let mut model_root: Option<PathBuf> = None;
+    for asset in readiness.assets.iter().filter(|asset| asset.required) {
+        if asset.state != "verified" {
+            return Err("les poids SeedVR2 gérés ne sont pas tous vérifiés".into());
+        }
+        let path = asset
+            .path
+            .as_deref()
+            .map(PathBuf::from)
+            .ok_or_else(|| "chemin d’un poids SeedVR2 vérifié absent".to_string())?;
+        let parent = path
+            .parent()
+            .ok_or_else(|| "dossier des poids SeedVR2 invalide".to_string())?
+            .to_path_buf();
+        if let Some(expected) = &model_root {
+            if expected != &parent {
+                return Err("les poids SeedVR2 vérifiés ne partagent pas le même dossier".into());
+            }
+        } else {
+            model_root = Some(parent);
+        }
+    }
+    model_root.ok_or_else(|| "aucun poids SeedVR2 requis n’est déclaré".to_string())
+}
+
+fn probe_mflux_runtime(core: &Interpreter) -> Result<MfluxRuntime, String> {
+    let interpreter = mflux_interpreter_candidate()?;
+    let mut environment = mflux_parent_environment(&interpreter);
+    let output = run_python_with_environment(
+        core,
+        &["models", "show", MFLUX_ENGINE_ID, "--json"],
+        &environment,
+    )?;
+    let envelope: MachineEnvelope<ModelShowResult> = parse_machine_envelope(&output)?;
+    if envelope.status != "succeeded" || !output.status.success() {
+        if let Some(error) = envelope.error {
+            return Err(format!("{} : {}", error.code, error.message));
+        }
+        return Err("le catalogue local n’a pas validé SeedVR2/MLX".into());
+    }
+    let readiness = envelope
+        .result
+        .ok_or_else(|| "état SeedVR2/MLX absent du catalogue local".to_string())?
+        .readiness;
+    let model_root = verified_mflux_model_root(&readiness)?;
+    environment.push((
+        OsString::from("RASTER_UPSCALE_MFLUX_MODEL_PATH"),
+        model_root.as_os_str().to_owned(),
+    ));
+
+    let probe_path = repo_root().join("scripts/mflux/probe.py");
+    let probe_output = Command::new(&interpreter.program)
+        .arg(&probe_path)
+        .env("PYTHONUTF8", "1")
+        .envs(environment.iter().cloned())
+        .output()
+        .map_err(|error| format!("impossible de sonder MLX/Metal : {error}"))?;
+    let probe: MfluxProbeReport =
+        serde_json::from_slice(&probe_output.stdout).map_err(|error| {
+            let diagnostics = bounded_text(&probe_output.stderr);
+            format!("sonde MLX/Metal invalide ({error}) : {diagnostics}")
+        })?;
+    if !probe.ready_without_model_load || !probe_output.status.success() {
+        let failures = probe
+            .imports
+            .iter()
+            .filter(|(_, value)| !value.as_bool().unwrap_or(false))
+            .map(|(name, value)| format!("{name}={value}"))
+            .collect::<Vec<_>>()
+            .join(" ; ");
+        return Err(if failures.is_empty() {
+            "MLX/Metal n’est pas disponible dans cette session macOS".into()
+        } else {
+            format!("MLX/Metal indisponible : {failures}")
+        });
+    }
+    let version = probe
+        .packages
+        .get("mflux")
+        .and_then(Clone::clone)
+        .unwrap_or_else(|| "inconnue".into());
+    Ok(MfluxRuntime {
+        interpreter,
+        model_root,
+        version,
     })
 }
 
@@ -594,23 +802,67 @@ pub fn prepare_image(path: String, app: tauri::AppHandle) -> Result<PreparedImag
 
 #[tauri::command]
 pub async fn probe_upscale_runtime() -> Result<RuntimeProbe, String> {
-    let resolved = tauri::async_runtime::spawn_blocking(resolve_runtime)
-        .await
-        .map_err(|error| format!("vérification locale interrompue : {error}"))?;
+    let resolved = tauri::async_runtime::spawn_blocking(|| {
+        let (interpreter, version) = resolve_runtime()?;
+        let mflux = probe_mflux_runtime(&interpreter);
+        Ok::<_, String>((interpreter, version, mflux))
+    })
+    .await
+    .map_err(|error| format!("vérification locale interrompue : {error}"))?;
     Ok(match resolved {
-        Ok((interpreter, version)) => RuntimeProbe {
-            available: true,
-            version: Some(version),
-            interpreter: Some(interpreter.label),
-            source: Some(interpreter.source),
-            detail: "Lanczos CPU prêt, traitement entièrement local".into(),
-        },
+        Ok((interpreter, version, mflux)) => {
+            let mut engines = vec![UpscaleEngineProbe {
+                engine_id: LANCZOS_ENGINE_ID.into(),
+                label: "Fidèle · Lanczos".into(),
+                available: true,
+                experimental: false,
+                runtime_id: "pillow-lanczos".into(),
+                provider: "pillow-cpu".into(),
+                device: "cpu".into(),
+                dtype: "uint8".into(),
+                detail: "CPU local, déterministe et compatible avec tous les Mac".into(),
+            }];
+            let (mflux_available, mflux_detail) = match mflux {
+                Ok(runtime) => (
+                    true,
+                    format!(
+                        "MFLUX {} · poids SeedVR2 3B vérifiés · exécution hors ligne",
+                        runtime.version
+                    ),
+                ),
+                Err(error) => (false, error),
+            };
+            engines.push(UpscaleEngineProbe {
+                engine_id: MFLUX_ENGINE_ID.into(),
+                label: "Détails IA · MLX".into(),
+                available: mflux_available,
+                experimental: true,
+                runtime_id: "mflux-seedvr2".into(),
+                provider: "mlx-metal".into(),
+                device: "mlx".into(),
+                dtype: "fp16-q8".into(),
+                detail: mflux_detail,
+            });
+            RuntimeProbe {
+                available: true,
+                version: Some(version),
+                interpreter: Some(interpreter.label),
+                source: Some(interpreter.source),
+                detail: if mflux_available {
+                    "Lanczos CPU et SeedVR2/MLX prêts, entièrement locaux".into()
+                } else {
+                    "Lanczos CPU prêt ; SeedVR2/MLX reste optionnel".into()
+                },
+                engines,
+            }
+        }
         Err(error) => RuntimeProbe {
             available: false,
             version: None,
             interpreter: None,
             source: None,
             detail: error,
+            engines: Vec::new(),
         },
     })
 }
@@ -649,38 +901,80 @@ fn run_upscale_blocking(
         .ok_or_else(|| "chemin de preuve non UTF-8".to_string())?;
     let scale = request.scale.to_string();
     let name_suffix = format!("--name-suffix=-upscaled-{}x", request.scale);
+    let (model, intent, device, dtype, parameters, environment) = match request.engine_id.as_str() {
+        LANCZOS_ENGINE_ID => (
+            LANCZOS_ENGINE_ID,
+            "faithful",
+            "cpu",
+            "uint8",
+            Vec::<String>::new(),
+            Vec::<(OsString, OsString)>::new(),
+        ),
+        MFLUX_ENGINE_ID => {
+            let runtime = probe_mflux_runtime(&interpreter)?;
+            let mut environment = mflux_parent_environment(&runtime.interpreter);
+            environment.push((
+                OsString::from("RASTER_UPSCALE_MFLUX_MODEL_PATH"),
+                runtime.model_root.as_os_str().to_owned(),
+            ));
+            (
+                MFLUX_ENGINE_ID,
+                "creative-experimental",
+                "mlx",
+                "fp16",
+                vec![
+                    "quantize_bits=8".into(),
+                    "softness=0.0".into(),
+                    "mlx_cache_limit_gb=0".into(),
+                ],
+                environment,
+            )
+        }
+        _ => {
+            return Err("le moteur doit être Lanczos fidèle ou SeedVR2/MLX expérimental".into());
+        }
+    };
+    let mut arguments = vec![
+        "batch".to_string(),
+        "run".to_string(),
+        input.to_string(),
+        "--model".to_string(),
+        model.to_string(),
+        "--intent".to_string(),
+        intent.to_string(),
+        "--domain".to_string(),
+        "photo".to_string(),
+        "--output-root".to_string(),
+        evidence.to_string(),
+        "--output-dir".to_string(),
+        destination.to_string(),
+        "--scale".to_string(),
+        scale,
+        "--device".to_string(),
+        device.to_string(),
+        "--dtype".to_string(),
+        dtype.to_string(),
+    ];
+    for parameter in parameters {
+        arguments.push("--param".into());
+        arguments.push(parameter);
+    }
+    arguments.extend([
+        name_suffix,
+        "--output-format".into(),
+        output_format.clone(),
+        "--on-conflict".into(),
+        "rename".into(),
+        "--json".into(),
+        "--progress".into(),
+        "jsonl".into(),
+    ]);
+    let argument_refs = arguments.iter().map(String::as_str).collect::<Vec<_>>();
     let started = Instant::now();
     let output = run_python_streaming(
         &interpreter,
-        &[
-            "batch",
-            "run",
-            input,
-            "--model",
-            "lanczos",
-            "--intent",
-            "faithful",
-            "--domain",
-            "photo",
-            "--output-root",
-            evidence,
-            "--output-dir",
-            destination,
-            "--scale",
-            &scale,
-            "--device",
-            "cpu",
-            "--dtype",
-            "uint8",
-            &name_suffix,
-            "--output-format",
-            &output_format,
-            "--on-conflict",
-            "rename",
-            "--json",
-            "--progress",
-            "jsonl",
-        ],
+        &argument_refs,
+        &environment,
         &operation_id,
         on_event,
         &tasks,
@@ -908,6 +1202,22 @@ mod tests {
     }
 
     #[test]
+    #[cfg(unix)]
+    fn parses_machine_envelopes_larger_than_the_error_bound() {
+        let stdout = format!(
+            r#"{{"status":"succeeded","result":{{"version":"0.5.0","padding":"{}"}},"error":null}}"#,
+            "x".repeat(MAX_ERROR_CHARS + 500)
+        );
+        let output = Output {
+            status: exit_status(0),
+            stdout: stdout.into_bytes(),
+            stderr: Vec::new(),
+        };
+        let envelope: MachineEnvelope<VersionResult> = parse_machine_envelope(&output).unwrap();
+        assert_eq!(envelope.result.unwrap().version, "0.5.0");
+    }
+
+    #[test]
     fn bounds_process_errors_before_they_cross_ipc() {
         let text = bounded_text("é".repeat(MAX_ERROR_CHARS + 10).as_bytes());
         assert_eq!(text.chars().count(), MAX_ERROR_CHARS + 1);
@@ -942,6 +1252,60 @@ mod tests {
             tasks.request_cancel("operation").unwrap(),
             CancelRequest::Missing
         ));
+    }
+
+    #[test]
+    fn accepts_only_a_verified_single_root_for_mflux_assets() {
+        let readiness = ModelReadiness {
+            installed: true,
+            verified: true,
+            runtime_ready: true,
+            runtime_detail: "ready".into(),
+            assets: vec![
+                ModelAssetReadiness {
+                    required: true,
+                    state: "verified".into(),
+                    path: Some("/tmp/seedvr2/transformer.safetensors".into()),
+                },
+                ModelAssetReadiness {
+                    required: true,
+                    state: "verified".into(),
+                    path: Some("/tmp/seedvr2/vae.safetensors".into()),
+                },
+            ],
+        };
+        assert_eq!(
+            verified_mflux_model_root(&readiness).unwrap(),
+            PathBuf::from("/tmp/seedvr2")
+        );
+
+        let mut split_assets = readiness;
+        split_assets.assets[1].path = Some("/tmp/other/vae.safetensors".into());
+        assert!(verified_mflux_model_root(&split_assets).is_err());
+    }
+
+    #[test]
+    fn forces_the_mflux_parent_process_offline() {
+        let interpreter = Interpreter {
+            program: OsString::from("/tmp/mflux/bin/python"),
+            label: "fixture".into(),
+            source: "fixture".into(),
+        };
+        let environment = mflux_parent_environment(&interpreter)
+            .into_iter()
+            .collect::<BTreeMap<_, _>>();
+        assert_eq!(
+            environment.get(&OsString::from("HF_HUB_OFFLINE")),
+            Some(&OsString::from("1"))
+        );
+        assert_eq!(
+            environment.get(&OsString::from("TRANSFORMERS_OFFLINE")),
+            Some(&OsString::from("1"))
+        );
+        assert_eq!(
+            environment.get(&OsString::from("RASTER_UPSCALE_MFLUX_PYTHON")),
+            Some(&OsString::from("/tmp/mflux/bin/python"))
+        );
     }
 
     #[test]
@@ -981,6 +1345,7 @@ mod tests {
                 output_root: output_root.display().to_string(),
                 scale: 2,
                 output_format: "png".into(),
+                engine_id: LANCZOS_ENGINE_ID.into(),
             },
             "test-operation".into(),
             Channel::new(|_| Ok(())),

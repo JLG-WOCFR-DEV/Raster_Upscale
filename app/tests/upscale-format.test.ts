@@ -37,7 +37,7 @@ describe("upscale presentation helpers", () => {
   it("presents structured progress without inventing an ETA", () => {
     expect(progressPhase("inference")).toEqual({
       label: "Agrandissement",
-      detail: "Création des nouveaux pixels sur le CPU.",
+      detail: "Création des nouveaux pixels avec le moteur sélectionné.",
     });
     expect(progressPercentage(1, 4)).toBe(25);
     expect(progressPercentage(0, null)).toBeNull();
