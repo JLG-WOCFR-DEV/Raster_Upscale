@@ -317,7 +317,7 @@ processor: Processor
 python: Python
 }
 export interface Packages {
-[k: string]: (string | null)
+[k: string]: string | null
 }
 export interface ErrorRecord {
 message: Message
@@ -398,7 +398,7 @@ torch_cuda_build?: TorchCudaBuild
 torch_cuda_compiled_api?: TorchCudaCompiledApi
 }
 export interface Packages1 {
-[k: string]: (string | null)
+[k: string]: string | null
 }
 export interface SourceIdentityRecord {
 document_type?: DocumentType2
@@ -775,7 +775,7 @@ torch_cuda_build?: TorchCudaBuild
 torch_cuda_compiled_api?: TorchCudaCompiledApi
 }
 export interface Packages {
-[k: string]: (string | null)
+[k: string]: string | null
 }
 export interface SourceIdentityRecord {
 document_type?: DocumentType2
@@ -1320,7 +1320,7 @@ postprocess?: (PostprocessDiagnosticRecord | null)
 roi_metrics?: RoiMetrics
 }
 export interface Metrics {
-[k: string]: (number | number | string | boolean | null)
+[k: string]: number | string | boolean | null
 }
 export interface WorkspaceAsset {
 height: Height
@@ -1360,11 +1360,11 @@ unit: Unit
 value?: Value
 }
 export interface Evidence {
-[k: string]: (string | number | number | boolean | null)
+[k: string]: string | number | boolean | null
 }
 export interface RoiMetrics {
 [k: string]: {
-[k: string]: (number | number | string | boolean | null)
+[k: string]: number | string | boolean | null
 }
 }
 export interface WorkspaceRoi {
