@@ -19,7 +19,13 @@ from raster_upscale.cli_support import (
 )
 from raster_upscale.conflicts import ConflictPolicy
 from raster_upscale.contracts.machine import MachineResultStatus
-from raster_upscale.jobs.cancellation import CancellationToken, JobInterrupted, capture_sigint
+from raster_upscale.jobs.cancellation import (
+    CancellationToken,
+    JobInterrupted,
+    PauseToken,
+    capture_pause_signal,
+    capture_sigint,
+)
 from raster_upscale.jobs.fingerprint import build_job_fingerprint
 from raster_upscale.jobs.journal import JobJournalError, load_job_journal
 from raster_upscale.manifests.repository import ManifestError
@@ -238,12 +244,14 @@ def run_batch(
             command="batch.run",
         )
         cancellation = CancellationToken()
-        with capture_sigint(cancellation):
+        pause = PauseToken()
+        with capture_sigint(cancellation), capture_pause_signal(pause):
             record, batch_directory = BatchRunner().run(
                 plan=plan,
                 job_fingerprint=fingerprint,
                 progress=progress,
                 cancellation=cancellation,
+                pause=pause,
                 resume_batch=resume,
                 rerun_failed=rerun_failed,
                 rerun_items=set(rerun_item or ()),
@@ -272,6 +280,11 @@ def run_batch(
             exit_code=1,
         )
 
+    journal = load_job_journal(batch_directory / "job.json")
+    paused = bool(
+        journal.transitions
+        and journal.transitions[-1].details.get("control") == "pause"
+    )
     succeeded = sum(item.status is BatchItemStatus.SUCCEEDED for item in record.items)
     failed = sum(item.status is BatchItemStatus.FAILED for item in record.items)
     skipped = sum(item.status is BatchItemStatus.SKIPPED for item in record.items)
@@ -283,8 +296,9 @@ def run_batch(
         "succeeded": succeeded,
         "failed": failed,
         "skipped": skipped,
+        "paused": paused,
         "resumed": resume is not None,
-        "attempts": len(load_job_journal(batch_directory / "job.json").attempts),
+        "attempts": len(journal.attempts),
         "delivery_spec": record.delivery_spec.model_dump(mode="json"),
         "geometry_request": record.geometry_request.model_dump(
             mode="json",
@@ -301,7 +315,11 @@ def run_batch(
         emit_machine_result(
             "batch.run",
             result,
-            status=(MachineResultStatus.PARTIAL if failed else MachineResultStatus.SUCCEEDED),
+            status=(
+                MachineResultStatus.PARTIAL
+                if failed or paused
+                else MachineResultStatus.SUCCEEDED
+            ),
         )
     else:
         typer.echo(f"Batch:     {record.batch_id}")
@@ -315,5 +333,7 @@ def run_batch(
         typer.echo(f"Succeeded: {succeeded}")
         typer.echo(f"Failed:    {failed}")
         typer.echo(f"Skipped:   {skipped}")
-    if failed:
+        if paused:
+            typer.echo("Paused:    yes — resume this batch to continue")
+    if failed and not paused:
         raise typer.Exit(1)

@@ -80,7 +80,7 @@ export interface UpscaleRequest {
   domain: UpscaleDomain;
 }
 
-export type UpscaleBatchStatus = "succeeded" | "partial" | "interrupted" | "failed";
+export type UpscaleBatchStatus = "succeeded" | "partial" | "paused" | "interrupted" | "failed";
 
 export interface UpscaleBatchItem {
   itemId: string;

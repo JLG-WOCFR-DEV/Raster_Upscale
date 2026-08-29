@@ -8,6 +8,8 @@ import pytest
 from raster_upscale.jobs.cancellation import (
     CancellationToken,
     JobInterrupted,
+    PauseToken,
+    capture_pause_signal,
     capture_sigint,
 )
 
@@ -43,4 +45,36 @@ def test_capture_sigint_requests_cooperative_stop_then_allows_hard_escape(
         with pytest.raises(KeyboardInterrupt):
             handler(signal.SIGINT, None)
 
+    assert handlers[-1] is restored
+
+
+def test_pause_token_is_one_way_and_preserves_first_request() -> None:
+    token = PauseToken()
+    assert token.requested is False
+
+    first = token.pause("first", source="ui")
+    second = token.pause("second", source="signal")
+
+    assert first is second
+    assert isinstance(first.requested_at, datetime)
+    assert token.requested is True
+    assert token.request is first
+
+
+def test_capture_pause_signal_requests_a_safe_boundary_pause(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    handlers = []
+    restored = object()
+    monkeypatch.setattr(signal, "getsignal", lambda _signal: restored)
+    monkeypatch.setattr(signal, "signal", lambda _signal, handler: handlers.append(handler))
+    token = PauseToken()
+
+    with capture_pause_signal(token):
+        handler = handlers[-1]
+        handler(signal.SIGUSR1, None)
+
+    assert token.requested is True
+    assert token.request is not None
+    assert token.request.source == "sigusr1"
     assert handlers[-1] is restored

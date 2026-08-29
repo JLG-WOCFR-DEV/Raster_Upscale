@@ -108,6 +108,10 @@ export async function cancelUpscale(operationId: string): Promise<boolean> {
   return invoke<boolean>("cancel_upscale", { operationId });
 }
 
+export async function pauseUpscale(operationId: string): Promise<boolean> {
+  return invoke<boolean>("pause_upscale", { operationId });
+}
+
 export async function revealOutput(path: string): Promise<void> {
   await invoke("reveal_output", { path });
 }

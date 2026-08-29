@@ -12,7 +12,7 @@ import type {
 } from "./types";
 
 export const LAST_BATCH_KEY = "raster-upscale:last-batch";
-export type QueueState = "idle" | "preparing" | "running" | "cancelling";
+export type QueueState = "idle" | "preparing" | "running" | "pausing" | "cancelling";
 
 export function batchQueueErrorMessage(reason: unknown): string {
   if (reason instanceof Error) return reason.message;

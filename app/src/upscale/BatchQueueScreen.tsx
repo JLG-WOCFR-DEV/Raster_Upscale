@@ -16,6 +16,7 @@ import {
   chooseInputImages,
   chooseOutputDirectory,
   inspectUpscaleBatch,
+  pauseUpscale,
   revealOutput,
 } from "./io";
 import { batchQueueStyles as styles } from "./batchQueueStyles";
@@ -73,7 +74,8 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
   const [operationId, setOperationId] = useState<string | null>(null);
   const [progress, setProgress] = useState<UpscaleProgressEvent | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const busy = state === "running" || state === "cancelling" || state === "preparing";
+  const busy =
+    state === "running" || state === "pausing" || state === "cancelling" || state === "preparing";
   const handlePreparingChange = useCallback(
     (preparing: boolean) => setState(preparing ? "preparing" : "idle"),
     [],
@@ -155,11 +157,27 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
   });
 
   const cancel = useCallback(async () => {
-    if (!operationId || state !== "running") return;
+    if (!operationId || (state !== "running" && state !== "pausing")) return;
+    const previousState = state;
     setState("cancelling");
     try {
       const accepted = await cancelUpscale(operationId);
       if (!accepted) setError("Le traitement local était déjà terminé.");
+    } catch (reason) {
+      setError(batchQueueErrorMessage(reason));
+      setState(previousState);
+    }
+  }, [operationId, state]);
+
+  const pause = useCallback(async () => {
+    if (!operationId || state !== "running") return;
+    setState("pausing");
+    try {
+      const accepted = await pauseUpscale(operationId);
+      if (!accepted) {
+        setError("Le traitement local était déjà terminé.");
+        setState("running");
+      }
     } catch (reason) {
       setError(batchQueueErrorMessage(reason));
       setState("running");
@@ -216,6 +234,7 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
   const summary = useMemo(() => {
     if (!result) return null;
     if (result.status === "succeeded") return `${result.succeeded} image(s) terminée(s)`;
+    if (result.status === "paused") return `En pause · ${remaining} image(s) à reprendre`;
     if (result.status === "interrupted") return `Interrompue · ${remaining} image(s) à reprendre`;
     return `${result.succeeded} terminée(s) · ${result.failed} échec(s)`;
   }, [remaining, result]);
@@ -273,6 +292,7 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
           activeItem={activeItem}
           onOpenBatch={() => void openBatch()}
           onChooseImages={() => void chooseImages()}
+          onPause={() => void pause()}
           onCancel={() => void cancel()}
           onDraggingChange={setDragging}
           onBrowserFiles={addBrowserFiles}

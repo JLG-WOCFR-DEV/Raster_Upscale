@@ -40,6 +40,20 @@ class CancellationRequest:
         }
 
 
+@dataclass(frozen=True)
+class PauseRequest:
+    reason: str
+    source: str
+    requested_at: datetime
+
+    def to_details(self) -> dict[str, str]:
+        return {
+            "reason": self.reason,
+            "source": self.source,
+            "requested_at": self.requested_at.isoformat(),
+        }
+
+
 class CancellationToken:
     """Thread-safe, one-way cancellation signal shared by a complete job."""
 
@@ -79,6 +93,40 @@ class CancellationToken:
             raise JobInterrupted(request.reason, source=request.source)
 
 
+class PauseToken:
+    """Thread-safe request observed only at an explicit durable boundary."""
+
+    def __init__(self) -> None:
+        self._event = threading.Event()
+        self._lock = threading.Lock()
+        self._request: PauseRequest | None = None
+
+    @property
+    def requested(self) -> bool:
+        return self._event.is_set()
+
+    @property
+    def request(self) -> PauseRequest | None:
+        with self._lock:
+            return self._request
+
+    def pause(
+        self,
+        reason: str = "pause requested at the next durable boundary",
+        *,
+        source: str = "request",
+    ) -> PauseRequest:
+        with self._lock:
+            if self._request is None:
+                self._request = PauseRequest(
+                    reason=reason,
+                    source=source,
+                    requested_at=datetime.now(UTC),
+                )
+                self._event.set()
+            return self._request
+
+
 @contextmanager
 def capture_sigint(token: CancellationToken) -> Iterator[None]:
     """Turn the first main-thread SIGINT into a cooperative stop request.
@@ -106,3 +154,23 @@ def capture_sigint(token: CancellationToken) -> Iterator[None]:
         yield
     finally:
         signal.signal(signal.SIGINT, previous)
+
+
+@contextmanager
+def capture_pause_signal(token: PauseToken) -> Iterator[None]:
+    """Turn SIGUSR1 into a durable pause request on Unix-like hosts."""
+
+    pause_signal = getattr(signal, "SIGUSR1", None)
+    if pause_signal is None or threading.current_thread() is not threading.main_thread():
+        yield
+        return
+    previous = signal.getsignal(pause_signal)
+
+    def handle_pause(_signum: int, _frame: FrameType | None) -> None:
+        token.pause("pause requested after the active batch item", source="sigusr1")
+
+    signal.signal(pause_signal, handle_pause)
+    try:
+        yield
+    finally:
+        signal.signal(pause_signal, previous)

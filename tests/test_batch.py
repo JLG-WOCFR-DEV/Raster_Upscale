@@ -13,7 +13,7 @@ from raster_upscale.batch.inputs import output_relative_path, resolve_batch_inpu
 from raster_upscale.batch.runner import BatchRunner
 from raster_upscale.batch.schema import BatchItemStatus, BatchRecord, DeliveryFormat, DeliverySpec
 from raster_upscale.conflicts import ConflictPolicy
-from raster_upscale.jobs.cancellation import CancellationToken, JobInterrupted
+from raster_upscale.jobs.cancellation import CancellationToken, JobInterrupted, PauseToken
 from raster_upscale.jobs.fingerprint import build_job_fingerprint
 from raster_upscale.jobs.journal import load_job_journal
 from raster_upscale.jobs.schema import JobState
@@ -281,6 +281,54 @@ def test_batch_resume_reuses_verified_output_and_finishes_remaining_item(
     assert [
         attempt.state for attempt in load_job_journal(batch_directory / "job.json").attempts
     ] == [
+        JobState.INTERRUPTED,
+        JobState.SUCCEEDED,
+    ]
+
+
+def test_batch_pause_waits_for_a_durable_boundary_and_resumes_remaining_item(
+    tmp_path: Path,
+) -> None:
+    _image(tmp_path / "inputs" / "a.png", (10, 20, 30))
+    _image(tmp_path / "inputs" / "b.png", (40, 50, 60))
+    plan = _batch_plan(tmp_path)
+    fingerprint = build_job_fingerprint(plan)
+    pause = PauseToken()
+
+    def pause_after_first(update) -> None:
+        if update.phase == "batch-files" and update.current == 1:
+            pause.pause("pause after first durable item", source="test")
+
+    paused, batch_directory = BatchRunner().run(
+        plan=plan,
+        job_fingerprint=fingerprint,
+        progress=pause_after_first,
+        pause=pause,
+    )
+
+    assert [item.status for item in paused.items] == [
+        BatchItemStatus.SUCCEEDED,
+        BatchItemStatus.PENDING,
+    ]
+    assert paused.completed_at is None
+    assert paused.error is None
+    first_run = paused.items[0].run_directory
+    paused_journal = load_job_journal(batch_directory / "job.json")
+    assert paused_journal.state is JobState.INTERRUPTED
+    assert paused_journal.transitions[-1].details["control"] == "pause"
+    assert paused_journal.transitions[-1].details["completed"] == 1
+    assert paused_journal.transitions[-1].details["remaining"] == 1
+
+    resumed, resumed_directory = BatchRunner().run(
+        plan=plan,
+        job_fingerprint=fingerprint,
+        resume_batch=batch_directory,
+    )
+
+    assert resumed_directory == batch_directory
+    assert resumed.items[0].run_directory == first_run
+    assert all(item.status is BatchItemStatus.SUCCEEDED for item in resumed.items)
+    assert [attempt.state for attempt in load_job_journal(batch_directory / "job.json").attempts] == [
         JobState.INTERRUPTED,
         JobState.SUCCEEDED,
     ]

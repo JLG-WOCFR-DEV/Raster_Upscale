@@ -10,6 +10,7 @@ import {
   FolderOpen,
   ImagePlus,
   ListRestart,
+  Pause,
   RotateCcw,
   Trash2,
   X,
@@ -19,14 +20,13 @@ import { ActivitySpinner } from "../ActivitySpinner";
 import { batchQueueStyles as styles } from "./batchQueueStyles";
 import { formatBytes } from "./format";
 import { localImageUrl } from "./io";
+import type { QueueState } from "./useBatchRunRequest";
 import type {
   PreparedImage,
   UpscaleBatchItem,
   UpscaleBatchResult,
   UpscaleProgressEvent,
 } from "./types";
-
-type QueueState = "idle" | "preparing" | "running" | "cancelling";
 
 function statusLabel(status: UpscaleBatchItem["status"], active: boolean): string {
   if (active) return "En cours";
@@ -162,6 +162,7 @@ export function BatchQueuePane({
   activeItem,
   onOpenBatch,
   onChooseImages,
+  onPause,
   onCancel,
   onDraggingChange,
   onBrowserFiles,
@@ -185,6 +186,7 @@ export function BatchQueuePane({
   activeItem: string | null;
   onOpenBatch: () => void;
   onChooseImages: () => void;
+  onPause: () => void;
   onCancel: () => void;
   onDraggingChange: (dragging: boolean) => void;
   onBrowserFiles: (files: FileList | null) => void;
@@ -225,16 +227,22 @@ export function BatchQueuePane({
         </div>
       </header>
 
-      {state === "running" || state === "cancelling" ? (
+      {state === "running" || state === "pausing" || state === "cancelling" ? (
         <div {...stylex.props(styles.progressCard)} aria-live="polite" aria-busy="true">
           <div {...stylex.props(styles.progressTop)}>
             <span>
               <strong {...stylex.props(styles.progressHeading)}>
                 <ActivitySpinner size={16} />
-                {state === "cancelling" ? "Arrêt à la prochaine frontière sûre" : phase.label}
+                {state === "pausing"
+                  ? "Pause après l’image active"
+                  : state === "cancelling"
+                    ? "Arrêt du traitement en cours"
+                    : phase.label}
               </strong>
               <span {...stylex.props(styles.progressDetail)}>
-                {progress?.message ?? phase.detail}
+                {state === "pausing"
+                  ? "L’image active se termine, puis la queue sera enregistrée."
+                  : (progress?.message ?? phase.detail)}
               </span>
             </span>
             <span {...stylex.props(styles.progressValue)}>
@@ -244,18 +252,34 @@ export function BatchQueuePane({
           <div {...stylex.props(styles.progressTrack)} aria-hidden="true">
             <span {...stylex.props(styles.progressFill)} style={{ width: `${percent ?? 7}%` }} />
           </div>
-          <Button
-            {...stylex.props(styles.stopButton)}
-            onClick={onCancel}
-            disabled={state === "cancelling"}
-          >
-            {state === "cancelling" ? (
-              <ActivitySpinner size={15} />
-            ) : (
-              <CircleStop aria-hidden="true" size={15} />
-            )}
-            {state === "cancelling" ? "Arrêt demandé" : "Arrêter"}
-          </Button>
+          <span {...stylex.props(styles.progressActions)}>
+            {state !== "cancelling" ? (
+              <Button
+                {...stylex.props(styles.pauseButton)}
+                onClick={onPause}
+                disabled={state === "pausing"}
+              >
+                {state === "pausing" ? (
+                  <ActivitySpinner size={15} />
+                ) : (
+                  <Pause aria-hidden="true" size={15} />
+                )}
+                {state === "pausing" ? "Pause demandée" : "Pause"}
+              </Button>
+            ) : null}
+            <Button
+              {...stylex.props(styles.stopButton)}
+              onClick={onCancel}
+              disabled={state === "cancelling"}
+            >
+              {state === "cancelling" ? (
+                <ActivitySpinner size={15} />
+              ) : (
+                <CircleStop aria-hidden="true" size={15} />
+              )}
+              {state === "cancelling" ? "Arrêt demandé" : "Arrêter"}
+            </Button>
+          </span>
         </div>
       ) : null}
 

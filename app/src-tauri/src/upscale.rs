@@ -25,6 +25,8 @@ const RUNTIME_PROBE_TIMEOUT: Duration = Duration::from_secs(20);
 struct ActiveUpscale {
     pid: Option<u32>,
     cancel_requested: bool,
+    pause_requested: bool,
+    control_ready: bool,
 }
 
 #[derive(Clone, Default)]
@@ -47,6 +49,17 @@ enum CancelRequest {
     Missing,
     PendingSpawn,
     Running(u32),
+}
+
+enum PauseRequest {
+    Missing,
+    PendingReady,
+    Running(u32),
+}
+
+enum ReadyControl {
+    None,
+    Pause(u32),
 }
 
 impl UpscaleTasks {
@@ -89,10 +102,51 @@ impl UpscaleTasks {
             return Ok(CancelRequest::Missing);
         };
         task.cancel_requested = true;
+        task.pause_requested = false;
         Ok(match task.pid {
             Some(pid) => CancelRequest::Running(pid),
             None => CancelRequest::PendingSpawn,
         })
+    }
+
+    fn request_pause(&self, operation_id: &str) -> Result<PauseRequest, String> {
+        let mut active = self
+            .active
+            .lock()
+            .map_err(|_| "registre des traitements indisponible".to_string())?;
+        let Some(task) = active.get_mut(operation_id) else {
+            return Ok(PauseRequest::Missing);
+        };
+        if task.cancel_requested {
+            return Ok(PauseRequest::Missing);
+        }
+        task.pause_requested = true;
+        Ok(match (task.pid, task.control_ready) {
+            (Some(pid), true) => {
+                task.pause_requested = false;
+                PauseRequest::Running(pid)
+            }
+            _ => PauseRequest::PendingReady,
+        })
+    }
+
+    fn mark_control_ready(&self, operation_id: &str) -> Result<ReadyControl, String> {
+        let mut active = self
+            .active
+            .lock()
+            .map_err(|_| "registre des traitements indisponible".to_string())?;
+        let Some(task) = active.get_mut(operation_id) else {
+            return Ok(ReadyControl::None);
+        };
+        task.control_ready = true;
+        if task.cancel_requested || !task.pause_requested {
+            return Ok(ReadyControl::None);
+        }
+        let Some(pid) = task.pid else {
+            return Ok(ReadyControl::None);
+        };
+        task.pause_requested = false;
+        Ok(ReadyControl::Pause(pid))
     }
 
     fn remove(&self, operation_id: &str) {
@@ -351,6 +405,8 @@ struct BatchRunResult {
     failed: u32,
     #[serde(default)]
     skipped: u32,
+    #[serde(default)]
+    paused: bool,
     outputs: Vec<String>,
     delivery_spec: BatchDeliverySpec,
 }
@@ -459,6 +515,14 @@ struct JobRecord {
     state: String,
     #[serde(default)]
     attempts: Vec<serde_json::Value>,
+    #[serde(default)]
+    transitions: Vec<JobTransition>,
+}
+
+#[derive(Debug, Deserialize)]
+struct JobTransition {
+    #[serde(default)]
+    details: serde_json::Value,
 }
 
 struct BatchExecution {
@@ -647,12 +711,24 @@ fn collect_process_stderr(
     stderr: std::process::ChildStderr,
     operation_id: String,
     on_event: Channel<UpscaleProgressEvent>,
+    tasks: UpscaleTasks,
 ) -> Vec<u8> {
     let mut diagnostics = Vec::new();
     for line in BufReader::new(stderr).lines() {
         match line {
             Ok(line) => {
                 if let Some(event) = progress_event_from_line(&line, &operation_id) {
+                    match tasks.mark_control_ready(&operation_id) {
+                        Ok(ReadyControl::Pause(pid)) => {
+                            if let Err(error) = pause_process(pid) {
+                                diagnostics.extend_from_slice(format!("{error}\n").as_bytes());
+                            }
+                        }
+                        Ok(ReadyControl::None) => {}
+                        Err(error) => {
+                            diagnostics.extend_from_slice(format!("{error}\n").as_bytes());
+                        }
+                    }
                     let _ = on_event.send(event);
                 } else {
                     diagnostics.extend_from_slice(line.as_bytes());
@@ -690,6 +766,26 @@ fn interrupt_process(_pid: u32) -> Result<(), String> {
     Err("l’annulation coopérative est disponible sur macOS et Unix".into())
 }
 
+#[cfg(unix)]
+fn pause_process(pid: u32) -> Result<(), String> {
+    let result = unsafe { libc::kill(pid as libc::pid_t, libc::SIGUSR1) };
+    if result == 0 {
+        return Ok(());
+    }
+    let error = std::io::Error::last_os_error();
+    if error.raw_os_error() == Some(libc::ESRCH) {
+        return Ok(());
+    }
+    Err(format!(
+        "impossible de mettre la queue locale en pause : {error}"
+    ))
+}
+
+#[cfg(not(unix))]
+fn pause_process(_pid: u32) -> Result<(), String> {
+    Err("la pause coopérative est disponible sur macOS et Unix".into())
+}
+
 fn run_python_streaming(
     interpreter: &Interpreter,
     arguments: &[&str],
@@ -720,8 +816,10 @@ fn run_python_streaming(
         .take()
         .ok_or_else(|| "progression du runtime local indisponible".to_string())?;
     let stderr_operation_id = operation_id.to_string();
-    let stderr_thread =
-        thread::spawn(move || collect_process_stderr(stderr, stderr_operation_id, on_event));
+    let stderr_tasks = tasks.clone();
+    let stderr_thread = thread::spawn(move || {
+        collect_process_stderr(stderr, stderr_operation_id, on_event, stderr_tasks)
+    });
     let mut stdout_bytes = Vec::new();
     BufReader::new(stdout)
         .read_to_end(&mut stdout_bytes)
@@ -1807,7 +1905,16 @@ fn build_batch_response(
             attempt_count: item.attempts.len(),
         });
     }
+    let paused = job
+        .transitions
+        .last()
+        .and_then(|transition| transition.details.get("control"))
+        .and_then(serde_json::Value::as_str)
+        == Some("pause");
     let status = status_override.map(str::to_string).unwrap_or_else(|| {
+        if paused {
+            return "paused".into();
+        }
         match job.state.as_str() {
             "succeeded" if failed == 0 => "succeeded",
             "partial" | "succeeded" => "partial",
@@ -1874,6 +1981,7 @@ fn run_upscale_batch_blocking(
             let result = envelope
                 .result
                 .ok_or_else(|| "résultat absent de la réponse batch".to_string())?;
+            let paused = result.paused;
             if result.delivery_spec.format
                 != request
                     .output_format
@@ -1882,7 +1990,7 @@ fn run_upscale_batch_blocking(
             {
                 return Err("le format livré diffère du format demandé".into());
             }
-            if result.succeeded + result.failed + result.skipped == 0 {
+            if result.succeeded + result.failed + result.skipped == 0 && !paused {
                 return Err("la queue locale ne contient aucun résultat".into());
             }
             let announced = Path::new(&result.batch_directory)
@@ -1893,7 +2001,14 @@ fn run_upscale_batch_blocking(
             {
                 return Err("la reprise a répondu avec une autre queue".into());
             }
-            (announced, envelope.status)
+            (
+                announced,
+                if paused {
+                    "paused".into()
+                } else {
+                    envelope.status
+                },
+            )
         }
         "failed" => {
             let error = envelope
@@ -2005,6 +2120,18 @@ pub fn cancel_upscale(
         CancelRequest::PendingSpawn => Ok(true),
         CancelRequest::Running(pid) => {
             interrupt_process(pid)?;
+            Ok(true)
+        }
+    }
+}
+
+#[tauri::command]
+pub fn pause_upscale(operation_id: String, tasks: State<'_, UpscaleTasks>) -> Result<bool, String> {
+    match tasks.request_pause(&operation_id)? {
+        PauseRequest::Missing => Ok(false),
+        PauseRequest::PendingReady => Ok(true),
+        PauseRequest::Running(pid) => {
+            pause_process(pid)?;
             Ok(true)
         }
     }
@@ -2147,6 +2274,50 @@ mod tests {
         assert!(matches!(
             tasks.request_cancel("operation").unwrap(),
             CancelRequest::Missing
+        ));
+    }
+
+    #[test]
+    fn delays_a_pause_requested_before_spawn_until_python_is_ready() {
+        let tasks = UpscaleTasks::default();
+        let guard = tasks.reserve("operation").unwrap();
+
+        assert!(matches!(
+            tasks.request_pause("operation").unwrap(),
+            PauseRequest::PendingReady
+        ));
+        assert!(!tasks.attach_pid("operation", 42).unwrap());
+        assert!(matches!(
+            tasks.mark_control_ready("operation").unwrap(),
+            ReadyControl::Pause(42)
+        ));
+        assert!(matches!(
+            tasks.mark_control_ready("operation").unwrap(),
+            ReadyControl::None
+        ));
+        drop(guard);
+        assert!(matches!(
+            tasks.request_pause("operation").unwrap(),
+            PauseRequest::Missing
+        ));
+    }
+
+    #[test]
+    fn cancellation_wins_over_a_pending_pause() {
+        let tasks = UpscaleTasks::default();
+        let _guard = tasks.reserve("operation").unwrap();
+
+        assert!(matches!(
+            tasks.request_pause("operation").unwrap(),
+            PauseRequest::PendingReady
+        ));
+        assert!(matches!(
+            tasks.request_cancel("operation").unwrap(),
+            CancelRequest::PendingSpawn
+        ));
+        assert!(!matches!(
+            tasks.mark_control_ready("operation").unwrap(),
+            ReadyControl::Pause(_)
         ));
     }
 
@@ -2342,6 +2513,82 @@ mod tests {
         assert_eq!(inspected.status, "succeeded");
         assert_eq!(inspected.items.len(), 2);
 
+        fs::remove_dir_all(output_root).unwrap();
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn pauses_and_resumes_through_the_real_local_process_bridge() {
+        if !repo_root().join(".venv/bin/python").is_file() {
+            return;
+        }
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let output_root = env::temp_dir().join(format!("raster-upscale-pause-ui-{nonce}"));
+        let input_root = output_root.join("inputs");
+        fs::create_dir_all(&input_root).unwrap();
+        let fixture = repo_root().join(
+            "app/public/fixtures/evidence-root/benchmarks/macos-fixture/runs/\
+             macos-text-01/artifacts/output-preview.png",
+        );
+        let input = input_root.join("pause.png");
+        fs::copy(fixture, &input).unwrap();
+
+        let tasks = UpscaleTasks::default();
+        let task_guard = tasks.reserve("test-pause-operation").unwrap();
+        assert!(matches!(
+            tasks.request_pause("test-pause-operation").unwrap(),
+            PauseRequest::PendingReady
+        ));
+        let paused = run_upscale_batch_blocking(
+            UpscaleBatchRequest {
+                input_paths: vec![input.display().to_string()],
+                output_root: Some(output_root.display().to_string()),
+                scale: Some(2),
+                output_format: Some("png".into()),
+                engine_id: Some(LANCZOS_ENGINE_ID.into()),
+                domain: Some("document-text".into()),
+                resume_batch: None,
+                rerun_item_ids: Vec::new(),
+            },
+            "test-pause-operation".into(),
+            Channel::new(|_| Ok(())),
+            tasks,
+            task_guard,
+        )
+        .unwrap();
+
+        assert_eq!(paused.status, "paused");
+        assert_eq!((paused.succeeded, paused.failed, paused.skipped), (0, 0, 0));
+        assert_eq!(paused.items[0].status, "pending");
+        let inspected = build_batch_response(Path::new(&paused.batch_directory), None, 0).unwrap();
+        assert_eq!(inspected.status, "paused");
+
+        let tasks = UpscaleTasks::default();
+        let task_guard = tasks.reserve("test-resume-operation").unwrap();
+        let resumed = run_upscale_batch_blocking(
+            UpscaleBatchRequest {
+                input_paths: Vec::new(),
+                output_root: None,
+                scale: None,
+                output_format: None,
+                engine_id: None,
+                domain: None,
+                resume_batch: Some(paused.batch_directory),
+                rerun_item_ids: Vec::new(),
+            },
+            "test-resume-operation".into(),
+            Channel::new(|_| Ok(())),
+            tasks,
+            task_guard,
+        )
+        .unwrap();
+
+        assert_eq!(resumed.status, "succeeded");
+        assert_eq!(resumed.succeeded, 1);
+        assert_eq!(resumed.items[0].status, "succeeded");
         fs::remove_dir_all(output_root).unwrap();
     }
 }

@@ -20,7 +20,12 @@ from raster_upscale.batch.schema import (
     DeliverySpec,
 )
 from raster_upscale.image.io import inspect_image, sha256_file
-from raster_upscale.jobs.cancellation import CancellationToken, JobInterrupted
+from raster_upscale.jobs.cancellation import (
+    CancellationToken,
+    JobInterrupted,
+    PauseRequest,
+    PauseToken,
+)
 from raster_upscale.jobs.journal import JobJournal, JobJournalError
 from raster_upscale.jobs.schema import JobFingerprint, JobState
 from raster_upscale.planning.preflight import PreflightPlan
@@ -47,6 +52,7 @@ class BatchRunner:
         job_fingerprint: JobFingerprint,
         progress: ProgressCallback | None = None,
         cancellation: CancellationToken | None = None,
+        pause: PauseToken | None = None,
         resume_batch: Path | None = None,
         rerun_failed: bool = False,
         rerun_items: set[str] | None = None,
@@ -118,6 +124,7 @@ class BatchRunner:
             "fingerprint": journal.record.fingerprint.value,
         }
         record.model_session["recipe"] = recipe.model_dump(mode="json")
+        record.model_session.pop("pause", None)
         pending = _prepare_items_for_attempt(
             record,
             batch_directory=batch_directory,
@@ -156,9 +163,10 @@ class BatchRunner:
                 inference_items.append(item)
 
         model_session: ModelSession | None = None
+        pause_request = _requested_pause(pause) if inference_items else None
         try:
             _check_cancellation(cancellation)
-            if inference_items:
+            if inference_items and pause_request is None:
                 tracker.begin(
                     "model-load",
                     total=1,
@@ -202,9 +210,17 @@ class BatchRunner:
                 if completed:
                     tracker.update(completed, message=f"{completed} outcomes already durable")
 
+                _check_cancellation(cancellation)
+                pause_request = _requested_pause(pause)
+
             for item in inference_items:
+                if pause_request is not None:
+                    break
                 assert model_session is not None
                 _check_cancellation(cancellation)
+                pause_request = _requested_pause(pause)
+                if pause_request is not None:
+                    break
                 item.status = BatchItemStatus.RUNNING
                 item.error = None
                 _write_batch(batch_directory, record)
@@ -328,6 +344,10 @@ class BatchRunner:
                     if retry > 0:
                         break
                     raise RuntimeError(item.error or "batch item failed")
+                if _batch_has_pauseable_work(record, retry=retry):
+                    pause_request = _requested_pause(pause)
+                    if pause_request is not None:
+                        break
         except JobInterrupted as exc:
             exc.details.setdefault("batch_directory", str(batch_directory))
             exc.details.setdefault("batch_id", record.batch_id)
@@ -368,6 +388,18 @@ class BatchRunner:
                     record.model_session["unload_seconds"] = model_session.unload_seconds
                     _write_batch(batch_directory, record)
 
+        if pause_request is None and _batch_has_pauseable_work(record, retry=retry):
+            pause_request = _requested_pause(pause)
+        if pause_request is not None:
+            _pause_batch(
+                batch_directory,
+                record,
+                journal,
+                tracker,
+                pause_request,
+            )
+            return record, batch_directory
+
         try:
             _finalize_batch(batch_directory, record, journal, tracker, cancellation)
         except JobInterrupted as exc:
@@ -397,6 +429,7 @@ class BatchRunner:
                 job_fingerprint=job_fingerprint,
                 progress=progress,
                 cancellation=cancellation,
+                pause=pause,
                 resume_batch=batch_directory,
                 rerun_failed=True,
                 rerun_items=rerun_items,
@@ -718,6 +751,49 @@ def _finalize_batch(
 def _check_cancellation(cancellation: CancellationToken | None) -> None:
     if cancellation is not None:
         cancellation.raise_if_requested()
+
+
+def _requested_pause(pause: PauseToken | None) -> PauseRequest | None:
+    return pause.request if pause is not None else None
+
+
+def _batch_has_pauseable_work(record: BatchRecord, *, retry: int) -> bool:
+    if any(item.status in {BatchItemStatus.PENDING, BatchItemStatus.RUNNING} for item in record.items):
+        return True
+    return retry > 0 and any(item.status is BatchItemStatus.FAILED for item in record.items)
+
+
+def _pause_batch(
+    batch_directory: Path,
+    record: BatchRecord,
+    journal: JobJournal,
+    tracker: ProgressTracker,
+    request: PauseRequest,
+) -> None:
+    completed = sum(
+        item.status in {BatchItemStatus.SUCCEEDED, BatchItemStatus.SKIPPED}
+        for item in record.items
+    )
+    remaining = len(record.items) - completed
+    details: dict[str, Any] = {
+        "control": "pause",
+        **request.to_details(),
+        "batch_id": record.batch_id,
+        "completed": completed,
+        "remaining": remaining,
+    }
+    record.completed_at = None
+    record.error = None
+    record.model_session["pause"] = details
+    _write_batch(batch_directory, record)
+    journal.interrupt(reason=request.reason, details=details)
+    tracker.begin(
+        "batch-paused",
+        total=len(record.items),
+        unit="files",
+        message="Pause recorded at a durable item boundary",
+    )
+    tracker.update(completed, message=f"Paused with {remaining} item(s) remaining")
 
 
 def _write_batch(directory: Path, record: BatchRecord) -> None:
