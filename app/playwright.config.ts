@@ -5,13 +5,13 @@ export default defineConfig({
   outputDir: "./test-results",
   reporter: "list",
   use: {
-    baseURL: "http://127.0.0.1:1420",
+    baseURL: "http://127.0.0.1:1422",
     screenshot: "only-on-failure",
     trace: "retain-on-failure",
   },
   webServer: {
-    command: "npm run dev -- --host 127.0.0.1",
-    url: "http://127.0.0.1:1420",
-    reuseExistingServer: true,
+    command: "npm run dev -- --host 127.0.0.1 --port 1422",
+    url: "http://127.0.0.1:1422",
+    reuseExistingServer: false,
   },
 });

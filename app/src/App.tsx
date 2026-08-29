@@ -10,6 +10,7 @@ import {
   FolderOpen,
   History,
   ImageIcon,
+  ImageUp,
   ListChecks,
   LoaderCircle,
   Moon,
@@ -42,11 +43,13 @@ import type {
 import { formatDate, kindLabel, statusLabel } from "./format";
 import { styles } from "./styles";
 import { darkTheme, lightTheme } from "./tokens.stylex";
+import { UpscaleScreen } from "./upscale/UpscaleScreen";
 
-type Screen = "sessions" | "jobs" | "compare" | "history";
+type EvidenceScreen = "sessions" | "jobs" | "compare" | "history";
+type Screen = "upscale" | EvidenceScreen;
 type Theme = "light" | "dark";
 
-const SCREEN_KINDS: Record<Screen, readonly EvidenceKind[]> = {
+const SCREEN_KINDS: Record<EvidenceScreen, readonly EvidenceKind[]> = {
   sessions: ["session", "run", "batch"],
   jobs: ["job"],
   compare: ["workspace"],
@@ -54,6 +57,7 @@ const SCREEN_KINDS: Record<Screen, readonly EvidenceKind[]> = {
 };
 
 const SCREEN_COPY: Record<Screen, { title: string; empty: string }> = {
+  upscale: { title: "Upscale", empty: "" },
   sessions: { title: "Sessions", empty: "Aucune session, run ou batch reconnu dans cette racine." },
   jobs: { title: "Jobs", empty: "Aucun journal de job reconnu dans cette racine." },
   compare: { title: "Compare", empty: "Aucun workspace de comparaison reconnu dans cette racine." },
@@ -74,6 +78,7 @@ function statusStyle(status: EvidenceStatus) {
 
 function screenIcon(screen: Screen) {
   const Icon = {
+    upscale: ImageUp,
     sessions: ListChecks,
     jobs: Archive,
     compare: Columns3,
@@ -407,11 +412,11 @@ function AppSidebar({
         </div>
         <div {...stylex.props(styles.brandText)}>
           <div {...stylex.props(styles.brandName)}>Raster Upscale</div>
-          <div {...stylex.props(styles.brandMeta)}>Preuves locales</div>
+          <div {...stylex.props(styles.brandMeta)}>Studio local macOS</div>
         </div>
       </div>
       <nav {...stylex.props(styles.nav)} aria-label="Navigation principale">
-        {(["sessions", "jobs", "compare", "history"] as const).map((item) => (
+        {(["upscale", "sessions", "jobs", "compare", "history"] as const).map((item) => (
           <NavItem
             key={item}
             screen={item}
@@ -421,9 +426,13 @@ function AppSidebar({
         ))}
       </nav>
       <div {...stylex.props(styles.sidebarFooter)}>
-        <div {...stylex.props(styles.boundaryLabel)}>Frontière de lecture</div>
+        <div {...stylex.props(styles.boundaryLabel)}>
+          {screen === "upscale" ? "Traitement" : "Frontière de lecture"}
+        </div>
         <div {...stylex.props(styles.boundaryValue)}>
-          {index?.rootPath ?? "Aucune racine accordée"}
+          {screen === "upscale"
+            ? "Local uniquement · aucune transmission"
+            : (index?.rootPath ?? "Aucune racine accordée")}
         </div>
       </div>
     </aside>
@@ -450,13 +459,17 @@ function AppTopbar({
       <div {...stylex.props(styles.topbarContext)}>
         <h1 {...stylex.props(styles.pageTitle)}>{SCREEN_COPY[screen].title}</h1>
         <div {...stylex.props(styles.pageContext)}>
-          {index
-            ? `${index.rootLabel} · lu ${formatDate(index.scannedAt)}`
-            : "Aucune racine locale"}
+          {screen === "upscale"
+            ? "Glisser-déposer · Lanczos CPU · sortie locale"
+            : index
+              ? `${index.rootLabel} · lu ${formatDate(index.scannedAt)}`
+              : "Aucune racine locale"}
         </div>
       </div>
       <div {...stylex.props(styles.topbarActions)}>
-        <span {...stylex.props(styles.experimentBadge)}>Expérimental · lecture seule</span>
+        <span {...stylex.props(styles.experimentBadge)}>
+          {screen === "upscale" ? "Local · original préservé" : "Expérimental · lecture seule"}
+        </span>
         <Button
           {...stylex.props(styles.iconButton)}
           aria-label={theme === "dark" ? "Utiliser le thème clair" : "Utiliser le thème sombre"}
@@ -468,14 +481,16 @@ function AppTopbar({
             <Moon aria-hidden="true" size={17} />
           )}
         </Button>
-        <Button {...stylex.props(styles.primaryButton)} onClick={onChooseRoot} disabled={loading}>
-          {index ? (
-            <RefreshCw aria-hidden="true" size={15} />
-          ) : (
-            <FolderOpen aria-hidden="true" size={15} />
-          )}
-          {index ? "Changer" : "Choisir"}
-        </Button>
+        {screen !== "upscale" ? (
+          <Button {...stylex.props(styles.primaryButton)} onClick={onChooseRoot} disabled={loading}>
+            {index ? (
+              <RefreshCw aria-hidden="true" size={15} />
+            ) : (
+              <FolderOpen aria-hidden="true" size={15} />
+            )}
+            {index ? "Changer" : "Choisir"}
+          </Button>
+        ) : null}
       </div>
     </header>
   );
@@ -580,7 +595,7 @@ function EvidenceWorkspace({
   previewLabel: string | null;
   previewUrl: string | null;
   records: EvidenceSummary[];
-  screen: Screen;
+  screen: EvidenceScreen;
   search: string;
   selected: EvidenceSummary | null;
   onFilter: (kind: EvidenceKind | "all") => void;
@@ -622,7 +637,7 @@ interface ViewerContentProps {
   previewLabel: string | null;
   previewUrl: string | null;
   records: EvidenceSummary[];
-  screen: Screen;
+  screen: EvidenceScreen;
   search: string;
   selected: EvidenceSummary | null;
   onChooseRoot: () => void;
@@ -700,7 +715,8 @@ function ViewerContent(props: ViewerContentProps) {
   );
 }
 
-interface ViewerShellProps extends ViewerContentProps {
+interface ViewerShellProps extends Omit<ViewerContentProps, "screen"> {
+  screen: Screen;
   theme: Theme;
   onSelectScreen: (screen: Screen) => void;
   onToggleTheme: () => void;
@@ -722,7 +738,11 @@ function ViewerShell(props: ViewerShellProps) {
           onChooseRoot={props.onChooseRoot}
           onToggleTheme={props.onToggleTheme}
         />
-        <ViewerContent {...props} />
+        {props.screen === "upscale" ? (
+          <UpscaleScreen />
+        ) : (
+          <ViewerContent {...props} screen={props.screen} />
+        )}
       </main>
     </div>
   );
@@ -730,7 +750,7 @@ function ViewerShell(props: ViewerShellProps) {
 
 export default function App() {
   const [theme, setTheme] = useState<Theme>(initialTheme);
-  const [screen, setScreen] = useState<Screen>("sessions");
+  const [screen, setScreen] = useState<Screen>("upscale");
   const [index, setIndex] = useState<EvidenceIndex | null>(null);
   const [selected, setSelected] = useState<EvidenceSummary | null>(null);
   const [detail, setDetail] = useState<EvidenceDetail | null>(null);
@@ -818,6 +838,7 @@ export default function App() {
   }, [applyIndex, tauri]);
 
   const visibleRecords = useMemo(() => {
+    if (screen === "upscale") return [];
     const allowed = new Set(SCREEN_KINDS[screen]);
     const needle = search.trim().toLocaleLowerCase("fr");
     return (index?.records ?? []).filter((record) => {

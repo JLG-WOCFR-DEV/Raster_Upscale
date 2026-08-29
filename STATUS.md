@@ -2,14 +2,21 @@
 
 ## Implemented and tested
 
-### Experimental macOS evidence viewer
+### Practical macOS upscale alpha and evidence viewer
 
-- Tauri 2, React, Vite, Base UI and StyleX provide an offline U0 shell for sessions, jobs,
-  comparison workspaces and history;
+- Tauri 2, React, Vite, Base UI and StyleX provide an offline U1 shell whose default surface
+  accepts one image, prepares a 2×/4× Lanczos CPU run and displays a local before/after result;
+- a typed Rust bridge validates the source and destination, invokes the Python machine contract
+  without a shell, reports the resolved runtime and opens the resulting file through a scoped
+  local asset protocol;
+- the native integration test selects an image through the macOS dialog and completes a real
+  160×120 → 320×240 run with a qualified journal; Rust also repeats the real Lanczos lane when the
+  project `.venv` exists;
+- the previous U0 shell remains available for sessions, jobs, comparison workspaces and history;
 - a macOS system dialog grants one evidence root dynamically; the capability exposes read-only
   filesystem operations, scan and file sizes are bounded, symlinks and future schemas fail closed;
 - metrics remain separate raw axes, cross-device quality is separated from host timings, and no
-  job, model, recommendation, telemetry or network path exists;
+  recommendation, telemetry or network path exists;
 - light/dark UI, keyboard navigation, fixture tests, browser E2E and a local unsigned `.app` build
   are validated by the macOS workflow in `app/README.md`.
 

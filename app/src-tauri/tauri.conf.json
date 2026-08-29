@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Raster Upscale Evidence",
+  "productName": "Raster Upscale",
   "version": "0.1.0",
   "identifier": "dev.wocfr.raster-upscale-evidence",
   "build": {
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Raster Upscale · Preuves locales",
+        "title": "Raster Upscale",
         "width": 1320,
         "height": 820,
         "minWidth": 960,
@@ -26,7 +26,11 @@
     ],
     "security": {
       "capabilities": ["main-readonly"],
-      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; font-src 'self'"
+      "assetProtocol": {
+        "enable": true,
+        "scope": []
+      },
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self' asset: http://asset.localhost data: blob:; style-src 'self'; script-src 'self'; font-src 'self'"
     }
   },
   "bundle": {

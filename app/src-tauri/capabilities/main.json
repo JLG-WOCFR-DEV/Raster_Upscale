@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main-readonly",
-  "description": "Read-only access to a directory explicitly selected by the user.",
+  "description": "Local image input, destination selection, and read-only evidence access explicitly granted by the user.",
   "windows": ["main"],
   "platforms": ["macOS"],
   "permissions": [

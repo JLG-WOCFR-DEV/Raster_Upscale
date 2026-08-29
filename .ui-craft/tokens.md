@@ -2,10 +2,10 @@
 
 ## Intent
 
-- Product surface: dense local evidence viewer, not a marketing page.
+- Product surface: direct local upscale workspace with a secondary dense evidence viewer, not a marketing page.
 - Theme: graphite neutrals with a warm copper accent; both light and dark are intentional.
 - Type: macOS system sans for interface text and system monospace for paths, hashes and numeric evidence.
-- Motion: hover/focus feedback only, 80–150 ms; reduced motion removes transforms.
+- Motion: immediate drag-hover, progress and focus feedback only, 80–150 ms; reduced motion removes transforms and progress animation.
 
 ## Primitive tokens
 
@@ -44,8 +44,8 @@ Dark mode remaps semantic values only. It uses warm near-black rather than pure 
 
 ## Component tokens
 
-Created only where multiple states justify them: navigation item, root picker, evidence row, status marker and artifact preview.
+Created only where multiple states justify them: navigation item, image drop target, scale selector, destination picker, run action, evidence row, status marker and before/after preview.
 
 ## Accent budget
 
-The copper accent appears in at most five roles in the initial viewport: active navigation marker, selected evidence row, primary root action, focus ring and one key count. Status colours do not compete with it and are limited to recorded state.
+The copper accent appears in at most five roles in the initial viewport: active navigation marker, active drop target or selected scale, primary run action, focus ring and one key result. Status colours do not compete with it and are limited to recorded state.

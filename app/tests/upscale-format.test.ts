@@ -1,0 +1,16 @@
+import { describe, expect, it } from "vitest";
+
+import { acceptsImageName, fileName, formatBytes, formatDuration } from "../src/upscale/format";
+
+describe("upscale presentation helpers", () => {
+  it("recognizes supported image names case-insensitively", () => {
+    expect(acceptsImageName("Portrait.JPEG")).toBe(true);
+    expect(acceptsImageName("notes.txt")).toBe(false);
+  });
+
+  it("formats local file facts compactly", () => {
+    expect(formatBytes(1_572_864)).toBe("1.5 Mo");
+    expect(formatDuration(1_240)).toBe("1.2 s");
+    expect(fileName("/tmp/run/artifacts/output.png")).toBe("output.png");
+  });
+});

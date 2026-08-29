@@ -1,7 +1,7 @@
 [package]
 name = "raster-upscale-evidence-app"
 version = "0.1.0"
-description = "Read-only local evidence viewer for Raster Upscale"
+description = "Local macOS interface for Raster Upscale"
 authors = ["Raster Upscale contributors"]
 license = "Apache-2.0"
 repository = "https://github.com/JLG-WOCFR-DEV/Raster_Upscale"
@@ -16,6 +16,8 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = ["protocol-asset"] }
 tauri-plugin-dialog = "2"
 tauri-plugin-fs = "2"

@@ -1,32 +1,34 @@
 ## 1. Product purpose
 
-Raster Upscale lets an operator inspect locally produced upscaling evidence and understand exactly what a run proves without sending images or metadata to a remote service.
+Raster Upscale lets a Mac user turn a local image into a larger image through a direct drag-and-drop workflow, then inspect the locally recorded evidence without sending images or metadata to a remote service.
 
 ## 2. Primary user
 
-A technically confident Mac user reviewing repeated image-upscaling sessions on an Apple Silicon desktop, usually for several minutes at a time with keyboard and pointer.
+A Mac user who wants a dependable upscale without learning the CLI, while retaining the evidence and reproducibility controls expected by a technically confident operator.
 
 ## 3. Principles
 
-1. **Proof before polish.** Recorded status, provenance and raw axes outrank visual summaries or recommendations.
-2. **Local means legible.** The interface must make offline operation and the selected filesystem boundary obvious.
-3. **Reveal detail in place.** Keep the evidence list dense, then expose raw metrics and artifacts without sending the user through modal stacks.
-4. **Platform differences stay visible.** CUDA and MLX outputs may share a quality view, but hardware timing and memory remain separate host facts.
-5. **Restraint earns trust.** Color communicates selection and state; it never decorates uncertain science.
+1. **Direct manipulation first.** Dropping an image must immediately turn the empty surface into a prepared upscale, without navigation or hidden setup.
+2. **Local means legible.** The interface must make offline operation, the destination and the active local runtime obvious.
+3. **One primary decision.** The first workflow exposes scale and destination; advanced engine details remain recorded rather than blocking the run.
+4. **Proof remains available.** Recorded status, provenance and raw axes stay inspectable after the practical workflow.
+5. **Platform differences stay visible.** CUDA and MLX outputs may share a quality view, but hardware timing and memory remain separate host facts.
+6. **Restraint earns trust.** Color communicates selection and state; it never decorates uncertain science.
 
 ## 4. Success metric for the surface
 
-Within 30 seconds, the user can choose a local evidence root, identify a failed or incomplete record, and inspect its recorded metrics or artifacts without modifying the source directory.
+Within 30 seconds, the user can drop or choose an image, select 2× or 4×, choose a local destination, produce an upscaled file and compare the input/output previews without using the terminal.
 
 ## 5. Out of scope
 
-- Does not execute, cancel, resume or retry a job.
 - Does not install models or accept licences.
 - Does not recommend an engine or collapse evidence into a global score.
 - Does not compare RTX and Mac performance.
 - Does not use network services or telemetry.
+- The first practical milestone executes the built-in Lanczos CPU lane; long-running MLX progress and cancellation belong to the next engine milestone.
 
 ## 6. Learned constraints
 
 - **2026-08-20** — Never imply that an RTX 4080 workload can be replayed fairly on macOS. *Why:* CUDA and MLX are different host lanes; only locked-corpus output quality can be compared across them.
 - **2026-08-20** — GitHub jobs are not part of the product workflow. *Why:* validation and release must remain fully local.
+- **2026-08-29** — Upscale is the default surface; evidence inspection is a secondary workspace. *Why:* the product must complete the user’s image-to-image task before exposing operational records.

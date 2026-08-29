@@ -27,12 +27,12 @@ restent distinguées tant que l'opération n'est pas confirmée comme clôturée
 
 ---
 
-## 2. Upscale Lab n’est pas (encore) une app concurrente
+## 2. Upscale Lab a maintenant un premier parcours produit macOS
 
 | | **Apps type Topaz** | **Upscale Lab (0.5 + preuves Mac)** |
 |--|---------------------|-------------------------------------|
-| Objectif | Produit utilisateur final | **Laboratoire** de mesure + sélection de moteurs |
-| UX | GUI, presets, batch pro | CLI (export NVIDIA, campagnes) ; **pas** de shell Tauri tant que les rankings le justifient |
+| Objectif | Produit utilisateur final | **Alpha locale pratique** adossée au laboratoire de mesure |
+| UX | GUI, presets, batch pro | Tauri macOS : drop, 2×/4× Lanczos CPU, destination, avant/après et preuves ; batch/presets/MLX encore à construire |
 | Moteurs | Propriétaires | Isolés : SeedVR2 (MLX), Lanczos, Real-PLKSR/PiSA (à mesurer CUDA) |
 | Preuves | Marketing + tests informels | Sessions, evidence ZIP, OCR, LPIPS, redgrad, face, blind A/B |
 | Licence | Commerciale | Lab open ; poids tiers (SeedVR2, FUNSD, XFUND) avec contraintes |
@@ -108,7 +108,7 @@ protocole Mac existant.
 
 **Différenciation crédible** (sans mentir) :
 
-1. **Laboratoire multi-axes** avant produit.  
+1. **Parcours macOS local** adossé à un laboratoire multi-axes.
 2. **Documents scannés** (OCR scale-gated) mieux instrumentés que Topaz.  
 3. **Export NVIDIA** pour comparer les mêmes cases sur CUDA.  
 4. Chemin vers **import-result** des sorties Topaz/Adobe dans le **même** protocole.

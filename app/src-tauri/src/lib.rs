@@ -1,8 +1,16 @@
+mod upscale;
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
+        .invoke_handler(tauri::generate_handler![
+            upscale::prepare_image,
+            upscale::probe_upscale_runtime,
+            upscale::run_upscale,
+            upscale::reveal_output,
+        ])
         .run(tauri::generate_context!())
-        .expect("failed to run Raster Upscale evidence viewer");
+        .expect("failed to run Raster Upscale");
 }

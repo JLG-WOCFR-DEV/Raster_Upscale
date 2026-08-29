@@ -1,8 +1,36 @@
 import { expect, test } from "@playwright/test";
+import path from "node:path";
+
+test("prepares an image through the practical upscale surface", async ({ page }) => {
+  await page.goto("/");
+
+  await expect(page.getByRole("heading", { name: "Upscale" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Déposer ou choisir une image à agrandir" }),
+  ).toBeVisible();
+
+  await page
+    .locator("#upscale-file-input")
+    .setInputFiles(
+      path.resolve(
+        "public/fixtures/evidence-root/benchmarks/macos-fixture/runs/macos-text-01/artifacts/output-preview.png",
+      ),
+    );
+
+  await expect(page.getByText("output-preview.png").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Préparer l’upscale" })).toBeVisible();
+  await page.getByRole("button", { name: "4×", exact: true }).click();
+  await expect(page.getByRole("button", { name: "4×", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.getByText("Le traitement réel est disponible dans l’app macOS.")).toBeVisible();
+});
 
 test("opens the committed macOS evidence fixture", async ({ page }) => {
   await page.goto("/");
 
+  await page.getByRole("button", { name: "Sessions" }).click();
   await expect(page.getByRole("heading", { name: "Sessions" })).toBeVisible();
   await expect(page.getByText("Fixture macOS", { exact: false })).toBeVisible();
   await expect(page.getByRole("button", { name: /macos-text-01/ })).toBeVisible();
