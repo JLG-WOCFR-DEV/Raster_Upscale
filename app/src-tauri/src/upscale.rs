@@ -9,6 +9,7 @@ use std::time::Instant;
 use tauri::Manager;
 
 const SUPPORTED_IMAGE_EXTENSIONS: &[&str] = &["bmp", "jpeg", "jpg", "png", "tif", "tiff", "webp"];
+const SUPPORTED_OUTPUT_FORMATS: &[&str] = &["jpeg", "png", "tiff", "webp"];
 const MAX_ERROR_CHARS: usize = 4_096;
 
 #[derive(Debug, Clone)]
@@ -24,6 +25,7 @@ pub struct UpscaleRequest {
     input_path: String,
     output_root: String,
     scale: u8,
+    output_format: String,
 }
 
 #[derive(Debug, Serialize)]
@@ -69,6 +71,12 @@ pub struct UpscaleResponse {
     reproducibility_status: String,
     quality_metrics: BTreeMap<String, f64>,
     runtime: UpscaleRuntime,
+    output_format: String,
+    output_width: u32,
+    output_height: u32,
+    output_size_bytes: u64,
+    conflict_action: String,
+    delivery_verification_status: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -90,16 +98,60 @@ struct VersionResult {
 }
 
 #[derive(Debug, Deserialize)]
-struct RunResult {
-    run_id: String,
-    run_directory: String,
-    output: String,
+struct BatchRunResult {
+    batch_id: String,
+    batch_directory: String,
     job_journal: String,
-    status: String,
+    succeeded: u32,
+    failed: u32,
+    outputs: Vec<String>,
+    delivery_spec: BatchDeliverySpec,
+}
+
+#[derive(Debug, Deserialize)]
+struct BatchDeliverySpec {
+    format: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct BatchRecord {
+    model_session: BatchModelSession,
+    items: Vec<BatchItemRecord>,
+}
+
+#[derive(Debug, Deserialize)]
+struct BatchModelSession {
     reproducibility_status: String,
+    runtime: RunRuntime,
+}
+
+#[derive(Debug, Deserialize)]
+struct BatchItemRecord {
+    input: BatchInputRecord,
+    run_id: Option<String>,
+    run_directory: Option<String>,
+    delivered_output: Option<String>,
+    delivery: Option<BatchDelivery>,
+}
+
+#[derive(Debug, Deserialize)]
+struct BatchInputRecord {
+    conflict_action: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct BatchDelivery {
+    path: String,
+    format: String,
+    width: u32,
+    height: u32,
+    verification_status: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct RunEvidence {
     #[serde(default)]
     quality_metrics: BTreeMap<String, f64>,
-    runtime: RunRuntime,
 }
 
 #[derive(Debug, Deserialize)]
@@ -264,6 +316,28 @@ fn canonical_output_root(path: &str) -> Result<PathBuf, String> {
     Ok(canonical)
 }
 
+fn validated_output_format(value: &str) -> Result<String, String> {
+    let normalized = value.to_ascii_lowercase();
+    if !SUPPORTED_OUTPUT_FORMATS.contains(&normalized.as_str()) {
+        return Err("le format de sortie doit être PNG, JPEG, WebP ou TIFF".into());
+    }
+    Ok(normalized)
+}
+
+fn read_json_file<T: for<'de> Deserialize<'de>>(path: &Path, label: &str) -> Result<T, String> {
+    let payload =
+        fs::read_to_string(path).map_err(|error| format!("{label} inaccessible : {error}"))?;
+    serde_json::from_str(&payload).map_err(|error| format!("{label} invalide : {error}"))
+}
+
+fn require_path_below(path: &Path, root: &Path, label: &str) -> Result<(), String> {
+    if path.starts_with(root) {
+        Ok(())
+    } else {
+        Err(format!("{label} sort du dossier autorisé"))
+    }
+}
+
 #[tauri::command]
 pub fn prepare_image(path: String, app: tauri::AppHandle) -> Result<PreparedImage, String> {
     let (canonical, extension, metadata) = canonical_image(&path)?;
@@ -312,6 +386,16 @@ fn run_upscale_blocking(request: UpscaleRequest) -> Result<UpscaleResponse, Stri
     }
     let (input_path, _, _) = canonical_image(&request.input_path)?;
     let output_root = canonical_output_root(&request.output_root)?;
+    let output_format = validated_output_format(&request.output_format)?;
+    let evidence_root = output_root.join(".raster-upscale-evidence");
+    if let Ok(metadata) = fs::symlink_metadata(&evidence_root) {
+        if metadata.file_type().is_symlink() {
+            return Err("le dossier de preuve ne peut pas être un lien symbolique".into());
+        }
+        if !metadata.is_dir() {
+            return Err(".raster-upscale-evidence existe mais n’est pas un dossier".into());
+        }
+    }
     let (interpreter, _) = resolve_runtime()?;
     let input = input_path
         .to_str()
@@ -319,17 +403,27 @@ fn run_upscale_blocking(request: UpscaleRequest) -> Result<UpscaleResponse, Stri
     let destination = output_root
         .to_str()
         .ok_or_else(|| "chemin de destination non UTF-8".to_string())?;
+    let evidence = evidence_root
+        .to_str()
+        .ok_or_else(|| "chemin de preuve non UTF-8".to_string())?;
     let scale = request.scale.to_string();
+    let name_suffix = format!("--name-suffix=-upscaled-{}x", request.scale);
     let started = Instant::now();
     let output = run_python(
         &interpreter,
         &[
+            "batch",
             "run",
+            input,
             "--model",
             "lanczos",
-            "--input",
-            input,
+            "--intent",
+            "faithful",
+            "--domain",
+            "photo",
             "--output-root",
+            evidence,
+            "--output-dir",
             destination,
             "--scale",
             &scale,
@@ -337,13 +431,17 @@ fn run_upscale_blocking(request: UpscaleRequest) -> Result<UpscaleResponse, Stri
             "cpu",
             "--dtype",
             "uint8",
+            &name_suffix,
+            "--output-format",
+            &output_format,
+            "--on-conflict",
+            "rename",
             "--json",
             "--progress",
             "off",
-            "--no-report",
         ],
     )?;
-    let envelope: MachineEnvelope<RunResult> = parse_machine_envelope(&output)?;
+    let envelope: MachineEnvelope<BatchRunResult> = parse_machine_envelope(&output)?;
     if envelope.status != "succeeded" || !output.status.success() {
         if let Some(error) = envelope.error {
             return Err(format!("{} : {}", error.code, error.message));
@@ -358,30 +456,119 @@ fn run_upscale_blocking(request: UpscaleRequest) -> Result<UpscaleResponse, Stri
     let result = envelope
         .result
         .ok_or_else(|| "résultat absent de la réponse locale".to_string())?;
-    let resolved = result.runtime.resolved;
+    if result.succeeded != 1 || result.failed != 0 || result.outputs.len() != 1 {
+        return Err(format!(
+            "résultat de livraison inattendu pour {} : {} réussite(s), {} échec(s)",
+            result.batch_id, result.succeeded, result.failed
+        ));
+    }
+    if result.delivery_spec.format != output_format {
+        return Err("le format livré diffère du format demandé".into());
+    }
+
+    let canonical_evidence_root = evidence_root
+        .canonicalize()
+        .map_err(|error| format!("dossier de preuve inaccessible : {error}"))?;
+    require_path_below(
+        &canonical_evidence_root,
+        &output_root,
+        "le dossier de preuve",
+    )?;
+    let batch_directory = Path::new(&result.batch_directory)
+        .canonicalize()
+        .map_err(|error| format!("preuve annoncée mais inaccessible : {error}"))?;
+    require_path_below(
+        &batch_directory,
+        &canonical_evidence_root,
+        "la session de preuve",
+    )?;
+    let batch: BatchRecord = read_json_file(&batch_directory.join("batch.json"), "preuve batch")?;
+    if batch.items.len() != 1 {
+        return Err("la preuve batch ne contient pas exactement une image".into());
+    }
+    let item = batch
+        .items
+        .into_iter()
+        .next()
+        .ok_or_else(|| "preuve de livraison absente".to_string())?;
+    let delivery = item
+        .delivery
+        .ok_or_else(|| "contrat de livraison absent de la preuve".to_string())?;
+    if delivery.format != output_format {
+        return Err("la preuve de livraison contredit le format demandé".into());
+    }
+
+    let announced_output = result
+        .outputs
+        .first()
+        .ok_or_else(|| "sortie absente de la réponse locale".to_string())?;
+    let output_path = Path::new(announced_output)
+        .canonicalize()
+        .map_err(|error| format!("sortie annoncée mais inaccessible : {error}"))?;
+    require_path_below(&output_path, &output_root, "la sortie")?;
+    image_extension(&output_path)?;
+    let delivered_output = item
+        .delivered_output
+        .as_deref()
+        .ok_or_else(|| "chemin livré absent de la preuve".to_string())?;
+    let delivered_output = Path::new(delivered_output)
+        .canonicalize()
+        .map_err(|error| format!("sortie prouvée mais inaccessible : {error}"))?;
+    let delivery_path = Path::new(&delivery.path)
+        .canonicalize()
+        .map_err(|error| format!("artefact livré mais inaccessible : {error}"))?;
+    if output_path != delivered_output || output_path != delivery_path {
+        return Err("les chemins de sortie et de preuve ne concordent pas".into());
+    }
+
+    let run_relative = item
+        .run_directory
+        .as_deref()
+        .ok_or_else(|| "dossier du run absent de la preuve".to_string())?;
+    let run_directory = batch_directory
+        .join(run_relative)
+        .canonicalize()
+        .map_err(|error| format!("run prouvé mais inaccessible : {error}"))?;
+    require_path_below(&run_directory, &batch_directory, "le run")?;
+    let run_evidence: RunEvidence =
+        read_json_file(&run_directory.join("run.json"), "preuve du run")?;
+
+    let job_journal = Path::new(&result.job_journal)
+        .canonicalize()
+        .map_err(|error| format!("journal annoncé mais inaccessible : {error}"))?;
+    require_path_below(&job_journal, &batch_directory, "le journal")?;
+
+    let resolved = batch.model_session.runtime.resolved;
     let runtime = UpscaleRuntime {
-        status: result.runtime.status,
+        status: batch.model_session.runtime.status,
         runtime_id: resolved.as_ref().and_then(|value| value.runtime_id.clone()),
         framework: resolved.as_ref().and_then(|value| value.framework.clone()),
         provider: resolved.as_ref().and_then(|value| value.provider.clone()),
         device: resolved.as_ref().and_then(|value| value.device.clone()),
         dtype: resolved.as_ref().and_then(|value| value.dtype.clone()),
     };
-    let output_path = Path::new(&result.output)
-        .canonicalize()
-        .map_err(|error| format!("sortie annoncée mais inaccessible : {error}"))?;
-    image_extension(&output_path)?;
+    let output_size_bytes = fs::metadata(&output_path)
+        .map_err(|error| format!("taille de sortie inaccessible : {error}"))?
+        .len();
     Ok(UpscaleResponse {
-        run_id: result.run_id,
-        run_directory: result.run_directory,
+        run_id: item
+            .run_id
+            .ok_or_else(|| "identifiant du run absent de la preuve".to_string())?,
+        run_directory: batch_directory.display().to_string(),
         output_path: output_path.display().to_string(),
-        job_journal: result.job_journal,
-        status: result.status,
+        job_journal: job_journal.display().to_string(),
+        status: "succeeded".into(),
         scale: request.scale,
         duration_ms: started.elapsed().as_millis(),
-        reproducibility_status: result.reproducibility_status,
-        quality_metrics: result.quality_metrics,
+        reproducibility_status: batch.model_session.reproducibility_status,
+        quality_metrics: run_evidence.quality_metrics,
         runtime,
+        output_format,
+        output_width: delivery.width,
+        output_height: delivery.height,
+        output_size_bytes,
+        conflict_action: item.input.conflict_action,
+        delivery_verification_status: delivery.verification_status,
     })
 }
 
@@ -434,25 +621,24 @@ mod tests {
     fn accepts_only_supported_image_extensions() {
         assert_eq!(image_extension(Path::new("photo.JPEG")).unwrap(), "jpeg");
         assert!(image_extension(Path::new("notes.txt")).is_err());
+        assert_eq!(validated_output_format("WebP").unwrap(), "webp");
+        assert!(validated_output_format("gif").is_err());
     }
 
     #[test]
     #[cfg(unix)]
-    fn parses_the_typed_run_envelope() {
-        let stdout = br#"{"status":"succeeded","result":{"run_id":"run-1","run_directory":"/tmp/run-1","output":"/tmp/run-1/output.png","job_journal":"/tmp/run-1/job.json","status":"succeeded","reproducibility_status":"qualified","quality_metrics":{"mae":1.25},"runtime":{"status":"verified","resolved":{"runtime_id":"pillow-lanczos","framework":"pillow","provider":"pillow-cpu","device":"cpu","dtype":"uint8"}}},"error":null}"#;
+    fn parses_the_typed_batch_envelope() {
+        let stdout = br#"{"status":"succeeded","result":{"batch_id":"batch-1","batch_directory":"/tmp/batch-1","job_journal":"/tmp/batch-1/job.json","succeeded":1,"failed":0,"outputs":["/tmp/photo-upscaled-2x.png"],"delivery_spec":{"format":"png"}},"error":null}"#;
         let output = Output {
             status: exit_status(0),
             stdout: stdout.to_vec(),
             stderr: Vec::new(),
         };
-        let envelope: MachineEnvelope<RunResult> = parse_machine_envelope(&output).unwrap();
+        let envelope: MachineEnvelope<BatchRunResult> = parse_machine_envelope(&output).unwrap();
         let result = envelope.result.unwrap();
-        assert_eq!(result.run_id, "run-1");
-        assert_eq!(result.quality_metrics["mae"], 1.25);
-        assert_eq!(
-            result.runtime.resolved.unwrap().device.as_deref(),
-            Some("cpu")
-        );
+        assert_eq!(result.batch_id, "batch-1");
+        assert_eq!(result.outputs, vec!["/tmp/photo-upscaled-2x.png"]);
+        assert_eq!(result.delivery_spec.format, "png");
     }
 
     #[test]
@@ -473,6 +659,7 @@ mod tests {
             .as_nanos();
         let output_root = env::temp_dir().join(format!("raster-upscale-ui-{nonce}"));
         fs::create_dir_all(&output_root).unwrap();
+        let canonical_output_root = output_root.canonicalize().unwrap();
         let input_path = repo_root().join(
             "app/public/fixtures/evidence-root/benchmarks/macos-fixture/runs/\
              macos-text-01/artifacts/output-preview.png",
@@ -481,6 +668,7 @@ mod tests {
             input_path: input_path.display().to_string(),
             output_root: output_root.display().to_string(),
             scale: 2,
+            output_format: "png".into(),
         })
         .unwrap();
 
@@ -489,6 +677,22 @@ mod tests {
         assert!(Path::new(&response.output_path).is_file());
         assert!(Path::new(&response.job_journal).is_file());
         assert_eq!(response.runtime.device.as_deref(), Some("cpu"));
+        assert_eq!(response.output_format, "png");
+        assert_eq!((response.output_width, response.output_height), (320, 240));
+        assert!(
+            response
+                .output_path
+                .ends_with("output-preview-upscaled-2x.png")
+        );
+        assert!(
+            response
+                .delivery_verification_status
+                .starts_with("verified")
+        );
+        assert!(
+            Path::new(&response.run_directory)
+                .starts_with(canonical_output_root.join(".raster-upscale-evidence"))
+        );
 
         fs::remove_dir_all(output_root).unwrap();
     }

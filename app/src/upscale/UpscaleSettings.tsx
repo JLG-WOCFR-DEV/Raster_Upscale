@@ -1,0 +1,238 @@
+import { Button } from "@base-ui/react/button";
+import * as stylex from "@stylexjs/stylex";
+import {
+  CheckCircle2,
+  Cpu,
+  FileImage,
+  FolderOpen,
+  ImageUp,
+  LoaderCircle,
+  RotateCcw,
+  ShieldCheck,
+} from "lucide-react";
+
+import { fileName, formatBytes, formatDuration } from "./format";
+import type { OutputFormat, UpscaleResult } from "./types";
+import { upscaleStyles as styles } from "./upscaleStyles";
+
+interface ExpectedDimensions {
+  width: number;
+  height: number;
+  megapixels: number;
+}
+
+interface UpscaleSettingsProps {
+  actionDisabled: boolean;
+  actionExplanation: string | null;
+  expectedDimensions: ExpectedDimensions | null;
+  expectedOutputName: string | null;
+  isRunning: boolean;
+  onChooseDestination: () => void;
+  onCreateAnother: () => void;
+  onReveal: () => void;
+  onRun: () => void;
+  outputFormat: OutputFormat;
+  outputRoot: string | null;
+  result: UpscaleResult | null;
+  scale: 2 | 4;
+  setOutputFormat: (format: OutputFormat) => void;
+  setScale: (scale: 2 | 4) => void;
+  tauri: boolean;
+}
+
+export function UpscaleSettings({
+  actionDisabled,
+  actionExplanation,
+  expectedDimensions,
+  expectedOutputName,
+  isRunning,
+  onChooseDestination,
+  onCreateAnother,
+  onReveal,
+  onRun,
+  outputFormat,
+  outputRoot,
+  result,
+  scale,
+  setOutputFormat,
+  setScale,
+  tauri,
+}: UpscaleSettingsProps) {
+  const locked = isRunning || Boolean(result);
+
+  return (
+    <aside {...stylex.props(styles.settings)} aria-label="Réglages de l’upscale">
+      <h2 {...stylex.props(styles.settingsTitle)}>
+        {result ? "Upscale terminé" : "Préparer l’upscale"}
+      </h2>
+      <p {...stylex.props(styles.settingsIntro)}>
+        {result
+          ? "La sortie et sa preuve locale sont enregistrées ensemble dans la destination."
+          : "Un réglage simple, une destination locale, puis le moteur produit le fichier."}
+      </p>
+
+      <fieldset {...stylex.props(styles.settingSection, styles.settingFieldset)} disabled={locked}>
+        <legend {...stylex.props(styles.settingLabel)}>Facteur d’agrandissement</legend>
+        <div {...stylex.props(styles.segment)}>
+          {([2, 4] as const).map((factor) => (
+            <Button
+              key={factor}
+              {...stylex.props(styles.segmentButton, scale === factor && styles.segmentActive)}
+              aria-pressed={scale === factor}
+              onClick={() => setScale(factor)}
+            >
+              {factor}×
+            </Button>
+          ))}
+        </div>
+        <p {...stylex.props(styles.settingHint)}>
+          {scale === 2
+            ? "Rapide, idéal pour doubler la définition."
+            : "Quatre fois plus large et plus haut."}
+        </p>
+      </fieldset>
+
+      <fieldset {...stylex.props(styles.settingSection, styles.settingFieldset)} disabled={locked}>
+        <legend {...stylex.props(styles.settingLabel)}>Format du fichier</legend>
+        <div {...stylex.props(styles.segment, styles.formatSegment)}>
+          {(["png", "jpeg", "webp", "tiff"] as const).map((format) => (
+            <Button
+              key={format}
+              {...stylex.props(
+                styles.segmentButton,
+                styles.formatButton,
+                outputFormat === format && styles.segmentActive,
+              )}
+              aria-pressed={outputFormat === format}
+              onClick={() => setOutputFormat(format)}
+            >
+              {format === "jpeg" ? "JPEG" : format.toUpperCase()}
+            </Button>
+          ))}
+        </div>
+        <p {...stylex.props(styles.settingHint)}>
+          PNG et TIFF sont sans perte. JPEG et WebP utilisent une qualité élevée de 95.
+        </p>
+      </fieldset>
+
+      <div {...stylex.props(styles.settingSection)}>
+        <div {...stylex.props(styles.settingLabel)}>Destination</div>
+        {expectedOutputName ? (
+          <div {...stylex.props(styles.deliveryPlate)} aria-live="polite">
+            <FileImage {...stylex.props(styles.deliveryIcon)} aria-hidden="true" size={17} />
+            <span {...stylex.props(styles.deliveryCopy)}>
+              <span {...stylex.props(styles.deliveryName)}>{expectedOutputName}</span>
+              <span {...stylex.props(styles.deliveryMeta)}>
+                {expectedDimensions
+                  ? `${expectedDimensions.width} × ${expectedDimensions.height} px · ${expectedDimensions.megapixels.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} MP`
+                  : "Dimensions calculées dès que l’aperçu est prêt"}
+              </span>
+            </span>
+          </div>
+        ) : null}
+        <Button
+          {...stylex.props(styles.destinationButton)}
+          onClick={onChooseDestination}
+          disabled={locked || !tauri}
+        >
+          <FolderOpen aria-hidden="true" size={16} />
+          <span {...stylex.props(styles.destinationPath)}>
+            {outputRoot ?? (tauri ? "Choisir au lancement" : "Disponible dans l’app macOS")}
+          </span>
+        </Button>
+        <p {...stylex.props(styles.settingHint)}>
+          L’original n’est jamais remplacé. Si ce nom existe déjà, un numéro est ajouté.
+        </p>
+      </div>
+
+      <div {...stylex.props(styles.settingSection)}>
+        <div {...stylex.props(styles.settingLabel)}>Moteur</div>
+        <div {...stylex.props(styles.engineRow)}>
+          <Cpu {...stylex.props(styles.engineIcon)} aria-hidden="true" size={17} />
+          <span {...stylex.props(styles.engineName)}>Lanczos · CPU</span>
+          <span {...stylex.props(styles.engineMeta)}>macOS · uint8 · local</span>
+        </div>
+        <p {...stylex.props(styles.settingHint)}>
+          Compatible avec tous les Mac. L’optimisation Apple/MLX viendra comme moteur séparé.
+        </p>
+      </div>
+
+      {!result ? (
+        <div {...stylex.props(styles.actionDock)}>
+          <Button
+            {...stylex.props(styles.primaryAction, styles.dockedPrimaryAction)}
+            onClick={onRun}
+            disabled={actionDisabled}
+            aria-describedby={actionExplanation ? "upscale-disabled-reason" : undefined}
+          >
+            {isRunning ? (
+              <LoaderCircle aria-hidden="true" size={18} />
+            ) : (
+              <ImageUp aria-hidden="true" size={18} />
+            )}
+            {isRunning
+              ? "Upscale en cours…"
+              : outputRoot
+                ? `Créer la version ${scale}×`
+                : "Choisir le dossier et créer"}
+          </Button>
+          {actionExplanation ? (
+            <p {...stylex.props(styles.disabledExplanation)} id="upscale-disabled-reason">
+              {actionExplanation}
+            </p>
+          ) : null}
+        </div>
+      ) : (
+        <div {...stylex.props(styles.resultBlock)} aria-live="polite">
+          <div {...stylex.props(styles.resultHeader)}>
+            <CheckCircle2 aria-hidden="true" size={18} />
+            <span {...stylex.props(styles.resultTitle)}>Fichier créé</span>
+          </div>
+          <dl {...stylex.props(styles.resultFacts)}>
+            <dt {...stylex.props(styles.resultTerm)}>Sortie</dt>
+            <dd {...stylex.props(styles.resultValue)}>{fileName(result.outputPath)}</dd>
+            <dt {...stylex.props(styles.resultTerm)}>Dimensions</dt>
+            <dd {...stylex.props(styles.resultValue)}>
+              {result.outputWidth} × {result.outputHeight} px
+            </dd>
+            <dt {...stylex.props(styles.resultTerm)}>Fichier</dt>
+            <dd {...stylex.props(styles.resultValue)}>
+              {result.outputFormat.toUpperCase()} · {formatBytes(result.outputSizeBytes)}
+            </dd>
+            <dt {...stylex.props(styles.resultTerm)}>Durée</dt>
+            <dd {...stylex.props(styles.resultValue)}>{formatDuration(result.durationMs)}</dd>
+            <dt {...stylex.props(styles.resultTerm)}>Runtime</dt>
+            <dd {...stylex.props(styles.resultValue)}>
+              {result.runtime.runtimeId ?? result.runtime.provider ?? "Lanczos CPU"}
+            </dd>
+            <dt {...stylex.props(styles.resultTerm)}>Preuve</dt>
+            <dd {...stylex.props(styles.resultValue)}>
+              {result.reproducibilityStatus} · {result.deliveryVerificationStatus}
+            </dd>
+          </dl>
+          {result.conflictAction === "rename" ? (
+            <p {...stylex.props(styles.settingHint)}>
+              Un fichier portait déjà ce nom ; la nouvelle version a été renommée sans écrasement.
+            </p>
+          ) : null}
+          <Button {...stylex.props(styles.primaryAction)} onClick={onReveal}>
+            <FolderOpen aria-hidden="true" size={17} />
+            Afficher dans le Finder
+          </Button>
+          <Button {...stylex.props(styles.secondaryAction)} onClick={onCreateAnother}>
+            <RotateCcw aria-hidden="true" size={16} />
+            Créer une autre version
+          </Button>
+        </div>
+      )}
+
+      <div {...stylex.props(styles.settingSection)}>
+        <div {...stylex.props(styles.engineRow)}>
+          <ShieldCheck {...stylex.props(styles.engineIcon)} aria-hidden="true" size={17} />
+          <span {...stylex.props(styles.engineName)}>Original préservé</span>
+          <span {...stylex.props(styles.engineMeta)}>sortie et journal séparés</span>
+        </div>
+      </div>
+    </aside>
+  );
+}

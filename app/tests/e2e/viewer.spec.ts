@@ -19,11 +19,17 @@ test("prepares an image through the practical upscale surface", async ({ page })
 
   await expect(page.getByText("output-preview.png").first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Préparer l’upscale" })).toBeVisible();
+  await expect(page.getByText("output-preview-upscaled-2x.png")).toBeVisible();
+  await expect(page.getByText(/320 × 240 px/)).toBeVisible();
   await page.getByRole("button", { name: "4×", exact: true }).click();
   await expect(page.getByRole("button", { name: "4×", exact: true })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
+  await expect(page.getByText("output-preview-upscaled-4x.png")).toBeVisible();
+  await expect(page.getByText(/640 × 480 px/)).toBeVisible();
+  await page.getByRole("button", { name: "JPEG", exact: true }).click();
+  await expect(page.getByText("output-preview-upscaled-4x.jpg")).toBeVisible();
   await expect(page.getByText("Le traitement réel est disponible dans l’app macOS.")).toBeVisible();
 });
 

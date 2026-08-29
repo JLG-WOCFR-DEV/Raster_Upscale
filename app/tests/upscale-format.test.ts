@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { acceptsImageName, fileName, formatBytes, formatDuration } from "../src/upscale/format";
+import {
+  acceptsImageName,
+  fileName,
+  formatBytes,
+  formatDuration,
+  outputFileName,
+  scaledDimensions,
+} from "../src/upscale/format";
 
 describe("upscale presentation helpers", () => {
   it("recognizes supported image names case-insensitively", () => {
@@ -12,5 +19,15 @@ describe("upscale presentation helpers", () => {
     expect(formatBytes(1_572_864)).toBe("1.5 Mo");
     expect(formatDuration(1_240)).toBe("1.2 s");
     expect(fileName("/tmp/run/artifacts/output.png")).toBe("output.png");
+  });
+
+  it("derives a predictable delivery name and geometry", () => {
+    expect(outputFileName("portrait.final.png", 4, "jpeg")).toBe("portrait.final-upscaled-4x.jpg");
+    expect(outputFileName("scan", 2, "tiff")).toBe("scan-upscaled-2x.tif");
+    expect(scaledDimensions({ width: 160, height: 120 }, 4)).toEqual({
+      width: 640,
+      height: 480,
+      megapixels: 0.3072,
+    });
   });
 });

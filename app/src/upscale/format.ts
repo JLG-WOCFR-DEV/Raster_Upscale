@@ -1,4 +1,12 @@
+import type { OutputFormat } from "./types";
+
 const IMAGE_EXTENSIONS = new Set(["bmp", "jpeg", "jpg", "png", "tif", "tiff", "webp"]);
+const OUTPUT_EXTENSIONS: Record<OutputFormat, string> = {
+  png: "png",
+  jpeg: "jpg",
+  webp: "webp",
+  tiff: "tif",
+};
 
 export function acceptsImageName(name: string): boolean {
   const extension = name.split(".").pop()?.toLocaleLowerCase("en");
@@ -22,4 +30,20 @@ export function formatDuration(milliseconds: number): string {
 
 export function fileName(path: string): string {
   return path.split(/[\\/]/).pop() ?? path;
+}
+
+export function outputFileName(inputName: string, scale: 2 | 4, format: OutputFormat): string {
+  const separator = inputName.lastIndexOf(".");
+  const stem = separator > 0 ? inputName.slice(0, separator) : inputName;
+  return `${stem}-upscaled-${scale}x.${OUTPUT_EXTENSIONS[format]}`;
+}
+
+export function scaledDimensions(
+  dimensions: { width: number; height: number } | null,
+  scale: 2 | 4,
+): { width: number; height: number; megapixels: number } | null {
+  if (!dimensions) return null;
+  const width = dimensions.width * scale;
+  const height = dimensions.height * scale;
+  return { width, height, megapixels: (width * height) / 1_000_000 };
 }

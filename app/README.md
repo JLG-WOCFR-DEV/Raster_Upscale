@@ -2,7 +2,8 @@
 
 Application Tauri 2 locale pour agrandir une image depuis un Mac sans passer par le terminal.
 L’écran principal accepte un glisser-déposer, prépare une sortie 2× ou 4× avec Lanczos CPU,
-affiche l’avant/après et conserve le journal de preuve. Le viewer U0 reste disponible pour
+annonce son nom et ses dimensions, livre en PNG/JPEG/WebP/TIFF, affiche l’avant/après et conserve
+le journal de preuve. Le viewer U0 reste disponible pour
 inventorier les sessions, jobs et workspaces locaux. Aucun service réseau n’est contacté.
 
 ## Prérequis macOS
@@ -24,8 +25,10 @@ npm run tauri dev
 
 Le navigateur Vite valide l’état vide, la préparation d’une fixture et le viewer sans lancer
 de processus. La fenêtre Tauri utilise les dialogues système pour choisir l’image et la
-destination. Le backend Rust appelle `python -m raster_upscale run` avec des arguments fixes et
-parse uniquement l’enveloppe JSON machine ; il ne passe jamais par un shell.
+destination. Le backend Rust appelle `python -m raster_upscale batch run` avec des arguments fixes
+et parse uniquement l’enveloppe JSON machine ; il ne passe jamais par un shell. Le fichier nommé
+est écrit directement dans le dossier choisi, tandis que les preuves restent associées dans
+`.raster-upscale-evidence`. Un conflit ajoute un suffixe numérique au lieu d’écraser.
 
 ## Build macOS non signé
 
@@ -45,6 +48,7 @@ Le source gate racine `scripts/check-local.sh` rejoue le contrôle frontend, `ca
 `npm run typegen:check` refuse toute dérive. Le lecteur accepte les versions historiques
 documentées et refuse les versions futures inconnues.
 
-Le pont d’upscale renvoie un résultat typé contenant la sortie, le runtime résolu, la durée,
-les métriques et le journal. `cargo test` exécute aussi la vraie lane Lanczos sur une fixture
-quand le `.venv` du projet est disponible.
+Le pont d’upscale renvoie un résultat typé contenant la sortie livrée, ses dimensions, son poids,
+son format, son état de vérification, le runtime résolu, la durée, les métriques et le journal.
+`cargo test` exécute aussi la vraie lane Lanczos et sa livraison sur une fixture quand le `.venv`
+du projet est disponible.

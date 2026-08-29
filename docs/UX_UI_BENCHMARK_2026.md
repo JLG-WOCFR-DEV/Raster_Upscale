@@ -54,9 +54,9 @@ Légende : **oui** = utilisable dans l’app ; **partiel** = fondation présente
 | Batch et queue | Topaz, Adobe, Upscayl, ON1 | **non** | P1 : drop multiple/dossier, sélection, reprise et erreurs par item. |
 | Modèles/presets orientés contenu | Topaz, Upscayl, Magnific | **non** | P0 : `Fidèle`, `Photo`, `Texte/illustration`; détails moteur secondaires. |
 | Moteur Apple Silicon neural | Topaz, Pixelmator | **non** | P0 : SeedVR2/MLX derrière admission et garde-fous, Lanczos restant fallback. |
-| Nom et format de sortie maîtrisés | Toutes les apps pro | **partiel** | P0 : nom source + suffixe, PNG/JPEG/WebP/TIFF, qualité et conflit. |
+| Nom et format de sortie maîtrisés | Toutes les apps pro | **oui** | Nom source + suffixe 2×/4×, PNG/JPEG/WebP/TIFF, qualité 95 pour les formats avec perte et renommage anti-écrasement. |
 | Metadata/ICC/alpha | Adobe, ON1, Upscayl | **partiel** | P1 : politique visible alimentée par le contrat de delivery existant. |
-| Dimensions, long edge, MP, PPI | Topaz, ON1 | **non dans l’UI** | P1 : progressive disclosure, jamais dans l’écran vide. |
+| Dimensions, long edge, MP, PPI | Topaz, ON1 | **partiel** | Dimensions et MP prévus sont visibles ; long edge et PPI restent P1 en divulgation progressive. |
 | Historique qui rouvre/rejoue un run | Krea, Lightroom | **partiel** | P1 : lier automatiquement résultat, journal et action « Rejouer ». |
 | Comparaison de 2–4 moteurs | Topaz | **partiel côté preuves** | P2 : comparer la qualité, jamais les performances Mac/RTX. |
 | Face recovery opt-in | Topaz, ON1 | **non** | P2 après métrique identité et avertissement d’invention. |
@@ -72,11 +72,11 @@ Légende : **oui** = utilisable dans l’app ; **partiel** = fondation présente
    et fidèle.
 2. Remplacer l’appel monolithique par le protocole d’événements existant : phase, progression,
    sortie, erreur et annulation coopérative.
-3. Donner un vrai livrable utilisateur : nom dérivé de la source, format/qualité, politique de
-   conflit et accès Finder direct ; la session de preuve reste associée mais n’impose pas
-   `artifacts/output.png` comme seul fichier visible.
-4. Afficher les dimensions et le poids estimé de la sortie avant lancement, avec un avertissement
-   mémoire pour les très grandes images.
+3. **Acquis en U1.1 :** livrable nommé d’après la source, PNG/JPEG/WebP/TIFF, qualité enregistrée,
+   renommage anti-écrasement et accès Finder ; la preuve est rangée dans
+   `.raster-upscale-evidence` sans exposer `artifacts/output.png` comme livrable.
+4. **Partiel en U1.1 :** dimensions et mégapixels sont annoncés avant lancement. Ajouter une
+   estimation mémoire et un avertissement pour les très grandes images avant le moteur MLX.
 
 ### P1 — atteindre la parité de workflow
 

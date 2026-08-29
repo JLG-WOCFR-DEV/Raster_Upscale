@@ -33,12 +33,21 @@ export interface UpscaleResult {
   reproducibilityStatus: string;
   qualityMetrics: Record<string, number>;
   runtime: UpscaleRuntime;
+  outputFormat: OutputFormat;
+  outputWidth: number;
+  outputHeight: number;
+  outputSizeBytes: number;
+  conflictAction: "use" | "rename" | "overwrite";
+  deliveryVerificationStatus: string;
 }
+
+export type OutputFormat = "png" | "jpeg" | "webp" | "tiff";
 
 export interface UpscaleRequest {
   inputPath: string;
   outputRoot: string;
   scale: 2 | 4;
+  outputFormat: OutputFormat;
 }
 
 export interface ImageSource {

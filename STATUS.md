@@ -9,6 +9,9 @@
 - a typed Rust bridge validates the source and destination, invokes the Python machine contract
   without a shell, reports the resolved runtime and opens the resulting file through a scoped
   local asset protocol;
+- the practical surface derives a user-facing name from the source, previews the target pixel
+  dimensions, delivers verified PNG/JPEG/WebP/TIFF beside the chosen folder, preserves ICC under
+  the safe metadata contract and automatically renames conflicts without overwriting;
 - the native integration test selects an image through the macOS dialog and completes a real
   160×120 → 320×240 run with a qualified journal; Rust also repeats the real Lanczos lane when the
   project `.venv` exists;
