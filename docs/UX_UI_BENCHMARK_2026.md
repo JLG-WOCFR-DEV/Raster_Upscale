@@ -60,6 +60,7 @@ Légende : **oui** = utilisable dans l’app ; **partiel** = fondation présente
 | Choix simple 2× / 4× | Adobe, Krea | **oui** | Bon premier niveau ; annoncer aussi les dimensions de sortie avant lancement. |
 | Original préservé + destination explicite | Standard pro | **oui** | Garder le dossier et la non-écrasement visibles. |
 | Exécution 100 % locale sans compte | Upscayl, ON1 en local | **oui** | Différenciation centrale, jamais cachée. |
+| Premier lancement guidé | Pixelmator, Adobe, ON1 | **oui** | Trois repères en moins d’une minute : dépôt, intention, comparaison. Le guide est skippable, mémorisé localement, rouvrable et rend le focus à la vraie zone de dépôt. |
 | Runtime réellement utilisé visible | Rare | **oui** | Diagnostic repliable : version, source Python, mémoire unifiée, état et détail de chaque moteur, puis nouvelle vérification locale. |
 | Avant/après côte à côte | Topaz, ON1 | **oui** | Zoom 100–300 % et pan synchronisé acquis ; conserver les libellés et dimensions ancrés pendant l’inspection. |
 | Wipe draggable / press-and-hold | Topaz, Adobe | **oui** | Wipe glissable, vue résultat et maintien de l’original sont réunis sans ouvrir un workspace séparé. |
@@ -144,6 +145,11 @@ sans inventer d’ETA ni de taille de fichier avant le préflight.
 Le feedback d’activité suit désormais le même langage visuel dans l’upscale, la queue et le
 lecteur de preuves : roue compositor-only pendant le travail, libellé explicite dans une région
 vivante et version statique lorsque macOS demande de réduire les animations.
+
+Le premier lancement tient dans un seul dialogue accessible plutôt qu’un carrousel : durée et
+coût sont annoncés, les trois repères restent visibles ensemble, le passage est toujours possible
+et l’action principale ferme le guide sur la zone où déposer la première image. La préférence ne
+quitte pas ce Mac et le bouton d’aide permet de rouvrir le parcours.
 
 ### P2 — dépasser le marché sans diluer le produit
 

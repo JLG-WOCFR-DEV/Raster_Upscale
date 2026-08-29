@@ -1,8 +1,43 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import path from "node:path";
+
+async function skipFirstRunGuide(page: Page) {
+  const guide = page.getByRole("dialog", { name: "De l’image au résultat, sans quitter ce Mac" });
+  await expect(guide).toBeVisible();
+  await guide.getByRole("button", { name: "Passer le guide" }).click();
+  await expect(guide).toBeHidden();
+}
+
+test("guides the first local upscale and stays available from the toolbar", async ({ page }) => {
+  await page.goto("/");
+
+  const guide = page.getByRole("dialog", { name: "De l’image au résultat, sans quitter ce Mac" });
+  await expect(guide).toBeVisible();
+  await expect(guide.getByText("3 repères · moins d’une minute")).toBeVisible();
+  await expect(guide.getByRole("listitem")).toHaveCount(3);
+  await guide.getByRole("button", { name: "Passer le guide" }).click();
+  await expect(guide).toBeHidden();
+
+  await page.reload();
+  await expect(guide).toBeHidden();
+  const guideTrigger = page.getByRole("button", { name: "Afficher le guide de démarrage" });
+  await guideTrigger.click();
+  await expect(guide).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(guide).toBeHidden();
+  await expect(guideTrigger).toBeFocused();
+
+  await guideTrigger.click();
+  await expect(guide).toBeVisible();
+  await guide.getByRole("button", { name: "Déposer ma première image" }).click();
+  await expect(
+    page.getByRole("button", { name: "Déposer ou choisir une image à agrandir" }),
+  ).toBeFocused();
+});
 
 test("prepares an image through the practical upscale surface", async ({ page }) => {
   await page.goto("/");
+  await skipFirstRunGuide(page);
 
   await expect(page.getByRole("heading", { name: "Upscale" })).toBeVisible();
   await expect(
@@ -42,6 +77,7 @@ test("prepares an image through the practical upscale surface", async ({ page })
 
 test("opens the committed macOS evidence fixture", async ({ page }) => {
   await page.goto("/");
+  await skipFirstRunGuide(page);
 
   await page.getByRole("button", { name: "Sessions" }).click();
   await expect(page.getByRole("heading", { name: "Sessions" })).toBeVisible();

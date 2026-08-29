@@ -137,6 +137,7 @@ function DropSurface({
   return (
     <button
       {...stylex.props(styles.dropZone, active && styles.dropActive)}
+      id="upscale-drop-zone"
       type="button"
       aria-label="Déposer ou choisir une image à agrandir"
       aria-busy={loading}

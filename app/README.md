@@ -1,7 +1,9 @@
 # Raster Upscale · macOS U1
 
 Application Tauri 2 locale pour agrandir une image depuis un Mac sans passer par le terminal.
-L’écran principal accepte un glisser-déposer, prépare une sortie 2× ou 4× avec Lanczos CPU,
+Au premier lancement, un guide local en trois repères explique le dépôt, l’intention et la
+comparaison en moins d’une minute ; il est mémorisé sur ce Mac, reste skippable et peut être
+rouvert depuis la barre d’outils. L’écran principal accepte ensuite un glisser-déposer, prépare une sortie 2× ou 4× avec Lanczos CPU,
 annonce son nom et ses dimensions, livre en PNG/JPEG/WebP/TIFF, affiche l’avant/après et conserve
 le journal de preuve. Trois profils orientés contenu rendent la recette explicite : `Fidèle` et
 `Texte / illustration` utilisent la lane déterministe Lanczos avec leur domaine enregistré ;
@@ -38,8 +40,8 @@ npm run test:e2e
 npm run tauri dev
 ```
 
-Le navigateur Vite valide l’état vide, la préparation d’une fixture et le viewer sans lancer
-de processus. La fenêtre Tauri utilise les dialogues système pour choisir une ou plusieurs images
+Le navigateur Vite valide le premier lancement, l’état vide, la préparation d’une fixture et le
+viewer sans lancer de processus. La fenêtre Tauri utilise les dialogues système pour choisir une ou plusieurs images
 et la destination. Le backend Rust appelle `python -m raster_upscale batch run` avec des arguments
 fixes et parse uniquement l’enveloppe JSON machine ; il ne passe jamais par un shell. Une queue
 charge le modèle une seule fois, diffuse son item actif, conserve chaque résultat durable et

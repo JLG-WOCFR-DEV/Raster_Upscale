@@ -5,6 +5,7 @@ import {
   Archive,
   ArrowUpRight,
   CheckCircle2,
+  CircleHelp,
   Columns3,
   FileImage,
   FolderOpen,
@@ -18,9 +19,10 @@ import {
   Search,
   Sun,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ActivitySpinner } from "./ActivitySpinner";
+import { FirstRunGuide } from "./FirstRunGuide";
 import { collectMetricRows } from "./evidence/contracts";
 import {
   chooseEvidenceRoot,
@@ -50,6 +52,24 @@ import { BatchQueueScreen } from "./upscale/BatchQueueScreen";
 type EvidenceScreen = "sessions" | "jobs" | "compare" | "history";
 type Screen = "upscale" | "queue" | EvidenceScreen;
 type Theme = "light" | "dark";
+
+const FIRST_RUN_GUIDE_KEY = "raster-upscale:first-run-guide:v1";
+
+function shouldShowFirstRunGuide(): boolean {
+  try {
+    return window.localStorage.getItem(FIRST_RUN_GUIDE_KEY) !== "completed";
+  } catch {
+    return true;
+  }
+}
+
+function rememberFirstRunGuide(): void {
+  try {
+    window.localStorage.setItem(FIRST_RUN_GUIDE_KEY, "completed");
+  } catch {
+    // A blocked preference store must never block the local upscale workflow.
+  }
+}
 
 const SCREEN_KINDS: Record<EvidenceScreen, readonly EvidenceKind[]> = {
   sessions: ["session", "run", "batch"],
@@ -449,6 +469,7 @@ function AppTopbar({
   screen,
   theme,
   onChooseRoot,
+  onShowGuide,
   onToggleTheme,
 }: {
   index: EvidenceIndex | null;
@@ -456,6 +477,7 @@ function AppTopbar({
   screen: Screen;
   theme: Theme;
   onChooseRoot: () => void;
+  onShowGuide: () => void;
   onToggleTheme: () => void;
 }) {
   return (
@@ -478,6 +500,14 @@ function AppTopbar({
             ? "Local · originaux préservés"
             : "Expérimental · lecture seule"}
         </span>
+        <Button
+          id="onboarding-trigger"
+          {...stylex.props(styles.iconButton)}
+          aria-label="Afficher le guide de démarrage"
+          onClick={onShowGuide}
+        >
+          <CircleHelp aria-hidden="true" size={17} />
+        </Button>
         <Button
           {...stylex.props(styles.iconButton)}
           aria-label={theme === "dark" ? "Utiliser le thème clair" : "Utiliser le thème sombre"}
@@ -726,15 +756,24 @@ function ViewerContent(props: ViewerContentProps) {
 }
 
 interface ViewerShellProps extends Omit<ViewerContentProps, "screen"> {
+  guideOpen: boolean;
   screen: Screen;
   theme: Theme;
+  guideFinalFocus: () => HTMLElement | null;
+  onDismissGuide: () => void;
   onSelectScreen: (screen: Screen) => void;
+  onShowGuide: () => void;
+  onStartGuide: () => void;
   onToggleTheme: () => void;
 }
 
 function ViewerShell(props: ViewerShellProps) {
+  const guideContainer = useRef<HTMLDivElement>(null);
   return (
-    <div {...stylex.props(styles.app, props.theme === "dark" ? darkTheme : lightTheme)}>
+    <div
+      ref={guideContainer}
+      {...stylex.props(styles.app, props.theme === "dark" ? darkTheme : lightTheme)}
+    >
       <a {...stylex.props(styles.skipLink)} href="#main-content">
         Aller au contenu
       </a>
@@ -746,6 +785,7 @@ function ViewerShell(props: ViewerShellProps) {
           screen={props.screen}
           theme={props.theme}
           onChooseRoot={props.onChooseRoot}
+          onShowGuide={props.onShowGuide}
           onToggleTheme={props.onToggleTheme}
         />
         {props.screen === "upscale" ? (
@@ -756,6 +796,13 @@ function ViewerShell(props: ViewerShellProps) {
           <ViewerContent {...props} screen={props.screen} />
         )}
       </main>
+      <FirstRunGuide
+        finalFocus={props.guideFinalFocus}
+        onDismiss={props.onDismissGuide}
+        onStart={props.onStartGuide}
+        open={props.guideOpen}
+        portalContainer={guideContainer}
+      />
     </div>
   );
 }
@@ -763,6 +810,8 @@ function ViewerShell(props: ViewerShellProps) {
 export default function App() {
   const [theme, setTheme] = useState<Theme>(initialTheme);
   const [screen, setScreen] = useState<Screen>("upscale");
+  const [guideOpen, setGuideOpen] = useState(shouldShowFirstRunGuide);
+  const guideFocusTarget = useRef<"drop" | "trigger">("trigger");
   const [index, setIndex] = useState<EvidenceIndex | null>(null);
   const [selected, setSelected] = useState<EvidenceSummary | null>(null);
   const [detail, setDetail] = useState<EvidenceDetail | null>(null);
@@ -907,12 +956,31 @@ export default function App() {
     setKindFilter("all");
     setSearch("");
   };
+  const dismissGuide = () => {
+    rememberFirstRunGuide();
+    setGuideOpen(false);
+  };
+  const showGuide = () => {
+    guideFocusTarget.current = "trigger";
+    setGuideOpen(true);
+  };
+  const startGuide = () => {
+    guideFocusTarget.current = "drop";
+    switchScreen("upscale");
+    dismissGuide();
+  };
   return (
     <ViewerShell
       counts={counts}
       detail={detail}
       detailLoading={detailLoading}
       error={error}
+      guideFinalFocus={() =>
+        document.getElementById(
+          guideFocusTarget.current === "drop" ? "upscale-drop-zone" : "onboarding-trigger",
+        )
+      }
+      guideOpen={guideOpen}
       index={index}
       kindFilter={kindFilter}
       loading={loading}
@@ -924,11 +992,14 @@ export default function App() {
       selected={selected}
       theme={theme}
       onChooseRoot={chooseRoot}
+      onDismissGuide={dismissGuide}
       onFilter={setKindFilter}
       onPreview={previewArtifact}
       onSearch={setSearch}
       onSelect={setSelected}
       onSelectScreen={switchScreen}
+      onShowGuide={showGuide}
+      onStartGuide={startGuide}
       onToggleTheme={() => setTheme((current) => (current === "dark" ? "light" : "dark"))}
     />
   );
