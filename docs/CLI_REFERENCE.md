@@ -110,7 +110,7 @@ Usage: `raster-upscale run [OPTIONS]`
 | `--report, --no-report` | boolean | default: `true` | — |
 | `--json` | boolean | default: `false` | Emit a machine-result envelope. |
 | `--dry-run` | boolean | default: `false` | Validate and hash without mutation. |
-| `--progress` | choice: auto \| plain \| off | default: `auto` | Progress display: auto, plain, or off. |
+| `--progress` | choice: auto \| plain \| jsonl \| off | default: `auto` | Progress display: auto, plain, jsonl, or off. |
 
 ## `raster-upscale import-session`
 
@@ -432,7 +432,7 @@ Usage: `raster-upscale benchmark run [OPTIONS]`
 | `--retry` | int range (>= 0) | default: `0` | Retry failed benchmark cases up to N additional job attempts. |
 | `--json` | boolean | default: `false` | Emit a machine-result envelope. |
 | `--dry-run` | boolean | default: `false` | Validate and hash without mutation. |
-| `--progress` | choice: auto \| plain \| off | default: `auto` | Progress display: auto, plain, or off. |
+| `--progress` | choice: auto \| plain \| jsonl \| off | default: `auto` | Progress display: auto, plain, jsonl, or off. |
 | `--require-qualified` | boolean | default: `false` | Fail after model load unless resolved provenance is reproducibility-qualified. |
 
 ## `raster-upscale benchmark measure`
@@ -507,7 +507,7 @@ Usage: `raster-upscale batch run [OPTIONS] INPUT_SPECIFICATIONS`
 | `--retry` | int range (>= 0) | default: `0` | — |
 | `--json` | boolean | default: `false` | Emit a machine-result envelope. |
 | `--dry-run` | boolean | default: `false` | Resolve and hash without mutation. |
-| `--progress` | choice: auto \| plain \| off | default: `auto` | Progress display: auto, plain, or off. |
+| `--progress` | choice: auto \| plain \| jsonl \| off | default: `auto` | Progress display: auto, plain, jsonl, or off. |
 
 ## `raster-upscale recipe`
 
@@ -756,7 +756,7 @@ Usage: `raster-upscale campaign run [OPTIONS] CAMPAIGN`
 | `--retry` | int range (>= 0) | default: `0` | Retry failed benchmark cases up to N additional attempts. |
 | `--json` | boolean | default: `false` | Emit a machine-result envelope. |
 | `--dry-run` | boolean | default: `false` | Validate and hash without mutation. |
-| `--progress` | choice: auto \| plain \| off | default: `auto` | Progress display: auto, plain, or off. |
+| `--progress` | choice: auto \| plain \| jsonl \| off | default: `auto` | Progress display: auto, plain, jsonl, or off. |
 
 ## `raster-upscale campaign judge`
 
@@ -773,7 +773,7 @@ Usage: `raster-upscale campaign judge [OPTIONS] CAMPAIGN`
 | `--retry` | int range (>= 0) | default: `0` | — |
 | `--json` | boolean | default: `false` | Emit a machine-result envelope. |
 | `--dry-run` | boolean | default: `false` | Validate and hash without mutation. |
-| `--progress` | choice: auto \| plain \| off | default: `auto` | Progress display: auto, plain, or off. |
+| `--progress` | choice: auto \| plain \| jsonl \| off | default: `auto` | Progress display: auto, plain, jsonl, or off. |
 
 ## `raster-upscale judge`
 
@@ -818,7 +818,7 @@ Usage: `raster-upscale judge run [OPTIONS]`
 | `--retry` | int range (>= 0) | default: `0` | — |
 | `--json` | boolean | default: `false` | Emit a machine-result envelope. |
 | `--dry-run` | boolean | default: `false` | Validate and hash without mutation. |
-| `--progress` | choice: auto \| plain \| off | default: `auto` | Progress display: auto, plain, or off. |
+| `--progress` | choice: auto \| plain \| jsonl \| off | default: `auto` | Progress display: auto, plain, jsonl, or off. |
 
 ## `raster-upscale export`
 

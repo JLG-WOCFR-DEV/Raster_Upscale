@@ -97,13 +97,15 @@ assets requis.
 Une session benchmark terminée avec certains cases en échec répond `partial` et conserve les
 compteurs `succeeded`/`failed`. Le texte tabulaire historique reste identique sans `--json`.
 
-## Progression humaine
+## Progression humaine et transport local
 
 Les opérations longues `run`, `batch run`, `benchmark run`, `campaign run`, `campaign judge` et `judge run`
-acceptent `--progress auto|plain|off`. `auto` écrit sur stderr uniquement sur un terminal
+acceptent `--progress auto|plain|jsonl|off`. `auto` écrit sur stderr uniquement sur un terminal
 interactif ; il reste silencieux lorsqu'une sortie est redirigée ou quand `--json` est actif.
 `plain` force un journal ligne par ligne sur stderr, y compris avec `--json`, sans polluer le
-payload stdout. `off` désactive le reporter.
+payload stdout. `jsonl` réserve stderr aux événements machine v2 et conserve stdout pour
+l'enveloppe de résultat finale ; les sous-opérations sont rattachées à une identité de transport
+unique sans relâcher le contrôle d'identité strict des reporters métier. `off` désactive le reporter.
 
 Chaque phase publie le temps écoulé. L'ETA n'apparaît qu'après au moins deux unités terminées,
 porte `eta_is_estimate: true` et n'est jamais présentée comme une échéance. Les phases de

@@ -87,7 +87,7 @@ def campaign_run(
         ProgressMode.AUTO,
         "--progress",
         case_sensitive=False,
-        help="Progress display: auto, plain, or off.",
+        help="Progress display: auto, plain, jsonl, or off.",
     ),
 ) -> None:
     """Run campaign benchmarks (and judges unless --skip-judges)."""
@@ -123,6 +123,7 @@ def campaign_run(
             progress_mode,
             stream=sys.stderr,
             machine_result=as_json,
+            command="campaign.run",
         )
         with capture_sigint(cancellation):
             bench_report = run_campaign_benchmarks(
@@ -312,7 +313,7 @@ def campaign_judge(
         ProgressMode.AUTO,
         "--progress",
         case_sensitive=False,
-        help="Progress display: auto, plain, or off.",
+        help="Progress display: auto, plain, jsonl, or off.",
     ),
 ) -> None:
     """Run automatic judges on latest sessions for a campaign."""
@@ -340,6 +341,7 @@ def campaign_judge(
             progress_mode,
             stream=sys.stderr,
             machine_result=as_json,
+            command="campaign.judge",
         )
         with capture_sigint(cancellation):
             report = run_campaign_judges(
@@ -409,5 +411,4 @@ def campaign_judge(
         typer.echo(f"Summary: {report.get('summary_path')}")
     if not report.get("all_ok"):
         raise typer.Exit(1)
-
 

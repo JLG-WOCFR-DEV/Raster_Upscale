@@ -7,12 +7,13 @@ from typing import Literal, Protocol, TextIO
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from raster_upscale.contracts.machine import MachineEventEmitter
+from raster_upscale.contracts.machine import JsonLineWriter, MachineEventEmitter
 
 
 class ProgressMode(StrEnum):
     AUTO = "auto"
     PLAIN = "plain"
+    JSONL = "jsonl"
     OFF = "off"
 
 
@@ -213,14 +214,33 @@ class MachineProgressReporter:
         )
 
 
+class CanonicalMachineProgressReporter:
+    """Bridge nested progress trackers onto one machine-operation identity."""
+
+    def __init__(self, emitter: MachineEventEmitter) -> None:
+        self._emitter = emitter
+        self._reporter = MachineProgressReporter(emitter)
+
+    def __call__(self, update: ProgressUpdate) -> None:
+        normalized = update.model_copy(update={"operation_id": self._emitter.operation_id})
+        self._reporter(normalized)
+
+
 def resolve_plain_progress(
     mode: ProgressMode,
     *,
     stream: TextIO,
     machine_result: bool,
+    command: str | None = None,
 ) -> ProgressCallback | None:
     if mode is ProgressMode.OFF:
         return None
+    if mode is ProgressMode.JSONL:
+        if not command:
+            raise ValueError("JSONL progress requires a command name")
+        return CanonicalMachineProgressReporter(
+            MachineEventEmitter(command=command, writer=JsonLineWriter(stream))
+        )
     if mode is ProgressMode.AUTO and (machine_result or not stream.isatty()):
         return None
     return PlainProgressReporter(stream)

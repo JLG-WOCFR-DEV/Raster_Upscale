@@ -1,9 +1,9 @@
 import { Button } from "@base-ui/react/button";
 import * as stylex from "@stylexjs/stylex";
-import { LoaderCircle, X } from "lucide-react";
+import { CircleStop, LoaderCircle, X } from "lucide-react";
 
-import { formatBytes } from "./format";
-import type { ImageSource } from "./types";
+import { formatBytes, formatProgressDuration, progressPercentage, progressPhase } from "./format";
+import type { ImageSource, UpscaleProgressEvent } from "./types";
 import { upscaleStyles as styles } from "./upscaleStyles";
 
 export interface Dimensions {
@@ -17,13 +17,17 @@ interface PreviewSource {
 }
 
 interface UpscaleStageProps {
+  cancelError?: string;
+  cancelRequested: boolean;
   inputDimensions: Dimensions | null;
   isRunning: boolean;
+  onCancel: () => void;
   onInputDimensions: (dimensions: Dimensions) => void;
   onOutputDimensions: (dimensions: Dimensions) => void;
   onReset: () => void;
   outputDimensions: Dimensions | null;
   outputSource: PreviewSource | null;
+  progress: UpscaleProgressEvent | null;
   resultScale: 2 | 4 | null;
   scale: 2 | 4;
   source: ImageSource;
@@ -64,17 +68,24 @@ function ImagePreview({
 }
 
 export function UpscaleStage({
+  cancelError,
+  cancelRequested,
   inputDimensions,
   isRunning,
+  onCancel,
   onInputDimensions,
   onOutputDimensions,
   onReset,
   outputDimensions,
   outputSource,
+  progress,
   resultScale,
   scale,
   source,
 }: UpscaleStageProps) {
+  const phase = progressPhase(progress?.phase ?? null);
+  const percentage = progressPercentage(progress?.current ?? null, progress?.total ?? null);
+
   return (
     <div {...stylex.props(styles.stage)}>
       <div {...stylex.props(styles.stageHeader)}>
@@ -113,16 +124,60 @@ export function UpscaleStage({
         ) : null}
       </div>
       {isRunning ? (
-        <output {...stylex.props(styles.runningOverlay)} aria-live="polite">
-          <div>
-            <LoaderCircle {...stylex.props(styles.runningIcon)} aria-hidden="true" size={28} />
-            <h2 {...stylex.props(styles.runningTitle)}>Upscale local en cours</h2>
-            <p {...stylex.props(styles.runningText)}>
-              Lanczos travaille sur CPU. Le fichier source reste intact et la sortie est écrite dans
-              le dossier choisi.
-            </p>
+        <div {...stylex.props(styles.runningOverlay)}>
+          <div {...stylex.props(styles.runningPanel)}>
+            <output {...stylex.props(styles.runningStatus)} aria-live="polite">
+              <LoaderCircle {...stylex.props(styles.runningIcon)} aria-hidden="true" size={24} />
+              <span {...stylex.props(styles.runningCopy)}>
+                <span {...stylex.props(styles.runningKicker)}>Upscale local en cours</span>
+                <span {...stylex.props(styles.runningTitle)}>{phase.label}</span>
+                <span {...stylex.props(styles.runningText)}>{phase.detail}</span>
+              </span>
+            </output>
+
+            <progress
+              {...stylex.props(styles.progressBar)}
+              aria-label={`Progression : ${phase.label}`}
+              max={progress?.total ?? undefined}
+              value={
+                progress?.total !== null && progress?.current !== null
+                  ? progress?.current
+                  : undefined
+              }
+            />
+            <div {...stylex.props(styles.progressFacts)}>
+              <span {...stylex.props(styles.progressValue)}>
+                {percentage === null ? "Étape en cours" : `${percentage} %`}
+              </span>
+              <span>
+                {progress?.elapsedSeconds === null
+                  ? "Temps en cours de mesure"
+                  : `${formatProgressDuration(progress?.elapsedSeconds ?? 0)} écoulées`}
+                {progress?.etaIsEstimate && progress.etaSeconds !== null
+                  ? ` · encore ≈ ${formatProgressDuration(progress.etaSeconds)}`
+                  : ""}
+              </span>
+            </div>
+
+            <Button
+              {...stylex.props(styles.cancelAction)}
+              onClick={onCancel}
+              disabled={cancelRequested}
+            >
+              {cancelRequested ? (
+                <LoaderCircle {...stylex.props(styles.cancelIcon)} aria-hidden="true" size={16} />
+              ) : (
+                <CircleStop aria-hidden="true" size={16} />
+              )}
+              {cancelRequested ? "Annulation…" : "Annuler le traitement"}
+            </Button>
+            {cancelError ? (
+              <p {...stylex.props(styles.cancelError)} role="alert">
+                {cancelError}
+              </p>
+            ) : null}
           </div>
-        </output>
+        </div>
       ) : null}
     </div>
   );

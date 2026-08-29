@@ -50,6 +50,20 @@ export interface UpscaleRequest {
   outputFormat: OutputFormat;
 }
 
+export interface UpscaleProgressEvent {
+  operationId: string;
+  event: "started" | "progress";
+  phase: string | null;
+  current: number | null;
+  total: number | null;
+  unit: string | null;
+  elapsedSeconds: number | null;
+  phaseElapsedSeconds: number | null;
+  etaSeconds: number | null;
+  etaIsEstimate: boolean;
+  message: string | null;
+}
+
 export interface ImageSource {
   kind: "tauri" | "browser";
   image: PreparedImage;
@@ -60,7 +74,16 @@ export type UpscaleSession =
   | { status: "empty" }
   | { status: "preparing" }
   | { status: "ready"; source: ImageSource }
-  | { status: "running"; source: ImageSource; outputRoot: string; scale: 2 | 4 }
+  | {
+      status: "running";
+      source: ImageSource;
+      outputRoot: string;
+      scale: 2 | 4;
+      operationId: string;
+      progress: UpscaleProgressEvent;
+      cancelRequested: boolean;
+      cancelError?: string;
+    }
   | {
       status: "succeeded";
       source: ImageSource;
@@ -68,6 +91,7 @@ export type UpscaleSession =
       result: UpscaleResult;
       outputPreviewUrl: string;
     }
+  | { status: "cancelled"; source: ImageSource; outputRoot: string; scale: 2 | 4 }
   | { status: "failed"; source: ImageSource | null; message: string };
 
 export type RuntimeState =

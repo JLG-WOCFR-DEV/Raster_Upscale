@@ -83,7 +83,7 @@ def run_benchmark(
         ProgressMode.AUTO,
         "--progress",
         case_sensitive=False,
-        help="Progress display: auto, plain, or off.",
+        help="Progress display: auto, plain, jsonl, or off.",
     ),
     require_qualified: bool = typer.Option(
         False,
@@ -120,6 +120,7 @@ def run_benchmark(
             progress_mode,
             stream=sys.stderr,
             machine_result=as_json,
+            command="benchmark.run",
         )
         cancellation = CancellationToken()
         with capture_sigint(cancellation):
@@ -371,5 +372,4 @@ def measure_benchmark(
         typer.echo("Reasons:")
         for reason in session.reasons:
             typer.echo(f"  {reason}")
-
 

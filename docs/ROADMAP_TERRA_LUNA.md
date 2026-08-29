@@ -132,7 +132,7 @@ Options CLI cibles pour cette version :
 - `--json` et événements structurés selon A2 ;
 - `--dry-run` ;
 - `--resume SESSION`, `--rerun-failed`, `--retry N` ;
-- `--progress auto|plain|off` ;
+- `--progress auto|plain|jsonl|off` ;
 - `--on-conflict fail|skip|rename|overwrite` ;
 - `--preset NAME` et surcharges avancées enregistrées ;
 - `--intent faithful|restore|creative-experimental` et

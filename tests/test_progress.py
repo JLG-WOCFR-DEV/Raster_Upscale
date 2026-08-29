@@ -13,6 +13,7 @@ from raster_upscale.contracts.machine import (
     MachineEventEmitter,
 )
 from raster_upscale.progress import (
+    CanonicalMachineProgressReporter,
     MachineProgressReporter,
     PlainProgressReporter,
     ProgressMode,
@@ -137,3 +138,37 @@ def test_machine_reporter_rejects_cross_job_updates() -> None:
     )
     with pytest.raises(ValueError, match="operation_id"):
         tracker.begin("load")
+
+
+def test_jsonl_progress_normalizes_nested_operation_ids() -> None:
+    stream = io.StringIO()
+    reporter = resolve_plain_progress(
+        ProgressMode.JSONL,
+        stream=stream,
+        machine_result=True,
+        command="batch.run",
+    )
+    assert isinstance(reporter, CanonicalMachineProgressReporter)
+
+    first = ProgressTracker(reporter, operation_id="batch", clock=_clock([0.0, 0.0]))
+    nested = ProgressTracker(reporter, operation_id="nested-run", clock=_clock([0.0, 1.0]))
+    first.begin("batch-files", total=1, unit="files")
+    nested.begin("inference", total=1, unit="image")
+
+    events = [json.loads(line) for line in stream.getvalue().splitlines()]
+    assert [event["event"] for event in events] == ["started", "progress", "progress"]
+    assert len({event["operation_id"] for event in events}) == 1
+    assert [event["phase"] for event in events] == [
+        "batch-files",
+        "batch-files",
+        "inference",
+    ]
+
+
+def test_jsonl_progress_requires_a_command_name() -> None:
+    with pytest.raises(ValueError, match="command name"):
+        resolve_plain_progress(
+            ProgressMode.JSONL,
+            stream=io.StringIO(),
+            machine_result=True,
+        )

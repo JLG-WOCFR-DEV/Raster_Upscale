@@ -1,6 +1,6 @@
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import * as stylex from "@stylexjs/stylex";
-import { AlertTriangle, ImagePlus, ImageUp, LoaderCircle, Lock } from "lucide-react";
+import { AlertTriangle, CircleStop, ImagePlus, ImageUp, LoaderCircle, Lock } from "lucide-react";
 import {
   type Dispatch,
   type SetStateAction,
@@ -22,13 +22,20 @@ import {
 import {
   chooseInputImage,
   chooseOutputDirectory,
+  cancelUpscale,
   executeUpscale,
   localImageUrl,
   prepareImage,
   probeRuntime,
   revealOutput,
 } from "./io";
-import type { ImageSource, OutputFormat, RuntimeState, UpscaleSession } from "./types";
+import type {
+  ImageSource,
+  OutputFormat,
+  RuntimeState,
+  UpscaleProgressEvent,
+  UpscaleSession,
+} from "./types";
 import { UpscaleSettings } from "./UpscaleSettings";
 import { type Dimensions, UpscaleStage } from "./UpscaleStage";
 import { upscaleStyles as styles } from "./upscaleStyles";
@@ -54,7 +61,12 @@ function errorMessage(reason: unknown): string {
 }
 
 function sourceFromSession(session: UpscaleSession): ImageSource | null {
-  if (session.status === "ready" || session.status === "running" || session.status === "succeeded")
+  if (
+    session.status === "ready" ||
+    session.status === "running" ||
+    session.status === "succeeded" ||
+    session.status === "cancelled"
+  )
     return session.source;
   return session.status === "failed" ? session.source : null;
 }
@@ -94,6 +106,7 @@ function useNativeDrop(
   loadTauriPath: (path: string) => Promise<void>,
   setDragging: Dispatch<SetStateAction<boolean>>,
   setSession: Dispatch<SetStateAction<UpscaleSession>>,
+  blocked: boolean,
 ) {
   useEffect(() => {
     if (!tauri) return;
@@ -106,6 +119,7 @@ function useNativeDrop(
         if (payload.type === "leave") setDragging(false);
         if (payload.type === "drop") {
           setDragging(false);
+          if (blocked) return;
           if (payload.paths.length !== 1) {
             setSession({
               status: "failed",
@@ -128,7 +142,7 @@ function useNativeDrop(
       disposed = true;
       unlisten?.();
     };
-  }, [loadTauriPath, setDragging, setSession, tauri]);
+  }, [blocked, loadTauriPath, setDragging, setSession, tauri]);
 }
 
 function DropSurface({
@@ -185,6 +199,158 @@ function DropSurface({
   );
 }
 
+function useUpscaleExecution({
+  chooseDestination,
+  outputFormat,
+  outputRoot,
+  runtime,
+  scale,
+  session,
+  setOutputDimensions,
+  setSession,
+  tauri,
+}: {
+  chooseDestination: () => Promise<string | null>;
+  outputFormat: OutputFormat;
+  outputRoot: string | null;
+  runtime: RuntimeState;
+  scale: 2 | 4;
+  session: UpscaleSession;
+  setOutputDimensions: Dispatch<SetStateAction<Dimensions | null>>;
+  setSession: Dispatch<SetStateAction<UpscaleSession>>;
+  tauri: boolean;
+}) {
+  const cancelledOperations = useRef(new Set<string>());
+
+  const run = useCallback(async () => {
+    const source = sourceFromSession(session);
+    if (!source) return;
+    if (!tauri) {
+      setSession({
+        status: "failed",
+        source,
+        message: "L’aperçu navigateur ne lance pas de processus local. Ouvre l’app macOS.",
+      });
+      return;
+    }
+    if (runtime.status !== "ready") {
+      setSession({
+        status: "failed",
+        source,
+        message:
+          runtime.status === "checking" ? "Runtime en cours de vérification." : runtime.detail,
+      });
+      return;
+    }
+    const destination = outputRoot ?? (await chooseDestination());
+    if (!destination) return;
+    const operationId = crypto.randomUUID();
+    const progress: UpscaleProgressEvent = {
+      operationId,
+      event: "started",
+      phase: "launch",
+      current: null,
+      total: null,
+      unit: null,
+      elapsedSeconds: 0,
+      phaseElapsedSeconds: 0,
+      etaSeconds: null,
+      etaIsEstimate: false,
+      message: null,
+    };
+    setSession({
+      status: "running",
+      source,
+      outputRoot: destination,
+      scale,
+      operationId,
+      progress,
+      cancelRequested: false,
+    });
+    try {
+      const result = await executeUpscale(
+        {
+          inputPath: source.image.path,
+          outputRoot: destination,
+          scale,
+          outputFormat,
+        },
+        operationId,
+        (nextProgress) => {
+          setSession((current) =>
+            current.status === "running" && current.operationId === operationId
+              ? { ...current, progress: nextProgress }
+              : current,
+          );
+        },
+      );
+      cancelledOperations.current.delete(operationId);
+      setOutputDimensions(null);
+      setSession((current) =>
+        current.status === "running" && current.operationId === operationId
+          ? {
+              status: "succeeded",
+              source,
+              outputRoot: destination,
+              result,
+              outputPreviewUrl: localImageUrl(result.outputPath),
+            }
+          : current,
+      );
+    } catch (reason) {
+      const cancelled = cancelledOperations.current.has(operationId);
+      setSession((current) => {
+        if (current.status !== "running" || current.operationId !== operationId) return current;
+        return cancelled
+          ? { status: "cancelled", source, outputRoot: destination, scale }
+          : { status: "failed", source, message: errorMessage(reason) };
+      });
+      cancelledOperations.current.delete(operationId);
+    }
+  }, [
+    chooseDestination,
+    outputFormat,
+    outputRoot,
+    runtime,
+    scale,
+    session,
+    setOutputDimensions,
+    setSession,
+    tauri,
+  ]);
+
+  const cancel = useCallback(async () => {
+    if (session.status !== "running" || session.cancelRequested) return;
+    const operationId = session.operationId;
+    cancelledOperations.current.add(operationId);
+    setSession((current) =>
+      current.status === "running" && current.operationId === operationId
+        ? { ...current, cancelRequested: true, cancelError: undefined }
+        : current,
+    );
+    try {
+      const accepted = await cancelUpscale(operationId);
+      if (!accepted) {
+        cancelledOperations.current.delete(operationId);
+        setSession((current) =>
+          current.status === "running" && current.operationId === operationId
+            ? { ...current, cancelRequested: false }
+            : current,
+        );
+      }
+    } catch (reason) {
+      cancelledOperations.current.delete(operationId);
+      setSession((current) =>
+        current.status === "running" && current.operationId === operationId
+          ? { ...current, cancelRequested: false, cancelError: errorMessage(reason) }
+          : current,
+      );
+    }
+  }, [session, setSession]);
+
+  return { cancel, run };
+}
+
 export function UpscaleScreen() {
   const tauri = isTauriRuntime();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -196,6 +362,7 @@ export function UpscaleScreen() {
   const [dragging, setDragging] = useState(false);
   const [inputDimensions, setInputDimensions] = useState<Dimensions | null>(null);
   const [outputDimensions, setOutputDimensions] = useState<Dimensions | null>(null);
+  const isRunning = session.status === "running";
 
   const loadTauriPath = useCallback(async (path: string) => {
     setSession({ status: "preparing" });
@@ -245,7 +412,7 @@ export function UpscaleScreen() {
     }
   }, []);
 
-  useNativeDrop(tauri, loadTauriPath, setDragging, setSession);
+  useNativeDrop(tauri, loadTauriPath, setDragging, setSession, isRunning);
 
   const chooseSource = useCallback(async () => {
     if (!tauri) {
@@ -273,48 +440,17 @@ export function UpscaleScreen() {
     }
   }, [session, tauri]);
 
-  const run = useCallback(async () => {
-    const source = sourceFromSession(session);
-    if (!source) return;
-    if (!tauri) {
-      setSession({
-        status: "failed",
-        source,
-        message: "L’aperçu navigateur ne lance pas de processus local. Ouvre l’app macOS.",
-      });
-      return;
-    }
-    if (runtime.status !== "ready") {
-      setSession({
-        status: "failed",
-        source,
-        message:
-          runtime.status === "checking" ? "Runtime en cours de vérification." : runtime.detail,
-      });
-      return;
-    }
-    const destination = outputRoot ?? (await chooseDestination());
-    if (!destination) return;
-    setSession({ status: "running", source, outputRoot: destination, scale });
-    try {
-      const result = await executeUpscale({
-        inputPath: source.image.path,
-        outputRoot: destination,
-        scale,
-        outputFormat,
-      });
-      setOutputDimensions(null);
-      setSession({
-        status: "succeeded",
-        source,
-        outputRoot: destination,
-        result,
-        outputPreviewUrl: localImageUrl(result.outputPath),
-      });
-    } catch (reason) {
-      setSession({ status: "failed", source, message: errorMessage(reason) });
-    }
-  }, [chooseDestination, outputFormat, outputRoot, runtime, scale, session, tauri]);
+  const { cancel, run } = useUpscaleExecution({
+    chooseDestination,
+    outputFormat,
+    outputRoot,
+    runtime,
+    scale,
+    session,
+    setOutputDimensions,
+    setSession,
+    tauri,
+  });
 
   const reset = useCallback(() => {
     if (fileInput.current) fileInput.current.value = "";
@@ -331,7 +467,6 @@ export function UpscaleScreen() {
   }, [session]);
 
   const source = sourceFromSession(session);
-  const isRunning = session.status === "running";
   const result = session.status === "succeeded" ? session.result : null;
   const outputSource =
     session.status === "succeeded"
@@ -385,6 +520,13 @@ export function UpscaleScreen() {
         </div>
       ) : null}
 
+      {session.status === "cancelled" ? (
+        <output {...stylex.props(styles.cancelledBar)}>
+          <CircleStop aria-hidden="true" size={17} />
+          <span>Traitement annulé. Aucun fichier final n’a été livré.</span>
+        </output>
+      ) : null}
+
       {!source ? (
         <DropSurface
           active={dragging}
@@ -398,11 +540,15 @@ export function UpscaleScreen() {
           <UpscaleStage
             inputDimensions={inputDimensions}
             isRunning={isRunning}
+            cancelError={session.status === "running" ? session.cancelError : undefined}
+            cancelRequested={session.status === "running" && session.cancelRequested}
+            onCancel={() => void cancel()}
             onInputDimensions={setInputDimensions}
             onOutputDimensions={setOutputDimensions}
             onReset={reset}
             outputDimensions={outputDimensions}
             outputSource={outputSource}
+            progress={session.status === "running" ? session.progress : null}
             resultScale={result?.scale ?? null}
             scale={scale}
             source={source}

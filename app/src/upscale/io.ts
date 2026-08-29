@@ -1,7 +1,13 @@
-import { convertFileSrc, invoke } from "@tauri-apps/api/core";
+import { Channel, convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 
-import type { PreparedImage, RuntimeProbe, UpscaleRequest, UpscaleResult } from "./types";
+import type {
+  PreparedImage,
+  RuntimeProbe,
+  UpscaleProgressEvent,
+  UpscaleRequest,
+  UpscaleResult,
+} from "./types";
 
 const imageFilters = [
   {
@@ -38,8 +44,18 @@ export async function probeRuntime(): Promise<RuntimeProbe> {
   return invoke<RuntimeProbe>("probe_upscale_runtime");
 }
 
-export async function executeUpscale(request: UpscaleRequest): Promise<UpscaleResult> {
-  return invoke<UpscaleResult>("run_upscale", { request });
+export async function executeUpscale(
+  request: UpscaleRequest,
+  operationId: string,
+  onProgress: (event: UpscaleProgressEvent) => void,
+): Promise<UpscaleResult> {
+  const onEvent = new Channel<UpscaleProgressEvent>();
+  onEvent.onmessage = onProgress;
+  return invoke<UpscaleResult>("run_upscale", { request, operationId, onEvent });
+}
+
+export async function cancelUpscale(operationId: string): Promise<boolean> {
+  return invoke<boolean>("cancel_upscale", { operationId });
 }
 
 export async function revealOutput(path: string): Promise<void> {

@@ -102,7 +102,7 @@ def judge_run(
         ProgressMode.AUTO,
         "--progress",
         case_sensitive=False,
-        help="Progress display: auto, plain, or off.",
+        help="Progress display: auto, plain, jsonl, or off.",
     ),
 ) -> None:
     """Unified automatic judge runner over completed sessions."""
@@ -181,6 +181,7 @@ def judge_run(
             progress_mode,
             stream=sys.stderr,
             machine_result=as_json,
+            command="judge.run",
         )
         with capture_sigint(cancellation):
             report = run_judges(
@@ -246,4 +247,3 @@ def judge_run(
         typer.echo(f"Job:  {job_journal.path}")
     if not all_ok:
         raise typer.Exit(1)
-

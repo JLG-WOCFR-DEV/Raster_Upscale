@@ -150,7 +150,7 @@ def run_batch(
         ProgressMode.AUTO,
         "--progress",
         case_sensitive=False,
-        help="Progress display: auto, plain, or off.",
+        help="Progress display: auto, plain, jsonl, or off.",
     ),
 ) -> None:
     """Upscale files, directories, or globs with one bounded model session."""
@@ -232,6 +232,7 @@ def run_batch(
             progress_mode,
             stream=sys.stderr,
             machine_result=as_json,
+            command="batch.run",
         )
         cancellation = CancellationToken()
         with capture_sigint(cancellation):
@@ -315,5 +316,4 @@ def run_batch(
         typer.echo(f"Skipped:   {skipped}")
     if failed:
         raise typer.Exit(1)
-
 

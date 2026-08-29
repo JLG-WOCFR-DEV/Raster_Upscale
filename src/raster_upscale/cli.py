@@ -172,7 +172,7 @@ def run_model(
         ProgressMode.AUTO,
         "--progress",
         case_sensitive=False,
-        help="Progress display: auto, plain, or off.",
+        help="Progress display: auto, plain, jsonl, or off.",
     ),
 ) -> None:
     """Execute one reproducible model run."""
@@ -200,6 +200,7 @@ def run_model(
             progress_mode,
             stream=sys.stderr,
             machine_result=as_json,
+            command="run",
         )
         cancellation = CancellationToken()
         with capture_sigint(cancellation):

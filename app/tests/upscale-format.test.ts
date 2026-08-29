@@ -5,7 +5,10 @@ import {
   fileName,
   formatBytes,
   formatDuration,
+  formatProgressDuration,
   outputFileName,
+  progressPercentage,
+  progressPhase,
   scaledDimensions,
 } from "../src/upscale/format";
 
@@ -29,5 +32,15 @@ describe("upscale presentation helpers", () => {
       height: 480,
       megapixels: 0.3072,
     });
+  });
+
+  it("presents structured progress without inventing an ETA", () => {
+    expect(progressPhase("inference")).toEqual({
+      label: "Agrandissement",
+      detail: "Création des nouveaux pixels sur le CPU.",
+    });
+    expect(progressPercentage(1, 4)).toBe(25);
+    expect(progressPercentage(0, null)).toBeNull();
+    expect(formatProgressDuration(76)).toBe("1 min 16 s");
   });
 });

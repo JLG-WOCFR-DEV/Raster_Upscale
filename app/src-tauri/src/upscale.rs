@@ -1,16 +1,100 @@
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::env;
 use std::ffi::OsString;
 use std::fs;
+use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::{Command, Output, Stdio};
+use std::sync::{Arc, Mutex};
+use std::thread;
 use std::time::Instant;
-use tauri::Manager;
+use tauri::{Manager, State, ipc::Channel};
 
 const SUPPORTED_IMAGE_EXTENSIONS: &[&str] = &["bmp", "jpeg", "jpg", "png", "tif", "tiff", "webp"];
 const SUPPORTED_OUTPUT_FORMATS: &[&str] = &["jpeg", "png", "tiff", "webp"];
 const MAX_ERROR_CHARS: usize = 4_096;
+
+#[derive(Debug, Default)]
+struct ActiveUpscale {
+    pid: Option<u32>,
+    cancel_requested: bool,
+}
+
+#[derive(Clone, Default)]
+pub struct UpscaleTasks {
+    active: Arc<Mutex<HashMap<String, ActiveUpscale>>>,
+}
+
+struct UpscaleTaskGuard {
+    operation_id: String,
+    tasks: UpscaleTasks,
+}
+
+impl Drop for UpscaleTaskGuard {
+    fn drop(&mut self) {
+        self.tasks.remove(&self.operation_id);
+    }
+}
+
+enum CancelRequest {
+    Missing,
+    PendingSpawn,
+    Running(u32),
+}
+
+impl UpscaleTasks {
+    fn reserve(&self, operation_id: &str) -> Result<UpscaleTaskGuard, String> {
+        if operation_id.trim().is_empty() {
+            return Err("identifiant d’opération manquant".into());
+        }
+        let mut active = self
+            .active
+            .lock()
+            .map_err(|_| "registre des traitements indisponible".to_string())?;
+        if active.contains_key(operation_id) {
+            return Err("un traitement porte déjà cet identifiant".into());
+        }
+        active.insert(operation_id.to_string(), ActiveUpscale::default());
+        Ok(UpscaleTaskGuard {
+            operation_id: operation_id.to_string(),
+            tasks: self.clone(),
+        })
+    }
+
+    fn attach_pid(&self, operation_id: &str, pid: u32) -> Result<bool, String> {
+        let mut active = self
+            .active
+            .lock()
+            .map_err(|_| "registre des traitements indisponible".to_string())?;
+        let task = active
+            .get_mut(operation_id)
+            .ok_or_else(|| "traitement local introuvable".to_string())?;
+        task.pid = Some(pid);
+        Ok(task.cancel_requested)
+    }
+
+    fn request_cancel(&self, operation_id: &str) -> Result<CancelRequest, String> {
+        let mut active = self
+            .active
+            .lock()
+            .map_err(|_| "registre des traitements indisponible".to_string())?;
+        let Some(task) = active.get_mut(operation_id) else {
+            return Ok(CancelRequest::Missing);
+        };
+        task.cancel_requested = true;
+        Ok(match task.pid {
+            Some(pid) => CancelRequest::Running(pid),
+            None => CancelRequest::PendingSpawn,
+        })
+    }
+
+    fn remove(&self, operation_id: &str) {
+        if let Ok(mut active) = self.active.lock() {
+            active.remove(operation_id);
+        }
+    }
+}
 
 #[derive(Debug, Clone)]
 struct Interpreter {
@@ -77,6 +161,42 @@ pub struct UpscaleResponse {
     output_size_bytes: u64,
     conflict_action: String,
     delivery_verification_status: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpscaleProgressEvent {
+    operation_id: String,
+    event: String,
+    phase: Option<String>,
+    current: Option<u64>,
+    total: Option<u64>,
+    unit: Option<String>,
+    elapsed_seconds: Option<f64>,
+    phase_elapsed_seconds: Option<f64>,
+    eta_seconds: Option<f64>,
+    eta_is_estimate: bool,
+    message: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct MachineProgressLine {
+    schema_version: u8,
+    event: String,
+    phase: Option<String>,
+    message: Option<String>,
+    progress: Option<MachineProgressValue>,
+}
+
+#[derive(Debug, Deserialize)]
+struct MachineProgressValue {
+    current: u64,
+    total: Option<u64>,
+    unit: String,
+    elapsed_seconds: f64,
+    phase_elapsed_seconds: f64,
+    eta_seconds: Option<f64>,
+    eta_is_estimate: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -242,6 +362,121 @@ fn run_python(interpreter: &Interpreter, arguments: &[&str]) -> Result<Output, S
         .map_err(|error| format!("impossible de lancer {} : {error}", interpreter.label))
 }
 
+fn progress_event_from_line(line: &str, operation_id: &str) -> Option<UpscaleProgressEvent> {
+    let parsed: MachineProgressLine = serde_json::from_str(line).ok()?;
+    if parsed.schema_version != 2 || !matches!(parsed.event.as_str(), "started" | "progress") {
+        return None;
+    }
+    let progress = parsed.progress;
+    Some(UpscaleProgressEvent {
+        operation_id: operation_id.to_string(),
+        event: parsed.event,
+        phase: parsed.phase,
+        current: progress.as_ref().map(|value| value.current),
+        total: progress.as_ref().and_then(|value| value.total),
+        unit: progress.as_ref().map(|value| value.unit.clone()),
+        elapsed_seconds: progress.as_ref().map(|value| value.elapsed_seconds),
+        phase_elapsed_seconds: progress.as_ref().map(|value| value.phase_elapsed_seconds),
+        eta_seconds: progress.as_ref().and_then(|value| value.eta_seconds),
+        eta_is_estimate: progress.as_ref().is_some_and(|value| value.eta_is_estimate),
+        message: parsed.message,
+    })
+}
+
+fn collect_process_stderr(
+    stderr: std::process::ChildStderr,
+    operation_id: String,
+    on_event: Channel<UpscaleProgressEvent>,
+) -> Vec<u8> {
+    let mut diagnostics = Vec::new();
+    for line in BufReader::new(stderr).lines() {
+        match line {
+            Ok(line) => {
+                if let Some(event) = progress_event_from_line(&line, &operation_id) {
+                    let _ = on_event.send(event);
+                } else {
+                    diagnostics.extend_from_slice(line.as_bytes());
+                    diagnostics.push(b'\n');
+                }
+            }
+            Err(error) => {
+                diagnostics.extend_from_slice(
+                    format!("lecture de la progression interrompue : {error}\n").as_bytes(),
+                );
+                break;
+            }
+        }
+    }
+    diagnostics
+}
+
+#[cfg(unix)]
+fn interrupt_process(pid: u32) -> Result<(), String> {
+    let result = unsafe { libc::kill(pid as libc::pid_t, libc::SIGINT) };
+    if result == 0 {
+        return Ok(());
+    }
+    let error = std::io::Error::last_os_error();
+    if error.raw_os_error() == Some(libc::ESRCH) {
+        return Ok(());
+    }
+    Err(format!(
+        "impossible d’annuler le traitement local : {error}"
+    ))
+}
+
+#[cfg(not(unix))]
+fn interrupt_process(_pid: u32) -> Result<(), String> {
+    Err("l’annulation coopérative est disponible sur macOS et Unix".into())
+}
+
+fn run_python_streaming(
+    interpreter: &Interpreter,
+    arguments: &[&str],
+    operation_id: &str,
+    on_event: Channel<UpscaleProgressEvent>,
+    tasks: &UpscaleTasks,
+) -> Result<Output, String> {
+    let mut child = Command::new(&interpreter.program)
+        .args(["-m", "raster_upscale"])
+        .args(arguments)
+        .env("PYTHONUTF8", "1")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|error| format!("impossible de lancer {} : {error}", interpreter.label))?;
+    let pid = child.id();
+    if tasks.attach_pid(operation_id, pid)? {
+        interrupt_process(pid)?;
+    }
+    let stdout = child
+        .stdout
+        .take()
+        .ok_or_else(|| "sortie du runtime local indisponible".to_string())?;
+    let stderr = child
+        .stderr
+        .take()
+        .ok_or_else(|| "progression du runtime local indisponible".to_string())?;
+    let stderr_operation_id = operation_id.to_string();
+    let stderr_thread =
+        thread::spawn(move || collect_process_stderr(stderr, stderr_operation_id, on_event));
+    let mut stdout_bytes = Vec::new();
+    BufReader::new(stdout)
+        .read_to_end(&mut stdout_bytes)
+        .map_err(|error| format!("lecture du résultat local interrompue : {error}"))?;
+    let status = child
+        .wait()
+        .map_err(|error| format!("attente du traitement local interrompue : {error}"))?;
+    let stderr_bytes = stderr_thread
+        .join()
+        .map_err(|_| "lecture de la progression locale interrompue".to_string())?;
+    Ok(Output {
+        status,
+        stdout: stdout_bytes,
+        stderr: stderr_bytes,
+    })
+}
+
 fn probe_interpreter(interpreter: &Interpreter) -> Result<String, String> {
     let output = run_python(interpreter, &["version", "--json"])?;
     let envelope: MachineEnvelope<VersionResult> = parse_machine_envelope(&output)?;
@@ -380,7 +615,13 @@ pub async fn probe_upscale_runtime() -> Result<RuntimeProbe, String> {
     })
 }
 
-fn run_upscale_blocking(request: UpscaleRequest) -> Result<UpscaleResponse, String> {
+fn run_upscale_blocking(
+    request: UpscaleRequest,
+    operation_id: String,
+    on_event: Channel<UpscaleProgressEvent>,
+    tasks: UpscaleTasks,
+    _task_guard: UpscaleTaskGuard,
+) -> Result<UpscaleResponse, String> {
     if !matches!(request.scale, 2 | 4) {
         return Err("le facteur d’agrandissement doit être 2× ou 4×".into());
     }
@@ -409,7 +650,7 @@ fn run_upscale_blocking(request: UpscaleRequest) -> Result<UpscaleResponse, Stri
     let scale = request.scale.to_string();
     let name_suffix = format!("--name-suffix=-upscaled-{}x", request.scale);
     let started = Instant::now();
-    let output = run_python(
+    let output = run_python_streaming(
         &interpreter,
         &[
             "batch",
@@ -438,8 +679,11 @@ fn run_upscale_blocking(request: UpscaleRequest) -> Result<UpscaleResponse, Stri
             "rename",
             "--json",
             "--progress",
-            "off",
+            "jsonl",
         ],
+        &operation_id,
+        on_event,
+        &tasks,
     )?;
     let envelope: MachineEnvelope<BatchRunResult> = parse_machine_envelope(&output)?;
     if envelope.status != "succeeded" || !output.status.success() {
@@ -575,15 +819,37 @@ fn run_upscale_blocking(request: UpscaleRequest) -> Result<UpscaleResponse, Stri
 #[tauri::command]
 pub async fn run_upscale(
     request: UpscaleRequest,
+    operation_id: String,
+    on_event: Channel<UpscaleProgressEvent>,
+    tasks: State<'_, UpscaleTasks>,
     app: tauri::AppHandle,
 ) -> Result<UpscaleResponse, String> {
-    let response = tauri::async_runtime::spawn_blocking(move || run_upscale_blocking(request))
-        .await
-        .map_err(|error| format!("traitement local interrompu : {error}"))??;
+    let tasks = tasks.inner().clone();
+    let task_guard = tasks.reserve(&operation_id)?;
+    let response = tauri::async_runtime::spawn_blocking(move || {
+        run_upscale_blocking(request, operation_id, on_event, tasks, task_guard)
+    })
+    .await
+    .map_err(|error| format!("traitement local interrompu : {error}"))??;
     app.asset_protocol_scope()
         .allow_file(&response.output_path)
         .map_err(|error| format!("sortie créée mais aperçu non autorisé : {error}"))?;
     Ok(response)
+}
+
+#[tauri::command]
+pub fn cancel_upscale(
+    operation_id: String,
+    tasks: State<'_, UpscaleTasks>,
+) -> Result<bool, String> {
+    match tasks.request_cancel(&operation_id)? {
+        CancelRequest::Missing => Ok(false),
+        CancelRequest::PendingSpawn => Ok(true),
+        CancelRequest::Running(pid) => {
+            interrupt_process(pid)?;
+            Ok(true)
+        }
+    }
 }
 
 #[tauri::command]
@@ -649,6 +915,49 @@ mod tests {
     }
 
     #[test]
+    fn translates_machine_progress_to_the_frontend_operation() {
+        let line = r#"{"schema_version":2,"command":"batch.run","operation_id":"python-job","sequence":2,"emitted_at":"2026-08-29T10:00:00Z","phase":"inference","message":"Upscaling source.png","event":"progress","progress":{"current":1,"total":2,"unit":"images","elapsed_seconds":3.2,"phase_elapsed_seconds":2.1,"eta_seconds":2.1,"eta_is_estimate":true}}"#;
+        let event = progress_event_from_line(line, "ui-operation").unwrap();
+
+        assert_eq!(event.operation_id, "ui-operation");
+        assert_eq!(event.phase.as_deref(), Some("inference"));
+        assert_eq!((event.current, event.total), (Some(1), Some(2)));
+        assert_eq!(event.eta_seconds, Some(2.1));
+        assert!(event.eta_is_estimate);
+        assert!(progress_event_from_line("plain diagnostic", "ui-operation").is_none());
+    }
+
+    #[test]
+    fn remembers_cancellation_requested_before_process_spawn() {
+        let tasks = UpscaleTasks::default();
+        let guard = tasks.reserve("operation").unwrap();
+
+        assert!(matches!(
+            tasks.request_cancel("operation").unwrap(),
+            CancelRequest::PendingSpawn
+        ));
+        assert!(tasks.attach_pid("operation", 42).unwrap());
+        drop(guard);
+        assert!(matches!(
+            tasks.request_cancel("operation").unwrap(),
+            CancelRequest::Missing
+        ));
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn interrupts_a_running_local_process_with_sigint() {
+        use std::os::unix::process::ExitStatusExt;
+
+        let mut child = Command::new("sleep").arg("10").spawn().unwrap();
+        interrupt_process(child.id()).unwrap();
+        let status = child.wait().unwrap();
+
+        assert!(!status.success());
+        assert_eq!(status.signal(), Some(libc::SIGINT));
+    }
+
+    #[test]
     fn executes_the_real_local_lanczos_lane_when_the_project_runtime_exists() {
         if !repo_root().join(".venv/bin/python").is_file() {
             return;
@@ -664,12 +973,20 @@ mod tests {
             "app/public/fixtures/evidence-root/benchmarks/macos-fixture/runs/\
              macos-text-01/artifacts/output-preview.png",
         );
-        let response = run_upscale_blocking(UpscaleRequest {
-            input_path: input_path.display().to_string(),
-            output_root: output_root.display().to_string(),
-            scale: 2,
-            output_format: "png".into(),
-        })
+        let tasks = UpscaleTasks::default();
+        let task_guard = tasks.reserve("test-operation").unwrap();
+        let response = run_upscale_blocking(
+            UpscaleRequest {
+                input_path: input_path.display().to_string(),
+                output_root: output_root.display().to_string(),
+                scale: 2,
+                output_format: "png".into(),
+            },
+            "test-operation".into(),
+            Channel::new(|_| Ok(())),
+            tasks,
+            task_guard,
+        )
         .unwrap();
 
         assert_eq!(response.status, "succeeded");
