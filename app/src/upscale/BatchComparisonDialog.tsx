@@ -1,0 +1,92 @@
+import { Dialog } from "@base-ui/react/dialog";
+import * as stylex from "@stylexjs/stylex";
+import { X } from "lucide-react";
+import { useRef, useState, type RefObject } from "react";
+
+import { batchQueueStyles as styles } from "./batchQueueStyles";
+import { ComparisonViewer } from "./ComparisonViewer";
+import { localImageUrl } from "./io";
+import type { Dimensions } from "./UpscaleStage";
+import type { UpscaleBatchItem } from "./types";
+
+export interface BatchComparisonSelection {
+  item: UpscaleBatchItem;
+  trigger: HTMLButtonElement;
+}
+
+export function BatchComparisonDialog({
+  onClose,
+  portalContainer,
+  scale,
+  selection,
+}: {
+  onClose: () => void;
+  portalContainer: RefObject<HTMLDivElement | null>;
+  scale: 2 | 4;
+  selection: BatchComparisonSelection | null;
+}) {
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const item = selection?.item ?? null;
+  const trigger = selection?.trigger ?? null;
+  const [beforeDimensions, setBeforeDimensions] = useState<Dimensions | null>(() =>
+    item ? { width: item.sourceWidth, height: item.sourceHeight } : null,
+  );
+  const [afterDimensions, setAfterDimensions] = useState<Dimensions | null>(() =>
+    item?.outputWidth && item.outputHeight
+      ? { width: item.outputWidth, height: item.outputHeight }
+      : null,
+  );
+
+  if (!item?.outputPath) return null;
+
+  return (
+    <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
+      <Dialog.Portal container={portalContainer}>
+        <Dialog.Backdrop {...stylex.props(styles.comparisonBackdrop)} />
+        <Dialog.Viewport {...stylex.props(styles.comparisonDialogViewport)}>
+          <Dialog.Popup
+            {...stylex.props(styles.comparisonDialogPopup)}
+            finalFocus={() => trigger}
+            initialFocus={closeButton}
+          >
+            <header {...stylex.props(styles.comparisonDialogHeader)}>
+              <div {...stylex.props(styles.comparisonDialogCopy)}>
+                <Dialog.Title {...stylex.props(styles.comparisonDialogTitle)}>
+                  Comparer {item.fileName}
+                </Dialog.Title>
+                <Dialog.Description {...stylex.props(styles.comparisonDialogDescription)}>
+                  Original {item.sourceWidth} × {item.sourceHeight} px · résultat {scale}×
+                  enregistré localement
+                </Dialog.Description>
+              </div>
+              <Dialog.Close
+                ref={closeButton}
+                {...stylex.props(styles.comparisonDialogClose)}
+                aria-label={`Fermer la comparaison de ${item.fileName}`}
+              >
+                <X aria-hidden="true" size={18} />
+              </Dialog.Close>
+            </header>
+            <div {...stylex.props(styles.comparisonDialogBody)}>
+              <ComparisonViewer
+                before={{
+                  image: { fileName: item.fileName },
+                  previewUrl: localImageUrl(item.sourcePath),
+                }}
+                after={{
+                  image: { fileName: item.fileName },
+                  previewUrl: localImageUrl(item.outputPath),
+                }}
+                beforeDimensions={beforeDimensions}
+                afterDimensions={afterDimensions}
+                onBeforeDimensions={setBeforeDimensions}
+                onAfterDimensions={setAfterDimensions}
+                scale={scale}
+              />
+            </div>
+          </Dialog.Popup>
+        </Dialog.Viewport>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}

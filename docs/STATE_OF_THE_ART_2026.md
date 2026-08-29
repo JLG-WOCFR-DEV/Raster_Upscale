@@ -21,8 +21,10 @@ fiable : intention explicite, batch reprenable, comparaison visuelle, export pro
 gestion des modèles et preuve de ce qui a réellement tourné.
 
 Raster_Upscale possède déjà sa différenciation la plus rare : corpus versionnés, métriques
-par domaine, runs hashés et evidence bundles. Il lui manque surtout la parité d'usage sur les
-quatre fondamentaux du marché : **intention, batch, comparaison et livraison**.
+par domaine, runs hashés et evidence bundles. Au 30 août, la surface macOS couvre désormais
+les trois premiers fondamentaux d'usage — **intention, batch et comparaison** — dans un flux
+local. L'écart produit se concentre sur la livraison professionnelle, la comparaison de
+plusieurs moteurs sur un ROI commun et la gestion graphique des modèles.
 
 ## Ce que dit la recherche
 
@@ -137,9 +139,9 @@ choix n'est donc pas de cacher ce compromis, mais de le rendre explicite et mesu
 
 | Capacité | État du marché | Raster_Upscale aujourd'hui | Réponse |
 | --- | --- | --- | --- |
-| Intention | Presets orientés usage | Paramètres surtout moteur | J7 + A9 : intention/domaine → recette explicite. |
-| Batch | Standard dans toutes les apps matures | Queue locale multi-image avec réordonnancement, vignettes, projection pixels, annulation, reprise et retry ciblé | Ajouter la pause sûre entre deux items. |
-| Comparaison | Wipe, side-by-side, parfois quatre candidats | Résultat, wipe et côte à côte avec zoom/pan synchronisé | Étendre ensuite à 2–4 moteurs sur un ROI commun. |
+| Intention | Presets orientés usage | Profils Fidèle, Photo et Texte / illustration résolus en recettes explicites sans fallback silencieux | Conserver le moteur réel, le domaine et l'intention dans chaque preuve. |
+| Batch | Standard dans toutes les apps matures | Queue locale multi-image avec réordonnancement, vignettes, projection pixels, annulation, pause sûre, reprise et retry ciblé | Durcir les très gros lots et les erreurs partielles avant 1.0. |
+| Comparaison | Wipe, side-by-side, parfois quatre candidats | Résultat, wipe et côte à côte avec zoom/pan synchronisé, accessibles aussi depuis chaque sortie batch | Étendre ensuite à 2–4 moteurs sur un ROI commun. |
 | Livraison | Dimensions, PPI, formats, ICC, metadata | PNG canonique solide, dérivé produit limité | J6/J9, P3 et S5. |
 | Automation | CLI ou API déclarative | CLI riche mais sortie machine partielle | A1–A6 puis contrôleur de jobs. |
 | Modèles | Cartes, compatibilité et téléchargement | Gestionnaire headless partiel | I9, A7/A9, J8 et U5. |
@@ -149,10 +151,9 @@ choix n'est donc pas de cacher ce compromis, mais de le rendre explicite et mesu
 
 À construire :
 
-- intentions `faithful`, `restore`, `creative-experimental` combinées à un domaine explicite ;
 - détails avancés séparés pour fidélité pixel et reconstruction sémantique ;
 - cibles scale, dimensions, mégapixels, taille physique + PPI et restauration `1x` ;
-- queue bornée et reprenable, preview ROI et comparaison de deux à quatre candidats ;
+- preview ROI et comparaison de deux à quatre candidats ;
 - cartes modèle/runtime séparées, avec valeurs demandées et réellement appliquées ;
 - profils de benchmark fidélité, perception, tâche, risque et coût ;
 - challenge commercial importable avant tout claim comparatif.

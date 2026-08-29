@@ -61,6 +61,7 @@ function runDisabledReason(
 export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMode }) {
   const tauri = isTauriRuntime();
   const fileInput = useRef<HTMLInputElement>(null);
+  const dialogPortal = useRef<HTMLDivElement>(null);
   const [lastBatchOnMount] = useState(() =>
     tauri ? window.localStorage.getItem(LAST_BATCH_KEY) : null,
   );
@@ -309,6 +310,7 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
           onRetry={(itemId) => {
             if (result) void runRequest(result.batchDirectory, [itemId]);
           }}
+          portalContainer={dialogPortal}
         />
 
         <BatchQueueSidebar
@@ -344,6 +346,7 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
           workspaceMode={workspaceMode}
         />
       </section>
+      <div ref={dialogPortal} />
     </div>
   );
 }

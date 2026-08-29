@@ -14,10 +14,13 @@ le journal de preuve. Trois profils orientés contenu rendent la recette explici
 disponible. Le moteur exact reste visible dans les options avancées et aucun repli silencieux
 n’est autorisé. La queue locale accepte plusieurs images, affiche des vignettes et une
 projection géométrique du lot, permet de réordonner les sources, reste annulable, reprend après
-interruption ou redémarrage et permet de retenter un échec précis. Le viewer U0 reste disponible
+interruption ou redémarrage, se met en pause à la frontière sûre suivant l’image active et permet
+de retenter un échec précis. Chaque sortie terminée rouvre le même comparateur résultat, wipe ou
+côte à côte avec zoom/pan synchronisé. Le viewer U0 reste disponible
 pour inventorier les sessions, journaux et workspaces locaux. Les vérifications, lectures,
-traitements et annulations en cours partagent un indicateur d’activité animé qui devient statique
-avec `prefers-reduced-motion`. La sonde runtime est mutualisée entre les écrans et chaque
+traitements et annulations en cours partagent un indicateur d’activité animé ; avec
+`prefers-reduced-motion`, l’activité essentielle conserve une rotation linéaire ralentie tandis
+que les mouvements décoratifs disparaissent. La sonde runtime est mutualisée entre les écrans et chaque
 sous-processus de vérification est arrêté après 20 secondes au lieu de laisser une roue tourner
 indéfiniment. Un diagnostic repliable expose Python, la source du runtime, la mémoire unifiée et
 l’état exact de chaque moteur, avec une action de nouvelle vérification en mode Lab ; une panne
@@ -45,7 +48,8 @@ npm run tauri dev
 ```
 
 Le navigateur Vite valide le premier lancement, les modes Simple/Lab, leur persistance, l’état
-vide, la préparation d’une fixture et le viewer sans lancer de processus. La fenêtre Tauri utilise
+vide, la préparation d’une fixture, la comparaison d’une sortie batch persistée et le viewer sans
+lancer de processus. La fenêtre Tauri utilise
 les dialogues système pour choisir une ou plusieurs images
 et la destination. Le backend Rust appelle `python -m raster_upscale batch run` avec des arguments
 fixes et parse uniquement l’enveloppe JSON machine ; il ne passe jamais par un shell. Une queue

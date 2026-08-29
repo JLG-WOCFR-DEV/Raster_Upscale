@@ -2072,19 +2072,27 @@ pub fn inspect_upscale_batch(
     Ok(response)
 }
 
+fn batch_preview_paths<'a>(
+    source_path: &'a str,
+    output_path: Option<&'a str>,
+) -> impl Iterator<Item = &'a str> {
+    std::iter::once(source_path).chain(output_path)
+}
+
 fn allow_batch_preview_assets(
     app: &tauri::AppHandle,
     response: &UpscaleBatchResponse,
 ) -> Result<(), String> {
     for item in &response.items {
-        let path = item.output_path.as_ref().unwrap_or(&item.source_path);
-        let canonical = Path::new(path)
-            .canonicalize()
-            .map_err(|error| format!("aperçu de queue inaccessible : {error}"))?;
-        image_extension(&canonical)?;
-        app.asset_protocol_scope()
-            .allow_file(&canonical)
-            .map_err(|error| format!("aperçu de queue non autorisé : {error}"))?;
+        for path in batch_preview_paths(&item.source_path, item.output_path.as_deref()) {
+            let canonical = Path::new(path)
+                .canonicalize()
+                .map_err(|error| format!("aperçu de queue inaccessible : {error}"))?;
+            image_extension(&canonical)?;
+            app.asset_protocol_scope()
+                .allow_file(&canonical)
+                .map_err(|error| format!("aperçu de queue non autorisé : {error}"))?;
+        }
     }
     Ok(())
 }
@@ -2206,6 +2214,19 @@ mod tests {
         assert!(image_extension(Path::new("notes.txt")).is_err());
         assert_eq!(validated_output_format("WebP").unwrap(), "webp");
         assert!(validated_output_format("gif").is_err());
+    }
+
+    #[test]
+    fn keeps_source_and_output_in_the_batch_preview_scope() {
+        assert_eq!(
+            batch_preview_paths("/images/source.png", Some("/results/output.png"))
+                .collect::<Vec<_>>(),
+            vec!["/images/source.png", "/results/output.png"]
+        );
+        assert_eq!(
+            batch_preview_paths("/images/pending.png", None).collect::<Vec<_>>(),
+            vec!["/images/pending.png"]
+        );
     }
 
     #[test]

@@ -117,6 +117,131 @@ test("persists the workspace depth across local processing screens", async ({ pa
   );
 });
 
+test("compares a durable batch result and restores focus to its row", async ({ page }) => {
+  const fixtureUrl =
+    "/fixtures/evidence-root/benchmarks/macos-fixture/runs/macos-text-01/artifacts/output-preview.png";
+  await page.addInitScript((assetUrl) => {
+    window.localStorage.setItem("raster-upscale:first-run-guide:v1", "completed");
+    window.localStorage.setItem("raster-upscale:last-batch", "/mock/batch-compare");
+    Object.defineProperty(window, "__TAURI_INTERNALS__", {
+      configurable: true,
+      value: {
+        metadata: {
+          currentWindow: { label: "main" },
+          currentWebview: { label: "main" },
+        },
+        convertFileSrc: () => assetUrl,
+        transformCallback: () => 1,
+        unregisterCallback: () => {},
+        invoke: async (command: string) => {
+          if (command === "probe_upscale_runtime") {
+            return {
+              available: true,
+              version: "0.1.0-test",
+              interpreter: "/mock/python",
+              source: "fixture Playwright",
+              totalMemoryBytes: 16 * 1024 ** 3,
+              detail: "Runtime local simulé pour le test navigateur.",
+              engines: [
+                {
+                  engineId: "lanczos",
+                  label: "Lanczos local",
+                  available: true,
+                  experimental: false,
+                  runtimeId: "pillow-cpu",
+                  provider: "Pillow",
+                  device: "CPU",
+                  dtype: "uint8",
+                  detail: "Disponible",
+                },
+              ],
+            };
+          }
+          if (command === "inspect_upscale_batch") {
+            return {
+              batchId: "batch-compare",
+              batchDirectory: "/mock/batch-compare",
+              jobJournal: "/mock/batch-compare/job.json",
+              status: "succeeded",
+              scale: 2,
+              outputFormat: "png",
+              outputRoot: "/mock/outputs",
+              engineId: "lanczos",
+              intent: "faithful",
+              domain: "photo",
+              durationMs: 1250,
+              reproducibilityStatus: "verified",
+              runtime: {
+                status: "ready",
+                runtimeId: "pillow-cpu",
+                framework: "Pillow",
+                provider: "Pillow",
+                device: "CPU",
+                dtype: "uint8",
+              },
+              succeeded: 1,
+              failed: 0,
+              skipped: 0,
+              attempts: 1,
+              items: [
+                {
+                  itemId: "item-000001",
+                  sourcePath: "/mock/source/affiche.png",
+                  fileName: "affiche.png",
+                  sourceWidth: 160,
+                  sourceHeight: 120,
+                  targetWidth: 320,
+                  targetHeight: 240,
+                  status: "succeeded",
+                  outputPath: "/mock/outputs/affiche-upscaled-2x.png",
+                  outputSizeBytes: 4096,
+                  outputWidth: 320,
+                  outputHeight: 240,
+                  conflictAction: "use",
+                  deliveryVerificationStatus: "verified",
+                  error: null,
+                  attemptCount: 1,
+                },
+              ],
+            };
+          }
+          if (command === "plugin:event|listen") return 1;
+          if (command === "plugin:event|unlisten") return null;
+          throw new Error(`Commande Tauri inattendue : ${command}`);
+        },
+      },
+    });
+    Object.defineProperty(window, "__TAURI_EVENT_PLUGIN_INTERNALS__", {
+      configurable: true,
+      value: { unregisterListener: () => {} },
+    });
+  }, fixtureUrl);
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Queue locale" }).click();
+  await expect(page.getByText("1 image(s) terminée(s)").first()).toBeVisible();
+
+  const compare = page.getByRole("button", { name: "Comparer" });
+  await compare.click();
+  const dialog = page.getByRole("dialog", { name: "Comparer affiche.png" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText(/Original 160 × 120 px/)).toBeVisible();
+  await expect(dialog.getByRole("region", { name: "Comparateur avant et après" })).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "Fermer la comparaison de affiche.png" }),
+  ).toBeFocused();
+
+  const split = dialog.getByRole("button", { name: "Côte à côte" });
+  await split.click();
+  await expect(split).toHaveAttribute("aria-pressed", "true");
+  await expect(dialog.getByRole("img", { name: "Avant : affiche.png" })).toBeVisible();
+  await expect(dialog.getByRole("img", { name: "Après 2× : affiche.png" })).toBeVisible();
+
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(compare).toBeFocused();
+});
+
 test("keeps the essential activity wheel moving with reduced motion", async ({ page }) => {
   let releaseManifest = () => {};
   const manifestGate = new Promise<void>((resolve) => {

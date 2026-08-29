@@ -148,7 +148,7 @@ définitions de done et amendements soumis au propriétaire, est dans
 
 - [x] Tauri 2 + React + Vite scaffold for the experimental read-only macOS U0 viewer;
 - [x] Base UI + StyleX for the U0 viewer;
-- [ ] queue, presets, before/after viewer and batch mode;
+- [x] queue, presets, before/after viewer and batch mode;
 - [x] headless local model manager with explicit licence acceptance;
 - [ ] graphical model manager;
 - [x] light/dark U0 interface without decorative gradients or AI-styled excess.

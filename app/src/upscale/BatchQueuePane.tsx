@@ -12,11 +12,14 @@ import {
   ListRestart,
   Pause,
   RotateCcw,
+  ScanSearch,
   Trash2,
   X,
 } from "lucide-react";
+import { useState, type RefObject } from "react";
 
 import { ActivitySpinner } from "../ActivitySpinner";
+import { BatchComparisonDialog, type BatchComparisonSelection } from "./BatchComparisonDialog";
 import { batchQueueStyles as styles } from "./batchQueueStyles";
 import { formatBytes } from "./format";
 import { localImageUrl } from "./io";
@@ -83,6 +86,7 @@ function QueueItemRow({
   active,
   busy,
   tauri,
+  onCompare,
   onReveal,
   onRetry,
 }: {
@@ -90,6 +94,7 @@ function QueueItemRow({
   active: boolean;
   busy: boolean;
   tauri: boolean;
+  onCompare: (item: UpscaleBatchItem, trigger: HTMLButtonElement) => void;
   onReveal: (path: string) => void;
   onRetry: (itemId: string) => void;
 }) {
@@ -122,6 +127,16 @@ function QueueItemRow({
       </span>
       <span {...stylex.props(styles.itemState)}>{statusLabel(item.status, active)}</span>
       <span {...stylex.props(styles.rowActions)}>
+        {item.outputPath ? (
+          <Button
+            {...stylex.props(styles.smallButton)}
+            onClick={(event) => onCompare(item, event.currentTarget)}
+            disabled={busy}
+          >
+            <ScanSearch aria-hidden="true" size={14} />
+            Comparer
+          </Button>
+        ) : null}
         {item.outputPath ? (
           <Button
             {...stylex.props(styles.smallButton)}
@@ -171,6 +186,7 @@ export function BatchQueuePane({
   onMoveImage,
   onReveal,
   onRetry,
+  portalContainer,
 }: {
   state: QueueState;
   busy: boolean;
@@ -195,7 +211,10 @@ export function BatchQueuePane({
   onMoveImage: (path: string, direction: "up" | "down") => void;
   onReveal: (path: string) => void;
   onRetry: (itemId: string) => void;
+  portalContainer: RefObject<HTMLDivElement | null>;
 }) {
+  const [comparison, setComparison] = useState<BatchComparisonSelection | null>(null);
+
   return (
     <div {...stylex.props(styles.queuePane)}>
       <header {...stylex.props(styles.sectionHeader)}>
@@ -384,12 +403,20 @@ export function BatchQueuePane({
               active={item.itemId === activeItem && busy}
               busy={busy}
               tauri={tauri}
+              onCompare={(item, trigger) => setComparison({ item, trigger })}
               onReveal={onReveal}
               onRetry={onRetry}
             />
           ))}
         </ul>
       ) : null}
+      <BatchComparisonDialog
+        key={comparison?.item.itemId ?? "closed"}
+        selection={comparison}
+        scale={result?.scale ?? scale}
+        portalContainer={portalContainer}
+        onClose={() => setComparison(null)}
+      />
     </div>
   );
 }
