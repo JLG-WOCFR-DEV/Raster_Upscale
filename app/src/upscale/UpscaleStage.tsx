@@ -3,6 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import { CircleStop, LoaderCircle, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { ComparisonViewer } from "./ComparisonViewer";
 import { formatBytes, formatProgressDuration, progressPercentage, progressPhase } from "./format";
 import type { ImageSource, UpscaleProgressEvent } from "./types";
 import { upscaleStyles as styles } from "./upscaleStyles";
@@ -118,23 +119,27 @@ export function UpscaleStage({
         </Button>
       </div>
       <div
-        {...stylex.props(styles.previewGrid, outputSource && styles.compareGrid)}
+        {...stylex.props(styles.previewGrid)}
         aria-label={outputSource ? "Comparaison avant et après" : "Aperçu de la source"}
       >
-        <ImagePreview
-          label="Avant"
-          source={source}
-          dimensions={inputDimensions}
-          onDimensions={onInputDimensions}
-        />
         {outputSource ? (
-          <ImagePreview
-            label={`Après · ${resultScale ?? scale}×`}
-            source={outputSource}
-            dimensions={outputDimensions}
-            onDimensions={onOutputDimensions}
+          <ComparisonViewer
+            before={source}
+            after={outputSource}
+            beforeDimensions={inputDimensions}
+            afterDimensions={outputDimensions}
+            onBeforeDimensions={onInputDimensions}
+            onAfterDimensions={onOutputDimensions}
+            scale={resultScale ?? scale}
           />
-        ) : null}
+        ) : (
+          <ImagePreview
+            label="Avant"
+            source={source}
+            dimensions={inputDimensions}
+            onDimensions={onInputDimensions}
+          />
+        )}
       </div>
       {isRunning ? (
         <div {...stylex.props(styles.runningOverlay)}>
