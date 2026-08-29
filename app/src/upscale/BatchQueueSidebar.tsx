@@ -2,6 +2,7 @@ import { Button } from "@base-ui/react/button";
 import * as stylex from "@stylexjs/stylex";
 import { FolderOpen, ImagePlus, Play, RotateCcw } from "lucide-react";
 
+import { ActivitySpinner } from "../ActivitySpinner";
 import type { BatchProjection } from "./batchProjection";
 import { formatMegapixels } from "./batchProjection";
 import { batchQueueStyles as styles } from "./batchQueueStyles";
@@ -171,8 +172,10 @@ export function BatchQueueSidebar({
           ) : null}
           <div {...stylex.props(styles.settingsFooter)}>
             <Button {...stylex.props(styles.primaryButton)} onClick={onRun} disabled={!canRun}>
-              <Play aria-hidden="true" size={16} />
-              Lancer {images.length ? `${images.length} image(s)` : "la queue"}
+              {busy ? <ActivitySpinner size={16} /> : <Play aria-hidden="true" size={16} />}
+              {busy
+                ? "Opération en cours…"
+                : `Lancer ${images.length ? `${images.length} image(s)` : "la queue"}`}
             </Button>
             {!canRun && disabledReason ? (
               <p {...stylex.props(styles.disabledReason)}>{disabledReason}</p>
@@ -218,8 +221,8 @@ export function BatchQueueSidebar({
           <div {...stylex.props(styles.settingsFooter)}>
             {remaining ? (
               <Button {...stylex.props(styles.primaryButton)} onClick={onResume} disabled={busy}>
-                <RotateCcw aria-hidden="true" size={16} />
-                Reprendre {remaining} image(s)
+                {busy ? <ActivitySpinner size={16} /> : <RotateCcw aria-hidden="true" size={16} />}
+                {busy ? "Reprise en cours…" : `Reprendre ${remaining} image(s)`}
               </Button>
             ) : null}
             <Button

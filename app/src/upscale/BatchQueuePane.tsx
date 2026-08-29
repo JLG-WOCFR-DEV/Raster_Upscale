@@ -10,12 +10,12 @@ import {
   FolderOpen,
   ImagePlus,
   ListRestart,
-  LoaderCircle,
   RotateCcw,
   Trash2,
   X,
 } from "lucide-react";
 
+import { ActivitySpinner } from "../ActivitySpinner";
 import { batchQueueStyles as styles } from "./batchQueueStyles";
 import { formatBytes } from "./format";
 import { localImageUrl } from "./io";
@@ -40,7 +40,7 @@ function statusLabel(status: UpscaleBatchItem["status"], active: boolean): strin
 }
 
 function statusIcon(status: UpscaleBatchItem["status"], active: boolean) {
-  if (active || status === "running") return <LoaderCircle aria-hidden="true" size={15} />;
+  if (active || status === "running") return <ActivitySpinner size={15} />;
   if (status === "succeeded") return <Check aria-hidden="true" size={15} />;
   if (status === "failed") return <X aria-hidden="true" size={15} />;
   if (status === "skipped") return <CircleStop aria-hidden="true" size={15} />;
@@ -229,7 +229,8 @@ export function BatchQueuePane({
         <div {...stylex.props(styles.progressCard)} aria-live="polite">
           <div {...stylex.props(styles.progressTop)}>
             <span>
-              <strong>
+              <strong {...stylex.props(styles.progressHeading)}>
+                <ActivitySpinner size={16} />
                 {state === "cancelling" ? "Arrêt à la prochaine frontière sûre" : phase.label}
               </strong>
               <span {...stylex.props(styles.progressDetail)}>
@@ -258,6 +259,8 @@ export function BatchQueuePane({
         <button
           {...stylex.props(styles.dropZone, dragging && styles.dropActive)}
           type="button"
+          aria-busy={state === "preparing"}
+          disabled={state === "preparing"}
           onClick={onChooseImages}
           onDragEnter={(event) => {
             event.preventDefault();
@@ -272,7 +275,7 @@ export function BatchQueuePane({
           }}
         >
           <span {...stylex.props(styles.dropGlyph)}>
-            {state === "preparing" ? <LoaderCircle size={26} /> : <FileImage size={26} />}
+            {state === "preparing" ? <ActivitySpinner size={26} /> : <FileImage size={26} />}
           </span>
           <strong>{dragging ? "Relâche les images ici" : "Dépose plusieurs images"}</strong>
           <span>Une seule session de moteur, des résultats enregistrés image par image.</span>

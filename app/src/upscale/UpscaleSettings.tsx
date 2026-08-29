@@ -7,12 +7,12 @@ import {
   FileImage,
   FolderOpen,
   ImageUp,
-  LoaderCircle,
   RotateCcw,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
 
+import { ActivitySpinner } from "../ActivitySpinner";
 import { fileName, formatBytes, formatDuration } from "./format";
 import type { OutputFormat, UpscaleEngineId, UpscaleEngineProbe, UpscaleResult } from "./types";
 import { upscaleStyles as styles } from "./upscaleStyles";
@@ -220,11 +220,7 @@ export function UpscaleSettings({
             disabled={actionDisabled}
             aria-describedby={actionExplanation ? "upscale-disabled-reason" : undefined}
           >
-            {isRunning ? (
-              <LoaderCircle aria-hidden="true" size={18} />
-            ) : (
-              <ImageUp aria-hidden="true" size={18} />
-            )}
+            {isRunning ? <ActivitySpinner size={18} /> : <ImageUp aria-hidden="true" size={18} />}
             {isRunning
               ? "Upscale en cours…"
               : outputRoot

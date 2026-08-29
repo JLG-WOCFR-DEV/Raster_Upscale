@@ -1,6 +1,6 @@
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import * as stylex from "@stylexjs/stylex";
-import { AlertTriangle, CircleStop, ImagePlus, ImageUp, LoaderCircle, Lock } from "lucide-react";
+import { AlertTriangle, CircleStop, ImagePlus, ImageUp, Lock } from "lucide-react";
 import {
   type Dispatch,
   type SetStateAction,
@@ -11,6 +11,7 @@ import {
   useState,
 } from "react";
 
+import { ActivitySpinner } from "../ActivitySpinner";
 import { isTauriRuntime } from "../evidence/io";
 import {
   acceptsImageName,
@@ -164,6 +165,8 @@ function DropSurface({
       {...stylex.props(styles.dropZone, active && styles.dropActive)}
       type="button"
       aria-label="Déposer ou choisir une image à agrandir"
+      aria-busy={loading}
+      disabled={loading}
       onClick={onChoose}
       onDragEnter={(event) => {
         event.preventDefault();
@@ -182,7 +185,7 @@ function DropSurface({
     >
       <span {...stylex.props(styles.dropInner)}>
         <span {...stylex.props(styles.dropGlyph)} aria-hidden="true">
-          {loading ? <LoaderCircle size={30} /> : <ImageUp size={30} />}
+          {loading ? <ActivitySpinner size={30} /> : <ImageUp size={30} />}
         </span>
         <span {...stylex.props(styles.dropTitle)}>
           {active ? "Relâche l’image ici" : loading ? "Lecture de l’image…" : "Dépose une image"}
@@ -519,12 +522,19 @@ export function UpscaleScreen() {
         tabIndex={-1}
         onChange={(event) => void loadBrowserFile(event.target.files?.item(0) ?? null)}
       />
-      <output {...stylex.props(styles.localNotice)}>
+      <output
+        {...stylex.props(styles.localNotice)}
+        aria-busy={runtime.status === "checking"}
+        aria-live="polite"
+      >
         <span {...stylex.props(styles.localNoticeLead)}>
           <Lock {...stylex.props(styles.localNoticeIcon)} aria-hidden="true" size={15} />
           Image et résultat restent sur ce Mac. Aucun envoi réseau.
         </span>
-        <span {...stylex.props(styles.runtimeText)}>{runtimeLabel}</span>
+        <span {...stylex.props(styles.runtimeText)}>
+          {runtime.status === "checking" ? <ActivitySpinner size={12} /> : null}
+          {runtimeLabel}
+        </span>
       </output>
 
       {session.status === "failed" ? (

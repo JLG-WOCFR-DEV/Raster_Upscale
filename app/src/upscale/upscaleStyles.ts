@@ -7,10 +7,6 @@ const narrow = "@media (max-width: 820px)";
 const hoverFine = "@media (hover: hover) and (pointer: fine)";
 const reduceMotion = "@media (prefers-reduced-motion: reduce)";
 
-const spin = stylex.keyframes({
-  to: { transform: "rotate(360deg)" },
-});
-
 export const upscaleStyles = stylex.create({
   screen: {
     padding: "22px",
@@ -39,6 +35,9 @@ export const upscaleStyles = stylex.create({
   localNoticeLead: { display: "flex", alignItems: "center", gap: "8px", minWidth: 0 },
   localNoticeIcon: { color: tokens.success, flexShrink: 0 },
   runtimeText: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "6px",
     fontFamily: tokens.fontData,
     color: tokens.textTertiary,
     fontSize: "10px",
@@ -85,6 +84,7 @@ export const upscaleStyles = stylex.create({
     color: tokens.textPrimary,
     fontFamily: tokens.fontBody,
     cursor: "pointer",
+    ":disabled": { cursor: "wait" },
     transitionProperty: "border-color, background-color, transform",
     transitionDuration: "120ms",
     ":focus-visible": { outline: `3px solid ${tokens.focus}`, outlineOffset: "3px" },
@@ -532,11 +532,6 @@ export const upscaleStyles = stylex.create({
     marginTop: "2px",
     flexShrink: 0,
     color: tokens.accentText,
-    animationName: spin,
-    animationDuration: "900ms",
-    animationIterationCount: "infinite",
-    animationTimingFunction: "linear",
-    [reduceMotion]: { animationName: "none" },
   },
   runningCopy: { minWidth: 0 },
   runningKicker: {
@@ -600,13 +595,6 @@ export const upscaleStyles = stylex.create({
     ":disabled": { opacity: 0.62, cursor: "wait" },
     ":focus-visible": { outline: `2px solid ${tokens.focus}`, outlineOffset: "2px" },
     [hoverFine]: { ":hover": { borderColor: tokens.lineStrong } },
-  },
-  cancelIcon: {
-    animationName: spin,
-    animationDuration: "900ms",
-    animationIterationCount: "infinite",
-    animationTimingFunction: "linear",
-    [reduceMotion]: { animationName: "none" },
   },
   cancelError: {
     margin: "9px 0 0",

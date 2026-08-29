@@ -1,8 +1,9 @@
 import { Button } from "@base-ui/react/button";
 import * as stylex from "@stylexjs/stylex";
-import { CircleStop, LoaderCircle, X } from "lucide-react";
+import { CircleStop, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { ActivitySpinner } from "../ActivitySpinner";
 import { ComparisonViewer } from "./ComparisonViewer";
 import { formatBytes, formatProgressDuration, progressPercentage, progressPhase } from "./format";
 import type { ImageSource, UpscaleProgressEvent } from "./types";
@@ -145,7 +146,9 @@ export function UpscaleStage({
         <div {...stylex.props(styles.runningOverlay)}>
           <div {...stylex.props(styles.runningPanel)}>
             <output {...stylex.props(styles.runningStatus)} aria-live="polite">
-              <LoaderCircle {...stylex.props(styles.runningIcon)} aria-hidden="true" size={24} />
+              <span {...stylex.props(styles.runningIcon)}>
+                <ActivitySpinner size={24} />
+              </span>
               <span {...stylex.props(styles.runningCopy)}>
                 <span {...stylex.props(styles.runningKicker)}>Upscale local en cours</span>
                 <span {...stylex.props(styles.runningTitle)}>{phase.label}</span>
@@ -183,7 +186,7 @@ export function UpscaleStage({
               disabled={cancelRequested}
             >
               {cancelRequested ? (
-                <LoaderCircle {...stylex.props(styles.cancelIcon)} aria-hidden="true" size={16} />
+                <ActivitySpinner size={16} />
               ) : (
                 <CircleStop aria-hidden="true" size={16} />
               )}

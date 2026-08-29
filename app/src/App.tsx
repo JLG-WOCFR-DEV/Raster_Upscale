@@ -13,7 +13,6 @@ import {
   ImageUp,
   ListTodo,
   ListChecks,
-  LoaderCircle,
   Moon,
   RefreshCw,
   Search,
@@ -21,6 +20,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { ActivitySpinner } from "./ActivitySpinner";
 import { collectMetricRows } from "./evidence/contracts";
 import {
   chooseEvidenceRoot,
@@ -138,7 +138,7 @@ function EmptyState({
       <div {...stylex.props(styles.stateInner)}>
         <div {...stylex.props(styles.stateIcon)}>
           {loading ? (
-            <LoaderCircle aria-hidden="true" size={22} />
+            <ActivitySpinner size={22} />
           ) : hasRoot ? (
             <Archive aria-hidden="true" size={22} />
           ) : (
@@ -262,7 +262,7 @@ function Inspector({
     return (
       <aside {...stylex.props(styles.inspector)} aria-busy="true" aria-live="polite">
         <div {...stylex.props(styles.state)}>
-          <LoaderCircle aria-hidden="true" size={22} />
+          <ActivitySpinner size={22} />
         </div>
       </aside>
     );
@@ -491,12 +491,14 @@ function AppTopbar({
         </Button>
         {screen !== "upscale" && screen !== "queue" ? (
           <Button {...stylex.props(styles.primaryButton)} onClick={onChooseRoot} disabled={loading}>
-            {index ? (
+            {loading ? (
+              <ActivitySpinner size={15} />
+            ) : index ? (
               <RefreshCw aria-hidden="true" size={15} />
             ) : (
               <FolderOpen aria-hidden="true" size={15} />
             )}
-            {index ? "Changer" : "Choisir"}
+            {loading ? "Lecture…" : index ? "Changer" : "Choisir"}
           </Button>
         ) : null}
       </div>

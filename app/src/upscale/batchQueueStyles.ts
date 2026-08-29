@@ -6,8 +6,6 @@ const narrow = "@media (max-width: 900px)";
 const hoverFine = "@media (hover: hover) and (pointer: fine)";
 const reduceMotion = "@media (prefers-reduced-motion: reduce)";
 
-const spin = stylex.keyframes({ to: { transform: "rotate(360deg)" } });
-
 export const batchQueueStyles = stylex.create({
   screen: {
     padding: "22px",
@@ -35,6 +33,9 @@ export const batchQueueStyles = stylex.create({
   },
   noticeLead: { display: "flex", alignItems: "center", gap: "8px", color: tokens.success },
   runtimeText: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "6px",
     fontFamily: tokens.fontData,
     color: tokens.textTertiary,
     fontSize: "10px",
@@ -158,6 +159,7 @@ export const batchQueueStyles = stylex.create({
     color: tokens.textPrimary,
     fontSize: "12px",
   },
+  progressHeading: { display: "inline-flex", alignItems: "center", gap: "7px" },
   progressDetail: {
     marginTop: "3px",
     display: "block",
@@ -218,6 +220,7 @@ export const batchQueueStyles = stylex.create({
     fontFamily: tokens.fontBody,
     fontSize: "19px",
     cursor: "pointer",
+    ":disabled": { cursor: "wait" },
     transitionProperty: "border-color, background-color, transform",
     transitionDuration: "120ms",
     ":focus-visible": { outline: `3px solid ${tokens.focus}`, outlineOffset: "3px" },
@@ -344,11 +347,6 @@ export const batchQueueStyles = stylex.create({
   },
   statusRunning: {
     color: tokens.warning,
-    animationName: spin,
-    animationDuration: "900ms",
-    animationIterationCount: "infinite",
-    animationTimingFunction: "linear",
-    [reduceMotion]: { animationName: "none" },
   },
   statusSuccess: { color: tokens.success },
   statusFailure: { color: tokens.failure },

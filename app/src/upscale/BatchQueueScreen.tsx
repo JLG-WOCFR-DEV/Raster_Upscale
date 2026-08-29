@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { AlertTriangle, Lock } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { ActivitySpinner } from "../ActivitySpinner";
 import { isTauriRuntime } from "../evidence/io";
 import { batchProgressOutcome } from "./batchProgress";
 import { batchProjection } from "./batchProjection";
@@ -74,10 +75,12 @@ function currentItemId(message: string | null): string | null {
 
 function runDisabledReason(
   tauri: boolean,
+  busy: boolean,
   runtime: RuntimeState,
   selectedEngine: UpscaleEngineProbe | null,
 ): string {
   if (!tauri) return "Ouvre l’app macOS pour lancer le traitement.";
+  if (busy) return "Opération locale en cours.";
   if (runtime.status === "checking") return "Runtime local en cours de vérification.";
   if (runtime.status === "unavailable") return runtime.detail;
   return selectedEngine?.available
@@ -285,7 +288,7 @@ export function BatchQueueScreen() {
     if (result.status === "interrupted") return `Interrompue · ${remaining} image(s) à reprendre`;
     return `${result.succeeded} terminée(s) · ${result.failed} échec(s)`;
   }, [remaining, result]);
-  const disabledReason = runDisabledReason(tauri, runtime, selectedEngine ?? null);
+  const disabledReason = runDisabledReason(tauri, busy, runtime, selectedEngine ?? null);
 
   return (
     <div {...stylex.props(styles.screen)}>
@@ -297,12 +300,19 @@ export function BatchQueueScreen() {
         accept=".bmp,.jpeg,.jpg,.png,.tif,.tiff,.webp,image/*"
         onChange={(event) => addBrowserFiles(event.target.files)}
       />
-      <output {...stylex.props(styles.localNotice)}>
+      <output
+        {...stylex.props(styles.localNotice)}
+        aria-busy={runtime.status === "checking"}
+        aria-live="polite"
+      >
         <span {...stylex.props(styles.noticeLead)}>
           <Lock aria-hidden="true" size={15} />
           Queue persistante sur ce Mac · aucun service cloud.
         </span>
-        <span {...stylex.props(styles.runtimeText)}>{runtimeLabel}</span>
+        <span {...stylex.props(styles.runtimeText)}>
+          {runtime.status === "checking" ? <ActivitySpinner size={12} /> : null}
+          {runtimeLabel}
+        </span>
       </output>
 
       {error ? (
