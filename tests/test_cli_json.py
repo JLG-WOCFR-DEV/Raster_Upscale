@@ -89,7 +89,7 @@ def test_doctor_require_cuda_fails_after_emitting_diagnostic(
     assert "CUDA is required but unavailable" in result.stderr
 
 
-def test_version_and_models_have_stable_machine_envelopes() -> None:
+def test_version_and_models_have_stable_machine_envelopes(tmp_path: Path) -> None:
     runner = CliRunner()
     human_version = runner.invoke(app, ["version"])
     assert human_version.exit_code == 0
@@ -126,6 +126,25 @@ def test_version_and_models_have_stable_machine_envelopes() -> None:
     assert shown["command"] == "models.show"
     assert shown["result"]["model"]["id"] == "lanczos"
     assert shown["result"]["readiness"]["runtime_ready"] is True
+
+    verification_result = runner.invoke(
+        app,
+        [
+            "models",
+            "verify",
+            "lanczos",
+            "--cache-dir",
+            str(tmp_path / "models"),
+            "--json",
+        ],
+    )
+    verification = _failure_payload(verification_result, exit_code=1)
+    assert verification["command"] == "models.verify"
+    assert verification["status"] == "partial"
+    assert verification["error"] is None
+    assert verification["result"]["model_id"] == "lanczos"
+    assert verification["result"]["valid"] is False
+    assert verification["result"]["statuses"][0]["state"] == "unmanaged"
 
     backends = _payload(runner.invoke(app, ["models", "backends", "--json"]))
     assert backends["command"] == "models.backends"

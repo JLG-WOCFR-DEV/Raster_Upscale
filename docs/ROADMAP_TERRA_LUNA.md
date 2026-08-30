@@ -231,8 +231,10 @@ U5 est partiel au 30 août 2026 : l’écran macOS `Modèles` lit un inventaire 
 catalogue de recherche du Lab. Il rend visibles l’état exact du runtime, les raisons d’un asset
 absent, corrompu ou non verrouillé, les licences par composant, la sérialisation, la confiance,
 la taille déclarée, l’usage du cache et l’espace libre. Cette première tranche conserve le dernier
-inventaire en cas d’erreur et reste volontairement locale et en lecture seule : téléchargement avec
-progression, vérification et suppression restent nécessaires avant de terminer U5.
+inventaire en cas d’erreur. Une action explicite recalcule désormais les SHA-256 des assets verrouillés,
+affiche séparément les états conforme, absent et corrompu, puis actualise seulement le reçu d’intégrité
+local sans modifier les poids ni ouvrir le réseau. Téléchargement/installation avec progression et
+suppression restent nécessaires avant de terminer U5.
 
 U6 est terminé au 30 août 2026 : historique mono-image vérifié et reprise sans auto-run,
 recettes canoniques importables/exportables, diagnostic support `support-safe-v1` opt-in allowlisté,

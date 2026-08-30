@@ -6,6 +6,7 @@ from pathlib import Path
 import typer
 
 from raster_upscale.cli_support import emit_machine_result, exit_with_error
+from raster_upscale.contracts.machine import MachineResultStatus
 from raster_upscale.manifests.repository import ManifestError
 from raster_upscale.models.cache import ModelAssetError
 from raster_upscale.services.backends import BackendCatalogService
@@ -271,20 +272,42 @@ def install_model_asset(
 def verify_model(
     model_id: str = typer.Argument(..., help="Manifest model id."),
     cache_dir: Path | None = typer.Option(None, "--cache-dir"),
+    as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
 ) -> None:
     """Verify the installed checkpoint size and SHA-256."""
     try:
         result = ModelAssetService(cache_dir).verify(model_id)
     except (ManifestError, ModelAssetError) as exc:
-        typer.echo(f"Model verification failed: {exc}", err=True)
-        raise typer.Exit(2) from exc
-    for status in result.statuses:
-        typer.echo(f"State:    {status.state.value}")
-        typer.echo(f"Path:     {status.path or 'unmanaged'}")
-        typer.echo(f"Expected: {status.expected_sha256 or 'not pinned'}")
-        typer.echo(f"Actual:   {status.actual_sha256 or 'not available'}")
-        if status.reason:
-            typer.echo(f"Reason:   {status.reason}", err=True)
+        exit_with_error(
+            as_json=as_json,
+            command="models.verify",
+            code="models.verify-failed",
+            message=str(exc),
+            exit_code=2,
+        )
+    payload = {
+        "model_id": model_id,
+        "valid": result.valid,
+        "statuses": [status.model_dump(mode="json") for status in result.statuses],
+    }
+    if as_json:
+        emit_machine_result(
+            "models.verify",
+            payload,
+            status=(
+                MachineResultStatus.SUCCEEDED
+                if result.valid
+                else MachineResultStatus.PARTIAL
+            ),
+        )
+    else:
+        for status in result.statuses:
+            typer.echo(f"State:    {status.state.value}")
+            typer.echo(f"Path:     {status.path or 'unmanaged'}")
+            typer.echo(f"Expected: {status.expected_sha256 or 'not pinned'}")
+            typer.echo(f"Actual:   {status.actual_sha256 or 'not available'}")
+            if status.reason:
+                typer.echo(f"Reason:   {status.reason}", err=True)
     if not result.valid:
         raise typer.Exit(1)
 

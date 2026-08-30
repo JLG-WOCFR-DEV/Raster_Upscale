@@ -113,3 +113,20 @@ export interface ModelStorageSummary {
   requiredDownloadBytes: number | null;
   fitsAvailableSpace: boolean | null;
 }
+
+export interface ModelVerificationSnapshot {
+  modelId: string;
+  valid: boolean;
+  statuses: ModelVerificationAssetStatus[];
+}
+
+export interface ModelVerificationAssetStatus {
+  modelId: string;
+  assetId: string | null;
+  state: "unmanaged" | "missing" | "valid" | "corrupt";
+  expectedSha256: string | null;
+  actualSha256: string | null;
+  expectedSizeBytes: number | null;
+  actualSizeBytes: number | null;
+  reason: string | null;
+}

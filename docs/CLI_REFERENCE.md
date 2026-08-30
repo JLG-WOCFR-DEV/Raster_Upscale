@@ -273,6 +273,7 @@ Usage: `raster-upscale models verify [OPTIONS] MODEL_ID`
 | --- | --- | --- | --- |
 | `model_id` | str | required | Manifest model id. |
 | `--cache-dir` | path | optional | — |
+| `--json` | boolean | default: `false` | Emit a machine-result envelope. |
 
 ## `raster-upscale models path`
 

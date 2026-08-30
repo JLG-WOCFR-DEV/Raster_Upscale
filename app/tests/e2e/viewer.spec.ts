@@ -96,6 +96,8 @@ test("prepares an image through the practical upscale surface", async ({ page })
 test("reads the macOS model catalog without starting a download", async ({ page }) => {
   await page.addInitScript(() => {
     window.localStorage.setItem("raster-upscale:first-run-guide:v1", "completed");
+    let verifiedAttempt = 0;
+    let verifiedLab = false;
     const emptyLicenses = {
       code: [],
       weights: [],
@@ -110,6 +112,7 @@ test("reads the macOS model catalog without starting a download", async ({ page 
       displayName: string,
       appSupported: boolean,
       runtimeReady: boolean,
+      assetState: "missing" | "installed-unverified" | "verified" = "missing",
     ) => ({
       id,
       displayName,
@@ -144,8 +147,8 @@ test("reads the macOS model catalog without starting a download", async ({ page 
         schemaVersion: 1,
         modelId: id,
         conditions: [],
-        installed: runtimeReady,
-        verified: runtimeReady,
+        installed: appSupported ? runtimeReady : assetState !== "missing",
+        verified: appSupported ? runtimeReady : assetState === "verified",
         runtimeReady,
         runtimeAvailable: runtimeReady,
         runtimeDetail: runtimeReady ? "Runtime local disponible." : "Adaptateur non intégré.",
@@ -157,13 +160,13 @@ test("reads the macOS model catalog without starting a download", async ({ page 
                 id: "weights",
                 role: "weights",
                 required: true,
-                state: "missing",
+                state: assetState,
                 source: "https://example.invalid/model",
                 revision: "commit-test",
                 sha256: "a".repeat(64),
                 filename: "model.safetensors",
                 sizeBytes: 1024,
-                installedSizeBytes: null,
+                installedSizeBytes: assetState === "missing" ? null : 1024,
                 serialization: "safetensors",
                 trust: "preferred",
                 license: "MIT",
@@ -172,7 +175,7 @@ test("reads the macOS model catalog without starting a download", async ({ page 
                 redistributable: true,
                 commercialUse: true,
                 verificationBasis: "manifest",
-                reason: "Asset absent du cache local.",
+                reason: assetState === "missing" ? "Asset absent du cache local." : null,
               },
             ],
         licenses: {
@@ -194,7 +197,7 @@ test("reads the macOS model catalog without starting a download", async ({ page 
           cacheRoot: "/Users/alice/.cache/raster-upscale",
           cacheSizeBytes: 4096,
           freeSpaceBytes: 20 * 1024 ** 3,
-          requiredDownloadBytes: runtimeReady ? 0 : 1024,
+          requiredDownloadBytes: appSupported || assetState !== "missing" ? 0 : 1024,
           fitsAvailableSpace: true,
         },
       },
@@ -211,7 +214,7 @@ test("reads the macOS model catalog without starting a download", async ({ page 
         convertFileSrc: (path: string) => path,
         transformCallback: () => 1,
         unregisterCallback: () => {},
-        invoke: async (command: string) => {
+        invoke: async (command: string, args?: { modelId?: string }) => {
           if (command === "discover_latest_upscale_run") return null;
           if (command === "plugin:event|listen") return 1;
           if (command === "plugin:event|unlisten") return null;
@@ -235,6 +238,13 @@ test("reads the macOS model catalog without starting a download", async ({ page 
             const models = [
               model("lanczos", "Lanczos reference", true, true),
               model("realplksr-x4", "Real-PLKSR ×4", false, false),
+              model(
+                "hash-fixture",
+                "Hash fixture",
+                false,
+                false,
+                verifiedLab ? "verified" : "installed-unverified",
+              ),
             ];
             return {
               models,
@@ -243,6 +253,48 @@ test("reads the macOS model catalog without starting a download", async ({ page 
               cacheSizeBytes: 4096,
               freeSpaceBytes: 20 * 1024 ** 3,
             };
+          }
+          if (command === "verify_model_assets") {
+            await new Promise((resolve) => window.setTimeout(resolve, 2000));
+            if (args?.modelId === "realplksr-x4") {
+              return {
+                modelId: "realplksr-x4",
+                valid: false,
+                statuses: [
+                  {
+                    modelId: "realplksr-x4",
+                    assetId: "weights",
+                    state: "missing",
+                    expectedSha256: "a".repeat(64),
+                    actualSha256: null,
+                    expectedSizeBytes: 1024,
+                    actualSizeBytes: null,
+                    reason: null,
+                  },
+                ],
+              };
+            }
+            if (args?.modelId === "hash-fixture") {
+              verifiedAttempt += 1;
+              if (verifiedAttempt === 1) throw new Error("Lecture locale interrompue.");
+              verifiedLab = true;
+              return {
+                modelId: "hash-fixture",
+                valid: true,
+                statuses: [
+                  {
+                    modelId: "hash-fixture",
+                    assetId: "weights",
+                    state: "valid",
+                    expectedSha256: "a".repeat(64),
+                    actualSha256: "a".repeat(64),
+                    expectedSizeBytes: 1024,
+                    actualSizeBytes: 1024,
+                    reason: null,
+                  },
+                ],
+              };
+            }
           }
           throw new Error(`Commande Tauri inattendue : ${command}`);
         },
@@ -262,6 +314,8 @@ test("reads the macOS model catalog without starting a download", async ({ page 
   await expect(page.getByText("Lanczos reference").first()).toBeVisible();
   await expect(page.getByText("1 / 1", { exact: true })).toBeVisible();
   await expect(page.getByText("Aucun téléchargement · aucune requête réseau")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Vérifier les assets" })).toBeDisabled();
+  await expect(page.getByText(/aucun asset local verrouillé par SHA-256/i)).toBeVisible();
 
   await page.getByRole("button", { name: "Catalogue Lab", exact: true }).click();
   await expect(page.getByText("Real-PLKSR ×4").first()).toBeVisible();
@@ -269,8 +323,28 @@ test("reads the macOS model catalog without starting a download", async ({ page 
     page.getByText(/Catalogue Lab uniquement. Ce modèle n’est pas sélectionnable/),
   ).toBeVisible();
   await expect(page.getByText("model.safetensors")).toBeVisible();
+  const verification = page.getByRole("region", { name: "Vérification d’intégrité locale" });
+  let verifyButton = verification.getByRole("button", { name: "Vérifier les assets" });
+  await verifyButton.focus();
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(600);
+  await expect(verification.getByText(/Calcul des empreintes locales/)).toBeVisible();
+  await expect(verification.locator("[data-activity-spinner='true']").first()).toBeVisible();
+  await expect(verification.getByText(/assets signalés restent inutilisables/)).toBeVisible();
+  await expect(verification.getByText("Absent", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: /Hash fixture/ }).click();
+  verifyButton = verification.getByRole("button", { name: "Vérifier les assets" });
+  await expect(verifyButton).toBeEnabled();
+  await verifyButton.click();
+  await expect(verification.getByRole("alert")).toContainText("Lecture locale interrompue");
+  await verifyButton.click();
+  await expect(verification.getByText(/1 asset\(s\) conforme\(s\)/)).toBeVisible();
+  await expect(verification.getByText("Empreinte vérifiée", { exact: true })).toBeVisible();
 
   const refresh = page.getByRole("button", { name: "Actualiser l’inventaire local" });
+  await expect(refresh).toBeEnabled();
+  await expect(refresh).toHaveAttribute("aria-busy", "false");
   await page.evaluate(() => window.localStorage.setItem("model-catalog:fail-next", "true"));
   await refresh.click();
   await expect(refresh).toHaveAttribute("aria-busy", "true");

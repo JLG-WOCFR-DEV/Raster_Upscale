@@ -126,6 +126,7 @@ def test_model_asset_service_owns_mutations_without_cli(tmp_path: Path) -> None:
     assert installed.status.state is AssetState.VALID
     assert installed.path == service.verified_path(manifest.id)
     assert verification.valid is True
+    assert verification.statuses[0].asset_id is None
     assert verification.statuses[0].actual_sha256 == checkpoint.sha256
 
     removal = service.remove(manifest.id)

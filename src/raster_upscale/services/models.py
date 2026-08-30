@@ -77,6 +77,7 @@ class ModelFetchContext(StrictModel):
 
 class ManagedAssetStatus(StrictModel):
     model_id: str
+    asset_id: str | None = None
     state: AssetState
     path: Path | None
     expected_sha256: str | None
@@ -86,9 +87,15 @@ class ManagedAssetStatus(StrictModel):
     reason: str | None
 
     @classmethod
-    def from_status(cls, status: AssetStatus) -> ManagedAssetStatus:
+    def from_status(
+        cls,
+        status: AssetStatus,
+        *,
+        asset_id: str | None = None,
+    ) -> ManagedAssetStatus:
         return cls(
             model_id=status.model_id,
+            asset_id=asset_id,
             state=status.state,
             path=status.path,
             expected_sha256=status.expected_sha256,
@@ -323,16 +330,25 @@ class ModelAssetService:
         )
         return ModelMutationResult(
             path=path,
-            status=ManagedAssetStatus.from_status(self.store.inspect_asset(manifest, asset_id)),
+            status=ManagedAssetStatus.from_status(
+                self.store.inspect_asset(manifest, asset_id),
+                asset_id=asset_id,
+            ),
         )
 
     def verify(self, model_id: str) -> ModelVerificationResult:
         manifest = self.repository.get(model_id)
-        statuses = (
-            self.store.verify_assets(manifest) if manifest.assets else [self.store.verify(manifest)]
-        )
+        if manifest.assets:
+            assets = self.store.managed_assets(manifest)
+            statuses = self.store.verify_assets(manifest)
+            return ModelVerificationResult(
+                statuses=[
+                    ManagedAssetStatus.from_status(status, asset_id=asset.id)
+                    for asset, status in zip(assets, statuses, strict=True)
+                ]
+            )
         return ModelVerificationResult(
-            statuses=[ManagedAssetStatus.from_status(status) for status in statuses]
+            statuses=[ManagedAssetStatus.from_status(self.store.verify(manifest))]
         )
 
     def verified_path(self, model_id: str) -> Path:

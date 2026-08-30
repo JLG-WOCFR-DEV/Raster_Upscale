@@ -1,4 +1,4 @@
-import type { ModelAssetState, ModelCatalogItem } from "./types";
+import type { ModelAssetState, ModelCatalogItem, ModelVerificationAssetStatus } from "./types";
 
 export type ModelCatalogScope = "app" | "lab";
 
@@ -42,6 +42,21 @@ export function assetStateLabel(state: ModelAssetState): string {
   }[state];
 }
 
+export function verificationStateLabel(state: ModelVerificationAssetStatus["state"]): string {
+  return {
+    unmanaged: "Non géré",
+    missing: "Absent",
+    valid: "Empreinte vérifiée",
+    corrupt: "Empreinte invalide",
+  }[state];
+}
+
+export function verifiableAssets(item: ModelCatalogItem): number {
+  return item.readiness.assets.filter(
+    (asset) => asset.required && asset.sha256 !== null && asset.filename !== null,
+  ).length;
+}
+
 export function domainLabel(domain: string): string {
   return (
     {
@@ -75,10 +90,11 @@ export function visibleModels(
 }
 
 export function declaredAssetBytes(item: ModelCatalogItem): number | null {
-  const sizes = item.readiness.assets
-    .filter((asset) => asset.required)
-    .map((asset) => asset.sizeBytes);
-  return sizes.every((size): size is number => size !== null)
-    ? sizes.reduce((total, size) => total + size, 0)
-    : null;
+  let total = 0;
+  for (const asset of item.readiness.assets) {
+    if (!asset.required) continue;
+    if (asset.sizeBytes === null) return null;
+    total += asset.sizeBytes;
+  }
+  return total;
 }

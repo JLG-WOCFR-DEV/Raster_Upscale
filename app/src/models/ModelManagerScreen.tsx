@@ -27,6 +27,7 @@ import {
   type ModelCatalogScope,
 } from "./catalog";
 import { modelStyles as styles } from "./modelStyles";
+import { ModelVerificationControl } from "./ModelVerificationControl";
 import type {
   ModelAssetSummary,
   ModelCatalogItem,
@@ -35,6 +36,7 @@ import type {
   ModelLicenseSummary,
 } from "./types";
 import { useModelCatalog } from "./useModelCatalog";
+import { useModelVerification, type ModelVerificationState } from "./useModelVerification";
 
 function statusTone(tone: ReturnType<typeof modelStatus>["tone"]) {
   if (tone === "success") return styles.toneSuccess;
@@ -262,7 +264,17 @@ function LicenseList({ groups }: { groups: ModelLicenseGroups }) {
   );
 }
 
-function ModelInspector({ model }: { model: ModelCatalogItem | null }) {
+function ModelInspector({
+  catalogBusy,
+  model,
+  verificationState,
+  onVerify,
+}: {
+  catalogBusy: boolean;
+  model: ModelCatalogItem | null;
+  verificationState: ModelVerificationState;
+  onVerify: (modelId: string) => void;
+}) {
   if (!model) {
     return (
       <div {...stylex.props(styles.inspector)}>
@@ -303,6 +315,13 @@ function ModelInspector({ model }: { model: ModelCatalogItem | null }) {
             : "Catalogue Lab uniquement. Ce modèle n’est pas sélectionnable dans l’écran de traitement."}
         </span>
       </p>
+
+      <ModelVerificationControl
+        catalogBusy={catalogBusy}
+        model={model}
+        onVerify={onVerify}
+        state={verificationState}
+      />
 
       <dl {...stylex.props(styles.facts)}>
         <div {...stylex.props(styles.fact)}>
@@ -388,7 +407,8 @@ function ModelInspector({ model }: { model: ModelCatalogItem | null }) {
       <p {...stylex.props(styles.footerNote)}>
         <Info aria-hidden="true" size={16} />
         <span>
-          Lecture seule pour cette étape. Aucun asset n’est téléchargé, installé ou supprimé.
+          Aucun asset n’est téléchargé, installé ou supprimé. « Vérifier » relit les octets et
+          actualise seulement le reçu d’intégrité local.
         </span>
       </p>
     </article>
@@ -410,6 +430,7 @@ function UnavailableState() {
 export function ModelManagerScreen() {
   const tauri = isTauriRuntime();
   const { refresh, state } = useModelCatalog(tauri);
+  const verification = useModelVerification(refresh);
   const [scope, setScope] = useState<ModelCatalogScope>("app");
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -487,7 +508,12 @@ export function ModelManagerScreen() {
           />
           <ModelList models={models} onSelect={setSelectedId} selected={selected} />
         </div>
-        <ModelInspector model={selected} />
+        <ModelInspector
+          catalogBusy={busy}
+          model={selected}
+          onVerify={(modelId) => void verification.verify(modelId)}
+          verificationState={verification.state}
+        />
       </section>
     </main>
   );

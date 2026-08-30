@@ -23,6 +23,7 @@ const LANCZOS_ENGINE_ID: &str = "lanczos";
 const MFLUX_ENGINE_ID: &str = "mflux-seedvr2-3b";
 const MAX_BATCH_IMAGES: usize = 200;
 const RUNTIME_PROBE_TIMEOUT: Duration = Duration::from_secs(20);
+const MODEL_VERIFICATION_TIMEOUT: Duration = Duration::from_secs(10 * 60);
 const MAX_COMPARISON_EXPORT_BYTES: usize = 48 * 1024 * 1024;
 const MAX_COMPARISON_IMAGE_BYTES: u64 = 64 * 1024 * 1024;
 const MAX_COMPARISON_PREVIEW_EDGE: u32 = 3_072;
@@ -543,6 +544,27 @@ pub struct ModelStorageSummary {
     free_space_bytes: u64,
     required_download_bytes: Option<u64>,
     fits_available_space: Option<bool>,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all(serialize = "camelCase", deserialize = "snake_case"))]
+pub struct ModelVerificationSnapshot {
+    model_id: String,
+    valid: bool,
+    statuses: Vec<ModelVerificationAssetStatus>,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all(serialize = "camelCase", deserialize = "snake_case"))]
+pub struct ModelVerificationAssetStatus {
+    model_id: String,
+    asset_id: Option<String>,
+    state: String,
+    expected_sha256: Option<String>,
+    actual_sha256: Option<String>,
+    expected_size_bytes: Option<u64>,
+    actual_size_bytes: Option<u64>,
+    reason: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -1992,6 +2014,94 @@ fn list_model_catalog_blocking() -> Result<ModelCatalogSnapshot, String> {
             .result
             .ok_or_else(|| "catalogue de modèles absent de la réponse locale".to_string())?,
     )
+}
+
+fn valid_optional_sha256(value: Option<&str>) -> bool {
+    value.is_none_or(|hash| {
+        hash.len() == 64
+            && hash
+                .bytes()
+                .all(|byte| byte.is_ascii_digit() || matches!(byte, b'a'..=b'f'))
+    })
+}
+
+fn checked_model_verification(
+    result: ModelVerificationSnapshot,
+) -> Result<ModelVerificationSnapshot, String> {
+    if !valid_catalog_id(&result.model_id) || result.statuses.len() > 24 {
+        return Err("résultat de vérification local invalide".into());
+    }
+    for status in &result.statuses {
+        if status.model_id != result.model_id
+            || status
+                .asset_id
+                .as_deref()
+                .is_some_and(|asset_id| !valid_catalog_id(asset_id))
+            || !matches!(
+                status.state.as_str(),
+                "unmanaged" | "missing" | "valid" | "corrupt"
+            )
+            || !valid_optional_sha256(status.expected_sha256.as_deref())
+            || !valid_optional_sha256(status.actual_sha256.as_deref())
+            || status
+                .reason
+                .as_deref()
+                .is_some_and(|reason| reason.chars().count() > 512)
+        {
+            return Err(format!(
+                "statut d’asset invalide pour le modèle {}",
+                result.model_id
+            ));
+        }
+    }
+    let computed_valid =
+        !result.statuses.is_empty() && result.statuses.iter().all(|status| status.state == "valid");
+    if computed_valid != result.valid {
+        return Err("résultat de vérification contradictoire".into());
+    }
+    Ok(result)
+}
+
+fn verify_model_assets_blocking(model_id: &str) -> Result<ModelVerificationSnapshot, String> {
+    if !valid_catalog_id(model_id) {
+        return Err("identifiant de modèle invalide".into());
+    }
+    let (interpreter, _) = resolve_runtime()?;
+    let mut command = Command::new(&interpreter.program);
+    command
+        .args([
+            "-m",
+            "raster_upscale",
+            "models",
+            "verify",
+            model_id,
+            "--json",
+        ])
+        .current_dir(repo_root())
+        .env("PYTHONUTF8", "1");
+    let output =
+        run_command_with_timeout(&mut command, MODEL_VERIFICATION_TIMEOUT, &interpreter.label)?;
+    let envelope: MachineEnvelope<ModelVerificationSnapshot> = parse_machine_envelope(&output)?;
+    if envelope.status == "failed" || output.status.code() == Some(2) {
+        if let Some(error) = envelope.error {
+            return Err(format!("{} : {}", error.code, error.message));
+        }
+        return Err("la vérification locale du modèle a échoué".into());
+    }
+    let result = checked_model_verification(
+        envelope
+            .result
+            .ok_or_else(|| "résultat de vérification local absent".to_string())?,
+    )?;
+    let expected_outcome = if result.valid {
+        envelope.status == "succeeded" && output.status.success()
+    } else {
+        envelope.status == "partial" && output.status.code() == Some(1)
+    };
+    if !expected_outcome {
+        return Err("statut de vérification local incohérent".into());
+    }
+    Ok(result)
 }
 
 fn read_json_file<T: for<'de> Deserialize<'de>>(path: &Path, label: &str) -> Result<T, String> {
@@ -3887,6 +3997,13 @@ pub async fn list_model_catalog() -> Result<ModelCatalogSnapshot, String> {
         .map_err(|error| format!("lecture du catalogue interrompue : {error}"))?
 }
 
+#[tauri::command]
+pub async fn verify_model_assets(model_id: String) -> Result<ModelVerificationSnapshot, String> {
+    tauri::async_runtime::spawn_blocking(move || verify_model_assets_blocking(&model_id))
+        .await
+        .map_err(|error| format!("vérification du modèle interrompue : {error}"))?
+}
+
 fn commercial_challenge_corpus(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     let bundled = app
         .path()
@@ -4698,6 +4815,21 @@ mod tests {
                 && item.readiness.model_id == item.id
                 && valid_catalog_id(&item.id)
         }));
+    }
+
+    #[test]
+    fn reports_an_unmanaged_reference_model_without_claiming_integrity() {
+        if !repo_root().join(".venv/bin/python").is_file() {
+            return;
+        }
+
+        let verification = verify_model_assets_blocking(LANCZOS_ENGINE_ID).unwrap();
+
+        assert_eq!(verification.model_id, LANCZOS_ENGINE_ID);
+        assert!(!verification.valid);
+        assert_eq!(verification.statuses.len(), 1);
+        assert_eq!(verification.statuses[0].state, "unmanaged");
+        assert!(verification.statuses[0].asset_id.is_none());
     }
 
     #[test]

@@ -22,6 +22,7 @@ pub fn run() {
             upscale::export_upscale_recipe,
             upscale::export_support_diagnostic,
             upscale::list_model_catalog,
+            upscale::verify_model_assets,
             upscale::export_commercial_challenge,
             upscale::reveal_commercial_challenge,
             upscale::pause_upscale,

@@ -4,6 +4,8 @@ import {
   assetStateLabel,
   declaredAssetBytes,
   modelStatus,
+  verifiableAssets,
+  verificationStateLabel,
   visibleModels,
 } from "../src/models/catalog";
 import type { ModelCatalogItem } from "../src/models/types";
@@ -116,6 +118,7 @@ describe("model catalog presentation", () => {
       ),
     ).toEqual({ label: "À réparer", tone: "failure" });
     expect(assetStateLabel("installed-unverified")).toBe("Installé · à vérifier");
+    expect(verificationStateLabel("corrupt")).toBe("Empreinte invalide");
   });
 
   it("totals only fully declared required asset sizes", () => {
@@ -155,5 +158,18 @@ describe("model catalog presentation", () => {
         }),
       ),
     ).toBeNull();
+    expect(verifiableAssets(model({ readiness: { ...fixture.readiness, assets: [asset] } }))).toBe(
+      0,
+    );
+    expect(
+      verifiableAssets(
+        model({
+          readiness: {
+            ...fixture.readiness,
+            assets: [{ ...asset, filename: "weights.safetensors", sha256: "a".repeat(64) }],
+          },
+        }),
+      ),
+    ).toBe(1);
   });
 });
