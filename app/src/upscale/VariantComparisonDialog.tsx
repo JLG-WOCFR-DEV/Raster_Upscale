@@ -1,6 +1,6 @@
 import { Dialog } from "@base-ui/react/dialog";
 import * as stylex from "@stylexjs/stylex";
-import { GalleryHorizontal, X } from "lucide-react";
+import { GalleryHorizontal, Hand, X } from "lucide-react";
 import {
   type RefObject,
   type UIEvent,
@@ -178,8 +178,15 @@ export function VariantComparisonDialog({
                 <ComparisonDisplayControls mode={displayMode} onModeChange={setDisplayMode} />
                 <div {...stylex.props(styles.panGuidance)}>
                   <span {...stylex.props(styles.syncNote)}>Zone commune</span>
-                  <span id={panHintId} {...stylex.props(styles.panHint)}>
-                    Glisser l’image · Espace + glisser
+                  <span
+                    id={panHintId}
+                    {...stylex.props(styles.panHint)}
+                    aria-label="Pour déplacer : zoomez, puis glissez l’image. Vous pouvez aussi maintenir Espace et glisser."
+                  >
+                    <Hand aria-hidden="true" size={14} />
+                    <span>Zoomez, puis glissez l’image</span>
+                    <kbd {...stylex.props(styles.panHintKey)}>Espace</kbd>
+                    <span>+ glisser</span>
                   </span>
                 </div>
               </div>
@@ -212,6 +219,7 @@ export function VariantComparisonDialog({
                     step="25"
                     value={zoom}
                     disabled={!previewsReady}
+                    data-space-pan-control="true"
                     onChange={(event) => changeZoom(Number(event.currentTarget.value))}
                   />
                   <output {...stylex.props(styles.zoomValue)}>{zoom} %</output>

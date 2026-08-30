@@ -1,6 +1,6 @@
 import { Button } from "@base-ui/react/button";
 import * as stylex from "@stylexjs/stylex";
-import { MoveHorizontal } from "lucide-react";
+import { Hand, MoveHorizontal } from "lucide-react";
 import { useCallback, useId, useRef, useState, type KeyboardEvent, type UIEvent } from "react";
 
 import type { Dimensions } from "./UpscaleStage";
@@ -80,7 +80,7 @@ export function ComparisonViewer({
   const spacePressed = useSpacePressed();
   const beforePan = useDragToPan({ enabled: mode === "split" || spacePressed });
   const afterPan = useDragToPan({ enabled: mode === "split" || spacePressed });
-  const combinedPan = useDragToPan({ enabled: mode === "single" || spacePressed });
+  const combinedPan = useDragToPan({ enabled: true });
 
   const synchronizeScroll = useCallback(
     (event: UIEvent<HTMLElement>, target: HTMLElement | null) => {
@@ -131,8 +131,18 @@ export function ComparisonViewer({
           ))}
         </fieldset>
 
-        <span id={panHintId} {...stylex.props(styles.comparisonPanHint)}>
-          Glisser pour déplacer · Espace + glisser
+        <span
+          id={panHintId}
+          {...stylex.props(
+            styles.comparisonPanHint,
+            spacePressed && styles.comparisonPanHintActive,
+          )}
+          aria-label="Pour déplacer : zoomez, puis glissez l’image. Maintenez Espace et glissez au-dessus du séparateur."
+        >
+          <Hand aria-hidden="true" size={14} />
+          <span>Zoomez, puis glissez l’image</span>
+          <kbd {...stylex.props(styles.comparisonPanKey)}>Espace</kbd>
+          <span>{spacePressed ? "Main active" : "+ glisser"}</span>
         </span>
 
         <div {...stylex.props(styles.comparisonActions)}>
@@ -168,6 +178,7 @@ export function ComparisonViewer({
               max="300"
               step="25"
               value={zoom}
+              data-space-pan-control="true"
               onChange={(event) => setZoom(Number(event.currentTarget.value))}
             />
             <output {...stylex.props(styles.zoomValue)}>{zoom} %</output>
@@ -237,8 +248,7 @@ export function ComparisonViewer({
           <section
             {...stylex.props(
               styles.comparisonViewport,
-              (mode === "single" || spacePressed || combinedPan.dragging) &&
-                styles.comparisonViewportPannable,
+              styles.comparisonViewportPannable,
               combinedPan.dragging && styles.comparisonViewportDragging,
             )}
             {...combinedPan.panProps}

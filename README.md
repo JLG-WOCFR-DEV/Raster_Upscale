@@ -16,6 +16,9 @@ le dialogue natif macOS. Les sorties dépassant 3 072 px de côté utilisent d
 copie PNG éphémère et bornée ; le cache local ne modifie ni le livrable ni ses preuves. Une file
 d’attente multi-image reprenable s’appuie sur les mêmes preuves.
 
+Dans le Wipe, glisser hors de la poignée déplace directement l’image ; maintenir `Espace` active
+visiblement la main et permet de partir aussi depuis le séparateur. `Échap` annule le geste courant.
+
 Aucun moteur neural n’est déclaré « meilleur que Topaz » (ou équivalent) sans protocole partagé, corpus verrouillé et validation humaine.
 
 ---

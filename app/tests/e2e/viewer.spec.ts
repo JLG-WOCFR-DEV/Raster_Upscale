@@ -276,7 +276,7 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
 
   const beforeAfter = page.getByRole("region", { name: "Comparateur avant et après" });
   await expect(
-    beforeAfter.getByText("Glisser pour déplacer · Espace + glisser", { exact: true }),
+    beforeAfter.getByText("Zoomez, puis glissez l’image", { exact: true }),
   ).toBeVisible();
   await beforeAfter.getByRole("slider", { name: "Zoom" }).fill("200");
   const beforeAfterViewport = beforeAfter.getByRole("region", {
@@ -284,8 +284,40 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
   });
   const beforeAfterBox = await beforeAfterViewport.boundingBox();
   expect(beforeAfterBox).not.toBeNull();
-  await beforeAfterViewport.focus();
+  await page.mouse.move(
+    beforeAfterBox!.x + beforeAfterBox!.width / 2,
+    beforeAfterBox!.y + beforeAfterBox!.height * 0.75,
+  );
+  await page.mouse.down();
+  await page.mouse.move(
+    beforeAfterBox!.x + beforeAfterBox!.width / 2 - 80,
+    beforeAfterBox!.y + beforeAfterBox!.height * 0.75 - 45,
+    { steps: 4 },
+  );
+  await expect
+    .poll(() => beforeAfterViewport.evaluate((element) => element.scrollLeft))
+    .toBeGreaterThan(30);
+  await page.keyboard.press("Escape");
+  await expect(beforeAfterViewport).toHaveCSS("cursor", "grab");
+  const cancelledPanLeft = await beforeAfterViewport.evaluate((element) => element.scrollLeft);
+  await page.mouse.move(
+    beforeAfterBox!.x + beforeAfterBox!.width / 2 - 140,
+    beforeAfterBox!.y + beforeAfterBox!.height * 0.75 - 80,
+    { steps: 3 },
+  );
+  await expect
+    .poll(() => beforeAfterViewport.evaluate((element) => element.scrollLeft))
+    .toBe(cancelledPanLeft);
+  await page.mouse.up();
+
+  await beforeAfterViewport.evaluate((element) => {
+    element.scrollLeft = 0;
+    element.scrollTop = 0;
+  });
+  const beforeAfterZoom = beforeAfter.getByRole("slider", { name: "Zoom" });
+  await beforeAfterZoom.focus();
   await page.keyboard.down("Space");
+  await expect(beforeAfter.getByText("Main active", { exact: true })).toBeVisible();
   await expect(beforeAfterViewport).toHaveCSS("cursor", "grab");
   await page.mouse.move(
     beforeAfterBox!.x + beforeAfterBox!.width / 2,
@@ -319,9 +351,7 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
     "Aperçus optimisés · 3 072 px max · originaux et preuves inchangés",
   );
   await expect(dialog.getByText("Zone commune", { exact: true })).toBeVisible();
-  await expect(
-    dialog.getByText("Glisser l’image · Espace + glisser", { exact: true }),
-  ).toBeVisible();
+  await expect(dialog.getByText("Zoomez, puis glissez l’image", { exact: true })).toBeVisible();
   await expect(
     dialog.getByText(/même zone relative, zoom et déplacement synchronisés/),
   ).toBeVisible();

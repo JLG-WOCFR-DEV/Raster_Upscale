@@ -43,6 +43,11 @@ JSON uniquement après validation canonique du schéma, de son SHA-256, du manif
 installé ; elle conserve le domaine exact, même s’il n’a pas de profil simplifié dédié. Elle peut
 aussi exporter la recette courante via la feuille Enregistrer de macOS. Le facteur, le format et
 la destination restent explicitement hors recette, et aucun traitement ne démarre à l’import.
+
+Dans le Wipe, un glisser hors de la poignée déplace l’image. La touche `Espace` transforme
+temporairement toute la vue, séparateur compris, en main ; l’aide affiche alors `Main active`.
+`Échap` annule le déplacement en cours sans modifier le zoom.
+
 Les vérifications, lectures,
 traitements et annulations en cours partagent un indicateur d’activité animé ; avec
 `prefers-reduced-motion`, l’activité essentielle conserve une rotation linéaire ralentie tandis

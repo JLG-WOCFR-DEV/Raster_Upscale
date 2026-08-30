@@ -146,19 +146,27 @@ export function useDragToPan({ enabled }: { enabled: boolean }) {
     [finishPan],
   );
 
-  const onKeyDown = useCallback((event: ReactKeyboardEvent<HTMLElement>) => {
-    if (
-      event.key !== " " ||
-      event.defaultPrevented ||
-      event.nativeEvent.isComposing ||
-      hasShortcutModifier(event) ||
-      protectedShortcutElement(event.target) ||
-      event.nativeEvent.composedPath().some(protectedShortcutElement)
-    ) {
-      return;
-    }
-    event.preventDefault();
-  }, []);
+  const onKeyDown = useCallback(
+    (event: ReactKeyboardEvent<HTMLElement>) => {
+      if (event.key === "Escape" && activePan.current) {
+        finishPan(true);
+        event.preventDefault();
+        return;
+      }
+      if (
+        event.key !== " " ||
+        event.defaultPrevented ||
+        event.nativeEvent.isComposing ||
+        hasShortcutModifier(event) ||
+        protectedShortcutElement(event.target) ||
+        event.nativeEvent.composedPath().some(protectedShortcutElement)
+      ) {
+        return;
+      }
+      event.preventDefault();
+    },
+    [finishPan],
+  );
 
   return {
     dragging,
