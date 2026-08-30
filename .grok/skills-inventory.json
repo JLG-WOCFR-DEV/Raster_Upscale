@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "checkedAt": "2026-08-30",
+  "sourcePath": ".grok/skills",
+  "sourceTracking": "tracked-by-git",
+  "fingerprint": {
+    "algorithm": "git-tree-sha1",
+    "definition": "Git tree object id for the complete skill directory"
+  },
+  "skills": [
+    {
+      "name": "base-ui-stylex",
+      "directory": "base-ui-stylex",
+      "fingerprint": "83bff416b607d32f01624cd4237f52a69c825341",
+      "provenance": "project-local",
+      "introducedOrLastChangedCommit": "a0f4bb1be93c1534a63f0452581cf6b9c3abb4b2",
+      "status": "customized"
+    },
+    {
+      "name": "raster-upscale-protocol",
+      "directory": "upscale-lab-protocol",
+      "fingerprint": "5a3c63b7ce6d7fcc36543c83602a5654a30a34fe",
+      "provenance": "project-local",
+      "introducedOrLastChangedCommit": "a0f4bb1be93c1534a63f0452581cf6b9c3abb4b2",
+      "status": "customized"
+    }
+  ],
+  "codexCompatibility": {
+    "status": "not-adapted",
+    "reason": "Skills are intentionally stored in the Grok-specific .grok/skills location; no implicit copy to .agents/skills was made."
+  }
+}
