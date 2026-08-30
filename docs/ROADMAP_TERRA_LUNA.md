@@ -233,7 +233,10 @@ absent, corrompu ou non verrouillé, les licences par composant, la sérialisati
 la taille déclarée, l’usage du cache et l’espace libre. Cette première tranche conserve le dernier
 inventaire en cas d’erreur. Une action explicite recalcule désormais les SHA-256 des assets verrouillés,
 affiche séparément les états conforme, absent et corrompu, puis actualise seulement le reçu d’intégrité
-local sans modifier les poids ni ouvrir le réseau. Téléchargement/installation avec progression et
+local sans modifier les poids ni ouvrir le réseau. Un asset manquant, verrouillé et à licence résolue
+peut aussi être installé depuis un fichier `safetensors` choisi sur ce Mac : acceptation exacte de la
+licence, taille, format et SHA-256 sont contrôlés avant publication atomique ; annulation ou erreur
+laissent le cache intact. Téléchargement/reprise avec progression, réparation/remplacement et
 suppression restent nécessaires avant de terminer U5.
 
 U6 est terminé au 30 août 2026 : historique mono-image vérifié et reprise sans auto-run,

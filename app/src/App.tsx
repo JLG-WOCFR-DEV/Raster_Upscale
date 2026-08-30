@@ -561,7 +561,7 @@ function AppTopbar({
           {screen === "upscale" || screen === "queue"
             ? "Local · originaux préservés"
             : screen === "models"
-              ? "Local · lecture du cache"
+              ? "Local · cache contrôlé"
               : "Expérimental · lecture seule"}
         </span>
         <Button

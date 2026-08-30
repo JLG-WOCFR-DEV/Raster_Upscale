@@ -12,10 +12,10 @@ import type { ModelVerificationState } from "./useModelVerification";
 function VerificationStatuses({ statuses }: { statuses: ModelVerificationAssetStatus[] }) {
   return (
     <ul {...stylex.props(styles.verificationList)}>
-      {statuses.map((status, index) => (
+      {statuses.map((status) => (
         <li
           {...stylex.props(styles.verificationStatus)}
-          key={`${status.assetId ?? status.modelId}:${index}`}
+          key={`${status.assetId ?? "checkpoint"}:${status.expectedSha256 ?? "unmanaged"}`}
         >
           <div {...stylex.props(styles.verificationStatusHeader)}>
             <strong>{status.assetId ?? status.modelId}</strong>

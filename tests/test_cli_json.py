@@ -18,10 +18,12 @@ from raster_upscale.corpus.generate import generate_smoke_corpus
 from raster_upscale.jobs.fingerprint import build_job_fingerprint
 from raster_upscale.jobs.journal import load_job_journal
 from raster_upscale.jobs.schema import JobState
+from raster_upscale.models.cache import AssetState
 from raster_upscale.planning.preflight import (
     PreflightPlan,
     build_benchmark_plan,
 )
+from raster_upscale.services.models import ManagedAssetStatus, ModelMutationResult
 
 
 def _campaign_plan() -> PreflightPlan:
@@ -145,6 +147,81 @@ def test_version_and_models_have_stable_machine_envelopes(tmp_path: Path) -> Non
     assert verification["result"]["model_id"] == "lanczos"
     assert verification["result"]["valid"] is False
     assert verification["result"]["statuses"][0]["state"] == "unmanaged"
+
+    local_asset = tmp_path / "asset.safetensors"
+    local_asset.write_bytes(b"fixture")
+    installed_path = tmp_path / "cache" / "model.safetensors"
+    with patch(
+        "raster_upscale.cli_commands.models.ModelAssetService.install_asset",
+        return_value=ModelMutationResult(
+            path=installed_path,
+            status=ManagedAssetStatus(
+                model_id="mflux-seedvr2-3b",
+                asset_id="seedvr2-transformer",
+                state=AssetState.VALID,
+                path=installed_path,
+                expected_sha256="a" * 64,
+                actual_sha256="a" * 64,
+                expected_size_bytes=7,
+                actual_size_bytes=7,
+                reason=None,
+            ),
+        ),
+    ):
+        installation = _payload(
+            runner.invoke(
+                app,
+                [
+                    "models",
+                    "install-asset",
+                    "mflux-seedvr2-3b",
+                    "seedvr2-transformer",
+                    "--file",
+                    str(local_asset),
+                    "--accept-license",
+                    "Apache-2.0",
+                    "--json",
+                ],
+            )
+        )
+    assert installation["command"] == "models.install-asset"
+    assert installation["result"]["asset_id"] == "seedvr2-transformer"
+    assert installation["result"]["status"]["state"] == "valid"
+
+    with patch(
+        "raster_upscale.cli_commands.models.ModelAssetService.install",
+        return_value=ModelMutationResult(
+            path=installed_path,
+            status=ManagedAssetStatus(
+                model_id="realplksr-nomos-webphoto-4x",
+                asset_id="checkpoint",
+                state=AssetState.VALID,
+                path=installed_path,
+                expected_sha256="b" * 64,
+                actual_sha256="b" * 64,
+                expected_size_bytes=7,
+                actual_size_bytes=7,
+                reason=None,
+            ),
+        ),
+    ):
+        checkpoint_installation = _payload(
+            runner.invoke(
+                app,
+                [
+                    "models",
+                    "install",
+                    "realplksr-nomos-webphoto-4x",
+                    "--file",
+                    str(local_asset),
+                    "--accept-license",
+                    "CC-BY-4.0",
+                    "--json",
+                ],
+            )
+        )
+    assert checkpoint_installation["command"] == "models.install"
+    assert checkpoint_installation["result"]["asset_id"] == "checkpoint"
 
     backends = _payload(runner.invoke(app, ["models", "backends", "--json"]))
     assert backends["command"] == "models.backends"

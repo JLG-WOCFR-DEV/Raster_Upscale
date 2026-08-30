@@ -24,6 +24,7 @@ const MFLUX_ENGINE_ID: &str = "mflux-seedvr2-3b";
 const MAX_BATCH_IMAGES: usize = 200;
 const RUNTIME_PROBE_TIMEOUT: Duration = Duration::from_secs(20);
 const MODEL_VERIFICATION_TIMEOUT: Duration = Duration::from_secs(10 * 60);
+const MAX_MODEL_INSTALL_SOURCE_BYTES: u64 = 32 * 1024 * 1024 * 1024;
 const MAX_COMPARISON_EXPORT_BYTES: usize = 48 * 1024 * 1024;
 const MAX_COMPARISON_IMAGE_BYTES: u64 = 64 * 1024 * 1024;
 const MAX_COMPARISON_PREVIEW_EDGE: u32 = 3_072;
@@ -565,6 +566,14 @@ pub struct ModelVerificationAssetStatus {
     expected_size_bytes: Option<u64>,
     actual_size_bytes: Option<u64>,
     reason: Option<String>,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all(serialize = "camelCase", deserialize = "snake_case"))]
+pub struct ModelAssetInstallationSnapshot {
+    model_id: String,
+    asset_id: String,
+    status: ModelVerificationAssetStatus,
 }
 
 #[derive(Debug, Serialize)]
@@ -2102,6 +2111,95 @@ fn verify_model_assets_blocking(model_id: &str) -> Result<ModelVerificationSnaps
         return Err("statut de vérification local incohérent".into());
     }
     Ok(result)
+}
+
+fn checked_model_installation(
+    result: ModelAssetInstallationSnapshot,
+    expected_model_id: &str,
+    expected_asset_id: &str,
+) -> Result<ModelAssetInstallationSnapshot, String> {
+    let status = &result.status;
+    if result.model_id != expected_model_id
+        || result.asset_id != expected_asset_id
+        || status.model_id != expected_model_id
+        || status.asset_id.as_deref() != Some(expected_asset_id)
+        || status.state != "valid"
+        || !valid_optional_sha256(status.expected_sha256.as_deref())
+        || !valid_optional_sha256(status.actual_sha256.as_deref())
+        || status.expected_sha256.is_none()
+        || status.expected_sha256 != status.actual_sha256
+        || status
+            .expected_size_bytes
+            .zip(status.actual_size_bytes)
+            .is_some_and(|(expected, actual)| expected != actual)
+        || status.reason.is_some()
+    {
+        return Err("résultat d’installation locale contradictoire".into());
+    }
+    Ok(result)
+}
+
+fn install_local_model_asset_blocking(
+    model_id: &str,
+    asset_id: &str,
+    accepted_license: &str,
+    source_path: &str,
+) -> Result<ModelAssetInstallationSnapshot, String> {
+    if !valid_catalog_id(model_id) || !valid_catalog_id(asset_id) {
+        return Err("identifiant de modèle ou d’asset invalide".into());
+    }
+    if accepted_license.is_empty()
+        || accepted_license.chars().count() > 160
+        || accepted_license.chars().any(char::is_control)
+    {
+        return Err("identifiant de licence invalide".into());
+    }
+    let source = Path::new(source_path)
+        .canonicalize()
+        .map_err(|error| format!("asset local inaccessible : {error}"))?;
+    let metadata = fs::metadata(&source)
+        .map_err(|error| format!("métadonnées de l’asset local inaccessibles : {error}"))?;
+    if !metadata.is_file() || metadata.len() > MAX_MODEL_INSTALL_SOURCE_BYTES {
+        return Err("l’asset sélectionné n’est pas un fichier local de taille acceptable".into());
+    }
+    let source_arg = source
+        .to_str()
+        .ok_or_else(|| "le chemin de l’asset local n’est pas représentable en UTF-8".to_string())?;
+    let (interpreter, _) = resolve_runtime()?;
+    let mut command = Command::new(&interpreter.program);
+    command.args(["-m", "raster_upscale", "models"]);
+    if asset_id == "checkpoint" {
+        command.arg("install").arg(model_id);
+    } else {
+        command.arg("install-asset").arg(model_id).arg(asset_id);
+    }
+    command
+        .args([
+            "--file",
+            source_arg,
+            "--accept-license",
+            accepted_license,
+            "--json",
+        ])
+        .current_dir(repo_root())
+        .env("PYTHONUTF8", "1");
+    let output =
+        run_command_with_timeout(&mut command, MODEL_VERIFICATION_TIMEOUT, &interpreter.label)?;
+    let envelope: MachineEnvelope<ModelAssetInstallationSnapshot> =
+        parse_machine_envelope(&output)?;
+    if envelope.status != "succeeded" || !output.status.success() {
+        if let Some(error) = envelope.error {
+            return Err(format!("{} : {}", error.code, error.message));
+        }
+        return Err("l’installation locale de l’asset a échoué".into());
+    }
+    checked_model_installation(
+        envelope
+            .result
+            .ok_or_else(|| "résultat d’installation local absent".to_string())?,
+        model_id,
+        asset_id,
+    )
 }
 
 fn read_json_file<T: for<'de> Deserialize<'de>>(path: &Path, label: &str) -> Result<T, String> {
@@ -4004,6 +4102,20 @@ pub async fn verify_model_assets(model_id: String) -> Result<ModelVerificationSn
         .map_err(|error| format!("vérification du modèle interrompue : {error}"))?
 }
 
+#[tauri::command]
+pub async fn install_local_model_asset(
+    model_id: String,
+    asset_id: String,
+    accepted_license: String,
+    source_path: String,
+) -> Result<ModelAssetInstallationSnapshot, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        install_local_model_asset_blocking(&model_id, &asset_id, &accepted_license, &source_path)
+    })
+    .await
+    .map_err(|error| format!("installation locale interrompue : {error}"))?
+}
+
 fn commercial_challenge_corpus(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     let bundled = app
         .path()
@@ -4830,6 +4942,27 @@ mod tests {
         assert_eq!(verification.statuses.len(), 1);
         assert_eq!(verification.statuses[0].state, "unmanaged");
         assert!(verification.statuses[0].asset_id.is_none());
+    }
+
+    #[test]
+    fn accepts_only_a_hash_verified_local_model_installation() {
+        let expected_hash = "a".repeat(64);
+        let result = ModelAssetInstallationSnapshot {
+            model_id: MFLUX_ENGINE_ID.into(),
+            asset_id: "seedvr2-transformer".into(),
+            status: ModelVerificationAssetStatus {
+                model_id: MFLUX_ENGINE_ID.into(),
+                asset_id: Some("seedvr2-transformer".into()),
+                state: "valid".into(),
+                expected_sha256: Some(expected_hash.clone()),
+                actual_sha256: Some(expected_hash),
+                expected_size_bytes: Some(42),
+                actual_size_bytes: Some(42),
+                reason: None,
+            },
+        };
+
+        assert!(checked_model_installation(result, MFLUX_ENGINE_ID, "seedvr2-transformer").is_ok());
     }
 
     #[test]

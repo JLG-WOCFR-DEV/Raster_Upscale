@@ -98,6 +98,9 @@ test("reads the macOS model catalog without starting a download", async ({ page 
     window.localStorage.setItem("raster-upscale:first-run-guide:v1", "completed");
     let verifiedAttempt = 0;
     let verifiedLab = false;
+    let pickerAttempt = 0;
+    let installAttempt = 0;
+    let installedLocal = false;
     const emptyLicenses = {
       code: [],
       weights: [],
@@ -237,7 +240,13 @@ test("reads the macOS model catalog without starting a download", async ({ page 
             }
             const models = [
               model("lanczos", "Lanczos reference", true, true),
-              model("realplksr-x4", "Real-PLKSR ×4", false, false),
+              model(
+                "realplksr-x4",
+                "Real-PLKSR ×4",
+                false,
+                false,
+                installedLocal ? "verified" : "missing",
+              ),
               model(
                 "hash-fixture",
                 "Hash fixture",
@@ -252,6 +261,36 @@ test("reads the macOS model catalog without starting a download", async ({ page 
               cache: "/Users/alice/.cache/raster-upscale",
               cacheSizeBytes: 4096,
               freeSpaceBytes: 20 * 1024 ** 3,
+            };
+          }
+          if (command === "plugin:dialog|open") {
+            pickerAttempt += 1;
+            return pickerAttempt === 1
+              ? null
+              : pickerAttempt === 2
+                ? "/mock/wrong.safetensors"
+                : "/mock/good.safetensors";
+          }
+          if (command === "install_local_model_asset") {
+            installAttempt += 1;
+            await new Promise((resolve) => window.setTimeout(resolve, 700));
+            if (installAttempt === 1) {
+              throw new Error("SHA-256 does not match the manifest");
+            }
+            installedLocal = true;
+            return {
+              modelId: "realplksr-x4",
+              assetId: "weights",
+              status: {
+                modelId: "realplksr-x4",
+                assetId: "weights",
+                state: "valid",
+                expectedSha256: "a".repeat(64),
+                actualSha256: "a".repeat(64),
+                expectedSizeBytes: 1024,
+                actualSizeBytes: 1024,
+                reason: null,
+              },
             };
           }
           if (command === "verify_model_assets") {
@@ -332,6 +371,30 @@ test("reads the macOS model catalog without starting a download", async ({ page 
   await expect(verification.locator("[data-activity-spinner='true']").first()).toBeVisible();
   await expect(verification.getByText(/assets signalés restent inutilisables/)).toBeVisible();
   await expect(verification.getByText("Absent", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Installer depuis un fichier…" }).click();
+  const installDialog = page.getByRole("dialog", { name: "Installer model.safetensors" });
+  await expect(installDialog).toBeVisible();
+  const acceptLicense = installDialog.getByRole("checkbox", {
+    name: /J’accepte explicitement la licence MIT/,
+  });
+  const chooseAsset = installDialog.getByRole("button", { name: "Choisir le fichier…" });
+  await expect(chooseAsset).toBeDisabled();
+  await acceptLicense.check();
+  await chooseAsset.click();
+  await expect(installDialog.getByText(/Aucun fichier choisi/)).toBeVisible();
+
+  let retryAsset = installDialog.getByRole("button", { name: "Choisir un autre fichier…" });
+  await retryAsset.focus();
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(300);
+  await expect(installDialog.locator("[data-activity-spinner='true']").first()).toBeVisible();
+  await expect(installDialog.getByRole("alert")).toContainText("SHA-256 does not match");
+  retryAsset = installDialog.getByRole("button", { name: "Choisir un autre fichier…" });
+  await retryAsset.click();
+  await expect(installDialog.getByText(/Asset installé et SHA-256 vérifié/)).toBeVisible();
+  await installDialog.getByRole("button", { name: "Terminer" }).click();
+  await expect(installDialog).toBeHidden();
 
   await page.getByRole("button", { name: /Hash fixture/ }).click();
   verifyButton = verification.getByRole("button", { name: "Vérifier les assets" });

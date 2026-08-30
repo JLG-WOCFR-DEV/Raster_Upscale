@@ -130,3 +130,9 @@ export interface ModelVerificationAssetStatus {
   actualSizeBytes: number | null;
   reason: string | null;
 }
+
+export interface ModelAssetInstallationSnapshot {
+  modelId: string;
+  assetId: string;
+  status: ModelVerificationAssetStatus;
+}

@@ -72,7 +72,9 @@ ses preuves et ses SHA-256 avant de proposer sa réouverture ; aucun traitement 
 L’écran **Modèles** inspecte localement les manifestes, licences, assets, runtimes, tailles et
 espace du cache. Il distingue les moteurs utilisables dans l’app du catalogue de recherche du Lab ;
 « Vérifier les assets » recalcule les SHA-256 verrouillés et actualise uniquement le reçu local.
-À ce stade, cet écran ne télécharge, n’installe et ne supprime rien.
+Un asset manquant dont la licence est résolue peut être installé depuis un fichier `safetensors`
+déjà présent sur ce Mac, après acceptation explicite de la licence et contrôle taille/format/SHA-256.
+À ce stade, cet écran ne télécharge rien et ne supprime ni ne remplace aucun poids.
 
 Optionnels :
 

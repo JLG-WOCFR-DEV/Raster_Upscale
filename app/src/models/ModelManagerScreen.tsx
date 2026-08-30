@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   CircleHelp,
   Database,
+  FolderInput,
   HardDrive,
   Info,
   PackageCheck,
@@ -27,6 +28,7 @@ import {
   type ModelCatalogScope,
 } from "./catalog";
 import { modelStyles as styles } from "./modelStyles";
+import { ModelAssetInstallDialog, type ModelAssetInstallTarget } from "./ModelAssetInstallDialog";
 import { ModelVerificationControl } from "./ModelVerificationControl";
 import type {
   ModelAssetSummary,
@@ -36,6 +38,7 @@ import type {
   ModelLicenseSummary,
 } from "./types";
 import { useModelCatalog } from "./useModelCatalog";
+import { useModelAssetInstall } from "./useModelAssetInstall";
 import { useModelVerification, type ModelVerificationState } from "./useModelVerification";
 
 function statusTone(tone: ReturnType<typeof modelStatus>["tone"]) {
@@ -184,43 +187,76 @@ function ModelList({
   );
 }
 
-function AssetList({ assets }: { assets: ModelAssetSummary[] }) {
+function AssetList({
+  actionsBusy,
+  assets,
+  onRequestInstall,
+}: {
+  actionsBusy: boolean;
+  assets: ModelAssetSummary[];
+  onRequestInstall: (asset: ModelAssetSummary, trigger: HTMLButtonElement) => void;
+}) {
   if (assets.length === 0) {
     return <p {...stylex.props(styles.emptyList)}>Aucun asset déclaré dans ce manifeste.</p>;
   }
 
   return (
     <ul {...stylex.props(styles.assetList)}>
-      {assets.map((asset) => (
-        <li {...stylex.props(styles.asset)} key={asset.id}>
-          <div {...stylex.props(styles.assetHeader)}>
-            <div>
-              <strong {...stylex.props(styles.assetName)}>{asset.filename ?? asset.id}</strong>
-              <span {...stylex.props(styles.assetRole)}>
-                {asset.role} · {asset.required ? "requis" : "optionnel"}
-              </span>
+      {assets.map((asset) => {
+        const installable =
+          asset.required &&
+          asset.state === "missing" &&
+          asset.filename !== null &&
+          asset.sha256 !== null &&
+          asset.licenseStatus === "resolved";
+        return (
+          <li {...stylex.props(styles.asset)} key={asset.id}>
+            <div {...stylex.props(styles.assetHeader)}>
+              <div>
+                <strong {...stylex.props(styles.assetName)}>{asset.filename ?? asset.id}</strong>
+                <span {...stylex.props(styles.assetRole)}>
+                  {asset.role} · {asset.required ? "requis" : "optionnel"}
+                </span>
+              </div>
+              <span {...stylex.props(styles.assetStatus)}>{assetStateLabel(asset.state)}</span>
             </div>
-            <span {...stylex.props(styles.assetStatus)}>{assetStateLabel(asset.state)}</span>
-          </div>
-          <dl {...stylex.props(styles.assetFacts)}>
-            <dt {...stylex.props(styles.assetTerm)}>Taille</dt>
-            <dd {...stylex.props(styles.assetValue)}>
-              {asset.sizeBytes === null ? "Non déclarée" : formatBytes(asset.sizeBytes)}
-            </dd>
-            <dt {...stylex.props(styles.assetTerm)}>Sérialisation</dt>
-            <dd {...stylex.props(styles.assetValue)}>
-              {asset.serialization ?? "Non déclarée"} · confiance {asset.trust}
-            </dd>
-            <dt {...stylex.props(styles.assetTerm)}>Révision</dt>
-            <dd {...stylex.props(styles.assetValue)}>{asset.revision ?? "Non verrouillée"}</dd>
-            <dt {...stylex.props(styles.assetTerm)}>Empreinte</dt>
-            <dd {...stylex.props(styles.assetValue)}>
-              {asset.sha256 ? `SHA-256 ${asset.sha256}` : "Non déclarée"}
-            </dd>
-          </dl>
-          {asset.reason ? <p {...stylex.props(styles.reason)}>{asset.reason}</p> : null}
-        </li>
-      ))}
+            <dl {...stylex.props(styles.assetFacts)}>
+              <dt {...stylex.props(styles.assetTerm)}>Taille</dt>
+              <dd {...stylex.props(styles.assetValue)}>
+                {asset.sizeBytes === null ? "Non déclarée" : formatBytes(asset.sizeBytes)}
+              </dd>
+              <dt {...stylex.props(styles.assetTerm)}>Sérialisation</dt>
+              <dd {...stylex.props(styles.assetValue)}>
+                {asset.serialization ?? "Non déclarée"} · confiance {asset.trust}
+              </dd>
+              <dt {...stylex.props(styles.assetTerm)}>Révision</dt>
+              <dd {...stylex.props(styles.assetValue)}>{asset.revision ?? "Non verrouillée"}</dd>
+              <dt {...stylex.props(styles.assetTerm)}>Empreinte</dt>
+              <dd {...stylex.props(styles.assetValue)}>
+                {asset.sha256 ? `SHA-256 ${asset.sha256}` : "Non déclarée"}
+              </dd>
+            </dl>
+            {asset.reason ? <p {...stylex.props(styles.reason)}>{asset.reason}</p> : null}
+            {asset.state === "missing" ? (
+              <Button
+                {...stylex.props(styles.assetAction)}
+                disabled={!installable || actionsBusy}
+                onClick={(event) => onRequestInstall(asset, event.currentTarget)}
+                title={
+                  installable && !actionsBusy
+                    ? "Choisir un fichier local puis vérifier sa taille et son SHA-256"
+                    : actionsBusy
+                      ? "Une autre opération locale est en cours"
+                      : "Installation bloquée : empreinte, nom de fichier ou licence non résolus"
+                }
+              >
+                <FolderInput aria-hidden="true" size={15} />
+                {installable ? "Installer depuis un fichier…" : "Installation bloquée"}
+              </Button>
+            ) : null}
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -266,13 +302,23 @@ function LicenseList({ groups }: { groups: ModelLicenseGroups }) {
 
 function ModelInspector({
   catalogBusy,
+  installBusy,
+  modelActionsBusy,
   model,
   verificationState,
+  onRequestInstall,
   onVerify,
 }: {
   catalogBusy: boolean;
+  installBusy: boolean;
+  modelActionsBusy: boolean;
   model: ModelCatalogItem | null;
   verificationState: ModelVerificationState;
+  onRequestInstall: (
+    model: ModelCatalogItem,
+    asset: ModelAssetSummary,
+    trigger: HTMLButtonElement,
+  ) => void;
   onVerify: (modelId: string) => void;
 }) {
   if (!model) {
@@ -317,7 +363,7 @@ function ModelInspector({
       </p>
 
       <ModelVerificationControl
-        catalogBusy={catalogBusy}
+        catalogBusy={catalogBusy || installBusy}
         model={model}
         onVerify={onVerify}
         state={verificationState}
@@ -393,7 +439,11 @@ function ModelInspector({
             {model.readiness.assets.length} déclaré(s)
           </span>
         </div>
-        <AssetList assets={model.readiness.assets} />
+        <AssetList
+          actionsBusy={catalogBusy || modelActionsBusy}
+          assets={model.readiness.assets}
+          onRequestInstall={(asset, trigger) => onRequestInstall(model, asset, trigger)}
+        />
       </section>
 
       <section {...stylex.props(styles.section)}>
@@ -407,8 +457,8 @@ function ModelInspector({
       <p {...stylex.props(styles.footerNote)}>
         <Info aria-hidden="true" size={16} />
         <span>
-          Aucun asset n’est téléchargé, installé ou supprimé. « Vérifier » relit les octets et
-          actualise seulement le reçu d’intégrité local.
+          Aucun téléchargement réseau ni suppression implicite. L’installation manuelle exige un
+          fichier local, l’acceptation de sa licence et une empreinte conforme.
         </span>
       </p>
     </article>
@@ -431,12 +481,16 @@ export function ModelManagerScreen() {
   const tauri = isTauriRuntime();
   const { refresh, state } = useModelCatalog(tauri);
   const verification = useModelVerification(refresh);
+  const installation = useModelAssetInstall(refresh);
   const [scope, setScope] = useState<ModelCatalogScope>("app");
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [installTarget, setInstallTarget] = useState<ModelAssetInstallTarget | null>(null);
   const catalog = state.status === "ready" ? state.catalog : state.previous;
   const busy = state.status === "loading";
   const showActivity = state.status === "loading" && state.showActivity;
+  const installBusy = installation.state.status === "working";
+  const modelActionsBusy = verification.state.status === "verifying" || installBusy;
   const models = useMemo(
     () => visibleModels(catalog?.models ?? [], scope, search),
     [catalog?.models, scope, search],
@@ -471,50 +525,66 @@ export function ModelManagerScreen() {
   if (!catalog) return null;
 
   return (
-    <main {...stylex.props(styles.screen)}>
-      <div {...stylex.props(styles.localNotice)}>
-        <span {...stylex.props(styles.localLead)}>
-          <ShieldCheck {...stylex.props(styles.localIcon)} aria-hidden="true" size={16} />
-          Inventaire du cache et des manifestes sur ce Mac.
-        </span>
-        <span {...stylex.props(styles.localMeta)}>
-          Aucun téléchargement · aucune requête réseau
-        </span>
-      </div>
-
-      {state.status === "failed" ? (
-        <p {...stylex.props(styles.error)} role="alert">
-          <AlertTriangle aria-hidden="true" size={17} />
-          <span>{state.message} L’inventaire précédent reste affiché.</span>
-          <Button {...stylex.props(styles.retry)} onClick={() => void refresh()}>
-            <RefreshCw aria-hidden="true" size={15} />
-            Réessayer
-          </Button>
-        </p>
-      ) : (
-        <CatalogSummary catalog={catalog} />
-      )}
-
-      <section {...stylex.props(styles.workspace)} aria-busy={busy}>
-        <div {...stylex.props(styles.listPane)}>
-          <CatalogToolbar
-            busy={busy}
-            onRefresh={() => void refresh()}
-            onScopeChange={setScope}
-            onSearchChange={setSearch}
-            scope={scope}
-            search={search}
-            showActivity={showActivity}
-          />
-          <ModelList models={models} onSelect={setSelectedId} selected={selected} />
+    <>
+      <main {...stylex.props(styles.screen)}>
+        <div {...stylex.props(styles.localNotice)}>
+          <span {...stylex.props(styles.localLead)}>
+            <ShieldCheck {...stylex.props(styles.localIcon)} aria-hidden="true" size={16} />
+            Inventaire du cache et des manifestes sur ce Mac.
+          </span>
+          <span {...stylex.props(styles.localMeta)}>
+            Aucun téléchargement · aucune requête réseau
+          </span>
         </div>
-        <ModelInspector
-          catalogBusy={busy}
-          model={selected}
-          onVerify={(modelId) => void verification.verify(modelId)}
-          verificationState={verification.state}
+
+        {state.status === "failed" ? (
+          <p {...stylex.props(styles.error)} role="alert">
+            <AlertTriangle aria-hidden="true" size={17} />
+            <span>{state.message} L’inventaire précédent reste affiché.</span>
+            <Button {...stylex.props(styles.retry)} onClick={() => void refresh()}>
+              <RefreshCw aria-hidden="true" size={15} />
+              Réessayer
+            </Button>
+          </p>
+        ) : (
+          <CatalogSummary catalog={catalog} />
+        )}
+
+        <section {...stylex.props(styles.workspace)} aria-busy={busy}>
+          <div {...stylex.props(styles.listPane)}>
+            <CatalogToolbar
+              busy={busy}
+              onRefresh={() => void refresh()}
+              onScopeChange={setScope}
+              onSearchChange={setSearch}
+              scope={scope}
+              search={search}
+              showActivity={showActivity}
+            />
+            <ModelList models={models} onSelect={setSelectedId} selected={selected} />
+          </div>
+          <ModelInspector
+            catalogBusy={busy}
+            installBusy={installBusy}
+            model={selected}
+            modelActionsBusy={modelActionsBusy}
+            onRequestInstall={(model, asset, trigger) =>
+              setInstallTarget({ model, asset, trigger })
+            }
+            onVerify={(modelId) => void verification.verify(modelId)}
+            verificationState={verification.state}
+          />
+        </section>
+      </main>
+      {installTarget ? (
+        <ModelAssetInstallDialog
+          key={`${installTarget.model.id}:${installTarget.asset.id}`}
+          onClose={() => setInstallTarget(null)}
+          onInstall={(request) => void installation.install(request)}
+          state={installation.state}
+          target={installTarget}
         />
-      </section>
-    </main>
+      ) : null}
+    </>
   );
 }

@@ -247,6 +247,7 @@ Usage: `raster-upscale models install [OPTIONS] MODEL_ID`
 | `--accept-license` | str | optional | — |
 | `--cache-dir` | path | optional | — |
 | `--force` | boolean | default: `false` | — |
+| `--json` | boolean | default: `false` | Emit a machine-result envelope. |
 
 ## `raster-upscale models install-asset`
 
@@ -262,6 +263,7 @@ Usage: `raster-upscale models install-asset [OPTIONS] MODEL_ID ASSET_ID`
 | `--accept-license` | str | optional | — |
 | `--cache-dir` | path | optional | — |
 | `--force` | boolean | default: `false` | — |
+| `--json` | boolean | default: `false` | Emit a machine-result envelope. |
 
 ## `raster-upscale models verify`
 

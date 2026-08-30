@@ -1,7 +1,5 @@
 import type { UpscaleVariant } from "./types";
 
-export const MAX_COMPARISON_PREVIEW_EDGE = 3_072;
-
 export interface ComparisonPreview {
   cacheHit: boolean;
   optimized: boolean;

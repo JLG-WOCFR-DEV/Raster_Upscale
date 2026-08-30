@@ -220,6 +220,7 @@ def install_model(
     accept_license: str | None = typer.Option(None, "--accept-license"),
     cache_dir: Path | None = typer.Option(None, "--cache-dir"),
     force: bool = typer.Option(False, "--force"),
+    as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
 ) -> None:
     """Install a local checkpoint only after size and SHA-256 verification."""
     try:
@@ -230,10 +231,24 @@ def install_model(
             force=force,
         )
     except (ManifestError, ModelAssetError) as exc:
-        typer.echo(f"Model installation failed: {exc}", err=True)
-        raise typer.Exit(2) from exc
-    typer.echo(f"Installed: {result.path}")
-    typer.echo(f"SHA-256:  {result.status.actual_sha256}")
+        exit_with_error(
+            as_json=as_json,
+            command="models.install",
+            code="models.install-failed",
+            message=str(exc),
+            exit_code=2,
+        )
+    payload = {
+        "model_id": model_id,
+        "asset_id": "checkpoint",
+        "path": str(result.path),
+        "status": result.status.model_dump(mode="json"),
+    }
+    if as_json:
+        emit_machine_result("models.install", payload)
+    else:
+        typer.echo(f"Installed: {result.path}")
+        typer.echo(f"SHA-256:  {result.status.actual_sha256}")
 
 
 @models_app.command("install-asset")
@@ -251,6 +266,7 @@ def install_model_asset(
     accept_license: str | None = typer.Option(None, "--accept-license"),
     cache_dir: Path | None = typer.Option(None, "--cache-dir"),
     force: bool = typer.Option(False, "--force"),
+    as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
 ) -> None:
     """Install one declared multi-asset file after integrity verification."""
     try:
@@ -262,10 +278,24 @@ def install_model_asset(
             force=force,
         )
     except (ManifestError, ModelAssetError) as exc:
-        typer.echo(f"Model asset installation failed: {exc}", err=True)
-        raise typer.Exit(2) from exc
-    typer.echo(f"Installed: {result.path}")
-    typer.echo(f"SHA-256:  {result.status.actual_sha256}")
+        exit_with_error(
+            as_json=as_json,
+            command="models.install-asset",
+            code="models.install-asset-failed",
+            message=str(exc),
+            exit_code=2,
+        )
+    payload = {
+        "model_id": model_id,
+        "asset_id": asset_id,
+        "path": str(result.path),
+        "status": result.status.model_dump(mode="json"),
+    }
+    if as_json:
+        emit_machine_result("models.install-asset", payload)
+    else:
+        typer.echo(f"Installed: {result.path}")
+        typer.echo(f"SHA-256:  {result.status.actual_sha256}")
 
 
 @models_app.command("verify")

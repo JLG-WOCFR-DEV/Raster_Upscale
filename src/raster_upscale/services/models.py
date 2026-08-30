@@ -288,7 +288,10 @@ class ModelAssetService:
         )
         return ModelMutationResult(
             path=path,
-            status=ManagedAssetStatus.from_status(self.store.inspect(manifest)),
+            status=ManagedAssetStatus.from_status(
+                self.store.inspect(manifest),
+                asset_id="checkpoint",
+            ),
         )
 
     def install(
@@ -308,7 +311,10 @@ class ModelAssetService:
         )
         return ModelMutationResult(
             path=path,
-            status=ManagedAssetStatus.from_status(self.store.inspect(manifest)),
+            status=ManagedAssetStatus.from_status(
+                self.store.inspect(manifest),
+                asset_id="checkpoint",
+            ),
         )
 
     def install_asset(
@@ -348,7 +354,12 @@ class ModelAssetService:
                 ]
             )
         return ModelVerificationResult(
-            statuses=[ManagedAssetStatus.from_status(self.store.verify(manifest))]
+            statuses=[
+                ManagedAssetStatus.from_status(
+                    self.store.verify(manifest),
+                    asset_id="checkpoint" if manifest.checkpoint else None,
+                )
+            ]
         )
 
     def verified_path(self, model_id: str) -> Path:
