@@ -33,7 +33,9 @@ mises en cache hors preuves sous un plafond de 64 fichiers et 512 Mo.
 L’historique local relie aussi un batch mono-image terminé ou son run à deux reprises explicites :
 rouvrir le résultat vérifié, ou préparer la même recette sans démarrer de traitement. Les chemins,
 la source et le livrable sont relus derrière le contrat Tauri et leurs empreintes doivent encore
-correspondre.
+correspondre. Upscale et File d’attente peuvent aussi importer une recette après validation de son
+schéma, de son empreinte, du manifeste et du resolver local, conserver son domaine exact, puis
+réexporter la recette courante par la feuille macOS sans lancer de traitement.
 L'écart produit se concentre désormais
 sur la livraison professionnelle et la gestion graphique des modèles.
 
@@ -153,7 +155,7 @@ choix n'est donc pas de cacher ce compromis, mais de le rendre explicite et mesu
 | Intention | Presets orientés usage | Profils Fidèle, Photo et Texte / illustration résolus en recettes explicites sans fallback silencieux | Conserver le moteur réel, le domaine et l'intention dans chaque preuve. |
 | Batch | Standard dans toutes les apps matures | File d’attente locale multi-image avec réordonnancement, vignettes, projection pixels, annulation, pause sûre, reprise et retry ciblé | Durcir les très gros lots et les erreurs partielles avant 1.0. |
 | Comparaison | Wipe, side-by-side, parfois quatre candidats | Résultat, wipe et côte à côte, plus grille durable de 2–4 variantes avec zoom/pan synchronisé, zones nommées, différence RVB écran, export PNG légendé, cache ImageIO borné, runtime et axes scalaires du Lab | Préserver ce contrat sans réduire les axes à un score global. |
-| Historique | Réouverture d’un résultat et relance depuis des réglages antérieurs | Recherche locale, inspection des preuves et reprise d’un batch mono-image vers le résultat vérifié ou une recette préremplie, sans exécution implicite | Ajouter l’import/export de recette, les exports de challenge et les diagnostics expurgés prévus par U6. |
+| Historique et recettes | Réouverture d’un résultat, relance depuis des réglages antérieurs et partage de presets | Recherche locale, reprise d’un batch mono-image vers le résultat vérifié ou une recette préremplie, puis import/export canonique de recettes dans Upscale et File d’attente, sans exécution implicite | Ajouter la découverte automatique du dernier résultat, les exports de challenge et les diagnostics expurgés prévus par U6. |
 | Livraison | Dimensions, PPI, formats, ICC, metadata | PNG canonique solide, dérivé produit limité | J6/J9, P3 et S5. |
 | Automation | CLI ou API déclarative | CLI riche mais sortie machine partielle | A1–A6 puis contrôleur de jobs. |
 | Modèles | Cartes, compatibilité et téléchargement | Gestionnaire headless partiel | I9, A7/A9, J8 et U5. |

@@ -630,6 +630,127 @@ test("keeps the essential activity wheel moving with reduced motion", async ({ p
   await expect(page.getByText("Fixture macOS", { exact: false })).toBeVisible();
 });
 
+test("imports and exports a canonical local recipe without starting a treatment", async ({
+  page,
+}) => {
+  const fixtureUrl =
+    "/fixtures/evidence-root/benchmarks/macos-fixture/runs/macos-text-01/artifacts/output-preview.png";
+  await page.addInitScript((assetUrl) => {
+    window.localStorage.setItem("raster-upscale:first-run-guide:v1", "completed");
+    const recipe = {
+      path: "/mock/recipes/archive.recipe.json",
+      recipeId: "recipe-archive",
+      recipeHash: "a".repeat(64),
+      intent: "faithful",
+      domain: "archive",
+      modelId: "lanczos",
+      qualificationStatus: "unqualified",
+      recommendationStatus: "not-evaluated",
+    };
+    Object.defineProperty(window, "__TAURI_INTERNALS__", {
+      configurable: true,
+      value: {
+        metadata: {
+          currentWindow: { label: "main" },
+          currentWebview: { label: "main" },
+        },
+        convertFileSrc: () => assetUrl,
+        transformCallback: () => 1,
+        unregisterCallback: () => {},
+        invoke: async (command: string, args?: { domain?: string; engineId?: string }) => {
+          if (command === "probe_upscale_runtime") {
+            return {
+              available: true,
+              version: "0.1.0-test",
+              interpreter: "/mock/python",
+              source: "fixture Playwright",
+              totalMemoryBytes: 16 * 1024 ** 3,
+              detail: "Runtime local simulé pour le test navigateur.",
+              engines: [
+                {
+                  engineId: "lanczos",
+                  label: "Lanczos local",
+                  available: true,
+                  experimental: false,
+                  runtimeId: "pillow-cpu",
+                  provider: "Pillow",
+                  device: "CPU",
+                  dtype: "uint8",
+                  detail: "Disponible",
+                },
+              ],
+            };
+          }
+          if (command === "import_upscale_recipe") {
+            await new Promise((resolve) => setTimeout(resolve, 450));
+            return recipe;
+          }
+          if (command === "export_upscale_recipe") {
+            window.localStorage.setItem(
+              "raster-upscale:last-recipe-export-test",
+              JSON.stringify(args),
+            );
+            await new Promise((resolve) => setTimeout(resolve, 450));
+            return {
+              ...recipe,
+              path: "/mock/recipes/archive-export.recipe.json",
+            };
+          }
+          if (command === "run_upscale") {
+            window.localStorage.setItem("raster-upscale:unexpected-run-test", "called");
+            throw new Error("Le traitement ne devait pas démarrer.");
+          }
+          if (command === "plugin:event|listen") return 1;
+          if (command === "plugin:event|unlisten") return null;
+          throw new Error(`Commande Tauri inattendue : ${command}`);
+        },
+      },
+    });
+    Object.defineProperty(window, "__TAURI_EVENT_PLUGIN_INTERNALS__", {
+      configurable: true,
+      value: { unregisterListener: () => {} },
+    });
+  }, fixtureUrl);
+
+  await page.goto("/");
+  await page
+    .locator("#upscale-file-input")
+    .setInputFiles(
+      path.resolve(
+        "public/fixtures/evidence-root/benchmarks/macos-fixture/runs/macos-text-01/artifacts/output-preview.png",
+      ),
+    );
+  const settings = page.getByRole("complementary", { name: "Réglages de l’upscale" });
+  await settings.getByText("Recette locale", { exact: true }).click();
+  await expect(settings.getByText(/ne lance aucun traitement/)).toBeVisible();
+
+  const importButton = settings.getByRole("button", { name: "Importer…" });
+  await importButton.click();
+  await expect(
+    settings.getByText("Validation de la recette locale…", { exact: true }),
+  ).toBeVisible();
+  await expect(importButton.locator("[data-activity-spinner='true']")).toBeVisible();
+  await expect(settings.getByText(/Recette importée · archive\.recipe\.json/)).toBeVisible();
+  await expect(settings.getByText("Archive", { exact: true })).toHaveCount(2);
+
+  const exportButton = settings.getByRole("button", { name: "Exporter…" });
+  await exportButton.click();
+  await expect(
+    settings.getByText("Création de la recette canonique…", { exact: true }),
+  ).toBeVisible();
+  await expect(exportButton.locator("[data-activity-spinner='true']")).toBeVisible();
+  await expect(settings.getByText(/Recette exportée · archive-export\.recipe\.json/)).toBeVisible();
+
+  expect(
+    await page.evaluate(() =>
+      JSON.parse(window.localStorage.getItem("raster-upscale:last-recipe-export-test") ?? "null"),
+    ),
+  ).toEqual({ domain: "archive", engineId: "lanczos" });
+  expect(
+    await page.evaluate(() => window.localStorage.getItem("raster-upscale:unexpected-run-test")),
+  ).toBeNull();
+});
+
 test("reopens or prepares a verified local treatment from history without auto-running", async ({
   page,
 }) => {

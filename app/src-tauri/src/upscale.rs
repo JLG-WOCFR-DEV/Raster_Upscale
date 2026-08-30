@@ -28,6 +28,7 @@ const MAX_COMPARISON_PREVIEW_EDGE: u32 = 3_072;
 const MAX_COMPARISON_PREVIEW_BYTES: u64 = 96 * 1024 * 1024;
 const MAX_COMPARISON_PREVIEW_CACHE_BYTES: u64 = 512 * 1024 * 1024;
 const MAX_COMPARISON_PREVIEW_FILES: usize = 64;
+const MAX_RECIPE_BYTES: u64 = 1024 * 1024;
 const PNG_SIGNATURE: &[u8; 8] = b"\x89PNG\r\n\x1a\n";
 
 #[derive(Debug, Default)]
@@ -285,6 +286,19 @@ pub struct UpscaleInspection {
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct UpscaleRecipeSummary {
+    path: String,
+    recipe_id: String,
+    recipe_hash: String,
+    intent: String,
+    domain: String,
+    model_id: String,
+    qualification_status: String,
+    recommendation_status: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ComparisonPreview {
     source_path: String,
     preview_path: String,
@@ -396,6 +410,35 @@ struct MachineError {
 #[derive(Debug, Deserialize)]
 struct VersionResult {
     version: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct RecipeValidationResult {
+    path: PathBuf,
+    recipe_id: String,
+    recipe_hash: String,
+    intent: String,
+    domain: String,
+    model_id: String,
+    qualification_status: String,
+    recommendation_status: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct RecipeExportResult {
+    path: PathBuf,
+    recipe: RecipeDocument,
+}
+
+#[derive(Debug, Deserialize)]
+struct RecipeDocument {
+    recipe_id: String,
+    recipe_hash: String,
+    intent: String,
+    domain: String,
+    model_id: String,
+    qualification_status: String,
+    recommendation_status: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -1140,6 +1183,187 @@ fn validated_recipe_domain(engine_id: &str, domain: &str) -> Result<String, Stri
         ));
     }
     Ok(domain.to_string())
+}
+
+fn recipe_execution_contract(
+    engine_id: &str,
+    domain: &str,
+) -> Result<(&'static str, Vec<&'static str>), String> {
+    validated_recipe_domain(engine_id, domain)?;
+    match engine_id {
+        LANCZOS_ENGINE_ID => Ok(("faithful", Vec::new())),
+        MFLUX_ENGINE_ID => Ok((
+            "creative-experimental",
+            vec!["quantize_bits=8", "softness=0.0", "mlx_cache_limit_gb=0"],
+        )),
+        _ => Err("le moteur de la recette n’est pas pris en charge dans l’app macOS".into()),
+    }
+}
+
+fn validated_recipe_path(path: &Path, must_exist: bool) -> Result<PathBuf, String> {
+    if !path.is_absolute() {
+        return Err("le chemin de recette doit être absolu".into());
+    }
+    if path.extension().and_then(|value| value.to_str()) != Some("json") {
+        return Err("la recette doit utiliser l’extension .json".into());
+    }
+    if must_exist {
+        let metadata = fs::symlink_metadata(path)
+            .map_err(|error| format!("recette locale inaccessible : {error}"))?;
+        if metadata.file_type().is_symlink() {
+            return Err("la recette locale ne peut pas être un lien symbolique".into());
+        }
+        if !metadata.is_file() {
+            return Err("la recette locale doit être un fichier".into());
+        }
+        if metadata.len() > MAX_RECIPE_BYTES {
+            return Err("la recette locale dépasse la limite de 1 Mo".into());
+        }
+        return path
+            .canonicalize()
+            .map_err(|error| format!("recette locale inaccessible : {error}"));
+    }
+
+    let parent = path
+        .parent()
+        .ok_or_else(|| "dossier de recette absent".to_string())?
+        .canonicalize()
+        .map_err(|error| format!("dossier de recette inaccessible : {error}"))?;
+    if !parent.is_dir() {
+        return Err("la destination de recette doit être un dossier existant".into());
+    }
+    if let Ok(metadata) = fs::symlink_metadata(path) {
+        if metadata.file_type().is_symlink() {
+            return Err("la recette exportée ne peut pas remplacer un lien symbolique".into());
+        }
+        if !metadata.is_file() {
+            return Err("la destination de recette doit être un fichier".into());
+        }
+    }
+    let file_name = path
+        .file_name()
+        .ok_or_else(|| "nom de recette absent".to_string())?;
+    Ok(parent.join(file_name))
+}
+
+fn recipe_summary_from_validation(result: RecipeValidationResult) -> UpscaleRecipeSummary {
+    UpscaleRecipeSummary {
+        path: result.path.display().to_string(),
+        recipe_id: result.recipe_id,
+        recipe_hash: result.recipe_hash,
+        intent: result.intent,
+        domain: result.domain,
+        model_id: result.model_id,
+        qualification_status: result.qualification_status,
+        recommendation_status: result.recommendation_status,
+    }
+}
+
+fn recipe_summary_from_export(result: RecipeExportResult) -> UpscaleRecipeSummary {
+    UpscaleRecipeSummary {
+        path: result.path.display().to_string(),
+        recipe_id: result.recipe.recipe_id,
+        recipe_hash: result.recipe.recipe_hash,
+        intent: result.recipe.intent,
+        domain: result.recipe.domain,
+        model_id: result.recipe.model_id,
+        qualification_status: result.recipe.qualification_status,
+        recommendation_status: result.recipe.recommendation_status,
+    }
+}
+
+fn checked_recipe_summary(summary: UpscaleRecipeSummary) -> Result<UpscaleRecipeSummary, String> {
+    let (expected_intent, _) = recipe_execution_contract(&summary.model_id, &summary.domain)?;
+    if summary.intent != expected_intent {
+        return Err("l’intention de la recette ne correspond pas au moteur local".into());
+    }
+    if summary.recipe_id.trim().is_empty()
+        || summary.recipe_hash.len() != 64
+        || !summary
+            .recipe_hash
+            .bytes()
+            .all(|value| value.is_ascii_hexdigit())
+    {
+        return Err("l’identité canonique de la recette est invalide".into());
+    }
+    Ok(summary)
+}
+
+fn import_recipe_from_path(path: &Path) -> Result<UpscaleRecipeSummary, String> {
+    let path = validated_recipe_path(path, true)?;
+    let (interpreter, _) = resolve_runtime()?;
+    let path_text = path
+        .to_str()
+        .ok_or_else(|| "chemin de recette non UTF-8".to_string())?;
+    let output = run_python(&interpreter, &["recipe", "validate", path_text, "--json"])?;
+    let envelope: MachineEnvelope<RecipeValidationResult> = parse_machine_envelope(&output)?;
+    if envelope.status != "succeeded" || !output.status.success() {
+        if let Some(error) = envelope.error {
+            return Err(format!("{} : {}", error.code, error.message));
+        }
+        return Err("la recette locale n’a pas été validée".into());
+    }
+    let mut summary = recipe_summary_from_validation(
+        envelope
+            .result
+            .ok_or_else(|| "résultat de validation de recette absent".to_string())?,
+    );
+    summary.path = path.display().to_string();
+    checked_recipe_summary(summary)
+}
+
+fn export_recipe_to_path(
+    path: &Path,
+    engine_id: &str,
+    domain: &str,
+) -> Result<UpscaleRecipeSummary, String> {
+    let path = validated_recipe_path(path, false)?;
+    let (intent, parameters) = recipe_execution_contract(engine_id, domain)?;
+    let (interpreter, _) = resolve_runtime()?;
+    let path_text = path
+        .to_str()
+        .ok_or_else(|| "chemin de recette non UTF-8".to_string())?;
+    let mut arguments = vec![
+        "recipe".to_string(),
+        "export".into(),
+        "--model".into(),
+        engine_id.into(),
+        "--intent".into(),
+        intent.into(),
+        "--domain".into(),
+        domain.into(),
+        "--output".into(),
+        path_text.into(),
+        "--on-conflict".into(),
+        "overwrite".into(),
+        "--json".into(),
+    ];
+    for parameter in parameters {
+        arguments.push("--param".into());
+        arguments.push(parameter.into());
+    }
+    let argument_refs = arguments.iter().map(String::as_str).collect::<Vec<_>>();
+    let output = run_python(&interpreter, &argument_refs)?;
+    let envelope: MachineEnvelope<RecipeExportResult> = parse_machine_envelope(&output)?;
+    if envelope.status != "succeeded" || !output.status.success() {
+        if let Some(error) = envelope.error {
+            return Err(format!("{} : {}", error.code, error.message));
+        }
+        return Err("l’export de recette locale a échoué".into());
+    }
+    let mut summary = recipe_summary_from_export(
+        envelope
+            .result
+            .ok_or_else(|| "résultat d’export de recette absent".to_string())?,
+    );
+    let canonical = validated_recipe_path(&path, true)?;
+    summary.path = canonical.display().to_string();
+    checked_recipe_summary(summary)
+}
+
+fn suggested_recipe_name(engine_id: &str, domain: &str) -> Result<String, String> {
+    recipe_execution_contract(engine_id, domain)?;
+    Ok(format!("raster-upscale-{domain}-{engine_id}.recipe.json"))
 }
 
 fn read_json_file<T: for<'de> Deserialize<'de>>(path: &Path, label: &str) -> Result<T, String> {
@@ -2388,6 +2612,54 @@ pub fn pause_upscale(operation_id: String, tasks: State<'_, UpscaleTasks>) -> Re
 }
 
 #[tauri::command]
+pub async fn import_upscale_recipe(
+    app: tauri::AppHandle,
+) -> Result<Option<UpscaleRecipeSummary>, String> {
+    let selected = app
+        .dialog()
+        .file()
+        .set_title("Importer une recette Raster Upscale")
+        .add_filter("Recette Raster Upscale", &["json"])
+        .blocking_pick_file();
+    let Some(selected) = selected else {
+        return Ok(None);
+    };
+    let path = selected
+        .into_path()
+        .map_err(|error| format!("recette sélectionnée invalide : {error}"))?;
+    tauri::async_runtime::spawn_blocking(move || import_recipe_from_path(&path))
+        .await
+        .map_err(|error| format!("import de recette interrompu : {error}"))?
+        .map(Some)
+}
+
+#[tauri::command]
+pub async fn export_upscale_recipe(
+    engine_id: String,
+    domain: String,
+    app: tauri::AppHandle,
+) -> Result<Option<UpscaleRecipeSummary>, String> {
+    let suggested_name = suggested_recipe_name(&engine_id, &domain)?;
+    let selected = app
+        .dialog()
+        .file()
+        .set_title("Exporter la recette locale")
+        .set_file_name(suggested_name)
+        .add_filter("Recette Raster Upscale", &["json"])
+        .blocking_save_file();
+    let Some(selected) = selected else {
+        return Ok(None);
+    };
+    let path = selected
+        .into_path()
+        .map_err(|error| format!("destination de recette invalide : {error}"))?;
+    tauri::async_runtime::spawn_blocking(move || export_recipe_to_path(&path, &engine_id, &domain))
+        .await
+        .map_err(|error| format!("export de recette interrompu : {error}"))?
+        .map(Some)
+}
+
+#[tauri::command]
 pub fn reveal_output(path: String) -> Result<(), String> {
     let (canonical, _, _) = canonical_image(&path)?;
     #[cfg(target_os = "macos")]
@@ -2931,6 +3203,16 @@ mod tests {
     }
 
     #[test]
+    fn names_only_recipe_contracts_supported_by_the_macos_app() {
+        assert_eq!(
+            suggested_recipe_name(LANCZOS_ENGINE_ID, "archive").unwrap(),
+            "raster-upscale-archive-lanczos.recipe.json"
+        );
+        assert!(suggested_recipe_name(MFLUX_ENGINE_ID, "archive").is_err());
+        assert!(suggested_recipe_name("unknown", "photo").is_err());
+    }
+
+    #[test]
     fn validates_and_writes_only_bounded_png_comparison_exports() {
         assert_eq!(
             validated_comparison_export_name("affiche-comparaison.png").unwrap(),
@@ -3304,6 +3586,38 @@ mod tests {
         );
 
         fs::remove_dir_all(output_root).unwrap();
+    }
+
+    #[test]
+    fn exports_and_reimports_a_canonical_local_recipe() {
+        if !repo_root().join(".venv/bin/python").is_file() {
+            return;
+        }
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = env::temp_dir().join(format!("raster-upscale-recipe-ui-{nonce}"));
+        fs::create_dir_all(&root).unwrap();
+        let recipe_path = root.join("archive.recipe.json");
+
+        let exported = export_recipe_to_path(&recipe_path, LANCZOS_ENGINE_ID, "archive").unwrap();
+        let imported = import_recipe_from_path(&recipe_path).unwrap();
+
+        assert_eq!(exported, imported);
+        assert_eq!(imported.domain, "archive");
+        assert_eq!(imported.intent, "faithful");
+        assert_eq!(imported.model_id, LANCZOS_ENGINE_ID);
+        assert!(recipe_path.is_file());
+
+        let tampered = fs::read_to_string(&recipe_path).unwrap().replacen(
+            "\"domain\": \"archive\"",
+            "\"domain\": \"photo\"",
+            1,
+        );
+        fs::write(&recipe_path, tampered).unwrap();
+        assert!(import_recipe_from_path(&recipe_path).is_err());
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

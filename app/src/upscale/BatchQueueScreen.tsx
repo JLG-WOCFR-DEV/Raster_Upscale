@@ -29,7 +29,7 @@ import {
   type QueueState,
   useBatchRunRequest,
 } from "./useBatchRunRequest";
-import { useUpscalePresetSelection } from "./useUpscalePresetSelection";
+import { useUpscaleRecipeControls } from "./useUpscaleRecipeControls";
 import { useRuntimeState } from "./useRuntimeState";
 import type {
   OutputFormat,
@@ -58,6 +58,65 @@ function runDisabledReason(
     : (selectedEngine?.detail ?? "Moteur local indisponible.");
 }
 
+function useBatchQueuePresentation({
+  busy,
+  engineId,
+  imageCount,
+  progress,
+  result,
+  runtime,
+  tauri,
+}: {
+  busy: boolean;
+  engineId: UpscaleEngineProbe["engineId"];
+  imageCount: number;
+  progress: UpscaleProgressEvent | null;
+  result: UpscaleBatchResult | null;
+  runtime: RuntimeState;
+  tauri: boolean;
+}) {
+  const selectedEngine =
+    runtime.status === "ready"
+      ? runtime.probe.engines.find((engine) => engine.engineId === engineId)
+      : null;
+  const { failedIds, remaining } = useMemo(() => {
+    const next = { failedIds: [] as string[], remaining: 0 };
+    for (const item of result?.items ?? []) {
+      if (item.status === "failed") next.failedIds.push(item.itemId);
+      if (item.status === "failed" || item.status === "pending") next.remaining += 1;
+    }
+    return next;
+  }, [result]);
+  const summary = useMemo(() => {
+    if (!result) return null;
+    if (result.status === "succeeded") return `${result.succeeded} image(s) terminée(s)`;
+    if (result.status === "paused") return `En pause · ${remaining} image(s) à reprendre`;
+    if (result.status === "interrupted") return `Interrompue · ${remaining} image(s) à reprendre`;
+    return `${result.succeeded} terminée(s) · ${result.failed} échec(s)`;
+  }, [remaining, result]);
+  return {
+    activeItem: currentItemId(progress?.message ?? null),
+    canRun:
+      tauri &&
+      imageCount > 0 &&
+      !busy &&
+      runtime.status === "ready" &&
+      Boolean(selectedEngine?.available),
+    disabledReason: runDisabledReason(tauri, busy, runtime, selectedEngine ?? null),
+    failedIds,
+    percent: progressPercentage(progress?.current ?? null, progress?.total ?? null),
+    phase: progressPhase(progress?.phase ?? null),
+    remaining,
+    runtimeLabel:
+      runtime.status === "ready"
+        ? `Raster Upscale ${runtime.probe.version ?? ""} · ${runtime.probe.source ?? "runtime local"}`
+        : runtime.status === "checking"
+          ? "Vérification du runtime…"
+          : "Runtime indisponible",
+    summary,
+  };
+}
+
 export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMode }) {
   const tauri = isTauriRuntime();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -68,15 +127,26 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
   const { retryRuntime, runtime } = useRuntimeState(tauri);
   const [state, setState] = useState<QueueState>(lastBatchOnMount ? "preparing" : "idle");
   const [scale, setScale] = useState<2 | 4>(2);
-  const { engineId, preset, presetId, selectEngine, selectPreset } = useUpscalePresetSelection();
+  const {
+    domain,
+    engineId,
+    exportRecipe,
+    importRecipe,
+    presetId,
+    recipeBusy,
+    recipeState,
+    selectEngine,
+    selectPreset,
+  } = useUpscaleRecipeControls({ tauri });
   const [outputFormat, setOutputFormat] = useState<OutputFormat>("png");
   const [outputRoot, setOutputRoot] = useState<string | null>(null);
   const [result, setResult] = useState<UpscaleBatchResult | null>(null);
   const [operationId, setOperationId] = useState<string | null>(null);
   const [progress, setProgress] = useState<UpscaleProgressEvent | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const busy =
+  const operationBusy =
     state === "running" || state === "pausing" || state === "cancelling" || state === "preparing";
+  const busy = operationBusy || recipeBusy;
   const handlePreparingChange = useCallback(
     (preparing: boolean) => setState(preparing ? "preparing" : "idle"),
     [],
@@ -142,7 +212,7 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
   const runRequest = useBatchRunRequest({
     busy,
     chooseDestination,
-    domain: preset.domain,
+    domain,
     engineId,
     images,
     setOperationId,
@@ -205,41 +275,25 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
     }
   }, [busy, setImages, tauri]);
 
-  const selectedEngine =
-    runtime.status === "ready"
-      ? runtime.probe.engines.find((engine) => engine.engineId === engineId)
-      : null;
-  const canRun =
-    tauri &&
-    images.length > 0 &&
-    !busy &&
-    runtime.status === "ready" &&
-    Boolean(selectedEngine?.available);
-  const { failedIds, remaining } = useMemo(() => {
-    const next = { failedIds: [] as string[], remaining: 0 };
-    for (const item of result?.items ?? []) {
-      if (item.status === "failed") next.failedIds.push(item.itemId);
-      if (item.status === "failed" || item.status === "pending") next.remaining += 1;
-    }
-    return next;
-  }, [result]);
-  const activeItem = currentItemId(progress?.message ?? null);
-  const percent = progressPercentage(progress?.current ?? null, progress?.total ?? null);
-  const phase = progressPhase(progress?.phase ?? null);
-  const runtimeLabel =
-    runtime.status === "ready"
-      ? `Raster Upscale ${runtime.probe.version ?? ""} · ${runtime.probe.source ?? "runtime local"}`
-      : runtime.status === "checking"
-        ? "Vérification du runtime…"
-        : "Runtime indisponible";
-  const summary = useMemo(() => {
-    if (!result) return null;
-    if (result.status === "succeeded") return `${result.succeeded} image(s) terminée(s)`;
-    if (result.status === "paused") return `En pause · ${remaining} image(s) à reprendre`;
-    if (result.status === "interrupted") return `Interrompue · ${remaining} image(s) à reprendre`;
-    return `${result.succeeded} terminée(s) · ${result.failed} échec(s)`;
-  }, [remaining, result]);
-  const disabledReason = runDisabledReason(tauri, busy, runtime, selectedEngine ?? null);
+  const {
+    activeItem,
+    canRun,
+    disabledReason,
+    failedIds,
+    percent,
+    phase,
+    remaining,
+    runtimeLabel,
+    summary,
+  } = useBatchQueuePresentation({
+    busy,
+    engineId,
+    imageCount: images.length,
+    progress,
+    result,
+    runtime,
+    tauri,
+  });
 
   return (
     <div {...stylex.props(styles.screen)}>
@@ -315,12 +369,16 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
 
         <BatchQueueSidebar
           busy={busy}
+          domain={domain}
           images={images}
           runtime={runtime}
           engineId={engineId}
           onEngineChange={selectEngine}
           presetId={presetId}
           onPresetSelect={selectPreset}
+          onExportRecipe={() => void exportRecipe()}
+          onImportRecipe={() => void importRecipe()}
+          recipeState={recipeState}
           scale={scale}
           onScaleChange={setScale}
           outputFormat={outputFormat}
@@ -334,6 +392,7 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
           onRun={() => void runRequest()}
           result={result}
           summary={summary}
+          tauri={tauri}
           remaining={remaining}
           onResume={() => {
             if (result) void runRequest(result.batchDirectory, failedIds);

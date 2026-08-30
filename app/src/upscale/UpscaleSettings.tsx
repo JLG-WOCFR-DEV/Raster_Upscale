@@ -19,10 +19,18 @@ import type { WorkspaceMode } from "../workspaceMode";
 import { fileName, formatBytes, formatDuration } from "./format";
 import { presetLabelForRecipe, type UpscalePresetId } from "./presets";
 import { ResourcePreflight } from "./ResourcePreflight";
+import { RecipePortability } from "./RecipePortability";
 import type { UpscaleResourceProjection } from "./resourceProjection";
-import type { OutputFormat, UpscaleEngineId, UpscaleEngineProbe, UpscaleResult } from "./types";
+import type {
+  OutputFormat,
+  UpscaleDomain,
+  UpscaleEngineId,
+  UpscaleEngineProbe,
+  UpscaleResult,
+} from "./types";
 import { UpscalePresetPicker } from "./UpscalePresetPicker";
 import { upscaleStyles as styles } from "./upscaleStyles";
+import type { RecipePortabilityState } from "./useRecipePortability";
 
 interface ExpectedDimensions {
   width: number;
@@ -34,6 +42,7 @@ interface UpscaleSettingsProps {
   actionDisabled: boolean;
   actionExplanation: string | null;
   comparisonButtonRef: RefObject<HTMLButtonElement | null>;
+  domain: UpscaleDomain;
   engineId: UpscaleEngineId;
   engineProbes: UpscaleEngineProbe[];
   expectedDimensions: ExpectedDimensions | null;
@@ -42,6 +51,8 @@ interface UpscaleSettingsProps {
   onChooseDestination: () => void;
   onCompareVariants: (trigger: HTMLButtonElement) => void;
   onCreateAnother: () => void;
+  onExportRecipe: () => void;
+  onImportRecipe: () => void;
   onPresetSelect: (presetId: UpscalePresetId) => void;
   onReveal: () => void;
   onRun: () => void;
@@ -49,6 +60,8 @@ interface UpscaleSettingsProps {
   outputRoot: string | null;
   presetId: UpscalePresetId;
   resourceProjection: UpscaleResourceProjection | null;
+  recipeBusy: boolean;
+  recipeState: RecipePortabilityState;
   result: UpscaleResult | null;
   scale: 2 | 4;
   setOutputFormat: (format: OutputFormat) => void;
@@ -151,6 +164,7 @@ export function UpscaleSettings({
   actionDisabled,
   actionExplanation,
   comparisonButtonRef,
+  domain,
   engineId,
   engineProbes,
   expectedDimensions,
@@ -159,6 +173,8 @@ export function UpscaleSettings({
   onChooseDestination,
   onCompareVariants,
   onCreateAnother,
+  onExportRecipe,
+  onImportRecipe,
   onPresetSelect,
   onReveal,
   onRun,
@@ -166,6 +182,8 @@ export function UpscaleSettings({
   outputRoot,
   presetId,
   resourceProjection,
+  recipeBusy,
+  recipeState,
   result,
   scale,
   setOutputFormat,
@@ -175,7 +193,7 @@ export function UpscaleSettings({
   variantCount,
   workspaceMode,
 }: UpscaleSettingsProps) {
-  const locked = isRunning || Boolean(result);
+  const locked = isRunning || Boolean(result) || recipeBusy;
   const selectedEngine = engineProbes.find((engine) => engine.engineId === engineId);
   const mlxEngine = engineProbes.find((engine) => engine.engineId === "mflux-seedvr2-3b");
 
@@ -199,6 +217,16 @@ export function UpscaleSettings({
           presetId={presetId}
         />
       </div>
+
+      <RecipePortability
+        disabled={locked}
+        domain={domain}
+        engineId={engineId}
+        onExport={onExportRecipe}
+        onImport={onImportRecipe}
+        state={recipeState}
+        tauri={tauri}
+      />
 
       <fieldset {...stylex.props(styles.settingSection, styles.settingFieldset)} disabled={locked}>
         <legend {...stylex.props(styles.settingLabel)}>Facteur d’agrandissement</legend>

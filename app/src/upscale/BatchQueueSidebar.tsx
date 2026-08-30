@@ -9,6 +9,7 @@ import { formatMegapixels } from "./batchProjection";
 import { batchQueueStyles as styles } from "./batchQueueStyles";
 import { fileName, formatBytes, formatDuration } from "./format";
 import { presetLabelForRecipe, type UpscalePresetId } from "./presets";
+import { RecipePortability } from "./RecipePortability";
 import { ResourcePreflight } from "./ResourcePreflight";
 import type { UpscaleResourceProjection } from "./resourceProjection";
 import type {
@@ -16,18 +17,24 @@ import type {
   PreparedImage,
   RuntimeState,
   UpscaleBatchResult,
+  UpscaleDomain,
   UpscaleEngineId,
 } from "./types";
 import { UpscalePresetPicker } from "./UpscalePresetPicker";
+import type { RecipePortabilityState } from "./useRecipePortability";
 
 export function BatchQueueSidebar({
   busy,
+  domain,
   images,
   runtime,
   engineId,
   onEngineChange,
   presetId,
   onPresetSelect,
+  onExportRecipe,
+  onImportRecipe,
+  recipeState,
   scale,
   onScaleChange,
   outputFormat,
@@ -41,18 +48,23 @@ export function BatchQueueSidebar({
   onRun,
   result,
   summary,
+  tauri,
   remaining,
   onResume,
   onNewQueue,
   workspaceMode,
 }: {
   busy: boolean;
+  domain: UpscaleDomain;
   images: PreparedImage[];
   runtime: RuntimeState;
   engineId: UpscaleEngineId;
   onEngineChange: (engine: UpscaleEngineId) => void;
   presetId: UpscalePresetId;
   onPresetSelect: (presetId: UpscalePresetId) => void;
+  onExportRecipe: () => void;
+  onImportRecipe: () => void;
+  recipeState: RecipePortabilityState;
   scale: 2 | 4;
   onScaleChange: (scale: 2 | 4) => void;
   outputFormat: OutputFormat;
@@ -66,6 +78,7 @@ export function BatchQueueSidebar({
   onRun: () => void;
   result: UpscaleBatchResult | null;
   summary: string | null;
+  tauri: boolean;
   remaining: number;
   onResume: () => void;
   onNewQueue: () => void;
@@ -84,6 +97,15 @@ export function BatchQueueSidebar({
               presetId={presetId}
             />
           </div>
+          <RecipePortability
+            disabled={busy}
+            domain={domain}
+            engineId={engineId}
+            onExport={onExportRecipe}
+            onImport={onImportRecipe}
+            state={recipeState}
+            tauri={tauri}
+          />
           <div {...stylex.props(styles.settingsSection)}>
             <span {...stylex.props(styles.fieldLabel)}>Facteur</span>
             <div {...stylex.props(styles.segmented)}>

@@ -56,7 +56,7 @@ import {
   type RestoredComparison,
   useStoredComparisonRestoration,
 } from "./useStoredComparisonRestoration";
-import { useUpscalePresetSelection } from "./useUpscalePresetSelection";
+import { useUpscaleRecipeControls } from "./useUpscaleRecipeControls";
 import { useVariantComparison } from "./useVariantComparison";
 import type { StoredVariantComparison } from "./variantPersistence";
 
@@ -626,6 +626,75 @@ function UpscaleStatusStack({
   );
 }
 
+function useUpscalePresentation({
+  engineId,
+  inputDimensions,
+  isRunning,
+  outputFormat,
+  recipeBusy,
+  runtime,
+  scale,
+  session,
+  tauri,
+}: {
+  engineId: UpscaleEngineId;
+  inputDimensions: Dimensions | null;
+  isRunning: boolean;
+  outputFormat: OutputFormat;
+  recipeBusy: boolean;
+  runtime: RuntimeState;
+  scale: 2 | 4;
+  session: UpscaleSession;
+  tauri: boolean;
+}) {
+  const source = sourceFromSession(session);
+  const result = session.status === "succeeded" ? session.result : null;
+  const outputSource =
+    session.status === "succeeded"
+      ? {
+          image: { fileName: fileName(session.result.outputPath) },
+          previewUrl: session.outputPreviewUrl,
+        }
+      : null;
+  const expectedOutputName = source
+    ? outputFileName(source.image.fileName, scale, outputFormat)
+    : null;
+  const expectedDimensions = scaledDimensions(inputDimensions, scale);
+  const resourceProjection = useMemo(
+    () =>
+      upscaleResourceProjection(
+        expectedDimensions ? expectedDimensions.width * expectedDimensions.height : 0,
+        runtime.status === "ready" ? runtime.probe.totalMemoryBytes : null,
+      ),
+    [expectedDimensions, runtime],
+  );
+  const engineProbes = runtime.status === "ready" ? runtime.probe.engines : [];
+  const selectedEngine = engineProbes.find((engine) => engine.engineId === engineId);
+  const actionDisabled =
+    !tauri || runtime.status !== "ready" || !selectedEngine?.available || isRunning || recipeBusy;
+  const actionExplanation = useMemo(() => {
+    if (!tauri) return "Le traitement réel est disponible dans l’app macOS.";
+    if (recipeBusy) return "Import ou export de recette locale en cours…";
+    if (runtime.status === "checking") return "Vérification du runtime local en cours…";
+    if (runtime.status === "unavailable") return runtime.detail;
+    if (!selectedEngine?.available) {
+      return selectedEngine?.detail ?? "Ce moteur n’est pas disponible sur ce Mac.";
+    }
+    return null;
+  }, [recipeBusy, runtime, selectedEngine, tauri]);
+  return {
+    actionDisabled,
+    actionExplanation,
+    engineProbes,
+    expectedDimensions,
+    expectedOutputName,
+    outputSource,
+    resourceProjection,
+    result,
+    source,
+  };
+}
+
 export function UpscaleScreen({
   initialHistoryHandoff = null,
   workspaceMode,
@@ -653,9 +722,22 @@ export function UpscaleScreen({
     variants,
   } = useVariantComparison(historySurface.variants);
   const { retryRuntime, runtime } = useRuntimeState(tauri);
-  const { engineId, preset, presetId, selectEngine, selectPreset } = useUpscalePresetSelection(
-    historySurface.presetId,
-  );
+  const {
+    domain,
+    engineId,
+    exportRecipe,
+    importRecipe,
+    presetId,
+    recipeBusy,
+    recipeState,
+    selectEngine,
+    selectPreset,
+    selectRecipe,
+  } = useUpscaleRecipeControls({
+    initialDomain: initialHistoryHandoff?.inspection.result.domain,
+    initialPresetId: historySurface.presetId,
+    tauri,
+  });
   const {
     dragging,
     inputDimensions,
@@ -679,7 +761,7 @@ export function UpscaleScreen({
       };
       setScale(result.scale);
       setOutputFormat(result.outputFormat);
-      selectPreset(presetIdForRecipe(result.engineId, result.domain));
+      selectRecipe(result.engineId, result.domain ?? "photo");
       setOutputRoot(outputRoot);
       setInputDimensions(null);
       setOutputDimensions(null);
@@ -692,7 +774,7 @@ export function UpscaleScreen({
       });
     },
     [
-      selectPreset,
+      selectRecipe,
       setInputDimensions,
       setOutputDimensions,
       setOutputFormat,
@@ -743,7 +825,7 @@ export function UpscaleScreen({
 
   const { cancel, run } = useUpscaleExecution({
     chooseDestination,
-    domain: preset.domain,
+    domain,
     engineId,
     outputFormat,
     outputRoot,
@@ -777,40 +859,27 @@ export function UpscaleScreen({
     setSession({ status: "ready", source });
   }, [session, setOutputDimensions]);
 
-  const source = sourceFromSession(session);
-  const result = session.status === "succeeded" ? session.result : null;
-  const outputSource =
-    session.status === "succeeded"
-      ? {
-          image: { fileName: fileName(session.result.outputPath) },
-          previewUrl: session.outputPreviewUrl,
-        }
-      : null;
-  const expectedOutputName = source
-    ? outputFileName(source.image.fileName, scale, outputFormat)
-    : null;
-  const expectedDimensions = scaledDimensions(inputDimensions, scale);
-  const resourceProjection = useMemo(
-    () =>
-      upscaleResourceProjection(
-        expectedDimensions ? expectedDimensions.width * expectedDimensions.height : 0,
-        runtime.status === "ready" ? runtime.probe.totalMemoryBytes : null,
-      ),
-    [expectedDimensions, runtime],
-  );
-  const engineProbes = runtime.status === "ready" ? runtime.probe.engines : [];
-  const selectedEngine = engineProbes.find((engine) => engine.engineId === engineId);
-  const actionDisabled =
-    !tauri || runtime.status !== "ready" || !selectedEngine?.available || isRunning;
-  const actionExplanation = useMemo(() => {
-    if (!tauri) return "Le traitement réel est disponible dans l’app macOS.";
-    if (runtime.status === "checking") return "Vérification du runtime local en cours…";
-    if (runtime.status === "unavailable") return runtime.detail;
-    if (!selectedEngine?.available) {
-      return selectedEngine?.detail ?? "Ce moteur n’est pas disponible sur ce Mac.";
-    }
-    return null;
-  }, [runtime, selectedEngine, tauri]);
+  const {
+    actionDisabled,
+    actionExplanation,
+    engineProbes,
+    expectedDimensions,
+    expectedOutputName,
+    outputSource,
+    resourceProjection,
+    result,
+    source,
+  } = useUpscalePresentation({
+    engineId,
+    inputDimensions,
+    isRunning,
+    outputFormat,
+    recipeBusy,
+    runtime,
+    scale,
+    session,
+    tauri,
+  });
 
   return (
     <div {...stylex.props(styles.screen)}>
@@ -870,6 +939,7 @@ export function UpscaleScreen({
             actionDisabled={actionDisabled}
             actionExplanation={actionExplanation}
             comparisonButtonRef={restoredComparisonTrigger}
+            domain={domain}
             engineId={engineId}
             engineProbes={engineProbes}
             expectedDimensions={expectedDimensions}
@@ -878,6 +948,8 @@ export function UpscaleScreen({
             onChooseDestination={() => void chooseDestination()}
             onCompareVariants={openComparison}
             onCreateAnother={prepareAnotherVersion}
+            onExportRecipe={() => void exportRecipe()}
+            onImportRecipe={() => void importRecipe()}
             onPresetSelect={selectPreset}
             onReveal={() => {
               if (result) void revealOutput(result.outputPath);
@@ -887,6 +959,8 @@ export function UpscaleScreen({
             outputRoot={outputRoot}
             presetId={presetId}
             resourceProjection={resourceProjection}
+            recipeBusy={recipeBusy}
+            recipeState={recipeState}
             result={result}
             scale={scale}
             setOutputFormat={setOutputFormat}

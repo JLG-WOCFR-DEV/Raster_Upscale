@@ -81,6 +81,17 @@ export interface UpscaleInspection {
   result: UpscaleResult;
 }
 
+export interface UpscaleRecipeSummary {
+  path: string;
+  recipeId: string;
+  recipeHash: string;
+  intent: UpscaleIntent;
+  domain: UpscaleDomain;
+  modelId: UpscaleEngineId;
+  qualificationStatus: "unqualified" | "experimental";
+  recommendationStatus: "not-evaluated";
+}
+
 export type OutputFormat = "png" | "jpeg" | "webp" | "tiff";
 
 export interface UpscaleRequest {

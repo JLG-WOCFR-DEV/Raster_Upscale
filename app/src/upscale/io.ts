@@ -8,6 +8,7 @@ import type {
   UpscaleBatchRequest,
   UpscaleBatchResult,
   UpscaleInspection,
+  UpscaleRecipeSummary,
   UpscaleProgressEvent,
   UpscaleRequest,
   UpscaleResult,
@@ -108,6 +109,17 @@ export async function inspectUpscaleBatch(path: string): Promise<UpscaleBatchRes
 
 export async function inspectUpscaleRun(path: string): Promise<UpscaleInspection> {
   return invoke<UpscaleInspection>("inspect_upscale_run", { path });
+}
+
+export async function importUpscaleRecipe(): Promise<UpscaleRecipeSummary | null> {
+  return invoke<UpscaleRecipeSummary | null>("import_upscale_recipe");
+}
+
+export async function exportUpscaleRecipe(
+  engineId: UpscaleRecipeSummary["modelId"],
+  domain: UpscaleRecipeSummary["domain"],
+): Promise<UpscaleRecipeSummary | null> {
+  return invoke<UpscaleRecipeSummary | null>("export_upscale_recipe", { engineId, domain });
 }
 
 export async function prepareComparisonPreviews(paths: string[]): Promise<ComparisonPreview[]> {

@@ -70,11 +70,12 @@ Légende : **oui** = utilisable dans l’app ; **partiel** = fondation présente
 | Progression structurée + annulation | Adobe, Topaz | **oui** | Canal JSONL, phases, temps écoulé, ETA seulement estimée et cancel SIGINT ; un spinner partagé rend aussi visibles vérification, lecture, reprise et arrêt en cours, avec repli statique en reduced motion. La sonde runtime est mutualisée entre écrans et bornée à 20 s. |
 | Batch et file d’attente | Topaz, Adobe, Upscayl, ON1 | **oui** | Multi-sélection/drop, réordonnancement accessible avant lancement, vignettes locales, projection MP/charge pixels, une session modèle bornée, progression par item, arrêt, reprise après redémarrage et retry ciblé. |
 | Modèles/presets orientés contenu | Topaz, Upscayl, Magnific | **oui** | `Fidèle`, `Photo`, `Texte/illustration` sont des recettes explicites ; le moteur exact reste visible dans une divulgation avancée, sans recommandation ni fallback silencieux. |
+| Import/export de recette locale | Lightroom, outils à presets partageables | **oui, canonique** | Upscale et File d’attente valident schéma, empreinte, manifeste et resolver avant d’appliquer une recette, conservent son domaine exact et l’exportent via la feuille macOS. Échelle, format et destination restent séparés ; aucun traitement ne démarre à l’import. |
 | Moteur Apple Silicon neural | Topaz, Pixelmator | **oui, expérimental** | SeedVR2 3B q8/MLX est détecté seulement avec Metal, MFLUX 0.18 et poids vérifiés ; Lanczos reste le défaut fidèle, sans fallback silencieux. |
 | Nom et format de sortie maîtrisés | Toutes les apps pro | **oui** | Nom source + suffixe 2×/4×, PNG/JPEG/WebP/TIFF, qualité 95 pour les formats avec perte et renommage anti-écrasement. |
 | Metadata/ICC/alpha | Adobe, ON1, Upscayl | **partiel** | P1 : politique visible alimentée par le contrat de delivery existant. |
 | Dimensions, long edge, MP, PPI | Topaz, ON1 | **partiel** | Dimensions et MP prévus sont visibles ; long edge et PPI restent P1 en divulgation progressive. |
-| Historique qui rouvre/rejoue un run | Krea, Lightroom | **partiel, sûr** | Un batch mono-image réussi ou son run imbriqué rouvre le résultat après vérification SHA-256, ou préremplit source, destination, format, échelle et recette. La relance reste toujours un clic séparé. L’import/export de recette et la liaison au dernier résultat sans choix de racine restent ouverts. |
+| Historique qui rouvre/rejoue un run | Krea, Lightroom | **partiel, sûr** | Un batch mono-image réussi ou son run imbriqué rouvre le résultat après vérification SHA-256, ou préremplit source, destination, format, échelle et recette. La relance reste toujours un clic séparé. La liaison au dernier résultat sans choix de racine reste ouverte. |
 | Comparaison de 2–4 versions/moteurs | Topaz | **oui, durable** | Deux à quatre sorties gardent un ROI relatif, le zoom/pan synchronisé et leur runtime. Le déplacement se fait par glisser direct ou `Espace + glisser`, avec une aide visible. Jusqu’à huit zones nommées rappellent leur centre relatif et leur zoom après redémarrage. Le mode Différences montre l’écart RVB écran contre la version 1 et exporte les crops visibles en PNG légendé via la feuille macOS. Au-delà de 3 072 px, la grille utilise une copie ImageIO éphémère ; attente, échec/retry, plafond de 64 fichiers et 512 Mo restent explicites, hors preuves. Les preuves et empreintes sont revérifiées avant réouverture. Le Lab expose les axes scalaires séparés ; ce n’est jamais une comparaison de performances Mac/RTX. |
 | Face recovery opt-in | Topaz, ON1 | **non** | P2 après métrique identité et avertissement d’invention. |
 | Fidèle vs créatif explicite | Magnific | **oui** | `Photo` annonce `creative-experimental` et reste indisponible tant que le moteur MLX vérifié manque ; les deux autres profils restent fidèles. |
@@ -127,8 +128,11 @@ produit ni un claim de qualité.
    moteur exact en divulgation avancée. Le prochain tiroir doit couvrir dimensions, PPI, ICC et
    metadata sans surcharger le parcours principal.
 4. **Acquis le 30 août :** depuis une racine locale, l’historique vérifie puis rouvre un résultat
-   mono-image, ou prépare ses réglages sans lancer le traitement. Restent la liaison automatique
-   au dernier résultat et l’import/export de recette sans rescanner manuellement une racine.
+   mono-image, ou prépare ses réglages sans lancer le traitement. Reste la liaison automatique
+   au dernier résultat sans choisir manuellement une racine.
+5. **Acquis le 30 août :** Upscale et File d’attente importent une recette canonique vérifiée,
+   conservent son domaine exact et exportent le profil courant via la feuille macOS, sans confondre
+   recette, échelle, format ou destination et sans exécution implicite.
 
 Validation native du comparateur : le Wipe a été déplacé de 50 à 74, le zoom a été vérifié à
 200 %, puis le pan horizontal d’une vue a maintenu l’autre sur le même ROI. Les libellés et les
