@@ -17,6 +17,14 @@ export interface RuntimeProbe {
   engines: UpscaleEngineProbe[];
 }
 
+export interface SupportDiagnosticExport {
+  path: string;
+  fileName: string;
+  diagnosticId: string;
+  privacyProfile: "support-safe-v1";
+  omittedFieldCount: number;
+}
+
 export type UpscaleEngineId = "lanczos" | "mflux-seedvr2-3b";
 export type UpscaleIntent = "faithful" | "restore" | "creative-experimental";
 export type UpscaleDomain =

@@ -65,6 +65,7 @@ Légende : **oui** = utilisable dans l’app ; **partiel** = fondation présente
 | Premier lancement guidé | Pixelmator, Adobe, ON1 | **oui** | Trois repères en moins d’une minute : dépôt, intention, comparaison. Le guide est skippable, mémorisé localement, rouvrable et rend le focus à la vraie zone de dépôt. |
 | Profondeur Simple / Lab | Pixelmator, Krea, Topaz, ON1 | **oui** | Simple garde profil, échelle, format et destination ; Lab révèle diagnostic, mémoire et moteur exact dans le même écran. Le choix est local, persistant et commun à l’upscale et à la file d’attente. |
 | Runtime réellement utilisé visible | Rare | **oui** | Diagnostic repliable : version, source Python, mémoire unifiée, état et détail de chaque moteur, puis nouvelle vérification locale. |
+| Diagnostic support partageable | Apps pro avec support local | **oui, expurgé** | Export JSON opt-in via la feuille macOS. Une liste blanche versionnée inclut seulement versions sûres, plateforme, mémoire et états codifiés ; huit catégories sensibles sont omises avant un scan fail-closed. Rien n’est envoyé ni ajouté aux preuves. |
 | Avant/après côte à côte | Topaz, ON1 | **oui** | Zoom 100–300 % et pan synchronisé par glisser direct ou `Espace + glisser` ; une aide avec touche visible passe à `Main active`, et `Échap` annule le geste. Les libellés et dimensions restent ancrés pendant l’inspection. |
 | Wipe draggable / press-and-hold | Topaz, Adobe | **oui** | La poignée déplace le Wipe, le reste de l’image se déplace directement et `Espace` force la main au-dessus du séparateur. Vue résultat et maintien de l’original restent réunis sans ouvrir un workspace séparé. |
 | Progression structurée + annulation | Adobe, Topaz | **oui** | Canal JSONL, phases, temps écoulé, ETA seulement estimée et cancel SIGINT ; un spinner partagé rend aussi visibles vérification, lecture, reprise et arrêt en cours, avec repli statique en reduced motion. La sonde runtime est mutualisée entre écrans et bornée à 20 s. |
@@ -133,6 +134,9 @@ produit ni un claim de qualité.
 5. **Acquis le 30 août :** Upscale et File d’attente importent une recette canonique vérifiée,
    conservent son domaine exact et exportent le profil courant via la feuille macOS, sans confondre
    recette, échelle, format ou destination et sans exécution implicite.
+6. **Acquis le 30 août :** le Lab exporte un diagnostic support `support-safe-v1` opt-in, sans
+   image, chemin, identité hôte/utilisateur, environnement, secret, poids ni détail libre. Le scan
+   bloque la création en cas de valeur sensible ; l’échec reste explicite et retentable.
 
 Validation native du comparateur : le Wipe a été déplacé de 50 à 74, le zoom a été vérifié à
 200 %, puis le pan horizontal d’une vue a maintenu l’autre sur le même ROI. Les libellés et les

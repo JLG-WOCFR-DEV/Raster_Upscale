@@ -14,7 +14,10 @@ axes scalaires enregistrés sans score global. Un mode `Différences` affiche l�
 contre la version 1, sans le transformer en métrique, et exporte la zone visible en PNG légendé via
 le dialogue natif macOS. Les sorties dépassant 3 072 px de côté utilisent dans cette grille une
 copie PNG éphémère et bornée ; le cache local ne modifie ni le livrable ni ses preuves. Une file
-d’attente multi-image reprenable s’appuie sur les mêmes preuves.
+d’attente multi-image reprenable s’appuie sur les mêmes preuves. Le Lab peut aussi exporter, via
+la feuille macOS, un diagnostic support `support-safe-v1` limité aux versions sûres, à la plateforme,
+à la mémoire unifiée et aux états codifiés des moteurs. Images, chemins, identité de la machine,
+variables d’environnement, secrets, poids et détails libres restent exclus ; aucun envoi n’a lieu.
 
 Dans le Wipe, glisser hors de la poignée déplace directement l’image ; maintenir `Espace` active
 visiblement la main et permet de partir aussi depuis le séparateur. `Échap` annule le geste courant.

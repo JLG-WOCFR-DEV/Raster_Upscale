@@ -30,6 +30,7 @@ echo "Local validation: $("$PYTHON" -c 'import platform, sys; print(platform.pla
   src/raster_upscale/benchmark/schema.py \
   src/raster_upscale/bundles/archive.py \
   src/raster_upscale/metrics/evaluators.py \
+  src/raster_upscale/support \
   src/raster_upscale/workers/protocol.py \
   src/raster_upscale/services
 

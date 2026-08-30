@@ -223,8 +223,13 @@ des preuves. Voir `docs/ui-alpha-readonly.md`.
 Écrans alpha : `Upscale`, `File d’attente`, `Compare`, `Models`, `History`, `Diagnostics`.
 
 Gate alpha : Lanczos et le worker fixture passent en E2E CLI/UI, une annulation est
-reprenable, les hashes sont identiques entre interfaces, aucune télémétrie n’existe et les
+reprenable, les hashes sont identiques entre interfaces, aucune télémétrie n'existe et les
 workflows essentiels sont accessibles au clavier.
+
+Progression U6 au 30 août 2026 : historique mono-image vérifié et reprise sans auto-run,
+recettes canoniques importables/exportables, puis diagnostic support `support-safe-v1` opt-in
+allowlisté, scanné fail-closed et écrit localement avec permissions privées. La découverte
+automatique du dernier résultat et l’export de challenge externe restent ouverts.
 
 ## Version 1.0 — Critères de sortie
 

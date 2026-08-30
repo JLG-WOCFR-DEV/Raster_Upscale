@@ -55,7 +55,14 @@ que les mouvements décoratifs disparaissent. La sonde runtime est mutualisée e
 sous-processus de vérification est arrêté après 20 secondes au lieu de laisser une roue tourner
 indéfiniment. Un diagnostic repliable expose Python, la source du runtime, la mémoire unifiée et
 l’état exact de chaque moteur, avec une action de nouvelle vérification en mode Lab ; une panne
-reste néanmoins visible et récupérable en mode Simple. Après lecture des
+reste néanmoins visible et récupérable en mode Simple. Le même panneau peut créer, sur demande et
+via la feuille Enregistrer, un diagnostic support JSON conforme à
+`schemas/support-diagnostic-v1.schema.json`. Sa liste blanche conserve seulement les versions
+sûres, macOS et son architecture, la mémoire unifiée ainsi que la disponibilité et les codes de
+panne des moteurs. Images, chemins, nom de machine, utilisateur, variables d’environnement,
+identifiants, poids et détails libres sont omis avant un second scan fail-closed. Le fichier est
+écrit atomiquement avec des permissions `0600`, reste hors preuves et n’est jamais transmis.
+Après lecture des
 dimensions, le préflight compare un plancher de trois surfaces RGBA à la mémoire du Mac ; il
 précise que modèle MLX, caches Metal et autres apps restent hors calcul. Pour une file, cette
 projection porte sur la plus grande image puisque le traitement est séquentiel. Aucun service
@@ -123,4 +130,6 @@ formats, états de vérification, le profil, l’intention et le domaine de rece
 runtime résolus, la durée, les métriques et le journal. `cargo test` exécute aussi la vraie lane
 Lanczos, sa relecture avec vérification SHA-256, le refus d’une sortie modifiée, une file de deux
 images et son rechargement depuis les preuves quand le `.venv` du projet est disponible.
-Il vérifie également un export/import réel de recette canonique et le refus d’un fichier altéré.
+Il vérifie également un export/import réel de recette canonique et le refus d’un fichier altéré,
+ainsi que le contrat allowlisté, le scan de confidentialité, l’écriture atomique `0600` et le refus
+des liens symboliques pour le diagnostic support.

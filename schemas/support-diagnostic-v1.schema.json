@@ -1,0 +1,345 @@
+{
+  "$defs": {
+    "SupportDiagnosticApplicationRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "app_version": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._+()-]{0,79}$",
+          "title": "App Version",
+          "type": "string"
+        },
+        "product": {
+          "const": "raster-upscale",
+          "default": "raster-upscale",
+          "title": "Product",
+          "type": "string"
+        },
+        "runtime_source_class": {
+          "enum": [
+            "configured-environment",
+            "project-environment",
+            "local-path",
+            "unresolved",
+            "unknown"
+          ],
+          "title": "Runtime Source Class",
+          "type": "string"
+        },
+        "runtime_version": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._+()-]{0,79}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Runtime Version"
+        }
+      },
+      "required": [
+        "app_version",
+        "runtime_source_class"
+      ],
+      "title": "SupportDiagnosticApplicationRecord",
+      "type": "object"
+    },
+    "SupportDiagnosticEngineRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "available": {
+          "title": "Available",
+          "type": "boolean"
+        },
+        "device": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,79}$",
+          "title": "Device",
+          "type": "string"
+        },
+        "dtype": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,79}$",
+          "title": "Dtype",
+          "type": "string"
+        },
+        "engine_id": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,79}$",
+          "title": "Engine Id",
+          "type": "string"
+        },
+        "experimental": {
+          "title": "Experimental",
+          "type": "boolean"
+        },
+        "provider": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,79}$",
+          "title": "Provider",
+          "type": "string"
+        },
+        "reason_code": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9][a-z0-9._-]{0,79}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason Code"
+        },
+        "runtime_id": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,79}$",
+          "title": "Runtime Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "engine_id",
+        "available",
+        "experimental",
+        "runtime_id",
+        "provider",
+        "device",
+        "dtype"
+      ],
+      "title": "SupportDiagnosticEngineRecord",
+      "type": "object"
+    },
+    "SupportDiagnosticPlatformRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "architecture": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._+()-]{0,79}$",
+          "title": "Architecture",
+          "type": "string"
+        },
+        "os": {
+          "enum": [
+            "macos",
+            "linux",
+            "windows",
+            "unknown"
+          ],
+          "title": "Os",
+          "type": "string"
+        },
+        "os_version": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._+()-]{0,79}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Os Version"
+        },
+        "total_memory_bytes": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Total Memory Bytes"
+        }
+      },
+      "required": [
+        "os",
+        "architecture"
+      ],
+      "title": "SupportDiagnosticPlatformRecord",
+      "type": "object"
+    },
+    "SupportDiagnosticPrivacyRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "excluded_fields": {
+          "maxItems": 8,
+          "minItems": 8,
+          "prefixItems": [
+            {
+              "const": "images",
+              "type": "string"
+            },
+            {
+              "const": "local-paths",
+              "type": "string"
+            },
+            {
+              "const": "host-name",
+              "type": "string"
+            },
+            {
+              "const": "user-name",
+              "type": "string"
+            },
+            {
+              "const": "environment-variables",
+              "type": "string"
+            },
+            {
+              "const": "credentials",
+              "type": "string"
+            },
+            {
+              "const": "model-assets",
+              "type": "string"
+            },
+            {
+              "const": "runtime-details",
+              "type": "string"
+            }
+          ],
+          "title": "Excluded Fields",
+          "type": "array"
+        },
+        "inspection": {
+          "const": "allowlist-and-string-scan",
+          "default": "allowlist-and-string-scan",
+          "title": "Inspection",
+          "type": "string"
+        },
+        "local_only": {
+          "const": true,
+          "default": true,
+          "title": "Local Only",
+          "type": "boolean"
+        },
+        "omission_count": {
+          "const": 8,
+          "default": 8,
+          "title": "Omission Count",
+          "type": "integer"
+        },
+        "profile": {
+          "const": "support-safe-v1",
+          "default": "support-safe-v1",
+          "title": "Profile",
+          "type": "string"
+        },
+        "redaction_count": {
+          "const": 0,
+          "default": 0,
+          "title": "Redaction Count",
+          "type": "integer"
+        },
+        "status": {
+          "const": "verified",
+          "default": "verified",
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "excluded_fields"
+      ],
+      "title": "SupportDiagnosticPrivacyRecord",
+      "type": "object"
+    },
+    "SupportDiagnosticRuntimeRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "core_available": {
+          "title": "Core Available",
+          "type": "boolean"
+        },
+        "core_reason_code": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9][a-z0-9._-]{0,79}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Core Reason Code"
+        },
+        "engines": {
+          "items": {
+            "$ref": "#/$defs/SupportDiagnosticEngineRecord"
+          },
+          "maxItems": 16,
+          "title": "Engines",
+          "type": "array"
+        },
+        "status": {
+          "enum": [
+            "ready",
+            "degraded",
+            "unavailable"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "core_available",
+        "status",
+        "engines"
+      ],
+      "title": "SupportDiagnosticRuntimeRecord",
+      "type": "object"
+    }
+  },
+  "$id": "https://raster-upscale.local/schemas/support-diagnostic-v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "application": {
+      "$ref": "#/$defs/SupportDiagnosticApplicationRecord"
+    },
+    "created_at_unix_ms": {
+      "minimum": 0,
+      "title": "Created At Unix Ms",
+      "type": "integer"
+    },
+    "diagnostic_id": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Diagnostic Id",
+      "type": "string"
+    },
+    "document_type": {
+      "const": "support-diagnostic",
+      "default": "support-diagnostic",
+      "title": "Document Type",
+      "type": "string"
+    },
+    "platform": {
+      "$ref": "#/$defs/SupportDiagnosticPlatformRecord"
+    },
+    "privacy": {
+      "$ref": "#/$defs/SupportDiagnosticPrivacyRecord"
+    },
+    "runtime": {
+      "$ref": "#/$defs/SupportDiagnosticRuntimeRecord"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "created_at_unix_ms",
+    "diagnostic_id",
+    "application",
+    "platform",
+    "runtime",
+    "privacy"
+  ],
+  "title": "SupportDiagnosticRecord",
+  "type": "object"
+}

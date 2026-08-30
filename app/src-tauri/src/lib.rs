@@ -18,6 +18,7 @@ pub fn run() {
             upscale::export_comparison_png,
             upscale::import_upscale_recipe,
             upscale::export_upscale_recipe,
+            upscale::export_support_diagnostic,
             upscale::pause_upscale,
             upscale::cancel_upscale,
             upscale::reveal_output,

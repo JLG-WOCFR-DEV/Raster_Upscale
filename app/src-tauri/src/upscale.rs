@@ -29,6 +29,17 @@ const MAX_COMPARISON_PREVIEW_BYTES: u64 = 96 * 1024 * 1024;
 const MAX_COMPARISON_PREVIEW_CACHE_BYTES: u64 = 512 * 1024 * 1024;
 const MAX_COMPARISON_PREVIEW_FILES: usize = 64;
 const MAX_RECIPE_BYTES: u64 = 1024 * 1024;
+const MAX_SUPPORT_DIAGNOSTIC_BYTES: usize = 64 * 1024;
+const SUPPORT_DIAGNOSTIC_EXCLUDED_FIELDS: &[&str] = &[
+    "images",
+    "local-paths",
+    "host-name",
+    "user-name",
+    "environment-variables",
+    "credentials",
+    "model-assets",
+    "runtime-details",
+];
 const PNG_SIGNATURE: &[u8; 8] = b"\x89PNG\r\n\x1a\n";
 
 #[derive(Debug, Default)]
@@ -225,6 +236,75 @@ pub struct RuntimeProbe {
     total_memory_bytes: Option<u64>,
     detail: String,
     engines: Vec<UpscaleEngineProbe>,
+}
+
+#[derive(Debug, Serialize)]
+struct SupportDiagnosticApplication {
+    product: &'static str,
+    app_version: String,
+    runtime_version: Option<String>,
+    runtime_source_class: &'static str,
+}
+
+#[derive(Debug, Serialize)]
+struct SupportDiagnosticPlatform {
+    os: &'static str,
+    os_version: Option<String>,
+    architecture: String,
+    total_memory_bytes: Option<u64>,
+}
+
+#[derive(Debug, Serialize)]
+struct SupportDiagnosticEngine {
+    engine_id: String,
+    available: bool,
+    experimental: bool,
+    runtime_id: String,
+    provider: String,
+    device: String,
+    dtype: String,
+    reason_code: Option<&'static str>,
+}
+
+#[derive(Debug, Serialize)]
+struct SupportDiagnosticRuntime {
+    core_available: bool,
+    status: &'static str,
+    core_reason_code: Option<&'static str>,
+    engines: Vec<SupportDiagnosticEngine>,
+}
+
+#[derive(Debug, Serialize)]
+struct SupportDiagnosticPrivacy {
+    profile: &'static str,
+    status: &'static str,
+    local_only: bool,
+    inspection: &'static str,
+    excluded_fields: &'static [&'static str],
+    omission_count: usize,
+    redaction_count: u8,
+}
+
+#[derive(Debug, Serialize)]
+struct SupportDiagnosticDocument {
+    schema_version: u8,
+    document_type: &'static str,
+    created_at_unix_ms: u128,
+    diagnostic_id: String,
+    application: SupportDiagnosticApplication,
+    platform: SupportDiagnosticPlatform,
+    runtime: SupportDiagnosticRuntime,
+    privacy: SupportDiagnosticPrivacy,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SupportDiagnosticExport {
+    path: String,
+    file_name: String,
+    diagnostic_id: String,
+    privacy_profile: &'static str,
+    omitted_field_count: usize,
 }
 
 #[derive(Debug, Serialize)]
@@ -1750,16 +1830,13 @@ pub fn prepare_image(path: String, app: tauri::AppHandle) -> Result<PreparedImag
     })
 }
 
-#[tauri::command]
-pub async fn probe_upscale_runtime() -> Result<RuntimeProbe, String> {
-    let resolved = tauri::async_runtime::spawn_blocking(|| {
+fn build_runtime_probe() -> RuntimeProbe {
+    let resolved = (|| {
         let (interpreter, version) = resolve_runtime()?;
         let mflux = probe_mflux_runtime(&interpreter);
         Ok::<_, String>((interpreter, version, mflux))
-    })
-    .await
-    .map_err(|error| format!("vérification locale interrompue : {error}"))?;
-    Ok(match resolved {
+    })();
+    match resolved {
         Ok((interpreter, version, mflux)) => {
             let mut engines = vec![UpscaleEngineProbe {
                 engine_id: LANCZOS_ENGINE_ID.into(),
@@ -1816,6 +1893,319 @@ pub async fn probe_upscale_runtime() -> Result<RuntimeProbe, String> {
             detail: error,
             engines: Vec::new(),
         },
+    }
+}
+
+#[tauri::command]
+pub async fn probe_upscale_runtime() -> Result<RuntimeProbe, String> {
+    tauri::async_runtime::spawn_blocking(build_runtime_probe)
+        .await
+        .map_err(|error| format!("vérification locale interrompue : {error}"))
+}
+
+fn support_identifier(value: &str, label: &str) -> Result<String, String> {
+    if value.is_empty()
+        || value.len() > 80
+        || !value.bytes().enumerate().all(|(index, character)| {
+            character.is_ascii_alphanumeric()
+                || (index > 0 && matches!(character, b'.' | b'_' | b'+' | b'(' | b')' | b'-'))
+        })
+    {
+        return Err(format!(
+            "le diagnostic expurgé refuse une valeur {label} non partageable"
+        ));
+    }
+    Ok(value.to_string())
+}
+
+fn support_runtime_source_class(source: Option<&str>) -> &'static str {
+    match source {
+        Some("RASTER_UPSCALE_PYTHON") => "configured-environment",
+        Some("environnement du projet") => "project-environment",
+        Some("PATH local") => "local-path",
+        None => "unresolved",
+        Some(_) => "unknown",
+    }
+}
+
+fn support_core_reason_code(detail: &str) -> &'static str {
+    let detail = detail.to_lowercase();
+    if detail.contains("doit être un chemin absolu") {
+        "configured-runtime-invalid"
+    } else if detail.contains("interpréteur configuré introuvable") {
+        "configured-runtime-missing"
+    } else if detail.contains("dépassé") {
+        "core-probe-timeout"
+    } else {
+        "core-runtime-unavailable"
+    }
+}
+
+fn support_engine_reason_code(detail: &str) -> &'static str {
+    let detail = detail.to_lowercase();
+    if detail.contains("runtime mlx absent") {
+        "optional-runtime-missing"
+    } else if detail.contains("poids") {
+        "model-assets-unverified"
+    } else if detail.contains("catalogue") {
+        "model-catalog-invalid"
+    } else if detail.contains("dépassé") {
+        "optional-probe-timeout"
+    } else if detail.contains("mlx/metal") {
+        "accelerator-unavailable"
+    } else {
+        "optional-runtime-unavailable"
+    }
+}
+
+fn support_operating_system() -> &'static str {
+    match std::env::consts::OS {
+        "macos" => "macos",
+        "linux" => "linux",
+        "windows" => "windows",
+        _ => "unknown",
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn support_os_version() -> Option<String> {
+    let output = Command::new("/usr/bin/sw_vers")
+        .arg("-productVersion")
+        .output()
+        .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    let version = String::from_utf8(output.stdout).ok()?;
+    support_identifier(version.trim(), "de version macOS").ok()
+}
+
+#[cfg(not(target_os = "macos"))]
+fn support_os_version() -> Option<String> {
+    None
+}
+
+fn build_support_diagnostic(probe: &RuntimeProbe) -> Result<SupportDiagnosticDocument, String> {
+    let engines = if probe.available {
+        probe
+            .engines
+            .iter()
+            .map(|engine| {
+                Ok(SupportDiagnosticEngine {
+                    engine_id: support_identifier(&engine.engine_id, "d’identifiant moteur")?,
+                    available: engine.available,
+                    experimental: engine.experimental,
+                    runtime_id: support_identifier(&engine.runtime_id, "de runtime moteur")?,
+                    provider: support_identifier(&engine.provider, "de fournisseur moteur")?,
+                    device: support_identifier(&engine.device, "de périphérique moteur")?,
+                    dtype: support_identifier(&engine.dtype, "de précision moteur")?,
+                    reason_code: (!engine.available)
+                        .then(|| support_engine_reason_code(&engine.detail)),
+                })
+            })
+            .collect::<Result<Vec<_>, String>>()?
+    } else {
+        Vec::new()
+    };
+    let status = if !probe.available {
+        "unavailable"
+    } else if !engines.is_empty() && engines.iter().all(|engine| engine.available) {
+        "ready"
+    } else {
+        "degraded"
+    };
+    let created_at_unix_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|_| "horloge locale invalide pour le diagnostic expurgé".to_string())?
+        .as_millis();
+    let mut document = SupportDiagnosticDocument {
+        schema_version: 1,
+        document_type: "support-diagnostic",
+        created_at_unix_ms,
+        diagnostic_id: "0".repeat(64),
+        application: SupportDiagnosticApplication {
+            product: "raster-upscale",
+            app_version: support_identifier(env!("CARGO_PKG_VERSION"), "de version app")?,
+            runtime_version: probe
+                .version
+                .as_deref()
+                .map(|version| support_identifier(version, "de version runtime"))
+                .transpose()?,
+            runtime_source_class: support_runtime_source_class(probe.source.as_deref()),
+        },
+        platform: SupportDiagnosticPlatform {
+            os: support_operating_system(),
+            os_version: support_os_version(),
+            architecture: support_identifier(std::env::consts::ARCH, "d’architecture")?,
+            total_memory_bytes: probe.total_memory_bytes,
+        },
+        runtime: SupportDiagnosticRuntime {
+            core_available: probe.available,
+            status,
+            core_reason_code: (!probe.available).then(|| support_core_reason_code(&probe.detail)),
+            engines,
+        },
+        privacy: SupportDiagnosticPrivacy {
+            profile: "support-safe-v1",
+            status: "verified",
+            local_only: true,
+            inspection: "allowlist-and-string-scan",
+            excluded_fields: SUPPORT_DIAGNOSTIC_EXCLUDED_FIELDS,
+            omission_count: SUPPORT_DIAGNOSTIC_EXCLUDED_FIELDS.len(),
+            redaction_count: 0,
+        },
+    };
+    let identity_material = serde_json::to_vec(&document)
+        .map_err(|error| format!("identité du diagnostic expurgé invalide : {error}"))?;
+    document.diagnostic_id = hex::encode(Sha256::digest(identity_material));
+    let serialized = serde_json::to_value(&document)
+        .map_err(|error| format!("diagnostic expurgé invalide : {error}"))?;
+    assert_support_diagnostic_safe(&serialized)?;
+    Ok(document)
+}
+
+fn unsafe_support_string(value: &str) -> bool {
+    let lower = value.to_ascii_lowercase();
+    let windows_drive = value.as_bytes().get(1) == Some(&b':')
+        && value
+            .as_bytes()
+            .get(2)
+            .is_some_and(|character| matches!(character, b'\\' | b'/'));
+    value.starts_with('/')
+        || value.starts_with("\\\\")
+        || windows_drive
+        || lower.contains("/users/")
+        || lower.contains("\\users\\")
+        || lower.contains("bearer ")
+        || lower.contains("password=")
+        || lower.contains("secret=")
+        || lower.contains("token=")
+        || lower.contains("api_key=")
+        || lower.contains("access_key=")
+}
+
+fn assert_support_diagnostic_safe(value: &serde_json::Value) -> Result<(), String> {
+    match value {
+        serde_json::Value::String(text) if unsafe_support_string(text) => Err(
+            "le contrôle de confidentialité a bloqué une valeur sensible ; aucun fichier n’a été créé"
+                .into(),
+        ),
+        serde_json::Value::Array(values) => {
+            for value in values {
+                assert_support_diagnostic_safe(value)?;
+            }
+            Ok(())
+        }
+        serde_json::Value::Object(values) => {
+            for value in values.values() {
+                assert_support_diagnostic_safe(value)?;
+            }
+            Ok(())
+        }
+        _ => Ok(()),
+    }
+}
+
+fn write_support_diagnostic(
+    destination: &Path,
+    probe: &RuntimeProbe,
+) -> Result<SupportDiagnosticExport, String> {
+    if !destination.is_absolute()
+        || !destination
+            .extension()
+            .and_then(|value| value.to_str())
+            .is_some_and(|value| value.eq_ignore_ascii_case("json"))
+    {
+        return Err("le diagnostic doit utiliser un chemin absolu terminé par .json".into());
+    }
+    let file_name = destination
+        .file_name()
+        .and_then(|value| value.to_str())
+        .ok_or_else(|| "nom de diagnostic non UTF-8".to_string())?
+        .to_string();
+    let parent = destination
+        .parent()
+        .ok_or_else(|| "dossier du diagnostic absent".to_string())?
+        .canonicalize()
+        .map_err(|error| format!("dossier du diagnostic inaccessible : {error}"))?;
+    if !parent.is_dir() {
+        return Err("la destination du diagnostic n’est pas un dossier".into());
+    }
+    let destination = parent.join(&file_name);
+    if let Ok(metadata) = fs::symlink_metadata(&destination) {
+        if metadata.file_type().is_symlink() {
+            return Err("le diagnostic ne peut pas remplacer un lien symbolique".into());
+        }
+        if !metadata.is_file() {
+            return Err("la destination du diagnostic n’est pas un fichier".into());
+        }
+    }
+    let document = build_support_diagnostic(probe)?;
+    let mut bytes = serde_json::to_vec_pretty(&document)
+        .map_err(|error| format!("sérialisation du diagnostic interrompue : {error}"))?;
+    bytes.push(b'\n');
+    if bytes.len() > MAX_SUPPORT_DIAGNOSTIC_BYTES {
+        return Err("le diagnostic expurgé dépasse la limite locale de 64 Ko".into());
+    }
+    let serialized = serde_json::from_slice(&bytes)
+        .map_err(|error| format!("relecture du diagnostic impossible : {error}"))?;
+    assert_support_diagnostic_safe(&serialized)?;
+
+    let mut temporary = None;
+    let mut temporary_file = None;
+    for attempt in 0..100_u8 {
+        let path = parent.join(format!(
+            ".raster-upscale-support-{}-{attempt}.tmp",
+            std::process::id()
+        ));
+        match OpenOptions::new().write(true).create_new(true).open(&path) {
+            Ok(file) => {
+                temporary = Some(path);
+                temporary_file = Some(file);
+                break;
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(error) => {
+                return Err(format!(
+                    "impossible de préparer le diagnostic expurgé : {error}"
+                ));
+            }
+        }
+    }
+    let temporary =
+        temporary.ok_or_else(|| "aucun nom temporaire de diagnostic disponible".to_string())?;
+    let mut file =
+        temporary_file.ok_or_else(|| "fichier temporaire de diagnostic absent".to_string())?;
+    if let Err(error) = file.write_all(&bytes).and_then(|_| file.sync_all()) {
+        let _ = fs::remove_file(&temporary);
+        return Err(format!(
+            "écriture du diagnostic expurgé interrompue : {error}"
+        ));
+    }
+    drop(file);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if let Err(error) = fs::set_permissions(&temporary, fs::Permissions::from_mode(0o600)) {
+            let _ = fs::remove_file(&temporary);
+            return Err(format!("permissions du diagnostic invalides : {error}"));
+        }
+    }
+    if let Err(error) = fs::rename(&temporary, &destination) {
+        let _ = fs::remove_file(&temporary);
+        return Err(format!(
+            "impossible de finaliser le diagnostic expurgé : {error}"
+        ));
+    }
+    let canonical = destination
+        .canonicalize()
+        .map_err(|error| format!("diagnostic créé mais inaccessible : {error}"))?;
+    Ok(SupportDiagnosticExport {
+        path: canonical.display().to_string(),
+        file_name,
+        diagnostic_id: document.diagnostic_id,
+        privacy_profile: document.privacy.profile,
+        omitted_field_count: document.privacy.omission_count,
     })
 }
 
@@ -2660,6 +3050,32 @@ pub async fn export_upscale_recipe(
 }
 
 #[tauri::command]
+pub async fn export_support_diagnostic(
+    app: tauri::AppHandle,
+) -> Result<Option<SupportDiagnosticExport>, String> {
+    let selected = app
+        .dialog()
+        .file()
+        .set_title("Exporter un diagnostic expurgé")
+        .set_file_name("raster-upscale-diagnostic.json")
+        .add_filter("Diagnostic Raster Upscale", &["json"])
+        .blocking_save_file();
+    let Some(selected) = selected else {
+        return Ok(None);
+    };
+    let path = selected
+        .into_path()
+        .map_err(|error| format!("destination de diagnostic invalide : {error}"))?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let probe = build_runtime_probe();
+        write_support_diagnostic(&path, &probe)
+    })
+    .await
+    .map_err(|error| format!("export du diagnostic interrompu : {error}"))?
+    .map(Some)
+}
+
+#[tauri::command]
 pub fn reveal_output(path: String) -> Result<(), String> {
     let (canonical, _, _) = canonical_image(&path)?;
     #[cfg(target_os = "macos")]
@@ -3192,6 +3608,146 @@ mod tests {
     #[cfg(target_os = "macos")]
     fn reads_the_mac_unified_memory_capacity() {
         assert!(host_total_memory_bytes().is_some_and(|bytes| bytes > 1_000_000_000));
+    }
+
+    fn support_test_probe() -> RuntimeProbe {
+        RuntimeProbe {
+            available: true,
+            version: Some("0.5.0".into()),
+            interpreter: Some("/Users/alice/private/.venv/bin/python".into()),
+            source: Some("RASTER_UPSCALE_PYTHON".into()),
+            total_memory_bytes: Some(32 * 1024 * 1024 * 1024),
+            detail: "token=top-secret /Users/alice/private".into(),
+            engines: vec![
+                UpscaleEngineProbe {
+                    engine_id: LANCZOS_ENGINE_ID.into(),
+                    label: "Fidèle · Lanczos".into(),
+                    available: true,
+                    experimental: false,
+                    runtime_id: "pillow-lanczos".into(),
+                    provider: "pillow-cpu".into(),
+                    device: "cpu".into(),
+                    dtype: "uint8".into(),
+                    detail: "CPU via /Users/alice/private".into(),
+                },
+                UpscaleEngineProbe {
+                    engine_id: MFLUX_ENGINE_ID.into(),
+                    label: "Détails IA · MLX".into(),
+                    available: false,
+                    experimental: true,
+                    runtime_id: "mflux-seedvr2".into(),
+                    provider: "mlx-metal".into(),
+                    device: "mlx".into(),
+                    dtype: "fp16-q8".into(),
+                    detail: "runtime MLX absent dans /Users/alice/private".into(),
+                },
+            ],
+        }
+    }
+
+    #[test]
+    fn builds_a_share_safe_allowlisted_support_diagnostic() {
+        let document = build_support_diagnostic(&support_test_probe()).unwrap();
+        let serialized = serde_json::to_string_pretty(&document).unwrap();
+
+        assert_eq!(document.schema_version, 1);
+        assert_eq!(document.document_type, "support-diagnostic");
+        assert_eq!(
+            document.application.runtime_source_class,
+            "configured-environment"
+        );
+        assert_eq!(document.runtime.status, "degraded");
+        assert_eq!(
+            document.runtime.engines[1].reason_code,
+            Some("optional-runtime-missing")
+        );
+        assert_eq!(document.privacy.status, "verified");
+        assert_eq!(document.diagnostic_id.len(), 64);
+        assert!(!serialized.contains("/Users/alice"));
+        assert!(!serialized.contains("top-secret"));
+        assert!(!serialized.contains("interpreter"));
+        assert!(!serialized.contains("\"detail\":"));
+    }
+
+    #[test]
+    fn fails_closed_when_an_allowlisted_support_value_is_unsafe() {
+        let mut probe = support_test_probe();
+        probe.engines[0].engine_id = "/Users/alice/private".into();
+
+        assert!(
+            build_support_diagnostic(&probe)
+                .unwrap_err()
+                .contains("non partageable")
+        );
+    }
+
+    #[test]
+    fn exports_a_coded_diagnostic_when_the_core_runtime_is_unavailable() {
+        let probe = RuntimeProbe {
+            available: false,
+            version: None,
+            interpreter: None,
+            source: None,
+            total_memory_bytes: Some(16 * 1024 * 1024 * 1024),
+            detail: "interpréteur configuré introuvable : /Users/alice/private".into(),
+            engines: Vec::new(),
+        };
+
+        let document = build_support_diagnostic(&probe).unwrap();
+        let serialized = serde_json::to_string(&document).unwrap();
+
+        assert!(!document.runtime.core_available);
+        assert_eq!(document.runtime.status, "unavailable");
+        assert_eq!(
+            document.runtime.core_reason_code,
+            Some("configured-runtime-missing")
+        );
+        assert!(document.runtime.engines.is_empty());
+        assert!(!serialized.contains("/Users/alice"));
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn writes_support_diagnostics_atomically_with_private_permissions() {
+        use std::os::unix::fs::{PermissionsExt, symlink};
+
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = env::temp_dir().join(format!("raster-upscale-support-{nonce}"));
+        fs::create_dir_all(&root).unwrap();
+        let destination = root.join("diagnostic.json");
+
+        let exported = write_support_diagnostic(&destination, &support_test_probe()).unwrap();
+        let payload: serde_json::Value =
+            serde_json::from_slice(&fs::read(&destination).unwrap()).unwrap();
+
+        assert_eq!(exported.file_name, "diagnostic.json");
+        assert_eq!(payload["diagnostic_id"], exported.diagnostic_id);
+        assert_eq!(payload["privacy"]["status"], "verified");
+        assert_eq!(
+            fs::metadata(&destination).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
+        assert!(fs::read_dir(&root).unwrap().all(|entry| {
+            !entry
+                .unwrap()
+                .file_name()
+                .to_string_lossy()
+                .ends_with(".tmp")
+        }));
+
+        fs::remove_file(&destination).unwrap();
+        let target = root.join("target.json");
+        fs::write(&target, b"{}").unwrap();
+        symlink(&target, &destination).unwrap();
+        assert!(
+            write_support_diagnostic(&destination, &support_test_probe())
+                .unwrap_err()
+                .contains("lien symbolique")
+        );
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

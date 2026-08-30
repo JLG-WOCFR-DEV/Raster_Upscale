@@ -68,6 +68,14 @@ test("prepares an image through the practical upscale surface", async ({ page })
   await expect(page.getByText("Moteur exact", { exact: true })).toBeVisible();
   await page.getByText("Diagnostic local", { exact: true }).click();
   await expect(page.getByText("Le traitement réel s’exécute dans l’app macOS.")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Exporter un diagnostic expurgé…" }),
+  ).toBeDisabled();
+  await expect(
+    page
+      .getByRole("region", { name: "Diagnostic support expurgé" })
+      .getByText(/Disponible dans l’app macOS/),
+  ).toBeVisible();
   const resourcePreflight = page.getByRole("region", {
     name: "Préflight des ressources de ce Mac",
   });
@@ -83,6 +91,104 @@ test("prepares an image through the practical upscale surface", async ({ page })
   await page.getByRole("button", { name: "JPEG", exact: true }).click();
   await expect(page.getByText("output-preview-upscaled-4x.jpg")).toBeVisible();
   await expect(page.getByText("Le traitement réel est disponible dans l’app macOS.")).toBeVisible();
+});
+
+test("exports a redacted local support diagnostic with retryable privacy states", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.localStorage.setItem("raster-upscale:first-run-guide:v1", "completed");
+    let exportAttempt = 0;
+    Object.defineProperty(window, "__TAURI_INTERNALS__", {
+      configurable: true,
+      value: {
+        metadata: {
+          currentWindow: { label: "main" },
+          currentWebview: { label: "main" },
+        },
+        convertFileSrc: (path: string) => path,
+        transformCallback: () => 1,
+        unregisterCallback: () => {},
+        invoke: async (command: string) => {
+          if (command === "probe_upscale_runtime") {
+            return {
+              available: true,
+              version: "0.5.0-test",
+              interpreter: "/Users/alice/private/.venv/bin/python",
+              source: "environnement du projet",
+              totalMemoryBytes: 32 * 1024 ** 3,
+              detail: "Runtime local simulé.",
+              engines: [
+                {
+                  engineId: "lanczos",
+                  label: "Fidèle · Lanczos",
+                  available: true,
+                  experimental: false,
+                  runtimeId: "pillow-lanczos",
+                  provider: "pillow-cpu",
+                  device: "cpu",
+                  dtype: "uint8",
+                  detail: "CPU local.",
+                },
+              ],
+            };
+          }
+          if (command === "export_support_diagnostic") {
+            exportAttempt += 1;
+            await new Promise((resolve) => window.setTimeout(resolve, 500));
+            if (exportAttempt === 1) {
+              throw new Error(
+                "Le contrôle de confidentialité a bloqué une valeur sensible ; aucun fichier n’a été créé.",
+              );
+            }
+            return {
+              path: "/Users/alice/private/raster-upscale-diagnostic.json",
+              fileName: "raster-upscale-diagnostic.json",
+              diagnosticId: "a".repeat(64),
+              privacyProfile: "support-safe-v1",
+              omittedFieldCount: 8,
+            };
+          }
+          if (command === "plugin:event|listen") return 1;
+          if (command === "plugin:event|unlisten") return null;
+          throw new Error(`Commande Tauri inattendue : ${command}`);
+        },
+      },
+    });
+    Object.defineProperty(window, "__TAURI_EVENT_PLUGIN_INTERNALS__", {
+      configurable: true,
+      value: { unregisterListener: () => {} },
+    });
+  });
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Lab", exact: true }).click();
+  await page.getByText("Diagnostic local", { exact: true }).click();
+
+  const diagnostic = page.getByRole("region", { name: "Diagnostic support expurgé" });
+  await expect(diagnostic.getByText("support-safe-v1", { exact: true })).toBeVisible();
+  await expect(diagnostic.getByText(/Images, chemins, nom de machine/)).toBeVisible();
+  await expect(diagnostic.getByText(/Rien n’est envoyé ni ajouté aux preuves/)).toBeVisible();
+  const exportButton = diagnostic.getByRole("button", {
+    name: "Exporter un diagnostic expurgé…",
+  });
+
+  await exportButton.click();
+  await expect(exportButton).toHaveAttribute("aria-busy", "true");
+  await expect(diagnostic.getByText("Création et contrôle du diagnostic expurgé…")).toBeVisible();
+  await expect(diagnostic.locator("[data-activity-spinner='true']")).toBeVisible();
+  await expect(
+    diagnostic.getByText(/Diagnostic non créé : Le contrôle de confidentialité/),
+  ).toBeVisible();
+  await expect(diagnostic.getByText(/Vous pouvez réessayer/)).toBeVisible();
+
+  await exportButton.click();
+  await expect(
+    diagnostic.getByText(
+      /Diagnostic créé localement : raster-upscale-diagnostic.json · ID a{12}… · 8 catégories exclues/,
+    ),
+  ).toBeVisible();
+  await expect(diagnostic.getByText(/\/Users\/alice\/private/)).toBeHidden();
 });
 
 test("keeps two local versions and compares the same relative zone", async ({ page }) => {

@@ -321,7 +321,12 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
       </output>
 
       {workspaceMode === "lab" || (tauri && runtime.status === "unavailable") ? (
-        <RuntimeDiagnostic canRetry={tauri} onRetry={retryRuntime} runtime={runtime} />
+        <RuntimeDiagnostic
+          canExport={tauri}
+          canRetry={tauri}
+          onRetry={retryRuntime}
+          runtime={runtime}
+        />
       ) : null}
 
       {error ? (

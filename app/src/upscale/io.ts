@@ -5,6 +5,7 @@ import type { ComparisonPreview } from "./comparisonPreviews";
 import type {
   PreparedImage,
   RuntimeProbe,
+  SupportDiagnosticExport,
   UpscaleBatchRequest,
   UpscaleBatchResult,
   UpscaleInspection,
@@ -120,6 +121,10 @@ export async function exportUpscaleRecipe(
   domain: UpscaleRecipeSummary["domain"],
 ): Promise<UpscaleRecipeSummary | null> {
   return invoke<UpscaleRecipeSummary | null>("export_upscale_recipe", { engineId, domain });
+}
+
+export async function exportSupportDiagnostic(): Promise<SupportDiagnosticExport | null> {
+  return invoke<SupportDiagnosticExport | null>("export_support_diagnostic");
 }
 
 export async function prepareComparisonPreviews(paths: string[]): Promise<ComparisonPreview[]> {

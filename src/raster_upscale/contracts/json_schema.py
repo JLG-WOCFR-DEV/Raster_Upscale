@@ -41,6 +41,7 @@ from raster_upscale.models.readiness import ModelReadiness
 from raster_upscale.postprocess.schema import PostprocessDiagnosticRecord
 from raster_upscale.recipes.schema import UpscaleRecipe
 from raster_upscale.runs.schema import RunRecord
+from raster_upscale.support.schema import SupportDiagnosticRecord
 
 _SCHEMA_BASE = "https://raster-upscale.local/schemas"
 
@@ -78,6 +79,7 @@ def exported_json_schemas() -> dict[str, dict[str, Any]]:
         "user-batch-v5.schema.json": BatchRecord,
         "degradation-distribution-spec-v1.schema.json": DegradationDistributionSpec,
         "upscale-recipe-v1.schema.json": UpscaleRecipe,
+        "support-diagnostic-v1.schema.json": SupportDiagnosticRecord,
         "metric-catalog-v1.schema.json": MetricCatalog,
     }
     schemas: dict[str, dict[str, Any]] = {}
