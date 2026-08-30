@@ -5,14 +5,15 @@ use std::env;
 #[cfg(target_os = "macos")]
 use std::ffi::CString;
 use std::ffi::OsString;
-use std::fs;
-use std::io::{BufRead, BufReader, Read};
+use std::fs::{self, OpenOptions};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 use tauri::{Manager, State, ipc::Channel};
+use tauri_plugin_dialog::DialogExt;
 
 const SUPPORTED_IMAGE_EXTENSIONS: &[&str] = &["bmp", "jpeg", "jpg", "png", "tif", "tiff", "webp"];
 const SUPPORTED_OUTPUT_FORMATS: &[&str] = &["jpeg", "png", "tiff", "webp"];
@@ -21,6 +22,9 @@ const LANCZOS_ENGINE_ID: &str = "lanczos";
 const MFLUX_ENGINE_ID: &str = "mflux-seedvr2-3b";
 const MAX_BATCH_IMAGES: usize = 200;
 const RUNTIME_PROBE_TIMEOUT: Duration = Duration::from_secs(20);
+const MAX_COMPARISON_EXPORT_BYTES: usize = 48 * 1024 * 1024;
+const MAX_COMPARISON_IMAGE_BYTES: u64 = 64 * 1024 * 1024;
+const PNG_SIGNATURE: &[u8; 8] = b"\x89PNG\r\n\x1a\n";
 
 #[derive(Debug, Default)]
 struct ActiveUpscale {
@@ -2385,6 +2389,141 @@ pub fn reveal_output(path: String) -> Result<(), String> {
     }
 }
 
+fn validated_comparison_export_name(value: &str) -> Result<String, String> {
+    let candidate = Path::new(value);
+    if value.is_empty()
+        || value.len() > 128
+        || candidate.components().count() != 1
+        || candidate.file_name().and_then(|name| name.to_str()) != Some(value)
+    {
+        return Err("nom d’export PNG invalide".into());
+    }
+    if !candidate
+        .extension()
+        .and_then(|extension| extension.to_str())
+        .is_some_and(|extension| extension.eq_ignore_ascii_case("png"))
+    {
+        return Err("l’export comparatif doit utiliser l’extension .png".into());
+    }
+    Ok(value.to_string())
+}
+
+fn write_comparison_png(destination: &Path, png_bytes: &[u8]) -> Result<PathBuf, String> {
+    if png_bytes.len() < PNG_SIGNATURE.len() || !png_bytes.starts_with(PNG_SIGNATURE) {
+        return Err("la capture reçue n’est pas un PNG valide".into());
+    }
+    if png_bytes.len() > MAX_COMPARISON_EXPORT_BYTES {
+        return Err("la capture PNG dépasse la limite locale de 48 Mo".into());
+    }
+    if !destination.is_absolute() {
+        return Err("le chemin d’export doit être absolu".into());
+    }
+    let file_name = destination
+        .file_name()
+        .ok_or_else(|| "nom de fichier d’export absent".to_string())?;
+    let parent = destination
+        .parent()
+        .ok_or_else(|| "dossier d’export absent".to_string())?
+        .canonicalize()
+        .map_err(|error| format!("dossier d’export inaccessible : {error}"))?;
+    if !parent.is_dir() {
+        return Err("la destination de l’export n’est pas un dossier".into());
+    }
+    let destination = parent.join(file_name);
+    if let Ok(metadata) = fs::symlink_metadata(&destination) {
+        if metadata.file_type().is_symlink() {
+            return Err("l’export ne peut pas remplacer un lien symbolique".into());
+        }
+        if !metadata.is_file() {
+            return Err("la destination de l’export n’est pas un fichier".into());
+        }
+    }
+
+    let mut temporary = None;
+    let mut temporary_file = None;
+    for attempt in 0..100_u8 {
+        let path = parent.join(format!(
+            ".raster-upscale-export-{}-{attempt}.tmp",
+            std::process::id()
+        ));
+        match OpenOptions::new().write(true).create_new(true).open(&path) {
+            Ok(file) => {
+                temporary = Some(path);
+                temporary_file = Some(file);
+                break;
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(error) => return Err(format!("impossible de préparer l’export PNG : {error}")),
+        }
+    }
+    let temporary =
+        temporary.ok_or_else(|| "aucun nom temporaire d’export disponible".to_string())?;
+    let mut file =
+        temporary_file.ok_or_else(|| "fichier temporaire d’export absent".to_string())?;
+    if let Err(error) = file.write_all(png_bytes).and_then(|_| file.sync_all()) {
+        let _ = fs::remove_file(&temporary);
+        return Err(format!("écriture de l’export PNG interrompue : {error}"));
+    }
+    drop(file);
+    if let Err(error) = fs::rename(&temporary, &destination) {
+        let _ = fs::remove_file(&temporary);
+        return Err(format!("impossible de finaliser l’export PNG : {error}"));
+    }
+    destination
+        .canonicalize()
+        .map_err(|error| format!("export PNG créé mais inaccessible : {error}"))
+}
+
+#[tauri::command]
+pub fn read_comparison_image(
+    path: String,
+    app: tauri::AppHandle,
+) -> Result<tauri::ipc::Response, String> {
+    let (canonical, _, metadata) = canonical_image(&path)?;
+    if !app.asset_protocol_scope().is_allowed(&canonical) {
+        return Err("l’image comparative ne fait pas partie des aperçus autorisés".into());
+    }
+    if metadata.len() > MAX_COMPARISON_IMAGE_BYTES {
+        return Err("l’image comparative dépasse la limite locale de 64 Mo".into());
+    }
+    let bytes = fs::read(&canonical)
+        .map_err(|error| format!("image comparative locale illisible : {error}"))?;
+    Ok(tauri::ipc::Response::new(bytes))
+}
+
+#[tauri::command]
+pub async fn export_comparison_png(
+    suggested_name: String,
+    png_bytes: Vec<u8>,
+    app: tauri::AppHandle,
+) -> Result<Option<String>, String> {
+    let suggested_name = validated_comparison_export_name(&suggested_name)?;
+    if png_bytes.len() < PNG_SIGNATURE.len()
+        || !png_bytes.starts_with(PNG_SIGNATURE)
+        || png_bytes.len() > MAX_COMPARISON_EXPORT_BYTES
+    {
+        return Err("capture PNG invalide ou trop volumineuse".into());
+    }
+    let selected = app
+        .dialog()
+        .file()
+        .set_title("Exporter la vue comparative")
+        .set_file_name(suggested_name)
+        .add_filter("Image PNG", &["png"])
+        .blocking_save_file();
+    let Some(selected) = selected else {
+        return Ok(None);
+    };
+    let path = selected
+        .into_path()
+        .map_err(|error| format!("destination d’export invalide : {error}"))?;
+    let written =
+        tauri::async_runtime::spawn_blocking(move || write_comparison_png(&path, &png_bytes))
+            .await
+            .map_err(|error| format!("export PNG interrompu : {error}"))??;
+    Ok(Some(written.display().to_string()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2435,6 +2574,36 @@ mod tests {
         assert!(image_extension(Path::new("notes.txt")).is_err());
         assert_eq!(validated_output_format("WebP").unwrap(), "webp");
         assert!(validated_output_format("gif").is_err());
+    }
+
+    #[test]
+    fn validates_and_writes_only_bounded_png_comparison_exports() {
+        assert_eq!(
+            validated_comparison_export_name("affiche-comparaison.png").unwrap(),
+            "affiche-comparaison.png"
+        );
+        assert!(validated_comparison_export_name("../ailleurs.png").is_err());
+        assert!(validated_comparison_export_name("capture.jpg").is_err());
+
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = env::temp_dir().join(format!("raster-upscale-export-{nonce}"));
+        fs::create_dir_all(&root).unwrap();
+        let destination = root.join("comparaison.png");
+        let bytes = PNG_SIGNATURE
+            .iter()
+            .copied()
+            .chain([0, 0, 0, 0])
+            .collect::<Vec<_>>();
+        assert_eq!(
+            write_comparison_png(&destination, &bytes).unwrap(),
+            destination.canonicalize().unwrap()
+        );
+        assert_eq!(fs::read(&destination).unwrap(), bytes);
+        assert!(write_comparison_png(&root.join("fausse.png"), b"not-png").is_err());
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

@@ -13,6 +13,8 @@ pub fn run() {
             upscale::run_upscale_batch,
             upscale::inspect_upscale_batch,
             upscale::inspect_upscale_run,
+            upscale::read_comparison_image,
+            upscale::export_comparison_png,
             upscale::pause_upscale,
             upscale::cancel_upscale,
             upscale::reveal_output,

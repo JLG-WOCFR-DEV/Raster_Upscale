@@ -2,10 +2,10 @@ import { Dialog } from "@base-ui/react/dialog";
 import * as stylex from "@stylexjs/stylex";
 import { GalleryHorizontal, X } from "lucide-react";
 import {
-  type ReactNode,
   type RefObject,
   type UIEvent,
   useCallback,
+  useEffect,
   useId,
   useRef,
   useState,
@@ -13,60 +13,14 @@ import {
 
 import type { WorkspaceMode } from "../workspaceMode";
 import { MAX_NAMED_COMPARISON_ROIS, type NamedComparisonRoi } from "./comparisonRois";
-import { fileName, formatDuration } from "./format";
+import { ComparisonDisplayControls, ComparisonExportControl } from "./ComparisonDisplayControls";
+import type { ComparisonDisplayMode } from "./comparisonExport";
 import { NamedRoiShelf, NamedRoiTrigger } from "./NamedComparisonRoiControls";
-import { presetLabelForRecipe } from "./presets";
 import type { UpscaleVariant } from "./types";
-import { useDragToPan } from "./useDragToPan";
+import { useComparisonExport } from "./useComparisonExport";
 import { useNamedComparisonRois } from "./useNamedComparisonRois";
+import { VariantComparisonPane } from "./VariantComparisonPane";
 import { variantComparisonStyles as styles } from "./variantComparisonStyles";
-
-function technicalLabel(variant: UpscaleVariant): string {
-  const runtime = variant.result.runtime;
-  return [runtime.runtimeId ?? runtime.provider ?? "runtime local", runtime.device]
-    .filter(Boolean)
-    .join(" · ");
-}
-
-function formatMetricValue(value: number): string {
-  const absolute = Math.abs(value);
-  if ((absolute > 0 && absolute < 0.0001) || absolute >= 100_000) {
-    return value.toExponential(3);
-  }
-  return value.toLocaleString("fr-FR", { maximumFractionDigits: 6 });
-}
-
-function VariantViewport({
-  children,
-  hintId,
-  index,
-  onScroll,
-  viewportRef,
-}: {
-  children: ReactNode;
-  hintId: string;
-  index: number;
-  onScroll: (event: UIEvent<HTMLElement>) => void;
-  viewportRef: (element: HTMLElement | null) => void;
-}) {
-  const { dragging, panProps } = useDragToPan({ enabled: true });
-  return (
-    <section
-      ref={viewportRef}
-      {...stylex.props(
-        styles.imageViewport,
-        styles.pannableViewport,
-        dragging && styles.draggingViewport,
-      )}
-      {...panProps}
-      aria-label={`Déplacer la version ${index + 1}`}
-      aria-describedby={hintId}
-      onScroll={onScroll}
-    >
-      {children}
-    </section>
-  );
-}
 
 export function VariantComparisonDialog({
   namedRois,
@@ -90,9 +44,24 @@ export function VariantComparisonDialog({
   const closeButton = useRef<HTMLButtonElement>(null);
   const viewports = useRef<Array<HTMLElement | null>>([]);
   const syncingScroll = useRef(false);
+  const [displayMode, setDisplayMode] = useState<ComparisonDisplayMode>("versions");
   const [zoom, setZoom] = useState(100);
   const zoomId = useId();
   const panHintId = useId();
+  const comparisonVariants = variants.slice(0, 4);
+  const {
+    attachDifferenceReference,
+    attachImage,
+    exportCurrentView,
+    exportState,
+    resetExportState,
+  } = useComparisonExport({
+    mode: displayMode,
+    sourceFileName,
+    variants: comparisonVariants,
+    viewports,
+    zoom,
+  });
   const {
     activeRoiId,
     applyNamedRoi,
@@ -122,9 +91,14 @@ export function VariantComparisonDialog({
     zoom,
   });
 
+  useEffect(() => {
+    resetExportState();
+  }, [displayMode, resetExportState, zoom]);
+
   const synchronizeScroll = useCallback(
     (event: UIEvent<HTMLElement>, sourceIndex: number) => {
       markFreeNavigation();
+      resetExportState();
       if (syncingScroll.current) return;
       const source = event.currentTarget;
       const sourceMaxX = source.scrollWidth - source.clientWidth;
@@ -141,11 +115,10 @@ export function VariantComparisonDialog({
         syncingScroll.current = false;
       });
     },
-    [markFreeNavigation],
+    [markFreeNavigation, resetExportState],
   );
 
   if (!trigger || variants.length < 2) return null;
-  const comparisonVariants = variants.slice(0, 4);
   const gridStyle =
     comparisonVariants.length === 2
       ? styles.twoPaneGrid
@@ -192,10 +165,13 @@ export function VariantComparisonDialog({
 
             <div {...stylex.props(styles.toolbar)}>
               <div {...stylex.props(styles.toolbarGuidance)}>
-                <span {...stylex.props(styles.syncNote)}>Zone commune</span>
-                <span id={panHintId} {...stylex.props(styles.panHint)}>
-                  Glisser l’image · Espace + glisser
-                </span>
+                <ComparisonDisplayControls mode={displayMode} onModeChange={setDisplayMode} />
+                <div {...stylex.props(styles.panGuidance)}>
+                  <span {...stylex.props(styles.syncNote)}>Zone commune</span>
+                  <span id={panHintId} {...stylex.props(styles.panHint)}>
+                    Glisser l’image · Espace + glisser
+                  </span>
+                </div>
               </div>
               <div {...stylex.props(styles.toolbarActions)}>
                 <NamedRoiTrigger
@@ -203,6 +179,7 @@ export function VariantComparisonDialog({
                   onBeginNaming={beginNaming}
                   triggerRef={attachNameTrigger}
                 />
+                <ComparisonExportControl state={exportState} onExport={exportCurrentView} />
                 <div {...stylex.props(styles.zoomControl)}>
                   <label htmlFor={zoomId}>Zoom</label>
                   <input
@@ -243,76 +220,33 @@ export function VariantComparisonDialog({
 
             <div {...stylex.props(styles.body)}>
               <div {...stylex.props(styles.grid, gridStyle)}>
-                {comparisonVariants.map((variant, index) => {
-                  const result = variant.result;
-                  const metricRows = Object.entries(result.qualityMetrics).sort(([left], [right]) =>
-                    left.localeCompare(right),
-                  );
-                  return (
-                    <figure key={result.runId} {...stylex.props(styles.pane)}>
-                      <figcaption {...stylex.props(styles.caption)}>
-                        <span {...stylex.props(styles.variantName)}>
-                          Version {index + 1} ·{" "}
-                          {presetLabelForRecipe(result.engineId, result.domain)}
-                        </span>
-                        <span {...stylex.props(styles.variantMeta)}>
-                          {result.scale}× · {result.outputWidth} × {result.outputHeight} px ·{" "}
-                          {formatDuration(result.durationMs)}
-                        </span>
-                        <span {...stylex.props(styles.variantRuntime)}>
-                          {technicalLabel(variant)}
-                        </span>
-                      </figcaption>
-                      <VariantViewport
-                        viewportRef={(element) => {
-                          viewports.current[index] = element;
-                        }}
-                        index={index}
-                        hintId={panHintId}
-                        onScroll={(event) => synchronizeScroll(event, index)}
-                      >
-                        <div {...stylex.props(styles.imagePlane)} style={{ width: `${zoom}%` }}>
-                          <img
-                            {...stylex.props(styles.image)}
-                            src={variant.previewUrl}
-                            alt={`Version ${index + 1} : ${fileName(result.outputPath)}`}
-                            draggable={false}
-                          />
-                        </div>
-                      </VariantViewport>
-                      {workspaceMode === "lab" ? (
-                        <details {...stylex.props(styles.qualityDetails)}>
-                          <summary {...stylex.props(styles.qualitySummary)}>
-                            Axes bruts enregistrés · {metricRows.length || "aucun"}
-                          </summary>
-                          {metricRows.length ? (
-                            <dl {...stylex.props(styles.qualityList)}>
-                              {metricRows.map(([name, value]) => (
-                                <div key={name} {...stylex.props(styles.qualityRow)}>
-                                  <dt {...stylex.props(styles.qualityTerm)}>{name}</dt>
-                                  <dd {...stylex.props(styles.qualityValue)}>
-                                    {formatMetricValue(value)}
-                                  </dd>
-                                </div>
-                              ))}
-                            </dl>
-                          ) : (
-                            <p {...stylex.props(styles.qualityEmpty)}>
-                              Aucun axe scalaire n’a été calculé pour ce run.
-                            </p>
-                          )}
-                        </details>
-                      ) : null}
-                    </figure>
-                  );
-                })}
+                {comparisonVariants.map((variant, index) => (
+                  <VariantComparisonPane
+                    key={variant.result.runId}
+                    attachDifferenceReference={attachDifferenceReference}
+                    attachImage={attachImage}
+                    hintId={panHintId}
+                    index={index}
+                    mode={displayMode}
+                    onScroll={(event) => synchronizeScroll(event, index)}
+                    referenceVariant={comparisonVariants[0]}
+                    variant={variant}
+                    viewportRef={(element) => {
+                      viewports.current[index] = element;
+                    }}
+                    workspaceMode={workspaceMode}
+                    zoom={zoom}
+                  />
+                ))}
               </div>
             </div>
 
             <footer {...stylex.props(styles.footer)}>
               <p {...stylex.props(styles.footerNote)}>
-                Comparaison visuelle locale. Les axes du Lab restent séparés, sans score global. Les
-                temps et la mémoire sont propres à ce Mac, jamais une équivalence avec un GPU
+                {displayMode === "differences"
+                  ? "Les différences RVB comparent le rendu écran à la version 1. Ce n’est ni un score qualité ni une mesure de performance. "
+                  : "Comparaison visuelle locale. Les axes du Lab restent séparés, sans score global. "}
+                Les temps et la mémoire sont propres à ce Mac, jamais une équivalence avec un GPU
                 NVIDIA.
               </p>
               <Dialog.Close {...stylex.props(styles.footerClose)}>Fermer</Dialog.Close>

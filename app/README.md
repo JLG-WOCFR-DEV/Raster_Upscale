@@ -12,7 +12,12 @@ le journal de preuve. Jusqu’à quatre versions successives de la source active
 dans un index local : une grille compare leurs sorties sur la même zone relative avec zoom et pan
 synchronisés, par glisser direct ou `Espace + glisser` comme dans les outils d’image de macOS,
 avec jusqu’à huit zones nommées qui rappellent leur centre relatif et leur zoom, tout en gardant
-moteur, profil, dimensions et runtime visibles par version. Après
+moteur, profil, dimensions et runtime visibles par version. Le mode `Différences` compose chaque
+candidat contre la version 1 avec l’opération RVB `difference` du rendu écran. Il sert à localiser
+un écart, pas à le classer. `Exporter la vue` capture les crops actuellement visibles, leur zoom,
+leurs légendes et identifiants de runs dans un PNG ; la destination est choisie dans la feuille
+Enregistrer de macOS et l’écriture est bornée à 48 Mo. L’export reste un aperçu d’interface séparé
+des preuves. Après
 redémarrage, l’écran relit chaque dossier de preuve, vérifie les empreintes de la source et du
 livrable, puis rouvre directement le comparateur. En mode `Lab`, chaque panneau peut déplier les
 axes qualité scalaires enregistrés ; ils restent séparés et ne deviennent jamais un score global. Trois
@@ -39,6 +44,8 @@ projection porte sur la plus grande image puisque le traitement est séquentiel.
 réseau n’est contacté. Les fichiers, preuves et le raccourci vers le dernier groupe de versions
 restent locaux. Les zones nommées sont des repères d’interface associés à ce raccourci ; elles ne
 modifient jamais les images ni les preuves. Oublier ce raccourci ne supprime aucun livrable ni aucune preuve.
+Le PNG comparatif est créé uniquement à l’emplacement choisi par l’utilisateur et n’est jamais
+ajouté silencieusement aux preuves.
 
 ## Prérequis macOS
 

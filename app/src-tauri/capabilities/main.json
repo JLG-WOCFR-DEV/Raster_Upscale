@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main-readonly",
-  "description": "Local image input, destination selection, and read-only evidence access explicitly granted by the user.",
+  "description": "Local image input, destination selection, user-chosen comparison export, and read-only evidence access.",
   "windows": ["main"],
   "platforms": ["macOS"],
   "permissions": [

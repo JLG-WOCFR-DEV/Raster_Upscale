@@ -106,7 +106,9 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
           args?: {
             options?: { directory?: boolean };
             path?: string;
+            pngBytes?: number[];
             request?: { scale?: 2 | 4; outputFormat?: string };
+            suggestedName?: string;
           },
         ) => {
           if (command === "probe_upscale_runtime") {
@@ -227,6 +229,19 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
               },
             };
           }
+          if (command === "read_comparison_image") {
+            return fetch(assetUrl).then((response) => response.arrayBuffer());
+          }
+          if (command === "export_comparison_png") {
+            window.localStorage.setItem(
+              "raster-upscale:last-export-test",
+              JSON.stringify({
+                pngSignature: args?.pngBytes?.slice(0, 8),
+                suggestedName: args?.suggestedName,
+              }),
+            );
+            return `/mock/output/${args?.suggestedName ?? "comparaison.png"}`;
+          }
           if (command === "plugin:event|listen") return 1;
           if (command === "plugin:event|unlisten") return null;
           throw new Error(`Commande Tauri inattendue : ${command}`);
@@ -290,12 +305,36 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
   await expect(
     dialog.getByText(/même zone relative, zoom et déplacement synchronisés/),
   ).toBeVisible();
-  await expect(dialog.getByRole("img", { name: /Version 1/ })).toBeVisible();
-  await expect(dialog.getByRole("img", { name: /Version 2/ })).toBeVisible();
-  await expect(dialog.getByText(/jamais une équivalence avec un GPU NVIDIA/)).toBeVisible();
   await expect(
     dialog.getByRole("button", { name: "Fermer la comparaison des versions" }),
   ).toBeFocused();
+  const displayMode = dialog.getByRole("group", { name: "Affichage de la comparaison" });
+  await expect(displayMode.getByRole("button", { name: "Versions" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await displayMode.getByRole("button", { name: "Différences" }).click();
+  await expect(dialog.getByText("Version 1 · Référence", { exact: true })).toBeVisible();
+  await expect(
+    dialog.getByText("Version 2 · Différence avec version 1", { exact: true }),
+  ).toBeVisible();
+  await expect(dialog.locator("[data-comparison-difference-layer='true']")).toHaveCount(1);
+  await dialog.getByRole("button", { name: "Exporter la vue comparative" }).click();
+  await expect(dialog.getByRole("status", { name: "État de l’export comparatif" })).toContainText(
+    "Vue PNG enregistrée : affiche-comparaison-differences.png",
+  );
+  expect(
+    await page.evaluate(() =>
+      JSON.parse(window.localStorage.getItem("raster-upscale:last-export-test") ?? "null"),
+    ),
+  ).toEqual({
+    pngSignature: [137, 80, 78, 71, 13, 10, 26, 10],
+    suggestedName: "affiche-comparaison-differences.png",
+  });
+  await displayMode.getByRole("button", { name: "Versions" }).click();
+  await expect(dialog.getByRole("img", { name: /Version 1/ })).toBeVisible();
+  await expect(dialog.getByRole("img", { name: /Version 2/ })).toBeVisible();
+  await expect(dialog.getByText(/jamais une équivalence avec un GPU NVIDIA/)).toBeVisible();
 
   const zoom = dialog.getByRole("slider", { name: "Zoom" });
   await zoom.fill("200");
