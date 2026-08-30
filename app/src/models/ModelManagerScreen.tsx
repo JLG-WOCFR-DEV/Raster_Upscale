@@ -6,7 +6,7 @@ import {
   CheckCircle2,
   CircleHelp,
   Database,
-  FolderInput,
+  Download,
   HardDrive,
   Info,
   PackageCheck,
@@ -40,6 +40,7 @@ import type {
   ModelLicenseSummary,
 } from "./types";
 import { useModelCatalog } from "./useModelCatalog";
+import { useModelAssetDownload } from "./useModelAssetDownload";
 import { useModelAssetInstall } from "./useModelAssetInstall";
 import { useModelRemoval } from "./useModelRemoval";
 import { useModelVerification, type ModelVerificationState } from "./useModelVerification";
@@ -249,18 +250,18 @@ function AssetList({
                 title={
                   installable && !actionsBusy
                     ? asset.state === "corrupt"
-                      ? "Remplacer cet asset par un fichier local dont le SHA-256 est conforme"
-                      : "Choisir un fichier local puis vérifier sa taille et son SHA-256"
+                      ? "Réparer cet asset par téléchargement reprenable ou depuis un fichier local"
+                      : "Télécharger cet asset ou choisir un fichier local, puis vérifier son SHA-256"
                     : actionsBusy
                       ? "Une autre opération locale est en cours"
                       : "Installation bloquée : empreinte, nom de fichier ou licence non résolus"
                 }
               >
-                <FolderInput aria-hidden="true" size={15} />
+                <Download aria-hidden="true" size={15} />
                 {installable
                   ? asset.state === "corrupt"
-                    ? "Réparer depuis un fichier…"
-                    : "Installer depuis un fichier…"
+                    ? "Réparer…"
+                    : "Installer…"
                   : "Installation bloquée"}
               </Button>
             ) : null}
@@ -495,9 +496,9 @@ function ModelInspector({
       <p {...stylex.props(styles.footerNote)}>
         <Info aria-hidden="true" size={16} />
         <span>
-          Aucun téléchargement réseau ni suppression implicite. L’installation manuelle exige un
-          fichier local, l’acceptation de sa licence et une empreinte conforme. Toute suppression
-          demande une confirmation distincte.
+          Le réseau n’est utilisé qu’après une action explicite pour acquérir un asset épinglé. Le
+          traitement des images reste local, chaque poids est vérifié avant publication et toute
+          suppression demande une confirmation distincte.
         </span>
       </p>
     </article>
@@ -521,6 +522,7 @@ export function ModelManagerScreen() {
   const { refresh, state } = useModelCatalog(tauri);
   const verification = useModelVerification(refresh);
   const installation = useModelAssetInstall(refresh);
+  const download = useModelAssetDownload(refresh);
   const removal = useModelRemoval(refresh);
   const [scope, setScope] = useState<ModelCatalogScope>("app");
   const [search, setSearch] = useState("");
@@ -531,8 +533,10 @@ export function ModelManagerScreen() {
   const busy = state.status === "loading";
   const showActivity = state.status === "loading" && state.showActivity;
   const installBusy = installation.state.status === "working";
+  const downloadBusy = download.state.status === "downloading";
   const removalBusy = removal.state.status === "removing";
-  const modelActionsBusy = verification.state.status === "verifying" || installBusy || removalBusy;
+  const modelActionsBusy =
+    verification.state.status === "verifying" || installBusy || downloadBusy || removalBusy;
   const models = useMemo(
     () => visibleModels(catalog?.models ?? [], scope, search),
     [catalog?.models, scope, search],
@@ -575,7 +579,7 @@ export function ModelManagerScreen() {
             Inventaire du cache et des manifestes sur ce Mac.
           </span>
           <span {...stylex.props(styles.localMeta)}>
-            Aucun téléchargement · aucune requête réseau
+            Traitement d’image local · réseau uniquement sur demande pour les poids
           </span>
         </div>
 
@@ -607,7 +611,7 @@ export function ModelManagerScreen() {
           </div>
           <ModelInspector
             catalogBusy={busy}
-            installBusy={installBusy}
+            installBusy={installBusy || downloadBusy}
             model={selected}
             modelActionsBusy={modelActionsBusy}
             onRequestInstall={(model, asset, trigger) =>
@@ -623,9 +627,12 @@ export function ModelManagerScreen() {
       {installTarget ? (
         <ModelAssetInstallDialog
           key={`${installTarget.model.id}:${installTarget.asset.id}`}
+          downloadState={download.state}
+          installState={installation.state}
+          onCancelDownload={() => void download.cancel()}
           onClose={() => setInstallTarget(null)}
+          onDownload={(request) => void download.download(request)}
           onInstall={(request) => void installation.install(request)}
-          state={installation.state}
           target={installTarget}
         />
       ) : null}

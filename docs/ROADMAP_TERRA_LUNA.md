@@ -250,7 +250,7 @@ locales simultanées. Une lecture partiellement invalide ne jette plus les image
 fichier refusé et sa raison restent visibles, avec un nouvel essai ciblé qui n’efface pas le travail
 déjà préparé.
 
-U5 est partiel au 30 août 2026 : l’écran macOS `Modèles` lit un inventaire natif borné,
+U5 est terminé au 30 août 2026 : l’écran macOS `Modèles` lit un inventaire natif borné,
 écarte les fixtures de protocole et sépare les deux moteurs réellement proposés dans l’app du
 catalogue de recherche du Lab. Il rend visibles l’état exact du runtime, les raisons d’un asset
 absent, corrompu ou non verrouillé, les licences par composant, la sérialisation, la confiance,
@@ -263,7 +263,10 @@ licence, taille, format et SHA-256 sont contrôlés avant publication atomique ;
 laissent le cache intact. Le même flux répare désormais un asset corrompu par remplacement atomique
 explicite. Une confirmation destructive séparée permet de retirer tous les assets locaux d’un modèle,
 sans toucher aux sources, résultats ou preuves, avec activité différée, erreur réessayable et inventaire
-actualisé. Seul le téléchargement/reprise avec progression en octets reste nécessaire avant de terminer U5.
+actualisé. Les deux assets SeedVR2 macOS peuvent aussi être téléchargés depuis leur révision Hugging
+Face épinglée avec licence explicite, progression en octets, ETA estimée, interruption SIGINT et
+reprise HTTP Range/ETag. Une limite dure, HTTPS jusque dans les redirections, taille, SHA-256 et scan
+Safetensors précèdent toute publication atomique ; une partie valide reste locale après interruption.
 
 U6 est terminé au 30 août 2026 : historique mono-image vérifié et reprise sans auto-run,
 recettes canoniques importables/exportables, diagnostic support `support-safe-v1` opt-in allowlisté,

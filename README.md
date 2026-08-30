@@ -74,11 +74,13 @@ ses preuves et ses SHA-256 avant de proposer sa réouverture ; aucun traitement 
 L’écran **Modèles** inspecte localement les manifestes, licences, assets, runtimes, tailles et
 espace du cache. Il distingue les moteurs utilisables dans l’app du catalogue de recherche du Lab ;
 « Vérifier les assets » recalcule les SHA-256 verrouillés et actualise uniquement le reçu local.
-Un asset manquant ou corrompu dont la licence est résolue peut être installé ou remplacé depuis un
-fichier `safetensors` déjà présent sur ce Mac, après acceptation explicite de la licence et contrôle
-taille/format/SHA-256. Le remplacement n’est publié qu’après validation complète. Les assets d’un
+Un asset macOS manquant ou corrompu dont la licence est résolue peut être téléchargé explicitement
+depuis sa révision épinglée, interrompu puis repris avec une progression en octets, ou installé
+depuis un fichier `safetensors` déjà présent sur ce Mac. Les deux chemins exigent l’acceptation de
+la licence et contrôlent taille, format et SHA-256 avant publication atomique. Les assets d’un
 modèle peuvent aussi être retirés du cache après une confirmation destructive distincte ; sources,
-résultats et preuves ne sont pas touchés. À ce stade, cet écran ne télécharge rien.
+résultats et preuves ne sont pas touchés. Le réseau n’est ouvert que par cette acquisition demandée ;
+le traitement des images et les preuves restent locaux.
 Le diagnostic Lab vérifie aussi un contrôleur Python local persistant par handshake JSONL v1.
 Chaque ligne est bornée à 64 Kio ; les traitements mono-image et la file d’attente passent par des
 requêtes/réponses privées bornées, et une disparition inattendue est détectée puis récupérée à la

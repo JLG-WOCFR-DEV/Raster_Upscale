@@ -1249,6 +1249,7 @@ fn pause_process(_pid: u32) -> Result<(), String> {
 fn run_python_streaming(
     controller: &DesktopController,
     interpreter: &Interpreter,
+    command: &str,
     arguments: &[String],
     environment: &[(OsString, OsString)],
     operation_id: &str,
@@ -1259,6 +1260,7 @@ fn run_python_streaming(
     let result = controller.execute(
         &interpreter.program,
         &interpreter_working_directory(interpreter),
+        command,
         arguments,
         environment,
         operation_id,
@@ -2187,6 +2189,79 @@ fn checked_model_installation(
         return Err("résultat d’installation locale contradictoire".into());
     }
     Ok(result)
+}
+
+fn model_asset_download_arguments(
+    model_id: &str,
+    asset_id: &str,
+    accepted_license: &str,
+    replace_existing: bool,
+) -> Result<Vec<String>, String> {
+    if model_id != MFLUX_ENGINE_ID || !matches!(asset_id, "seedvr2-transformer" | "seedvr2-vae") {
+        return Err("cet asset n’est pas téléchargeable par l’app macOS".into());
+    }
+    if accepted_license != "Apache-2.0" {
+        return Err("l’acceptation exacte de la licence Apache-2.0 est requise".into());
+    }
+    let mut arguments = vec![
+        "models".into(),
+        "fetch-asset".into(),
+        model_id.into(),
+        asset_id.into(),
+        "--accept-license".into(),
+        accepted_license.into(),
+    ];
+    if replace_existing {
+        arguments.push("--force".into());
+    }
+    arguments.extend(["--json".into(), "--progress".into(), "jsonl".into()]);
+    Ok(arguments)
+}
+
+fn download_model_asset_blocking(
+    model_id: &str,
+    asset_id: &str,
+    accepted_license: &str,
+    replace_existing: bool,
+    operation_id: String,
+    on_event: Channel<UpscaleProgressEvent>,
+    tasks: UpscaleTasks,
+    controller: DesktopController,
+    _task_guard: UpscaleTaskGuard,
+) -> Result<ModelAssetInstallationSnapshot, String> {
+    let arguments =
+        model_asset_download_arguments(model_id, asset_id, accepted_license, replace_existing)?;
+    let (interpreter, _) = resolve_runtime()?;
+    let output = run_python_streaming(
+        &controller,
+        &interpreter,
+        "models.fetch-asset",
+        &arguments,
+        &[],
+        &operation_id,
+        on_event,
+        &tasks,
+    )?;
+    let envelope: MachineEnvelope<ModelAssetInstallationSnapshot> =
+        parse_machine_envelope(&output)?;
+    if envelope.status != "succeeded" || !output.status.success() {
+        if let Some(error) = envelope.error {
+            return Err(format!("{} : {}", error.code, error.message));
+        }
+        let stderr = bounded_text(&output.stderr);
+        return Err(if stderr.is_empty() {
+            "le téléchargement local de l’asset a échoué sans détail".into()
+        } else {
+            stderr
+        });
+    }
+    checked_model_installation(
+        envelope
+            .result
+            .ok_or_else(|| "résultat du téléchargement local absent".to_string())?,
+        model_id,
+        asset_id,
+    )
 }
 
 fn install_local_model_asset_blocking(
@@ -3184,6 +3259,7 @@ fn run_upscale_blocking(
     let output = run_python_streaming(
         &controller,
         &interpreter,
+        "batch.run",
         &arguments,
         &environment,
         &operation_id,
@@ -3898,6 +3974,7 @@ fn run_upscale_batch_blocking(
     let output = run_python_streaming(
         &controller,
         &execution.interpreter,
+        "batch.run",
         &execution.arguments,
         &execution.environment,
         &operation_id,
@@ -4253,6 +4330,37 @@ pub async fn install_local_model_asset(
     })
     .await
     .map_err(|error| format!("installation locale interrompue : {error}"))?
+}
+
+#[tauri::command]
+pub async fn download_model_asset(
+    model_id: String,
+    asset_id: String,
+    accepted_license: String,
+    replace_existing: bool,
+    operation_id: String,
+    on_event: Channel<UpscaleProgressEvent>,
+    tasks: State<'_, UpscaleTasks>,
+    controller: State<'_, DesktopController>,
+) -> Result<ModelAssetInstallationSnapshot, String> {
+    let tasks = tasks.inner().clone();
+    let controller = controller.inner().clone();
+    let task_guard = tasks.reserve(&operation_id)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        download_model_asset_blocking(
+            &model_id,
+            &asset_id,
+            &accepted_license,
+            replace_existing,
+            operation_id,
+            on_event,
+            tasks,
+            controller,
+            task_guard,
+        )
+    })
+    .await
+    .map_err(|error| format!("téléchargement du modèle interrompu : {error}"))?
 }
 
 #[tauri::command]
@@ -5158,6 +5266,40 @@ mod tests {
         };
 
         assert!(checked_model_installation(result, MFLUX_ENGINE_ID, "seedvr2-transformer").is_ok());
+    }
+
+    #[test]
+    fn builds_only_the_allowlisted_macos_model_download_contract() {
+        let arguments = model_asset_download_arguments(
+            MFLUX_ENGINE_ID,
+            "seedvr2-transformer",
+            "Apache-2.0",
+            true,
+        )
+        .unwrap();
+
+        assert_eq!(
+            arguments,
+            [
+                "models",
+                "fetch-asset",
+                MFLUX_ENGINE_ID,
+                "seedvr2-transformer",
+                "--accept-license",
+                "Apache-2.0",
+                "--force",
+                "--json",
+                "--progress",
+                "jsonl",
+            ]
+        );
+        assert!(
+            model_asset_download_arguments("realplksr-x4", "weights", "Apache-2.0", false,)
+                .is_err()
+        );
+        assert!(
+            model_asset_download_arguments(MFLUX_ENGINE_ID, "seedvr2-vae", "MIT", false,).is_err()
+        );
     }
 
     #[test]

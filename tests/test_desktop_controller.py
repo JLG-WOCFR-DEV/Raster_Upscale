@@ -163,6 +163,26 @@ def valid_execution_request() -> dict[str, Any]:
     }
 
 
+def valid_model_fetch_request() -> dict[str, Any]:
+    return {
+        "schema_version": 1,
+        "operation_id": "model-download-1",
+        "command": "models.fetch-asset",
+        "arguments": [
+            "models",
+            "fetch-asset",
+            "mflux-seedvr2-3b",
+            "seedvr2-transformer",
+            "--accept-license",
+            "Apache-2.0",
+            "--json",
+            "--progress",
+            "jsonl",
+        ],
+        "environment": {},
+    }
+
+
 def test_execution_request_accepts_only_the_bounded_batch_contract() -> None:
     request = DesktopExecutionRequest.model_validate(valid_execution_request())
     assert request.operation_id == "upscale-1"
@@ -172,6 +192,27 @@ def test_execution_request_accepts_only_the_bounded_batch_contract() -> None:
     invalid["arguments"] = list(invalid["arguments"])
     invalid["arguments"][-3:-3] = ["--dry-run"]
     with pytest.raises(ValidationError, match="not allowlisted"):
+        DesktopExecutionRequest.model_validate(invalid)
+
+
+def test_execution_request_accepts_only_the_bounded_model_fetch_contract() -> None:
+    request = DesktopExecutionRequest.model_validate(valid_model_fetch_request())
+    assert request.command == "models.fetch-asset"
+
+    invalid = valid_model_fetch_request()
+    invalid["arguments"] = list(invalid["arguments"])
+    invalid["arguments"].insert(-3, "--cache-dir=/tmp/escape")
+    with pytest.raises(ValidationError, match="model fetch arguments"):
+        DesktopExecutionRequest.model_validate(invalid)
+
+    invalid = valid_model_fetch_request()
+    invalid["environment"] = {"HF_HUB_OFFLINE": "1"}
+    with pytest.raises(ValidationError, match="model fetch environment"):
+        DesktopExecutionRequest.model_validate(invalid)
+
+    invalid = valid_model_fetch_request()
+    invalid["arguments"][5] = "MIT"
+    with pytest.raises(ValidationError, match="licence"):
         DesktopExecutionRequest.model_validate(invalid)
 
     invalid = valid_execution_request()

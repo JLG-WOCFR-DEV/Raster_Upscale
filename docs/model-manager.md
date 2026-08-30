@@ -36,6 +36,8 @@ raster-upscale models install MODEL --file checkpoint.safetensors --accept-licen
 Un pipeline multi-assets s'installe fichier par fichier :
 
 ```bash
+raster-upscale models fetch-asset MODEL ASSET_ID \
+  --accept-license LICENCE --progress jsonl --json
 raster-upscale models install-asset MODEL ASSET_ID \
   --file asset.safetensors --accept-license LICENCE
 raster-upscale models verify MODEL
@@ -49,11 +51,19 @@ incomplet ou corrompu est refusé avant le démarrage du worker.
 
 ## Téléchargements reprenables
 
-`models fetch` conserve un fichier `.part` et une petite métadonnée liée au modèle, à l'URL,
-au hash, à la taille et à l'ETag. La tentative suivante utilise `Range` et `If-Range` quand le
+`models fetch` et `models fetch-asset` conservent un fichier `.part` et une petite métadonnée liée
+au modèle, à l'asset, à l'URL, au hash, à la taille et à l'ETag. La tentative suivante utilise
+`Range` et `If-Range` quand le
 serveur le permet. `--restart` supprime l'état partiel ; la réponse est rejetée si sa plage,
 sa taille, sa limite de téléchargement ou son hash ne concordent pas.
 
-Les manifests multi-assets dont les sources sont des pages de dépôt restent manuels : le
-gestionnaire n'invente pas d'URL de fichier et le worker ne reçoit le dossier qu'après
-vérification complète. Les poids ne sont jamais inclus dans un evidence bundle.
+Pour un dépôt Hugging Face, le gestionnaire ne suit pas une branche mouvante : il construit l'URL
+du fichier depuis le dépôt, la révision immuable et le nom épinglés dans le manifeste. Une
+redirection finale doit rester en HTTPS. La progression machine est exprimée en octets avec temps
+écoulé et ETA explicitement estimée. `SIGINT` conserve la partie valide ; taille, limite dure,
+SHA-256 et en-tête Safetensors doivent tous être conformes avant le remplacement atomique.
+
+Dans l'app macOS, ce réseau n'est ouvert qu'après clic sur `Télécharger et vérifier` et acceptation
+exacte de la licence. `Interrompre` arrête le processus local ; `Reprendre le téléchargement`
+réutilise la partie validée. Le traitement des images reste local et les poids ne sont jamais
+inclus dans un evidence bundle.

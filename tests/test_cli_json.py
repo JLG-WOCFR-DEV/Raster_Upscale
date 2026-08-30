@@ -25,6 +25,7 @@ from raster_upscale.planning.preflight import (
 )
 from raster_upscale.services.models import (
     ManagedAssetStatus,
+    ModelAssetFetchContext,
     ModelMutationResult,
     ModelRemovalResult,
 )
@@ -191,6 +192,68 @@ def test_version_and_models_have_stable_machine_envelopes(tmp_path: Path) -> Non
     assert installation["command"] == "models.install-asset"
     assert installation["result"]["asset_id"] == "seedvr2-transformer"
     assert installation["result"]["status"]["state"] == "valid"
+
+    def fetch_asset(*_args, **kwargs):
+        kwargs["progress"](3, 7)
+        kwargs["progress"](7, 7)
+        return ModelMutationResult(
+            path=installed_path,
+            status=ManagedAssetStatus(
+                model_id="mflux-seedvr2-3b",
+                asset_id="seedvr2-transformer",
+                state=AssetState.VALID,
+                path=installed_path,
+                expected_sha256="a" * 64,
+                actual_sha256="a" * 64,
+                expected_size_bytes=7,
+                actual_size_bytes=7,
+                reason=None,
+            ),
+        )
+
+    with (
+        patch(
+            "raster_upscale.cli_commands.models.ModelAssetService.fetch_asset_context",
+            return_value=ModelAssetFetchContext(
+                model_id="mflux-seedvr2-3b",
+                asset_id="seedvr2-transformer",
+                source="https://example.invalid/asset.safetensors",
+                cache=tmp_path / "cache",
+                size_bytes=7,
+                license="Apache-2.0",
+            ),
+        ),
+        patch(
+            "raster_upscale.cli_commands.models.ModelAssetService.fetch_asset",
+            side_effect=fetch_asset,
+        ),
+    ):
+        download_result = runner.invoke(
+            app,
+            [
+                "models",
+                "fetch-asset",
+                "mflux-seedvr2-3b",
+                "seedvr2-transformer",
+                "--accept-license",
+                "Apache-2.0",
+                "--json",
+                "--progress",
+                "jsonl",
+            ],
+        )
+    assert download_result.exit_code == 0, download_result.output
+    download = json.loads(download_result.stdout)
+    assert download["command"] == "models.fetch-asset"
+    assert download["result"]["asset_id"] == "seedvr2-transformer"
+    progress_events = [json.loads(line) for line in download_result.stderr.splitlines()]
+    assert [event["event"] for event in progress_events] == [
+        "started",
+        "progress",
+        "progress",
+        "progress",
+    ]
+    assert progress_events[-1]["progress"]["current"] == 7
 
     with patch(
         "raster_upscale.cli_commands.models.ModelAssetService.install",

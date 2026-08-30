@@ -295,6 +295,102 @@ def test_fetch_resumes_matching_partial_download_with_range_and_if_range(
     assert not partial.with_suffix(".part.json").exists()
 
 
+def test_fetch_asset_resumes_and_publishes_verified_multi_asset(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    payload = _safetensors_payload()
+    manifest = _multi_asset_manifest(payload)
+    asset = manifest.assets[0]
+    store = ModelAssetStore(tmp_path / "cache")
+    requests: list[urllib.request.Request] = []
+    progress: list[tuple[int, int | None]] = []
+
+    class Response(io.BytesIO):
+        def __init__(
+            self,
+            body: bytes,
+            *,
+            status: int,
+            headers: dict[str, str],
+        ) -> None:
+            super().__init__(body)
+            self.status = status
+            self.headers = headers
+
+        def geturl(self) -> str:
+            return asset.source
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args: object) -> None:
+            self.close()
+
+    responses = iter(
+        [
+            Response(
+                payload[:5],
+                status=200,
+                headers={"Content-Length": str(len(payload)), "ETag": '"asset"'},
+            ),
+            Response(
+                payload[5:],
+                status=206,
+                headers={
+                    "Content-Length": str(len(payload) - 5),
+                    "Content-Range": f"bytes 5-{len(payload) - 1}/{len(payload)}",
+                    "ETag": '"asset"',
+                },
+            ),
+        ]
+    )
+
+    def fake_urlopen(request: urllib.request.Request, *, timeout: int):
+        assert timeout == 60
+        requests.append(request)
+        return next(responses)
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    with pytest.raises(ModelAssetError, match="kept for the next fetch"):
+        store.fetch_asset(
+            manifest,
+            asset.id,
+            accepted_license="TEST-LICENCE",
+        )
+
+    installed = store.fetch_asset(
+        manifest,
+        asset.id,
+        accepted_license="TEST-LICENCE",
+        progress=lambda current, total: progress.append((current, total)),
+    )
+
+    assert installed == store.path_for_asset(manifest, asset.id)
+    assert installed.read_bytes() == payload
+    assert requests[1].get_header("Range") == "bytes=5-"
+    assert requests[1].get_header("If-range") == '"asset"'
+    assert progress[0] == (5, len(payload))
+    receipt = json.loads(
+        installed.with_suffix(installed.suffix + ".receipt.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert receipt["asset_id"] == asset.id
+    assert receipt["acquisition"] == "download"
+
+
+def test_hugging_face_asset_url_is_pinned_to_revision_and_filename() -> None:
+    manifest = ManifestRepository().get("mflux-seedvr2-3b")
+    asset = manifest.assets[0]
+
+    assert ModelAssetStore.download_url_for_artifact(asset) == (
+        "https://huggingface.co/numz/SeedVR2_comfyUI/resolve/"
+        "09ced71023636e9bc8cdf9cdecfb2625d1e691e8/"
+        "seedvr2_ema_3b_fp16.safetensors?download=true"
+    )
+
+
 def test_stale_lock_is_cleared_for_dead_pid(tmp_path: Path) -> None:
     store = ModelAssetStore(tmp_path / "cache")
     destination = tmp_path / "cache" / "fixture-model" / "model.safetensors"

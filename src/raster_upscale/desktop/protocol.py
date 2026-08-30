@@ -121,7 +121,7 @@ DESKTOP_CONTROLLER_COMMAND_ADAPTER: TypeAdapter[DesktopControllerCommand] = Type
 class DesktopExecutionRequest(StrictModel):
     schema_version: Literal[1] = DESKTOP_CONTROLLER_SCHEMA_VERSION
     operation_id: DesktopOperationId
-    command: Literal["batch.run"] = "batch.run"
+    command: Literal["batch.run", "models.fetch-asset"] = "batch.run"
     arguments: list[
         Annotated[str, Field(min_length=1, max_length=MAX_DESKTOP_EXECUTION_ARGUMENT_BYTES)]
     ] = Field(min_length=3, max_length=MAX_DESKTOP_EXECUTION_ARGUMENTS)
@@ -129,6 +129,9 @@ class DesktopExecutionRequest(StrictModel):
 
     @model_validator(mode="after")
     def validate_execution_contract(self) -> DesktopExecutionRequest:
+        if self.command == "models.fetch-asset":
+            return self._validate_model_fetch_contract()
+
         arguments = self.arguments
         if arguments[:2] != ["batch", "run"]:
             raise ValueError("desktop execution only supports batch run")
@@ -240,6 +243,30 @@ class DesktopExecutionRequest(StrictModel):
                     raise ValueError(f"desktop execution environment path must be absolute: {key}")
             elif value != "1":
                 raise ValueError(f"desktop execution offline flag must equal 1: {key}")
+        return self
+
+    def _validate_model_fetch_contract(self) -> DesktopExecutionRequest:
+        if self.environment:
+            raise ValueError("desktop model fetch environment must be empty")
+        arguments = self.arguments
+        if arguments[:2] != ["models", "fetch-asset"]:
+            raise ValueError("desktop model fetch arguments are not allowlisted")
+        if arguments[-3:] != ["--json", "--progress", "jsonl"]:
+            raise ValueError("desktop model fetch arguments require the machine output suffix")
+        middle = arguments[2:-3]
+        if len(middle) not in {4, 5}:
+            raise ValueError("desktop model fetch arguments are not allowlisted")
+        model_id, asset_id, license_option, accepted_license, *flags = middle
+        if license_option != "--accept-license" or flags not in ([], ["--force"]):
+            raise ValueError("desktop model fetch arguments are not allowlisted")
+        allowed_assets = {
+            ("mflux-seedvr2-3b", "seedvr2-transformer"),
+            ("mflux-seedvr2-3b", "seedvr2-vae"),
+        }
+        if (model_id, asset_id) not in allowed_assets:
+            raise ValueError("desktop model fetch asset is not allowlisted")
+        if accepted_license != "Apache-2.0":
+            raise ValueError("desktop model fetch licence is not allowlisted")
         return self
 
 

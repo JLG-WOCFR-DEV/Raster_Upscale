@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 import typer
@@ -9,6 +10,7 @@ from raster_upscale.cli_support import emit_machine_result, exit_with_error
 from raster_upscale.contracts.machine import MachineResultStatus
 from raster_upscale.manifests.repository import ManifestError
 from raster_upscale.models.cache import ModelAssetError
+from raster_upscale.progress import ProgressMode, ProgressTracker, resolve_plain_progress
 from raster_upscale.services.backends import BackendCatalogService
 from raster_upscale.services.models import (
     ModelAdmissionService,
@@ -203,6 +205,96 @@ def fetch_model(
         raise typer.Exit(2) from exc
     typer.echo(f"Installed: {result.path}")
     typer.echo(f"SHA-256:  {result.status.actual_sha256}")
+
+
+@models_app.command("fetch-asset")
+def fetch_model_asset(
+    model_id: str = typer.Argument(..., help="Manifest model id."),
+    asset_id: str = typer.Argument(..., help="Declared model asset id."),
+    accept_license: str | None = typer.Option(
+        None,
+        "--accept-license",
+        help="Exact asset licence identifier from the manifest.",
+    ),
+    cache_dir: Path | None = typer.Option(None, "--cache-dir"),
+    force: bool = typer.Option(False, "--force"),
+    resume: bool = typer.Option(
+        True,
+        "--resume/--restart",
+        help="Resume a matching partial download or restart it from byte zero.",
+    ),
+    as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
+    progress_mode: ProgressMode = typer.Option(
+        ProgressMode.AUTO,
+        "--progress",
+        case_sensitive=False,
+        help="Progress output: auto, plain, jsonl, or off.",
+    ),
+) -> None:
+    """Download one pinned multi-asset file and verify it before publication."""
+    command = "models.fetch-asset"
+    try:
+        service = ModelAssetService(cache_dir)
+        context = service.fetch_asset_context(model_id, asset_id)
+        reporter = resolve_plain_progress(
+            progress_mode,
+            stream=sys.stderr,
+            machine_result=as_json,
+            command=command,
+        )
+        tracker = ProgressTracker(reporter)
+        tracker.begin(
+            "download",
+            total=context.size_bytes,
+            unit="bytes",
+            message=f"Downloading {context.asset_id}",
+        )
+        current = 0
+
+        def update_progress(downloaded: int, _total: int | None) -> None:
+            nonlocal current
+            current = downloaded
+            tracker.update(downloaded)
+
+        result = service.fetch_asset(
+            model_id,
+            asset_id,
+            accepted_license=accept_license,
+            force=force,
+            resume=resume,
+            progress=update_progress,
+        )
+        if context.size_bytes is not None and current < context.size_bytes:
+            tracker.update(context.size_bytes)
+    except KeyboardInterrupt:
+        exit_with_error(
+            as_json=as_json,
+            command=command,
+            code="models.fetch-asset.interrupted",
+            message="Model download interrupted; the valid partial file was kept.",
+            retryable=True,
+            exit_code=130,
+        )
+    except (ManifestError, ModelAssetError, ValueError) as exc:
+        exit_with_error(
+            as_json=as_json,
+            command=command,
+            code="models.fetch-asset-failed",
+            message=str(exc),
+            retryable=True,
+            exit_code=2,
+        )
+    payload = {
+        "model_id": model_id,
+        "asset_id": asset_id,
+        "path": str(result.path),
+        "status": result.status.model_dump(mode="json"),
+    }
+    if as_json:
+        emit_machine_result(command, payload)
+    else:
+        typer.echo(f"Installed: {result.path}")
+        typer.echo(f"SHA-256:  {result.status.actual_sha256}")
 
 
 @models_app.command("install")

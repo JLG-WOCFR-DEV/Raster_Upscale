@@ -150,7 +150,7 @@ définitions de done et amendements soumis au propriétaire, est dans
 - [x] Base UI + StyleX for the U0 viewer;
 - [x] queue, presets, before/after viewer and batch mode;
 - [x] headless local model manager with explicit licence acceptance;
-- [ ] graphical model manager;
+- [x] graphical model manager with verified manual install and resumable macOS downloads;
 - [x] light/dark U0 interface without decorative gradients or AI-styled excess.
 
 ## Current sequence (RTX smoke complete; calibration and independent review next)

@@ -158,7 +158,7 @@ choix n'est donc pas de cacher ce compromis, mais de le rendre explicite et mesu
 | Historique, recettes et support | Réouverture d’un résultat, relance depuis des réglages antérieurs, partage de presets et diagnostic support | Recherche locale et index natif privé du dernier résultat, reprise d’un batch mono-image vers le résultat vérifié ou une recette préremplie, import/export canonique sans exécution implicite, puis diagnostic `support-safe-v1` opt-in allowlisté et scanné avant écriture locale privée | Ajouter les exports de challenge prévus par U6. |
 | Livraison | Dimensions, PPI, formats, ICC, metadata | PNG canonique solide, dérivé produit limité | J6/J9, P3 et S5. |
 | Automation | CLI ou API déclarative | CLI riche mais sortie machine partielle | A1–A6 puis contrôleur de jobs. |
-| Modèles | Cartes, compatibilité et téléchargement | Gestionnaire headless partiel | I9, A7/A9, J8 et U5. |
+| Modèles | Cartes, compatibilité et téléchargement | Gestionnaire macOS graphique : inventaire/licences, install locale, vérification, retrait et téléchargement allowlisté reprenable | Étendre uniquement après admission et clarification des licences. |
 | Preuve | Rarement exposée | Principal avantage existant | Préserver bundles, hashes, domaine et statut de preuve dans chaque écran. |
 
 ## Décisions de portefeuille

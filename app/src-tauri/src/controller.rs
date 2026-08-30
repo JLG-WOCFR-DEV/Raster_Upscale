@@ -141,7 +141,7 @@ struct ControllerCommand<'a> {
 struct ControllerExecutionRequest<'a> {
     schema_version: u8,
     operation_id: &'a str,
-    command: &'static str,
+    command: &'a str,
     arguments: &'a [String],
     environment: BTreeMap<String, String>,
 }
@@ -268,11 +268,15 @@ impl DesktopController {
         &self,
         program: &OsStr,
         current_dir: &Path,
+        command: &str,
         arguments: &[String],
         environment: &[(OsString, OsString)],
         operation_id: &str,
         mut on_event: impl FnMut(DesktopControllerExecutionEvent),
     ) -> Result<DesktopControllerOutput, String> {
+        if !matches!(command, "batch.run" | "models.fetch-asset") {
+            return Err("commande d’exécution locale non autorisée".into());
+        }
         self.probe(program, current_dir)?;
         ensure_state_root(&self.state_root)?;
         let mut registry = self
@@ -298,7 +302,7 @@ impl DesktopController {
         let payload = serde_json::to_vec(&ControllerExecutionRequest {
             schema_version: CONTROLLER_SCHEMA_VERSION,
             operation_id,
-            command: "batch.run",
+            command,
             arguments,
             environment: execution_environment(environment)?,
         })

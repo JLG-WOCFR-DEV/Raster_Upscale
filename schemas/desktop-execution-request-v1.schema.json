@@ -15,8 +15,11 @@
       "type": "array"
     },
     "command": {
-      "const": "batch.run",
       "default": "batch.run",
+      "enum": [
+        "batch.run",
+        "models.fetch-asset"
+      ],
       "title": "Command",
       "type": "string"
     },

@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { Channel, invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 
 import type {
@@ -7,6 +7,7 @@ import type {
   ModelRemovalSnapshot,
   ModelVerificationSnapshot,
 } from "./types";
+import type { UpscaleProgressEvent } from "../upscale/types";
 
 export async function listModelCatalog(): Promise<ModelCatalogSnapshot> {
   return invoke<ModelCatalogSnapshot>("list_model_catalog");
@@ -34,6 +35,29 @@ export async function installLocalModelAsset(request: {
   replaceExisting: boolean;
 }): Promise<ModelAssetInstallationSnapshot> {
   return invoke<ModelAssetInstallationSnapshot>("install_local_model_asset", request);
+}
+
+export async function downloadModelAsset(
+  request: {
+    modelId: string;
+    assetId: string;
+    acceptedLicense: string;
+    replaceExisting: boolean;
+  },
+  operationId: string,
+  onProgress: (event: UpscaleProgressEvent) => void,
+): Promise<ModelAssetInstallationSnapshot> {
+  const onEvent = new Channel<UpscaleProgressEvent>();
+  onEvent.onmessage = onProgress;
+  return invoke<ModelAssetInstallationSnapshot>("download_model_asset", {
+    ...request,
+    operationId,
+    onEvent,
+  });
+}
+
+export async function cancelModelDownload(operationId: string): Promise<boolean> {
+  return invoke<boolean>("cancel_upscale", { operationId });
 }
 
 export async function removeLocalModel(modelId: string): Promise<ModelRemovalSnapshot> {

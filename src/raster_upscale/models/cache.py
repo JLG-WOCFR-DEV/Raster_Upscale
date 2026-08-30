@@ -408,16 +408,90 @@ class ModelAssetStore:
         progress: ProgressCallback | None = None,
     ) -> Path:
         artifact = self._accepted_artifact(manifest, accepted_license)
-        source = urllib.parse.urlparse(artifact.source)
+        return self._fetch_artifact(
+            manifest,
+            artifact=artifact,
+            destination=self.path_for(manifest),
+            asset_id="checkpoint",
+            force=force,
+            resume=resume,
+            progress=progress,
+        )
+
+    def fetch_asset(
+        self,
+        manifest: ModelManifest,
+        asset_id: str,
+        *,
+        accepted_license: str | None,
+        force: bool = False,
+        resume: bool = True,
+        progress: ProgressCallback | None = None,
+    ) -> Path:
+        asset = self.asset(manifest, asset_id)
+        if accepted_license != asset.license:
+            raise LicenseAcceptanceError(
+                "Asset licence acceptance is required. Re-run with "
+                f"--accept-license {asset.license!r}."
+            )
+        return self._fetch_artifact(
+            manifest,
+            artifact=asset,
+            destination=self.path_for_asset(manifest, asset_id),
+            asset_id=asset.id,
+            force=force,
+            resume=resume,
+            progress=progress,
+        )
+
+    @staticmethod
+    def download_url_for_artifact(artifact: ArtifactSpec) -> str:
+        """Resolve a pinned Hugging Face repository asset without an SDK dependency."""
+        parsed = urllib.parse.urlparse(artifact.source)
+        path_parts = [part for part in parsed.path.split("/") if part]
+        if (
+            parsed.scheme == "https"
+            and (parsed.hostname or "").lower() == "huggingface.co"
+            and len(path_parts) == 2
+            and artifact.revision
+            and artifact.filename
+        ):
+            repository = "/".join(urllib.parse.quote(part, safe="") for part in path_parts)
+            revision = urllib.parse.quote(str(artifact.revision), safe="")
+            filename = urllib.parse.quote(artifact.filename, safe="")
+            return (
+                f"https://huggingface.co/{repository}/resolve/{revision}/{filename}"
+                "?download=true"
+            )
+        return artifact.source
+
+    def _fetch_artifact(
+        self,
+        manifest: ModelManifest,
+        *,
+        artifact: ArtifactSpec,
+        destination: Path,
+        asset_id: str,
+        force: bool,
+        resume: bool,
+        progress: ProgressCallback | None,
+    ) -> Path:
+        source_url = self.download_url_for_artifact(artifact)
+        source = urllib.parse.urlparse(source_url)
         if source.scheme != "https":
             raise ModelAssetError(
-                f"Managed downloads require an HTTPS source, got: {artifact.source}"
+                f"Managed downloads require an HTTPS source, got: {source_url}"
             )
-        destination = self.path_for(manifest)
+        target = f"'{manifest.id}/{asset_id}'"
         destination.parent.mkdir(parents=True, exist_ok=True)
         with self._lock(destination):
             if destination.exists() and not force:
-                status = self.inspect(manifest)
+                status = self._inspect_path(
+                    manifest.id,
+                    destination,
+                    artifact,
+                    verify_hash=True,
+                )
                 if status.state is AssetState.VALID:
                     return destination
                 raise ModelAssetError(
@@ -433,6 +507,7 @@ class ModelAssetStore:
                 partial_receipt,
                 manifest=manifest,
                 artifact=artifact,
+                expected_source=source_url,
                 hard_max_bytes=self.max_download_bytes,
             )
             headers = {"User-Agent": f"Upscale-Lab/{__version__} model-manager"}
@@ -441,11 +516,17 @@ class ModelAssetStore:
                 if resume_etag:
                     headers["If-Range"] = resume_etag
             request = urllib.request.Request(
-                artifact.source,
+                source_url,
                 headers=headers,
             )
             try:
                 with urllib.request.urlopen(request, timeout=60) as response:  # noqa: S310
+                    geturl = getattr(response, "geturl", None)
+                    final_url = geturl() if callable(geturl) else source_url
+                    if urllib.parse.urlparse(final_url).scheme != "https":
+                        raise ModelAssetError(
+                            f"Managed download redirected to a non-HTTPS source for {target}"
+                        )
                     response_status = getattr(response, "status", None)
                     if resume_offset and response_status != 206:
                         resume_offset = 0
@@ -456,7 +537,7 @@ class ModelAssetStore:
                         if not content_range or not content_range.startswith(expected_prefix):
                             raise ModelAssetError(
                                 "Resume response has an invalid Content-Range for "
-                                f"'{manifest.id}': {content_range!r}"
+                                f"{target}: {content_range!r}"
                             )
                     raw_total = response.headers.get("Content-Length")
                     response_bytes = (
@@ -471,17 +552,17 @@ class ModelAssetStore:
                     if max_bytes is not None and max_bytes > self.max_download_bytes:
                         raise ModelAssetError(
                             f"Declared checkpoint size {max_bytes} exceeds download limit "
-                            f"{self.max_download_bytes} for '{manifest.id}'"
+                            f"{self.max_download_bytes} for {target}"
                         )
                     if total is not None and total > self.max_download_bytes:
                         raise ModelAssetError(
                             f"Download Content-Length {total} exceeds download limit "
-                            f"{self.max_download_bytes} for '{manifest.id}'"
+                            f"{self.max_download_bytes} for {target}"
                         )
                     if max_bytes is not None and total is not None and total != max_bytes:
                         raise ModelAssetError(
                             f"Download Content-Length {total} does not match declared "
-                            f"size {max_bytes} for '{manifest.id}'"
+                            f"size {max_bytes} for {target}"
                         )
                     response_etag = response.headers.get("ETag") or resume_etag
                     write_json_atomic(
@@ -489,7 +570,7 @@ class ModelAssetStore:
                         {
                             "schema_version": 1,
                             "model_id": manifest.id,
-                            "source": artifact.source,
+                            "source": source_url,
                             "sha256": artifact.sha256,
                             "size_bytes": artifact.size_bytes,
                             "etag": response_etag,
@@ -506,7 +587,7 @@ class ModelAssetStore:
                     )
             except IncompleteDownloadError as exc:
                 raise ModelAssetError(
-                    f"Could not complete checkpoint download for '{manifest.id}': {exc}; "
+                    f"Could not complete model download for {target}: {exc}; "
                     "the verified partial download was kept for the next fetch"
                 ) from exc
             except ModelAssetError:
@@ -515,7 +596,7 @@ class ModelAssetStore:
                 raise
             except (urllib.error.URLError, TimeoutError, OSError) as exc:
                 raise ModelAssetError(
-                    f"Could not download checkpoint for '{manifest.id}': {exc}; "
+                    f"Could not download model asset for {target}: {exc}; "
                     "the verified partial download was kept for the next fetch"
                 ) from exc
             try:
@@ -526,7 +607,13 @@ class ModelAssetStore:
                 raise
             os.replace(temporary, destination)
             partial_receipt.unlink(missing_ok=True)
-            self._write_receipt(manifest, destination, acquisition="download")
+            self._write_receipt(
+                manifest,
+                destination,
+                acquisition="download",
+                artifact=artifact,
+                asset_id=asset_id,
+            )
         return destination
 
     def remove(self, manifest: ModelManifest) -> bool:
@@ -642,6 +729,7 @@ class ModelAssetStore:
         *,
         manifest: ModelManifest,
         artifact: ArtifactSpec,
+        expected_source: str | None = None,
         hard_max_bytes: int,
     ) -> tuple[int, str | None]:
         if not partial.exists() and not receipt.exists():
@@ -653,7 +741,7 @@ class ModelAssetStore:
             size = partial.stat().st_size
             if metadata.get("model_id") != manifest.id:
                 raise ValueError("partial download model id differs")
-            if metadata.get("source") != artifact.source:
+            if metadata.get("source") != (expected_source or artifact.source):
                 raise ValueError("partial download source differs")
             if metadata.get("sha256") != artifact.sha256:
                 raise ValueError("partial download SHA-256 target differs")

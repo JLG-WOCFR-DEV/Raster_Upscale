@@ -20,6 +20,7 @@ This file is generated from the Typer command tree. Do not edit it manually; run
 | `raster-upscale models validate` | Validate every built-in model manifest. |
 | `raster-upscale models show` | Print a model manifest as JSON. |
 | `raster-upscale models fetch` | Download one pinned checkpoint and verify its SHA-256 before installation. |
+| `raster-upscale models fetch-asset` | Download one pinned multi-asset file and verify it before publication. |
 | `raster-upscale models install` | Install a local checkpoint only after size and SHA-256 verification. |
 | `raster-upscale models install-asset` | Install one declared multi-asset file after integrity verification. |
 | `raster-upscale models verify` | Verify the installed checkpoint size and SHA-256. |
@@ -165,7 +166,7 @@ No description.
 
 Usage: `raster-upscale models COMMAND`
 
-Subcommands: `list`, `backends`, `admission`, `validate`, `show`, `fetch`, `install`, `install-asset`, `verify`, `path`, `remove`
+Subcommands: `list`, `backends`, `admission`, `validate`, `show`, `fetch`, `fetch-asset`, `install`, `install-asset`, `verify`, `path`, `remove`
 
 ## `raster-upscale models list`
 
@@ -233,6 +234,23 @@ Usage: `raster-upscale models fetch [OPTIONS] MODEL_ID`
 | `--cache-dir` | path | optional | — |
 | `--force` | boolean | default: `false` | — |
 | `--resume, --restart` | boolean | default: `true` | Resume a matching partial download or restart it from byte zero. |
+
+## `raster-upscale models fetch-asset`
+
+Download one pinned multi-asset file and verify it before publication.
+
+Usage: `raster-upscale models fetch-asset [OPTIONS] MODEL_ID ASSET_ID`
+
+| Parameter | Type | Requirement | Description |
+| --- | --- | --- | --- |
+| `model_id` | str | required | Manifest model id. |
+| `asset_id` | str | required | Declared model asset id. |
+| `--accept-license` | str | optional | Exact asset licence identifier from the manifest. |
+| `--cache-dir` | path | optional | — |
+| `--force` | boolean | default: `false` | — |
+| `--resume, --restart` | boolean | default: `true` | Resume a matching partial download or restart it from byte zero. |
+| `--json` | boolean | default: `false` | Emit a machine-result envelope. |
+| `--progress` | choice: auto \| plain \| jsonl \| off | default: `auto` | Progress output: auto, plain, jsonl, or off. |
 
 ## `raster-upscale models install`
 

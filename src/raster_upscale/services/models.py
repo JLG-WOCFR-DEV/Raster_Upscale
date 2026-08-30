@@ -14,7 +14,13 @@ from raster_upscale.models.admission import (
     evaluate_model_admission,
     load_admission_assessment,
 )
-from raster_upscale.models.cache import AssetState, AssetStatus, ModelAssetError, ModelAssetStore
+from raster_upscale.models.cache import (
+    AssetState,
+    AssetStatus,
+    ModelAssetError,
+    ModelAssetStore,
+    ProgressCallback,
+)
 from raster_upscale.models.readiness import (
     ModelReadiness,
     inspect_model_readiness,
@@ -73,6 +79,15 @@ class ModelFetchContext(StrictModel):
     model_id: str
     source: str
     cache: Path
+
+
+class ModelAssetFetchContext(StrictModel):
+    model_id: str
+    asset_id: str
+    source: str
+    cache: Path
+    size_bytes: int | None
+    license: str
 
 
 class ManagedAssetStatus(StrictModel):
@@ -291,6 +306,49 @@ class ModelAssetService:
             status=ManagedAssetStatus.from_status(
                 self.store.inspect(manifest),
                 asset_id="checkpoint",
+            ),
+        )
+
+    def fetch_asset_context(
+        self,
+        model_id: str,
+        asset_id: str,
+    ) -> ModelAssetFetchContext:
+        manifest = self.repository.get(model_id)
+        asset = self.store.asset(manifest, asset_id)
+        return ModelAssetFetchContext(
+            model_id=manifest.id,
+            asset_id=asset.id,
+            source=self.store.download_url_for_artifact(asset),
+            cache=self.store.root,
+            size_bytes=asset.size_bytes,
+            license=asset.license,
+        )
+
+    def fetch_asset(
+        self,
+        model_id: str,
+        asset_id: str,
+        *,
+        accepted_license: str | None,
+        force: bool = False,
+        resume: bool = True,
+        progress: ProgressCallback | None = None,
+    ) -> ModelMutationResult:
+        manifest = self.repository.get(model_id)
+        path = self.store.fetch_asset(
+            manifest,
+            asset_id,
+            accepted_license=accepted_license,
+            force=force,
+            resume=resume,
+            progress=progress,
+        )
+        return ModelMutationResult(
+            path=path,
+            status=ManagedAssetStatus.from_status(
+                self.store.inspect_asset(manifest, asset_id),
+                asset_id=asset_id,
             ),
         )
 

@@ -772,6 +772,18 @@ export const modelStyles = stylex.create({
   installStateWorking: { backgroundColor: tokens.accentSoft, color: tokens.accentText },
   installStateFailure: { backgroundColor: tokens.accentSoft, color: tokens.failure },
   installStateSuccess: { backgroundColor: tokens.accentSoft, color: tokens.success },
+  downloadProgress: { display: "grid", gap: "7px", minWidth: 0 },
+  downloadProgressBar: {
+    width: "100%",
+    height: "7px",
+    accentColor: tokens.accent,
+  },
+  downloadProgressMeta: {
+    color: tokens.textSecondary,
+    fontFamily: tokens.fontData,
+    fontSize: "9px",
+  },
+  downloadCancelError: { color: tokens.failure, fontSize: "9px" },
   installActions: {
     marginTop: "16px",
     paddingTop: "14px",

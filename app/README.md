@@ -73,7 +73,11 @@ Après lecture des
 dimensions, le préflight compare un plancher de trois surfaces RGBA à la mémoire du Mac ; il
 précise que modèle MLX, caches Metal et autres apps restent hors calcul. Pour une file, cette
 projection porte sur la plus grande image puisque le traitement est séquentiel. Aucun service
-réseau n’est contacté. Les fichiers, preuves et le raccourci vers le dernier groupe de versions
+réseau n’est contacté pendant le traitement des images. L’écran `Modèles` peut, après acceptation
+explicite de la licence, acquérir les deux poids SeedVR2 depuis leurs URLs et révisions épinglées.
+Il affiche octets, pourcentage et ETA estimée ; une interruption conserve le `.part` valide et le
+prochain essai reprend avec HTTP Range/ETag. Taille, plafond dur, SHA-256 et Safetensors sont vérifiés
+avant publication atomique. Les fichiers, preuves et le raccourci vers le dernier groupe de versions
 restent locaux. Les zones nommées sont des repères d’interface associés à ce raccourci ; elles ne
 modifient jamais les images ni les preuves. Oublier ce raccourci ne supprime aucun livrable ni aucune preuve.
 Le PNG comparatif est créé uniquement à l’emplacement choisi par l’utilisateur et n’est jamais
@@ -128,9 +132,10 @@ annoncé, les commandes
 vérifiés avant tout état `Actif`. Les listes de chemins restent dans le dossier privé de l’app :
 l’IPC JSONL ne transporte que des identifiants corrélés et une progression typée. Si le processus
 meurt ou répond hors contrat, Tauri le ferme, recrée une nouvelle génération et vérifie un nouveau
-handshake avant d’annoncer la récupération. Les traitements mono-image et file d’attente utilisent
-ce worker persistant ; les commandes courtes de catalogue/modèles restent des processus distincts,
-mais passent par le même runtime intégré. À la fermeture, Tauri demande
+handshake avant d’annoncer la récupération. Les traitements mono-image, la file d’attente et les
+téléchargements reprenables de modèles utilisent ce worker persistant ; les commandes courtes de
+catalogue, vérification, installation manuelle et suppression restent des processus distincts, mais
+passent par le même runtime intégré. À la fermeture, Tauri demande
 d’abord l’arrêt typé, attend au plus 500 ms, puis termine et récolte le groupe contrôleur/worker si
 celui-ci ne répond pas.
 
