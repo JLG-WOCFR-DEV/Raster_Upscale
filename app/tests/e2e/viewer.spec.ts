@@ -93,6 +93,194 @@ test("prepares an image through the practical upscale surface", async ({ page })
   await expect(page.getByText("Le traitement réel est disponible dans l’app macOS.")).toBeVisible();
 });
 
+test("reads the macOS model catalog without starting a download", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.localStorage.setItem("raster-upscale:first-run-guide:v1", "completed");
+    const emptyLicenses = {
+      code: [],
+      weights: [],
+      baseModels: [],
+      vae: [],
+      tokenizer: [],
+      data: [],
+      other: [],
+    };
+    const model = (
+      id: string,
+      displayName: string,
+      appSupported: boolean,
+      runtimeReady: boolean,
+    ) => ({
+      id,
+      displayName,
+      status: runtimeReady ? "ready" : "experimental",
+      adapter: id,
+      modelContract: {
+        family: id,
+        domains: ["photo"],
+        nativeScales: [2, 4],
+        arbitraryTargetSize: false,
+        channels: { input: ["rgb"], output: ["rgb"], alpha: "preserve" },
+        tiling: { pixel: true, latent: false, vae: false },
+        controls: [],
+      },
+      runtimeContract: {
+        id: `${id}-runtime`,
+        framework: appSupported ? "Pillow" : "PyTorch",
+        execution: "local",
+        providers: [
+          {
+            id: appSupported ? "pillow-cpu" : "mps",
+            device: appSupported ? "cpu" : "mps",
+            dtypes: [appSupported ? "uint8" : "float16"],
+          },
+        ],
+        conversion: { mode: "none", format: null, cacheable: false },
+        cache: { mode: "shared", scope: "model", keyFields: ["revision"] },
+      },
+      runtimeAvailable: runtimeReady,
+      runtimeDetail: runtimeReady ? "Runtime local disponible." : "Adaptateur non intégré.",
+      readiness: {
+        schemaVersion: 1,
+        modelId: id,
+        conditions: [],
+        installed: runtimeReady,
+        verified: runtimeReady,
+        runtimeReady,
+        runtimeAvailable: runtimeReady,
+        runtimeDetail: runtimeReady ? "Runtime local disponible." : "Adaptateur non intégré.",
+        licenseResolved: true,
+        assets: appSupported
+          ? []
+          : [
+              {
+                id: "weights",
+                role: "weights",
+                required: true,
+                state: "missing",
+                source: "https://example.invalid/model",
+                revision: "commit-test",
+                sha256: "a".repeat(64),
+                filename: "model.safetensors",
+                sizeBytes: 1024,
+                installedSizeBytes: null,
+                serialization: "safetensors",
+                trust: "preferred",
+                license: "MIT",
+                licenseUrl: null,
+                licenseStatus: "resolved",
+                redistributable: true,
+                commercialUse: true,
+                verificationBasis: "manifest",
+                reason: "Asset absent du cache local.",
+              },
+            ],
+        licenses: {
+          ...emptyLicenses,
+          code: [
+            {
+              id: `${id}-code`,
+              license: "MIT",
+              status: "resolved",
+              repository: null,
+              revision: null,
+              licenseUrl: null,
+              redistributable: true,
+              commercialUse: true,
+            },
+          ],
+        },
+        storage: {
+          cacheRoot: "/Users/alice/.cache/raster-upscale",
+          cacheSizeBytes: 4096,
+          freeSpaceBytes: 20 * 1024 ** 3,
+          requiredDownloadBytes: runtimeReady ? 0 : 1024,
+          fitsAvailableSpace: true,
+        },
+      },
+      appSupported,
+    });
+
+    Object.defineProperty(window, "__TAURI_INTERNALS__", {
+      configurable: true,
+      value: {
+        metadata: {
+          currentWindow: { label: "main" },
+          currentWebview: { label: "main" },
+        },
+        convertFileSrc: (path: string) => path,
+        transformCallback: () => 1,
+        unregisterCallback: () => {},
+        invoke: async (command: string) => {
+          if (command === "discover_latest_upscale_run") return null;
+          if (command === "plugin:event|listen") return 1;
+          if (command === "plugin:event|unlisten") return null;
+          if (command === "probe_upscale_runtime") {
+            return {
+              available: true,
+              version: "0.5.0-test",
+              interpreter: "/mock/python",
+              source: "fixture Playwright",
+              totalMemoryBytes: 24 * 1024 ** 3,
+              detail: "Runtime local simulé.",
+              engines: [],
+            };
+          }
+          if (command === "list_model_catalog") {
+            await new Promise((resolve) => window.setTimeout(resolve, 500));
+            if (window.localStorage.getItem("model-catalog:fail-next") === "true") {
+              window.localStorage.removeItem("model-catalog:fail-next");
+              throw new Error("Cache momentanément indisponible.");
+            }
+            const models = [
+              model("lanczos", "Lanczos reference", true, true),
+              model("realplksr-x4", "Real-PLKSR ×4", false, false),
+            ];
+            return {
+              models,
+              count: models.length,
+              cache: "/Users/alice/.cache/raster-upscale",
+              cacheSizeBytes: 4096,
+              freeSpaceBytes: 20 * 1024 ** 3,
+            };
+          }
+          throw new Error(`Commande Tauri inattendue : ${command}`);
+        },
+      },
+    });
+    Object.defineProperty(window, "__TAURI_EVENT_PLUGIN_INTERNALS__", {
+      configurable: true,
+      value: { unregisterListener: () => {} },
+    });
+  });
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Modèles", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Modèles", exact: true })).toBeVisible();
+  await expect(page.getByText("Lecture des manifestes et du cache local…")).toBeVisible();
+  await expect(page.locator("[data-activity-spinner='true']")).toBeVisible();
+  await expect(page.getByText("Lanczos reference").first()).toBeVisible();
+  await expect(page.getByText("1 / 1", { exact: true })).toBeVisible();
+  await expect(page.getByText("Aucun téléchargement · aucune requête réseau")).toBeVisible();
+
+  await page.getByRole("button", { name: "Catalogue Lab", exact: true }).click();
+  await expect(page.getByText("Real-PLKSR ×4").first()).toBeVisible();
+  await expect(
+    page.getByText(/Catalogue Lab uniquement. Ce modèle n’est pas sélectionnable/),
+  ).toBeVisible();
+  await expect(page.getByText("model.safetensors")).toBeVisible();
+
+  const refresh = page.getByRole("button", { name: "Actualiser l’inventaire local" });
+  await page.evaluate(() => window.localStorage.setItem("model-catalog:fail-next", "true"));
+  await refresh.click();
+  await expect(refresh).toHaveAttribute("aria-busy", "true");
+  await expect(refresh.locator("[data-activity-spinner='true']")).toBeVisible();
+  await expect(page.getByRole("alert")).toContainText("Cache momentanément indisponible");
+  await expect(page.getByText("Real-PLKSR ×4").first()).toBeVisible();
+  await page.getByRole("button", { name: "Réessayer" }).click();
+  await expect(page.getByText("Moteurs dans l’app")).toBeVisible();
+});
+
 test("exports a redacted local support diagnostic with retryable privacy states", async ({
   page,
 }) => {

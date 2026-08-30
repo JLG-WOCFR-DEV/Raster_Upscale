@@ -46,6 +46,8 @@ const COMMERCIAL_CHALLENGE_CASE_IDS: &[&str] = &[
     "archive-grain-01",
     "oversharpened-01",
 ];
+const MAX_MODEL_CATALOG_ITEMS: usize = 32;
+const APP_SUPPORTED_MODEL_IDS: &[&str] = &[LANCZOS_ENGINE_ID, MFLUX_ENGINE_ID];
 const SUPPORT_DIAGNOSTIC_EXCLUDED_FIELDS: &[&str] = &[
     "images",
     "local-paths",
@@ -378,6 +380,169 @@ pub struct CommercialChallengeExport {
     challenge_id: String,
     corpus_sha256: String,
     conflict_action: String,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all(serialize = "camelCase", deserialize = "snake_case"))]
+pub struct ModelCatalogSnapshot {
+    models: Vec<ModelCatalogItem>,
+    count: usize,
+    cache: String,
+    #[serde(skip_deserializing)]
+    cache_size_bytes: u64,
+    #[serde(skip_deserializing)]
+    free_space_bytes: u64,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all(serialize = "camelCase", deserialize = "snake_case"))]
+pub struct ModelCatalogItem {
+    id: String,
+    display_name: String,
+    status: String,
+    adapter: String,
+    model_contract: ModelContractSummary,
+    runtime_contract: ModelRuntimeContractSummary,
+    runtime_available: bool,
+    runtime_detail: String,
+    readiness: ModelReadinessSummary,
+    #[serde(skip_deserializing)]
+    app_supported: bool,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all(serialize = "camelCase", deserialize = "snake_case"))]
+pub struct ModelContractSummary {
+    family: String,
+    domains: Vec<String>,
+    native_scales: Vec<f64>,
+    arbitrary_target_size: bool,
+    channels: ModelChannelSummary,
+    tiling: ModelTilingSummary,
+    controls: Vec<String>,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+pub struct ModelChannelSummary {
+    input: Vec<String>,
+    output: Vec<String>,
+    alpha: String,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+pub struct ModelTilingSummary {
+    pixel: bool,
+    latent: bool,
+    vae: bool,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all(serialize = "camelCase", deserialize = "snake_case"))]
+pub struct ModelRuntimeContractSummary {
+    id: String,
+    framework: String,
+    execution: String,
+    providers: Vec<ModelRuntimeProviderSummary>,
+    conversion: ModelRuntimeConversionSummary,
+    cache: ModelRuntimeCacheSummary,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+pub struct ModelRuntimeProviderSummary {
+    id: String,
+    device: String,
+    dtypes: Vec<String>,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+pub struct ModelRuntimeConversionSummary {
+    mode: String,
+    format: Option<String>,
+    cacheable: bool,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all(serialize = "camelCase", deserialize = "snake_case"))]
+pub struct ModelRuntimeCacheSummary {
+    mode: String,
+    scope: String,
+    key_fields: Vec<String>,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all(serialize = "camelCase", deserialize = "snake_case"))]
+pub struct ModelReadinessSummary {
+    schema_version: u8,
+    model_id: String,
+    conditions: Vec<String>,
+    installed: bool,
+    verified: bool,
+    runtime_ready: bool,
+    runtime_available: bool,
+    runtime_detail: String,
+    license_resolved: bool,
+    assets: Vec<ModelAssetSummary>,
+    licenses: ModelLicenseGroups,
+    storage: ModelStorageSummary,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all(serialize = "camelCase", deserialize = "snake_case"))]
+pub struct ModelAssetSummary {
+    id: String,
+    role: String,
+    required: bool,
+    state: String,
+    source: String,
+    revision: Option<String>,
+    sha256: Option<String>,
+    filename: Option<String>,
+    size_bytes: Option<u64>,
+    installed_size_bytes: Option<u64>,
+    serialization: Option<String>,
+    trust: String,
+    license: String,
+    license_url: Option<String>,
+    license_status: String,
+    redistributable: Option<bool>,
+    commercial_use: Option<bool>,
+    verification_basis: Option<String>,
+    reason: Option<String>,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all(serialize = "camelCase", deserialize = "snake_case"))]
+pub struct ModelLicenseGroups {
+    code: Vec<ModelLicenseSummary>,
+    weights: Vec<ModelLicenseSummary>,
+    base_models: Vec<ModelLicenseSummary>,
+    vae: Vec<ModelLicenseSummary>,
+    tokenizer: Vec<ModelLicenseSummary>,
+    data: Vec<ModelLicenseSummary>,
+    other: Vec<ModelLicenseSummary>,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all(serialize = "camelCase", deserialize = "snake_case"))]
+pub struct ModelLicenseSummary {
+    id: String,
+    license: String,
+    status: String,
+    repository: Option<String>,
+    revision: Option<String>,
+    license_url: Option<String>,
+    redistributable: Option<bool>,
+    commercial_use: Option<bool>,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all(serialize = "camelCase", deserialize = "snake_case"))]
+pub struct ModelStorageSummary {
+    cache_root: String,
+    cache_size_bytes: u64,
+    free_space_bytes: u64,
+    required_download_bytes: Option<u64>,
+    fits_available_space: Option<bool>,
 }
 
 #[derive(Debug, Serialize)]
@@ -1713,6 +1878,119 @@ fn export_commercial_challenge_to_parent(
             .result
             .ok_or_else(|| "résultat du challenge externe absent".to_string())?,
         &canonical_parent,
+    )
+}
+
+fn valid_catalog_id(value: &str) -> bool {
+    !value.is_empty()
+        && value.len() <= 96
+        && value.bytes().all(|byte| {
+            byte.is_ascii_lowercase() || byte.is_ascii_digit() || matches!(byte, b'-' | b'.')
+        })
+}
+
+fn apply_app_runtime_probe(item: &mut ModelCatalogItem, probe: &UpscaleEngineProbe) {
+    item.runtime_available = probe.available;
+    item.runtime_detail = probe.detail.clone();
+    item.readiness.runtime_available = probe.available;
+    item.readiness.runtime_detail = probe.detail.clone();
+    item.readiness.runtime_ready =
+        probe.available && item.readiness.verified && item.readiness.license_resolved;
+    item.readiness
+        .conditions
+        .retain(|condition| condition != "runtime-ready" && condition != "runtime-unavailable");
+    item.readiness.conditions.push(
+        if item.readiness.runtime_ready {
+            "runtime-ready"
+        } else {
+            "runtime-unavailable"
+        }
+        .into(),
+    );
+}
+
+fn checked_model_catalog(
+    mut catalog: ModelCatalogSnapshot,
+) -> Result<ModelCatalogSnapshot, String> {
+    if catalog.count != catalog.models.len() || catalog.models.len() > MAX_MODEL_CATALOG_ITEMS {
+        return Err("le catalogue local annonce un nombre de modèles invalide".into());
+    }
+    let cache = Path::new(&catalog.cache);
+    if !cache.is_absolute() || !cache.is_dir() {
+        return Err("le cache du catalogue local n’est pas un dossier absolu accessible".into());
+    }
+    let mut ids = HashSet::new();
+    for item in &catalog.models {
+        if !valid_catalog_id(&item.id)
+            || !ids.insert(item.id.as_str())
+            || item.display_name.trim().is_empty()
+            || item.display_name.chars().count() > 160
+            || item.readiness.schema_version != 1
+            || item.readiness.model_id != item.id
+            || item.readiness.assets.len() > 24
+            || item.model_contract.domains.len() > 24
+            || item.runtime_contract.providers.len() > 16
+        {
+            return Err(format!("contrat du modèle local invalide : {}", item.id));
+        }
+        for asset in &item.readiness.assets {
+            if !valid_catalog_id(&asset.id)
+                || asset.sha256.as_deref().is_some_and(|hash| {
+                    hash.len() != 64 || !hash.bytes().all(|byte| byte.is_ascii_hexdigit())
+                })
+            {
+                return Err(format!("asset invalide dans le modèle {}", item.id));
+            }
+        }
+    }
+
+    let runtime_probe = build_runtime_probe();
+    for item in &mut catalog.models {
+        item.app_supported = APP_SUPPORTED_MODEL_IDS.contains(&item.id.as_str());
+        if item.app_supported {
+            if let Some(engine) = runtime_probe
+                .engines
+                .iter()
+                .find(|engine| engine.engine_id == item.id)
+            {
+                apply_app_runtime_probe(item, engine);
+            }
+        }
+    }
+    catalog
+        .models
+        .retain(|item| item.model_contract.family != "protocol-fixture");
+    catalog.models.sort_by(|left, right| {
+        right
+            .app_supported
+            .cmp(&left.app_supported)
+            .then_with(|| left.display_name.cmp(&right.display_name))
+    });
+    let storage = catalog
+        .models
+        .first()
+        .map(|item| &item.readiness.storage)
+        .ok_or_else(|| "le catalogue local ne contient aucun modèle affichable".to_string())?;
+    catalog.cache_size_bytes = storage.cache_size_bytes;
+    catalog.free_space_bytes = storage.free_space_bytes;
+    catalog.count = catalog.models.len();
+    Ok(catalog)
+}
+
+fn list_model_catalog_blocking() -> Result<ModelCatalogSnapshot, String> {
+    let (interpreter, _) = resolve_runtime()?;
+    let output = run_python(&interpreter, &["models", "list", "--json"])?;
+    let envelope: MachineEnvelope<ModelCatalogSnapshot> = parse_machine_envelope(&output)?;
+    if envelope.status != "succeeded" || !output.status.success() {
+        if let Some(error) = envelope.error {
+            return Err(format!("{} : {}", error.code, error.message));
+        }
+        return Err("le catalogue de modèles local n’a pas répondu".into());
+    }
+    checked_model_catalog(
+        envelope
+            .result
+            .ok_or_else(|| "catalogue de modèles absent de la réponse locale".to_string())?,
     )
 }
 
@@ -3602,6 +3880,13 @@ pub async fn export_support_diagnostic(
     .map(Some)
 }
 
+#[tauri::command]
+pub async fn list_model_catalog() -> Result<ModelCatalogSnapshot, String> {
+    tauri::async_runtime::spawn_blocking(list_model_catalog_blocking)
+        .await
+        .map_err(|error| format!("lecture du catalogue interrompue : {error}"))?
+}
+
 fn commercial_challenge_corpus(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     let bundled = app
         .path()
@@ -4379,6 +4664,40 @@ mod tests {
         );
         assert!(suggested_recipe_name(MFLUX_ENGINE_ID, "archive").is_err());
         assert!(suggested_recipe_name("unknown", "photo").is_err());
+    }
+
+    #[test]
+    fn exposes_a_bounded_model_catalog_without_protocol_fixtures() {
+        if !repo_root().join(".venv/bin/python").is_file() {
+            return;
+        }
+
+        let catalog = list_model_catalog_blocking().unwrap();
+        let ids = catalog
+            .models
+            .iter()
+            .map(|item| item.id.as_str())
+            .collect::<HashSet<_>>();
+        let lanczos = catalog
+            .models
+            .iter()
+            .find(|item| item.id == LANCZOS_ENGINE_ID)
+            .unwrap();
+
+        assert_eq!(catalog.count, catalog.models.len());
+        assert!(catalog.count >= 2);
+        assert!(catalog.cache_size_bytes > 0);
+        assert!(catalog.free_space_bytes > 0);
+        assert!(!ids.contains("worker-reference"));
+        assert!(!ids.contains("worker-reference-persistent"));
+        assert!(lanczos.app_supported);
+        assert!(lanczos.readiness.runtime_ready);
+        assert_eq!(lanczos.display_name, "Lanczos reference");
+        assert!(catalog.models.iter().all(|item| {
+            item.model_contract.family != "protocol-fixture"
+                && item.readiness.model_id == item.id
+                && valid_catalog_id(&item.id)
+        }));
     }
 
     #[test]

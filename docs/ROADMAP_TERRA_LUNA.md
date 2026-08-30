@@ -226,6 +226,14 @@ Gate alpha : Lanczos et le worker fixture passent en E2E CLI/UI, une annulation 
 reprenable, les hashes sont identiques entre interfaces, aucune télémétrie n'existe et les
 workflows essentiels sont accessibles au clavier.
 
+U5 est partiel au 30 août 2026 : l’écran macOS `Modèles` lit un inventaire natif borné,
+écarte les fixtures de protocole et sépare les deux moteurs réellement proposés dans l’app du
+catalogue de recherche du Lab. Il rend visibles l’état exact du runtime, les raisons d’un asset
+absent, corrompu ou non verrouillé, les licences par composant, la sérialisation, la confiance,
+la taille déclarée, l’usage du cache et l’espace libre. Cette première tranche conserve le dernier
+inventaire en cas d’erreur et reste volontairement locale et en lecture seule : téléchargement avec
+progression, vérification et suppression restent nécessaires avant de terminer U5.
+
 U6 est terminé au 30 août 2026 : historique mono-image vérifié et reprise sans auto-run,
 recettes canoniques importables/exportables, diagnostic support `support-safe-v1` opt-in allowlisté,
 scanné fail-closed et écrit localement avec permissions privées. Un index natif privé relie la

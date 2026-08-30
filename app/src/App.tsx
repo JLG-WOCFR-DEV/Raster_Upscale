@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   Archive,
   ArrowUpRight,
+  Boxes,
   CheckCircle2,
   CircleHelp,
   Columns3,
@@ -23,6 +24,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ActivitySpinner } from "./ActivitySpinner";
 import { FirstRunGuide } from "./FirstRunGuide";
+import { ModelManagerScreen } from "./models/ModelManagerScreen";
 import { collectMetricRows } from "./evidence/contracts";
 import {
   chooseEvidenceRoot,
@@ -59,8 +61,13 @@ import { WorkspaceModeSwitch } from "./WorkspaceModeSwitch";
 import { persistWorkspaceMode, readWorkspaceMode, type WorkspaceMode } from "./workspaceMode";
 
 type EvidenceScreen = "sessions" | "jobs" | "compare" | "history";
-type Screen = "upscale" | "queue" | EvidenceScreen;
+type LocalScreen = "upscale" | "queue" | "models";
+type Screen = LocalScreen | EvidenceScreen;
 type Theme = "light" | "dark";
+
+function isEvidenceScreen(screen: Screen): screen is EvidenceScreen {
+  return screen === "sessions" || screen === "jobs" || screen === "compare" || screen === "history";
+}
 
 const FIRST_RUN_GUIDE_KEY = "raster-upscale:first-run-guide:v1";
 
@@ -90,6 +97,7 @@ const SCREEN_KINDS: Record<EvidenceScreen, readonly EvidenceKind[]> = {
 const SCREEN_COPY: Record<Screen, { title: string; empty: string }> = {
   upscale: { title: "Upscale", empty: "" },
   queue: { title: "File d’attente", empty: "" },
+  models: { title: "Modèles", empty: "" },
   sessions: { title: "Sessions", empty: "Aucune session, run ou batch reconnu dans cette racine." },
   jobs: { title: "Journaux", empty: "Aucun journal local reconnu dans cette racine." },
   compare: { title: "Compare", empty: "Aucun workspace de comparaison reconnu dans cette racine." },
@@ -112,6 +120,7 @@ function screenIcon(screen: Screen) {
   const Icon = {
     upscale: ImageUp,
     queue: ListTodo,
+    models: Boxes,
     sessions: ListChecks,
     jobs: Archive,
     compare: Columns3,
@@ -472,23 +481,31 @@ function AppSidebar({
         </div>
       </div>
       <nav {...stylex.props(styles.nav)} aria-label="Navigation principale">
-        {(["upscale", "queue", "sessions", "jobs", "compare", "history"] as const).map((item) => (
-          <NavItem
-            key={item}
-            screen={item}
-            active={screen === item}
-            onSelect={() => onSelectScreen(item)}
-          />
-        ))}
+        {(["upscale", "queue", "models", "sessions", "jobs", "compare", "history"] as const).map(
+          (item) => (
+            <NavItem
+              key={item}
+              screen={item}
+              active={screen === item}
+              onSelect={() => onSelectScreen(item)}
+            />
+          ),
+        )}
       </nav>
       <div {...stylex.props(styles.sidebarFooter)}>
         <div {...stylex.props(styles.boundaryLabel)}>
-          {screen === "upscale" || screen === "queue" ? "Traitement" : "Frontière de lecture"}
+          {screen === "upscale" || screen === "queue"
+            ? "Traitement"
+            : screen === "models"
+              ? "Gestion locale"
+              : "Frontière de lecture"}
         </div>
         <div {...stylex.props(styles.boundaryValue)}>
           {screen === "upscale" || screen === "queue"
             ? "Local uniquement · aucune transmission"
-            : (index?.rootPath ?? "Aucune racine accordée")}
+            : screen === "models"
+              ? "Manifestes, licences et cache · aucun réseau"
+              : (index?.rootPath ?? "Aucune racine accordée")}
         </div>
       </div>
     </aside>
@@ -529,9 +546,11 @@ function AppTopbar({
               ? workspaceMode === "lab"
                 ? "File d’attente · runtime · reprise locale"
                 : "Plusieurs images · ordre · destination"
-              : index
-                ? `${index.rootLabel} · lu ${formatDate(index.scannedAt)}`
-                : "Aucune racine locale"}
+              : screen === "models"
+                ? "Assets · licences · cache local"
+                : index
+                  ? `${index.rootLabel} · lu ${formatDate(index.scannedAt)}`
+                  : "Aucune racine locale"}
         </div>
       </div>
       <div {...stylex.props(styles.topbarActions)}>
@@ -541,7 +560,9 @@ function AppTopbar({
         <span {...stylex.props(styles.experimentBadge)}>
           {screen === "upscale" || screen === "queue"
             ? "Local · originaux préservés"
-            : "Expérimental · lecture seule"}
+            : screen === "models"
+              ? "Local · lecture du cache"
+              : "Expérimental · lecture seule"}
         </span>
         <Button
           id="onboarding-trigger"
@@ -562,7 +583,7 @@ function AppTopbar({
             <Moon aria-hidden="true" size={17} />
           )}
         </Button>
-        {screen !== "upscale" && screen !== "queue" ? (
+        {isEvidenceScreen(screen) ? (
           <Button {...stylex.props(styles.primaryButton)} onClick={onChooseRoot} disabled={loading}>
             {loading ? (
               <ActivitySpinner size={15} />
@@ -865,6 +886,8 @@ function ViewerShell(props: ViewerShellProps) {
           />
         ) : props.screen === "queue" ? (
           <BatchQueueScreen workspaceMode={props.workspaceMode} />
+        ) : props.screen === "models" ? (
+          <ModelManagerScreen />
         ) : (
           <ViewerContent {...props} screen={props.screen} />
         )}
@@ -975,7 +998,7 @@ export default function App() {
   }, [applyIndex, tauri]);
 
   const visibleRecords = useMemo(() => {
-    if (screen === "upscale" || screen === "queue") return [];
+    if (!isEvidenceScreen(screen)) return [];
     const allowed = new Set(SCREEN_KINDS[screen]);
     const needle = search.trim().toLocaleLowerCase("fr");
     return (index?.records ?? []).filter((record) => {

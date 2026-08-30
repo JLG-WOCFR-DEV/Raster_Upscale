@@ -69,6 +69,9 @@ L’app macOS se lance avec `npm --prefix app run tauri dev`. Son périmètre, s
 et son build local sont documentés dans [app/README.md](app/README.md). Elle conserve un pointeur
 privé vers le dernier résultat mono-image et, au prochain lancement, revérifie automatiquement
 ses preuves et ses SHA-256 avant de proposer sa réouverture ; aucun traitement ne repart seul.
+L’écran **Modèles** inspecte localement les manifestes, licences, assets, runtimes, tailles et
+espace du cache. Il distingue les moteurs utilisables dans l’app du catalogue de recherche du Lab ;
+à ce stade, cet écran ne télécharge, n’installe et ne supprime rien.
 
 Optionnels :
 

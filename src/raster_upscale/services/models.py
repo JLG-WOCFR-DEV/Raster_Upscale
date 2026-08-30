@@ -28,6 +28,7 @@ class StrictModel(BaseModel):
 
 class ModelCatalogEntry(StrictModel):
     id: str
+    display_name: str
     status: str
     adapter: str
     model_contract: dict[str, Any]
@@ -221,6 +222,7 @@ class ModelCatalogService:
             asset_path = str(asset.path) if asset.path else None
         return ModelCatalogEntry(
             id=manifest.id,
+            display_name=manifest.display_name,
             status=manifest.status.value,
             adapter=manifest.adapter.value,
             model_contract={
