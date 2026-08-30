@@ -4,23 +4,37 @@ import io
 import json
 import subprocess
 import sys
-from typing import Literal
+from pathlib import Path
+from typing import Any, Literal
+
+import pytest
+from PIL import Image
+from pydantic import ValidationError
 
 from raster_upscale.desktop.controller import run_desktop_controller
 from raster_upscale.desktop.protocol import (
     DESKTOP_CONTROLLER_EVENT_ADAPTER,
     DESKTOP_CONTROLLER_PROTOCOL,
     MAX_DESKTOP_CONTROLLER_LINE_BYTES,
-    DesktopControllerCommand,
+    MAX_DESKTOP_EXECUTION_REQUEST_BYTES,
+    MAX_DESKTOP_EXECUTION_RESPONSE_BYTES,
+    DesktopControllerExecuteCommand,
+    DesktopControllerPingCommand,
     DesktopControllerPong,
+    DesktopControllerShutdownCommand,
+    DesktopExecutionRequest,
+    DesktopExecutionResponse,
     encode_desktop_controller_message,
 )
 
 
 def command(name: Literal["ping", "shutdown"], request_id: str) -> str:
-    return encode_desktop_controller_message(
-        DesktopControllerCommand(command=name, request_id=request_id)
+    message = (
+        DesktopControllerPingCommand(request_id=request_id)
+        if name == "ping"
+        else DesktopControllerShutdownCommand(request_id=request_id)
     )
+    return encode_desktop_controller_message(message)
 
 
 def test_controller_handshake_ping_and_shutdown_are_typed() -> None:
@@ -40,8 +54,10 @@ def test_controller_handshake_ping_and_shutdown_are_typed() -> None:
     hello = json.loads(output.getvalue().splitlines()[0])
     assert hello["protocol"] == DESKTOP_CONTROLLER_PROTOCOL
     assert hello["process_id"] == 42
-    assert hello["capabilities"] == ["ping", "shutdown"]
+    assert hello["capabilities"] == ["ping", "execute", "pause", "cancel", "shutdown"]
     assert hello["max_request_bytes"] == MAX_DESKTOP_CONTROLLER_LINE_BYTES
+    assert hello["max_execution_request_bytes"] == MAX_DESKTOP_EXECUTION_REQUEST_BYTES
+    assert hello["max_execution_response_bytes"] == MAX_DESKTOP_EXECUTION_RESPONSE_BYTES
     assert isinstance(events[1], DesktopControllerPong)
     assert events[1].request_id == "probe-1"
 
@@ -73,7 +89,10 @@ def test_controller_rejects_unknown_and_oversized_requests_without_human_stdout(
             "core_version",
             "capabilities",
             "max_request_bytes",
+            "max_execution_request_bytes",
+            "max_execution_response_bytes",
             "request_id",
+            "operation_id",
             "code",
             "retryable",
         }
@@ -96,6 +115,146 @@ def test_controller_process_emits_handshake_before_reading_commands() -> None:
         hello = DESKTOP_CONTROLLER_EVENT_ADAPTER.validate_json(process.stdout.readline())
         assert hello.event == "hello"
         process.stdin.write(command("shutdown", "stop-process") + "\n")
+        process.stdin.flush()
+        stopped = DESKTOP_CONTROLLER_EVENT_ADAPTER.validate_json(process.stdout.readline())
+        assert stopped.event == "stopped"
+        assert process.wait(timeout=5) == 0
+    finally:
+        if process.poll() is None:
+            process.kill()
+            process.wait(timeout=5)
+
+
+def valid_execution_request() -> dict[str, Any]:
+    return {
+        "schema_version": 1,
+        "operation_id": "upscale-1",
+        "command": "batch.run",
+        "arguments": [
+            "batch",
+            "run",
+            "/tmp/source.png",
+            "--model",
+            "lanczos",
+            "--intent",
+            "faithful",
+            "--domain",
+            "photo",
+            "--output-root",
+            "/tmp/output/.raster-upscale-evidence",
+            "--output-dir",
+            "/tmp/output",
+            "--scale",
+            "2",
+            "--device",
+            "cpu",
+            "--dtype",
+            "uint8",
+            "--name-suffix=-upscaled-2x",
+            "--output-format",
+            "png",
+            "--on-conflict",
+            "rename",
+            "--json",
+            "--progress",
+            "jsonl",
+        ],
+        "environment": {},
+    }
+
+
+def test_execution_request_accepts_only_the_bounded_batch_contract() -> None:
+    request = DesktopExecutionRequest.model_validate(valid_execution_request())
+    assert request.operation_id == "upscale-1"
+    assert request.arguments[:2] == ["batch", "run"]
+
+    invalid = valid_execution_request()
+    invalid["arguments"] = list(invalid["arguments"])
+    invalid["arguments"][-3:-3] = ["--dry-run"]
+    with pytest.raises(ValidationError, match="not allowlisted"):
+        DesktopExecutionRequest.model_validate(invalid)
+
+    invalid = valid_execution_request()
+    invalid["arguments"] = list(invalid["arguments"])
+    invalid["arguments"][-1] = "plain"
+    with pytest.raises(ValidationError, match="machine output suffix"):
+        DesktopExecutionRequest.model_validate(invalid)
+
+    invalid = valid_execution_request()
+    invalid["environment"] = {"HF_HUB_OFFLINE": "0"}
+    with pytest.raises(ValidationError, match="offline flag"):
+        DesktopExecutionRequest.model_validate(invalid)
+
+
+def test_controller_process_executes_lanczos_through_bounded_state_files(
+    tmp_path: Path,
+) -> None:
+    state_root = tmp_path / "controller"
+    state_root.mkdir()
+    output_root = tmp_path / "output"
+    output_root.mkdir()
+    source = tmp_path / "source.png"
+    Image.new("RGB", (4, 3), (20, 40, 60)).save(source)
+    request_payload = valid_execution_request()
+    request_payload["arguments"] = [
+        str(source) if value == "/tmp/source.png" else value
+        for value in request_payload["arguments"]
+    ]
+    request_payload["arguments"] = [
+        str(output_root / ".raster-upscale-evidence")
+        if value == "/tmp/output/.raster-upscale-evidence"
+        else str(output_root)
+        if value == "/tmp/output"
+        else value
+        for value in request_payload["arguments"]
+    ]
+    request = DesktopExecutionRequest.model_validate(request_payload)
+    request_path = state_root / "execute-1.request.json"
+    request_path.write_text(request.model_dump_json(), encoding="utf-8")
+
+    process = subprocess.Popen(
+        [
+            sys.executable,
+            "-m",
+            "raster_upscale.desktop.controller",
+            "--state-root",
+            str(state_root),
+        ],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        encoding="utf-8",
+    )
+    assert process.stdin is not None
+    assert process.stdout is not None
+    try:
+        hello = DESKTOP_CONTROLLER_EVENT_ADAPTER.validate_json(process.stdout.readline())
+        assert hello.event == "hello"
+        execute = DesktopControllerExecuteCommand(
+            request_id="execute-1",
+            operation_id=request.operation_id,
+        )
+        process.stdin.write(encode_desktop_controller_message(execute) + "\n")
+        process.stdin.flush()
+
+        received: list[Any] = []
+        while not received or received[-1].event not in {"completed", "error"}:
+            received.append(
+                DESKTOP_CONTROLLER_EVENT_ADAPTER.validate_json(process.stdout.readline())
+            )
+        assert [event.event for event in received[:2]] == ["accepted", "progress"]
+        assert received[-1].event == "completed"
+
+        response_path = state_root / "execute-1.response.json"
+        response = DesktopExecutionResponse.model_validate_json(response_path.read_bytes())
+        assert response.operation_id == request.operation_id
+        assert response.exit_code == 0
+        assert json.loads(response.stdout)["status"] == "succeeded"
+        assert not request_path.exists()
+        assert list(output_root.glob("source-upscaled-2x.png"))
+
+        process.stdin.write(command("shutdown", "stop-execution") + "\n")
         process.stdin.flush()
         stopped = DESKTOP_CONTROLLER_EVENT_ADAPTER.validate_json(process.stdout.readline())
         assert stopped.event == "stopped"

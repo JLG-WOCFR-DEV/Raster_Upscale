@@ -1,0 +1,49 @@
+{
+  "$id": "https://raster-upscale.local/schemas/desktop-execution-response-v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "exit_code": {
+      "maximum": 255,
+      "minimum": -255,
+      "title": "Exit Code",
+      "type": "integer"
+    },
+    "operation_id": {
+      "maxLength": 80,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._-]+$",
+      "title": "Operation Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "status": {
+      "const": "completed",
+      "default": "completed",
+      "title": "Status",
+      "type": "string"
+    },
+    "stderr": {
+      "maxLength": 65536,
+      "title": "Stderr",
+      "type": "string"
+    },
+    "stdout": {
+      "title": "Stdout",
+      "type": "string"
+    }
+  },
+  "required": [
+    "operation_id",
+    "exit_code",
+    "stdout",
+    "stderr"
+  ],
+  "title": "DesktopExecutionResponse",
+  "type": "object"
+}

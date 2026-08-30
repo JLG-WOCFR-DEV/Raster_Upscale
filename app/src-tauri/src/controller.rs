@@ -1,18 +1,29 @@
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::collections::BTreeMap;
 use std::env;
 use std::ffi::{OsStr, OsString};
+use std::fs::{self, OpenOptions};
 use std::io::{BufRead, BufReader, Read, Write};
-use std::path::Path;
+#[cfg(unix)]
+use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+#[cfg(unix)]
+use std::os::unix::process::CommandExt;
+use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 const CONTROLLER_PROTOCOL: &str = "raster-upscale-desktop-controller";
 const CONTROLLER_SCHEMA_VERSION: u8 = 1;
 const MAX_CONTROLLER_LINE_BYTES: usize = 64 * 1024;
+const MAX_EXECUTION_REQUEST_BYTES: usize = 1024 * 1024;
+const MAX_EXECUTION_RESPONSE_BYTES: usize = 8 * 1024 * 1024;
 const CONTROLLER_RESPONSE_TIMEOUT: Duration = Duration::from_secs(3);
 const CONTROLLER_SHUTDOWN_TIMEOUT: Duration = Duration::from_millis(500);
+static TEMP_CONTROLLER_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -42,9 +53,20 @@ impl DesktopControllerProbe {
     }
 }
 
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct DesktopController {
     registry: Arc<Mutex<ControllerRegistry>>,
+    state_root: Arc<PathBuf>,
+}
+
+impl Default for DesktopController {
+    fn default() -> Self {
+        let counter = TEMP_CONTROLLER_COUNTER.fetch_add(1, Ordering::Relaxed);
+        Self::new(env::temp_dir().join(format!(
+            "raster-upscale-controller-{}-{counter}",
+            std::process::id()
+        )))
+    }
 }
 
 #[derive(Default)]
@@ -82,6 +104,8 @@ struct ControllerHello {
     core_version: String,
     capabilities: Vec<String>,
     max_request_bytes: usize,
+    max_execution_request_bytes: usize,
+    max_execution_response_bytes: usize,
 }
 
 #[derive(Deserialize)]
@@ -109,9 +133,77 @@ struct ControllerCommand<'a> {
     schema_version: u8,
     command: &'a str,
     request_id: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    operation_id: Option<&'a str>,
+}
+
+#[derive(Serialize)]
+struct ControllerExecutionRequest<'a> {
+    schema_version: u8,
+    operation_id: &'a str,
+    command: &'static str,
+    arguments: &'a [String],
+    environment: BTreeMap<String, String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ControllerExecutionResponse {
+    schema_version: u8,
+    operation_id: String,
+    status: String,
+    exit_code: i32,
+    stdout: String,
+    stderr: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ControllerExecutionEvent {
+    schema_version: u8,
+    protocol: String,
+    event: String,
+    controller_id: String,
+    request_id: String,
+    operation_id: Option<String>,
+    process_id: Option<u32>,
+    exit_code: Option<i32>,
+    progress: Option<Value>,
+    code: Option<String>,
+    retryable: Option<bool>,
+}
+
+pub struct DesktopControllerOutput {
+    pub exit_code: i32,
+    pub stdout: Vec<u8>,
+    pub stderr: Vec<u8>,
+}
+
+pub enum DesktopControllerExecutionEvent {
+    Accepted(u32),
+    Progress(Value),
+}
+
+struct ControllerExecutionFiles {
+    request: PathBuf,
+    response: PathBuf,
+}
+
+impl Drop for ControllerExecutionFiles {
+    fn drop(&mut self) {
+        let _ = fs::remove_file(&self.request);
+        let _ = fs::remove_file(&self.response);
+    }
 }
 
 impl DesktopController {
+    pub fn new(state_root: PathBuf) -> Self {
+        Self {
+            registry: Arc::new(Mutex::new(ControllerRegistry::default())),
+            state_root: Arc::new(state_root),
+        }
+    }
+
     pub fn probe(
         &self,
         program: &OsStr,
@@ -133,7 +225,7 @@ impl DesktopController {
         let recovered = needs_start && registry.generation > 0;
         if needs_start {
             stop_process(registry.process.take());
-            start_process(&mut registry, program, current_dir)?;
+            start_process(&mut registry, program, current_dir, &self.state_root)?;
         }
 
         registry.request_counter += 1;
@@ -145,7 +237,7 @@ impl DesktopController {
             .ping(&request_id);
         let recovered = if ping_result.is_err() {
             stop_process(registry.process.take());
-            start_process(&mut registry, program, current_dir)?;
+            start_process(&mut registry, program, current_dir, &self.state_root)?;
             registry.request_counter += 1;
             let retry_id = format!("probe-{}-{}", registry.generation, registry.request_counter);
             registry
@@ -169,6 +261,124 @@ impl DesktopController {
             generation: registry.generation,
             restart_count: registry.restart_count,
             recovered,
+        })
+    }
+
+    pub fn execute(
+        &self,
+        program: &OsStr,
+        current_dir: &Path,
+        arguments: &[String],
+        environment: &[(OsString, OsString)],
+        operation_id: &str,
+        mut on_event: impl FnMut(DesktopControllerExecutionEvent),
+    ) -> Result<DesktopControllerOutput, String> {
+        self.probe(program, current_dir)?;
+        ensure_state_root(&self.state_root)?;
+        let mut registry = self
+            .registry
+            .lock()
+            .map_err(|_| "registre du contrôleur local indisponible".to_string())?;
+        registry.request_counter += 1;
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|value| value.as_nanos())
+            .unwrap_or(registry.request_counter as u128);
+        let request_id = format!(
+            "execute-{}-{}-{nonce}",
+            std::process::id(),
+            registry.request_counter
+        );
+        let request_path = self.state_root.join(format!("{request_id}.request.json"));
+        let response_path = self.state_root.join(format!("{request_id}.response.json"));
+        let _files = ControllerExecutionFiles {
+            request: request_path.clone(),
+            response: response_path.clone(),
+        };
+        let payload = serde_json::to_vec(&ControllerExecutionRequest {
+            schema_version: CONTROLLER_SCHEMA_VERSION,
+            operation_id,
+            command: "batch.run",
+            arguments,
+            environment: execution_environment(environment)?,
+        })
+        .map_err(|error| format!("requête d’exécution locale invalide : {error}"))?;
+        if payload.len() > MAX_EXECUTION_REQUEST_BYTES {
+            return Err("requête d’exécution locale trop volumineuse".into());
+        }
+        write_private_file(&request_path, &payload)?;
+        let process = registry
+            .process
+            .as_mut()
+            .ok_or_else(|| "contrôleur local absent avant l’exécution".to_string())?;
+        process.send_execute(&request_id, operation_id)?;
+
+        let exit_code = loop {
+            let line = match process.receive_without_timeout() {
+                Ok(line) => line,
+                Err(error) => return Err(error),
+            };
+            let event: ControllerExecutionEvent = serde_json::from_slice(&line)
+                .map_err(|_| "événement d’exécution du contrôleur local invalide".to_string())?;
+            if event.schema_version != CONTROLLER_SCHEMA_VERSION
+                || event.protocol != CONTROLLER_PROTOCOL
+                || event.controller_id != process.controller_id
+                || event.request_id != request_id
+                || event.operation_id.as_deref() != Some(operation_id)
+            {
+                return Err("événement d’exécution du contrôleur local incompatible".into());
+            }
+            match event.event.as_str() {
+                "accepted" => {
+                    let pid = event.process_id.ok_or_else(|| {
+                        "PID absent de l’acceptation du contrôleur local".to_string()
+                    })?;
+                    on_event(DesktopControllerExecutionEvent::Accepted(pid));
+                }
+                "progress" => {
+                    let progress = event.progress.ok_or_else(|| {
+                        "progression absente de l’événement du contrôleur local".to_string()
+                    })?;
+                    on_event(DesktopControllerExecutionEvent::Progress(progress));
+                }
+                "completed" => {
+                    break event
+                        .exit_code
+                        .ok_or_else(|| "code de sortie absent du contrôleur local".to_string())?;
+                }
+                "signalled" => {}
+                "error" => {
+                    let code = event
+                        .code
+                        .unwrap_or_else(|| "controller.unknown".to_string());
+                    let retryable = event.retryable.unwrap_or(false);
+                    return Err(format!(
+                        "le contrôleur local a refusé l’exécution ({code}, retryable={retryable})"
+                    ));
+                }
+                _ => return Err("événement d’exécution du contrôleur local inconnu".into()),
+            }
+        };
+
+        let response_payload = read_bounded_regular_file(
+            &response_path,
+            MAX_EXECUTION_RESPONSE_BYTES,
+            "réponse d’exécution locale",
+        )?;
+        let _ = fs::remove_file(&response_path);
+        let response: ControllerExecutionResponse = serde_json::from_slice(&response_payload)
+            .map_err(|_| "réponse d’exécution locale invalide".to_string())?;
+        if response.schema_version != CONTROLLER_SCHEMA_VERSION
+            || response.operation_id != operation_id
+            || response.status != "completed"
+            || response.exit_code != exit_code
+        {
+            return Err("réponse d’exécution locale incompatible".into());
+        }
+        Ok(DesktopControllerOutput {
+            exit_code,
+            stdout: response.stdout.into_bytes(),
+            stderr: response.stderr.into_bytes(),
         })
     }
 
@@ -207,24 +417,27 @@ impl DesktopController {
 
 impl Drop for ControllerProcess {
     fn drop(&mut self) {
-        if self.child.try_wait().ok().flatten().is_none() {
-            let _ = self.shutdown("shutdown-drop");
-            let started = std::time::Instant::now();
-            while started.elapsed() < CONTROLLER_SHUTDOWN_TIMEOUT {
-                if self.child.try_wait().ok().flatten().is_some() {
-                    return;
-                }
-                thread::sleep(Duration::from_millis(10));
-            }
-            let _ = self.child.kill();
-            let _ = self.child.wait();
+        let process_group_id = self.child.id();
+        if self.child.try_wait().ok().flatten().is_some() {
+            kill_process_group(process_group_id);
+            return;
         }
+        let _ = self.shutdown("shutdown-drop");
+        let started = std::time::Instant::now();
+        while started.elapsed() < CONTROLLER_SHUTDOWN_TIMEOUT {
+            if self.child.try_wait().ok().flatten().is_some() {
+                return;
+            }
+            thread::sleep(Duration::from_millis(10));
+        }
+        kill_process_group(process_group_id);
+        let _ = self.child.wait();
     }
 }
 
 impl ControllerProcess {
     fn ping(&mut self, request_id: &str) -> Result<(), String> {
-        self.send("ping", request_id)?;
+        self.send("ping", request_id, None)?;
         let line = self.receive()?;
         let pong: ControllerPong = serde_json::from_slice(&line)
             .map_err(|_| "réponse ping du contrôleur local invalide".to_string())?;
@@ -240,7 +453,7 @@ impl ControllerProcess {
     }
 
     fn shutdown(&mut self, request_id: &str) -> Result<(), String> {
-        self.send("shutdown", request_id)?;
+        self.send("shutdown", request_id, None)?;
         let line = self.receive_with_timeout(CONTROLLER_SHUTDOWN_TIMEOUT)?;
         let stopped: ControllerStopped = serde_json::from_slice(&line)
             .map_err(|_| "réponse d’arrêt du contrôleur local invalide".to_string())?;
@@ -255,11 +468,21 @@ impl ControllerProcess {
         Ok(())
     }
 
-    fn send(&mut self, command: &str, request_id: &str) -> Result<(), String> {
+    fn send_execute(&mut self, request_id: &str, operation_id: &str) -> Result<(), String> {
+        self.send("execute", request_id, Some(operation_id))
+    }
+
+    fn send(
+        &mut self,
+        command: &str,
+        request_id: &str,
+        operation_id: Option<&str>,
+    ) -> Result<(), String> {
         let mut payload = serde_json::to_vec(&ControllerCommand {
             schema_version: CONTROLLER_SCHEMA_VERSION,
             command,
             request_id,
+            operation_id,
         })
         .map_err(|error| format!("commande du contrôleur local invalide : {error}"))?;
         payload.push(b'\n');
@@ -274,6 +497,18 @@ impl ControllerProcess {
 
     fn receive(&self) -> Result<Vec<u8>, String> {
         self.receive_with_timeout(CONTROLLER_RESPONSE_TIMEOUT)
+    }
+
+    fn receive_without_timeout(&self) -> Result<Vec<u8>, String> {
+        match self.output.recv() {
+            Ok(ControllerOutput::Line(line)) => Ok(line),
+            Ok(ControllerOutput::Oversized) => {
+                Err("réponse du contrôleur local trop volumineuse".into())
+            }
+            Ok(ControllerOutput::Unreadable) => Err("réponse du contrôleur local illisible".into()),
+            Ok(ControllerOutput::Closed) => Err("contrôleur local arrêté sans réponse".into()),
+            Err(_) => Err("transport du contrôleur local fermé".into()),
+        }
     }
 
     fn receive_with_timeout(&self, timeout: Duration) -> Result<Vec<u8>, String> {
@@ -294,14 +529,93 @@ impl ControllerProcess {
     }
 }
 
+fn ensure_state_root(path: &Path) -> Result<(), String> {
+    if !path.is_absolute() {
+        return Err("dossier privé du contrôleur local non absolu".into());
+    }
+    if let Ok(metadata) = fs::symlink_metadata(path) {
+        if metadata.file_type().is_symlink() || !metadata.is_dir() {
+            return Err("dossier privé du contrôleur local invalide".into());
+        }
+    } else {
+        fs::create_dir_all(path)
+            .map_err(|error| format!("création du dossier privé local impossible : {error}"))?;
+    }
+    #[cfg(unix)]
+    fs::set_permissions(path, fs::Permissions::from_mode(0o700))
+        .map_err(|error| format!("permissions du dossier privé local invalides : {error}"))?;
+    Ok(())
+}
+
+fn execution_environment(
+    environment: &[(OsString, OsString)],
+) -> Result<BTreeMap<String, String>, String> {
+    const ALLOWED_KEYS: &[&str] = &[
+        "RASTER_UPSCALE_MFLUX_PYTHON",
+        "RASTER_UPSCALE_MFLUX_MODEL_PATH",
+        "HF_HUB_OFFLINE",
+        "TRANSFORMERS_OFFLINE",
+        "HF_HUB_DISABLE_TELEMETRY",
+    ];
+    let mut result = BTreeMap::new();
+    for (key, value) in environment {
+        let key = key
+            .to_str()
+            .ok_or_else(|| "nom d’environnement local non UTF-8".to_string())?;
+        if !ALLOWED_KEYS.contains(&key) {
+            return Err(format!("variable locale non autorisée : {key}"));
+        }
+        let value = value
+            .to_str()
+            .ok_or_else(|| format!("valeur locale non UTF-8 : {key}"))?;
+        if result.insert(key.to_string(), value.to_string()).is_some() {
+            return Err(format!("variable locale répétée : {key}"));
+        }
+    }
+    Ok(result)
+}
+
+fn write_private_file(path: &Path, payload: &[u8]) -> Result<(), String> {
+    let mut options = OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    options.mode(0o600);
+    let mut file = options
+        .open(path)
+        .map_err(|error| format!("requête privée locale inaccessible : {error}"))?;
+    file.write_all(payload)
+        .and_then(|_| file.sync_all())
+        .map_err(|error| format!("écriture de la requête privée interrompue : {error}"))
+}
+
+fn read_bounded_regular_file(path: &Path, limit: usize, label: &str) -> Result<Vec<u8>, String> {
+    let metadata =
+        fs::symlink_metadata(path).map_err(|error| format!("{label} inaccessible : {error}"))?;
+    if metadata.file_type().is_symlink() || !metadata.is_file() || metadata.len() > limit as u64 {
+        return Err(format!("{label} hors limites"));
+    }
+    let file = fs::File::open(path).map_err(|error| format!("{label} illisible : {error}"))?;
+    let mut payload = Vec::new();
+    file.take((limit + 1) as u64)
+        .read_to_end(&mut payload)
+        .map_err(|error| format!("lecture de {label} interrompue : {error}"))?;
+    if payload.len() > limit {
+        return Err(format!("{label} trop volumineuse"));
+    }
+    Ok(payload)
+}
+
 fn start_process(
     registry: &mut ControllerRegistry,
     program: &OsStr,
     current_dir: &Path,
+    state_root: &Path,
 ) -> Result<(), String> {
+    ensure_state_root(state_root)?;
     let mut command = Command::new(program);
     command
-        .args(["-m", "raster_upscale.desktop.controller"])
+        .args(["-m", "raster_upscale.desktop.controller", "--state-root"])
+        .arg(state_root)
         .current_dir(current_dir)
         .env_clear()
         .env("PYTHONUTF8", "1")
@@ -310,6 +624,8 @@ fn start_process(
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
+    #[cfg(unix)]
+    command.process_group(0);
     if let Some(path) = env::var_os("PATH") {
         command.env("PATH", path);
     }
@@ -363,7 +679,7 @@ fn start_process(
             return Err("handshake JSON du contrôleur local invalide".into());
         }
     };
-    let expected_capabilities = ["ping", "shutdown"];
+    let expected_capabilities = ["ping", "execute", "pause", "cancel", "shutdown"];
     if hello.schema_version != CONTROLLER_SCHEMA_VERSION
         || hello.protocol != CONTROLLER_PROTOCOL
         || hello.event != "hello"
@@ -372,6 +688,8 @@ fn start_process(
         || !valid_controller_id(&hello.controller_id)
         || hello.capabilities != expected_capabilities
         || hello.max_request_bytes != MAX_CONTROLLER_LINE_BYTES
+        || hello.max_execution_request_bytes != MAX_EXECUTION_REQUEST_BYTES
+        || hello.max_execution_response_bytes != MAX_EXECUTION_RESPONSE_BYTES
     {
         let _ = child.kill();
         let _ = child.wait();
@@ -391,6 +709,20 @@ fn start_process(
     });
     Ok(())
 }
+
+#[cfg(unix)]
+fn kill_process_group(process_group_id: u32) {
+    let Ok(process_group_id) = i32::try_from(process_group_id) else {
+        return;
+    };
+    // SAFETY: the controller is spawned as leader of this dedicated process group.
+    unsafe {
+        libc::kill(-process_group_id, libc::SIGKILL);
+    }
+}
+
+#[cfg(not(unix))]
+fn kill_process_group(_process_group_id: u32) {}
 
 fn stop_process(process: Option<ControllerProcess>) {
     drop(process);
@@ -500,8 +832,10 @@ mod tests {
                 "controller_id": "0123456789abcdef0123456789abcdef",
                 "process_id": 42,
                 "core_version": "0.5.0",
-                "capabilities": ["ping", "shutdown"],
+                "capabilities": ["ping", "execute", "pause", "cancel", "shutdown"],
                 "max_request_bytes": MAX_CONTROLLER_LINE_BYTES,
+                "max_execution_request_bytes": MAX_EXECUTION_REQUEST_BYTES,
+                "max_execution_response_bytes": MAX_EXECUTION_RESPONSE_BYTES,
                 "unexpected": true
             }))
             .is_err()

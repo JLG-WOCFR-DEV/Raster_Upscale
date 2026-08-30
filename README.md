@@ -80,9 +80,9 @@ taille/format/SHA-256. Le remplacement n’est publié qu’après validation co
 modèle peuvent aussi être retirés du cache après une confirmation destructive distincte ; sources,
 résultats et preuves ne sont pas touchés. À ce stade, cet écran ne télécharge rien.
 Le diagnostic Lab vérifie aussi un contrôleur Python local persistant par handshake JSONL v1.
-Chaque ligne est bornée à 64 Kio, les seules commandes admises sont `ping` et `shutdown`, et une
-disparition inattendue est détectée puis récupérée à la sonde suivante. Aucun PID, chemin ou
-environnement n’est présenté dans l’interface.
+Chaque ligne est bornée à 64 Kio ; les traitements mono-image et la file d’attente passent par des
+requêtes/réponses privées bornées, et une disparition inattendue est détectée puis récupérée à la
+sonde suivante. Aucun PID, chemin ou environnement n’est présenté dans l’interface.
 
 Optionnels :
 

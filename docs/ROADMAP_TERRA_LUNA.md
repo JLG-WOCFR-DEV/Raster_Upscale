@@ -215,7 +215,7 @@ des preuves. Voir `docs/ui-alpha-readonly.md`.
 | --- | --- | --- | --- | --- | --- | --- |
 | U1 | Pont Tauri ↔ contrôleur Python persistant | Terra | xhigh | XL | G2, A2 | Sidecar allowlisté, handshake de schéma, IPC/événements bornés et capacités filesystem minimales ; l'UI ne parse jamais le texte humain ; lifecycle et crash recovery E2E. |
 | U2 | Shell, onboarding, doctor et modes Simple/Lab | Luna | high | L | U1 | Drag-and-drop, intentions guidées, moteur/recette résolus visibles, contrôles avancés générés depuis A9 ; le créatif est explicitement expérimental ; navigation clavier et reduced motion. |
-| U3 | File batch | Terra | high | L état + L UI | U1, J4, J5 | Add/reorder/pause entre jobs/cancel/retry/resume ; un job GPU par défaut ; redémarrage app récupérable. |
+| U3 | File d’attente | Terra | high | L état + L UI | U1, J4, J5 | Add/reorder/pause entre jobs/cancel/retry/resume ; un job GPU par défaut ; redémarrage app récupérable. |
 | U4 | Viewer et preview comparative | Luna | high | L | U1, P1 | Zoom/pan synchronisé, split, grille de deux à quatre candidats, 100 %, ROIs/diff ; previews mises en cache par plan hashé et mémoire bornée sur grandes images. |
 | U5 | Modèles, licences et cache | Luna | high | L | U1, J8 | Install/progression/verify/remove, espace disque, carte code/poids/assets/runtime, format de sérialisation, statut de preuve et raisons exactes d'un état non prêt. |
 | U6 | Historique, recettes, preuves et exports | Luna | high | M | U1, J1, J6, J7 | Recherche locale, réouverture d'un run, import/export de recette, livrable/evidence, challenge externe et diagnostics redacted opt-in ; aucun compte ni cloud. |
@@ -228,12 +228,15 @@ workflows essentiels sont accessibles au clavier.
 
 U1 est partiel au 30 août 2026 : l’app possède maintenant un plan de contrôle Python persistant,
 lancé par module fixe avec un environnement réduit. Son handshake JSONL v1 vérifie schéma, PID,
-version, capacités et plafond de 64 Kio ; les réponses sont corrélées et bornées à trois secondes.
-Rust possède le processus, rejette toute réponse hors contrat et remplace automatiquement une
-génération morte avant un nouveau handshake et ping. Le diagnostic Lab n’affiche que `Actif` ou
-`Relancé automatiquement`, jamais les identifiants, chemins ou variables du processus. Les commandes
-d’upscale et de modèles utilisent encore leurs processus CLI fixes : leur routage typé par ce
-contrôleur et l’embarquement d’un sidecar Python portable restent requis pour terminer U1.
+version, capacités et plafonds de 64 Kio/1 Mio/8 Mio. Les traitements mono-image et la file
+d’attente passent par ce contrôleur : Rust dépose une requête privée typée, le worker relaie une
+progression structurée, puis une réponse atomique est relue et supprimée. Pause, annulation et
+reprise durable restent validées sur la vraie lane Lanczos. Rust possède le groupe de processus,
+rejette toute réponse hors contrat et remplace automatiquement une génération morte avant un
+nouveau handshake et ping. Le diagnostic Lab n’affiche que `Actif` ou `Relancé automatiquement`,
+jamais les identifiants, chemins ou variables du processus. Les commandes de catalogue/modèles
+utilisent encore leurs processus CLI fixes et l’embarquement d’un sidecar Python portable reste
+requis pour terminer U1.
 
 U3 est terminé au 30 août 2026 : la file d’attente locale conserve son ordre déterministe,
 le réordonnancement accessible et un seul traitement borné, puis reste annulable, mise en pause

@@ -51,6 +51,8 @@ version qu'il accepte. Les schémas publics sont :
 - `schemas/machine-event-v2.schema.json` (courant) ;
 - `schemas/desktop-controller-command-v1.schema.json` ;
 - `schemas/desktop-controller-event-v1.schema.json` ;
+- `schemas/desktop-execution-request-v1.schema.json` ;
+- `schemas/desktop-execution-response-v1.schema.json` ;
 - `schemas/model-readiness-v1.schema.json` (objet `readiness` des commandes modèles) ;
 - `schemas/job-journal-v1.schema.json` ;
 - `schemas/user-batch-v1.schema.json` (historique) ;
@@ -67,16 +69,27 @@ uniformes relèvent d'A4.
 
 L’app macOS ouvre un processus persistant avec l’argument fixe
 `-m raster_upscale.desktop.controller`, sans shell. Le premier message doit être un handshake
-`hello` v1 qui concorde avec le PID enfant, la version du cœur, les capacités `ping` et `shutdown`
-et une limite de 64 Kio par ligne. Tauri n’accepte l’état actif qu’après un `ping` corrélé par
+`hello` v1 qui concorde avec le PID enfant, la version du cœur, les capacités `ping`, `execute`,
+`pause`, `cancel` et `shutdown`, une limite de 64 Kio par ligne, 1 Mio par requête d’exécution et
+8 Mio par réponse. Tauri n’accepte l’état actif qu’après un `ping` corrélé par
 `request_id` ; tout champ supplémentaire, version inconnue, réponse trop longue, timeout ou arrêt
 empoisonne cette génération.
 
-Le contrôleur ne reçoit encore ni chemin ni contenu utilisateur. Son environnement est vidé puis
-reconstruit avec `PATH`, `PYTHONUTF8`, `PYTHONUNBUFFERED` et `PYTHONDONTWRITEBYTECODE`. Lorsqu’une
-génération disparaît, la prochaine sonde la remplace, refait le handshake et publie seulement un
-état codé de récupération. PID, identifiant de processus, chemins et environnement ne franchissent
-pas le contrat frontend.
+Les lignes IPC d’exécution ne transportent que `request_id` et `operation_id`. La requête complète
+vit dans le dossier privé de l’app, avec permissions `0700`/`0600`, sous un nom dérivé de
+`request_id` ; elle accepte uniquement la forme `batch run`, 1 à 200 chemins absolus, les options
+explicitement listées et cinq variables hors ligne au maximum. Le contrôleur supprime la requête
+après validation, lance un seul worker à la fois, relaie seulement les événements machine
+`started`/`progress`, puis publie atomiquement une réponse bornée. Rust vérifie chaque événement,
+lit la réponse typée et la supprime avant de rendre le résultat à l’app. Le PID du worker sert
+uniquement au contrôle local pause/annulation et ne franchit jamais le contrat frontend.
+
+L’environnement du contrôleur est vidé puis reconstruit avec `PATH`, `PYTHONUTF8`,
+`PYTHONUNBUFFERED` et `PYTHONDONTWRITEBYTECODE`. Le worker reçoit le même socle et seulement les
+variables MFLUX/hors ligne allowlistées. Lorsqu’une génération disparaît, la prochaine sonde la
+remplace, refait le handshake et publie seulement un état codé de récupération. Sur Unix, le
+contrôleur possède un groupe de processus dédié afin que sa récupération ou sa fermeture récolte
+aussi un worker éventuel.
 
 ## Commandes raccordées
 

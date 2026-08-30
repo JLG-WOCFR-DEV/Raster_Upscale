@@ -1,4 +1,6 @@
-use crate::controller::{DesktopController, DesktopControllerProbe};
+use crate::controller::{
+    DesktopController, DesktopControllerExecutionEvent, DesktopControllerProbe,
+};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -7,7 +9,11 @@ use std::env;
 use std::ffi::CString;
 use std::ffi::OsString;
 use std::fs::{self, OpenOptions};
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::{BufReader, Read, Write};
+#[cfg(unix)]
+use std::os::unix::process::ExitStatusExt;
+#[cfg(windows)]
+use std::os::windows::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::sync::{Arc, Mutex};
@@ -1158,45 +1164,6 @@ fn progress_event_from_line(line: &str, operation_id: &str) -> Option<UpscalePro
     })
 }
 
-fn collect_process_stderr(
-    stderr: std::process::ChildStderr,
-    operation_id: String,
-    on_event: Channel<UpscaleProgressEvent>,
-    tasks: UpscaleTasks,
-) -> Vec<u8> {
-    let mut diagnostics = Vec::new();
-    for line in BufReader::new(stderr).lines() {
-        match line {
-            Ok(line) => {
-                if let Some(event) = progress_event_from_line(&line, &operation_id) {
-                    match tasks.mark_control_ready(&operation_id) {
-                        Ok(ReadyControl::Pause(pid)) => {
-                            if let Err(error) = pause_process(pid) {
-                                diagnostics.extend_from_slice(format!("{error}\n").as_bytes());
-                            }
-                        }
-                        Ok(ReadyControl::None) => {}
-                        Err(error) => {
-                            diagnostics.extend_from_slice(format!("{error}\n").as_bytes());
-                        }
-                    }
-                    let _ = on_event.send(event);
-                } else {
-                    diagnostics.extend_from_slice(line.as_bytes());
-                    diagnostics.push(b'\n');
-                }
-            }
-            Err(error) => {
-                diagnostics.extend_from_slice(
-                    format!("lecture de la progression interrompue : {error}\n").as_bytes(),
-                );
-                break;
-            }
-        }
-    }
-    diagnostics
-}
-
 #[cfg(unix)]
 fn interrupt_process(pid: u32) -> Result<(), String> {
     let result = unsafe { libc::kill(pid as libc::pid_t, libc::SIGINT) };
@@ -1238,54 +1205,81 @@ fn pause_process(_pid: u32) -> Result<(), String> {
 }
 
 fn run_python_streaming(
+    controller: &DesktopController,
     interpreter: &Interpreter,
-    arguments: &[&str],
+    arguments: &[String],
     environment: &[(OsString, OsString)],
     operation_id: &str,
     on_event: Channel<UpscaleProgressEvent>,
     tasks: &UpscaleTasks,
 ) -> Result<Output, String> {
-    let mut child = Command::new(&interpreter.program)
-        .args(["-m", "raster_upscale"])
-        .args(arguments)
-        .env("PYTHONUTF8", "1")
-        .envs(environment.iter().cloned())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|error| format!("impossible de lancer {} : {error}", interpreter.label))?;
-    let pid = child.id();
-    if tasks.attach_pid(operation_id, pid)? {
-        interrupt_process(pid)?;
+    let mut control_error = None;
+    let result = controller.execute(
+        &interpreter.program,
+        &repo_root(),
+        arguments,
+        environment,
+        operation_id,
+        |event| match event {
+            DesktopControllerExecutionEvent::Accepted(pid) => {
+                match tasks.attach_pid(operation_id, pid) {
+                    Ok(true) => {
+                        if let Err(error) = interrupt_process(pid) {
+                            control_error.get_or_insert(error);
+                        }
+                    }
+                    Ok(false) => {}
+                    Err(error) => {
+                        control_error.get_or_insert(error);
+                    }
+                }
+            }
+            DesktopControllerExecutionEvent::Progress(progress) => {
+                let Some(event) = serde_json::to_string(&progress)
+                    .ok()
+                    .and_then(|line| progress_event_from_line(&line, operation_id))
+                else {
+                    control_error.get_or_insert("progression locale incompatible".into());
+                    return;
+                };
+                match tasks.mark_control_ready(operation_id) {
+                    Ok(ReadyControl::Pause(pid)) => {
+                        if let Err(error) = pause_process(pid) {
+                            control_error.get_or_insert(error);
+                        }
+                    }
+                    Ok(ReadyControl::None) => {}
+                    Err(error) => {
+                        control_error.get_or_insert(error);
+                    }
+                }
+                let _ = on_event.send(event);
+            }
+        },
+    )?;
+    if let Some(error) = control_error {
+        return Err(error);
     }
-    let stdout = child
-        .stdout
-        .take()
-        .ok_or_else(|| "sortie du runtime local indisponible".to_string())?;
-    let stderr = child
-        .stderr
-        .take()
-        .ok_or_else(|| "progression du runtime local indisponible".to_string())?;
-    let stderr_operation_id = operation_id.to_string();
-    let stderr_tasks = tasks.clone();
-    let stderr_thread = thread::spawn(move || {
-        collect_process_stderr(stderr, stderr_operation_id, on_event, stderr_tasks)
-    });
-    let mut stdout_bytes = Vec::new();
-    BufReader::new(stdout)
-        .read_to_end(&mut stdout_bytes)
-        .map_err(|error| format!("lecture du résultat local interrompue : {error}"))?;
-    let status = child
-        .wait()
-        .map_err(|error| format!("attente du traitement local interrompue : {error}"))?;
-    let stderr_bytes = stderr_thread
-        .join()
-        .map_err(|_| "lecture de la progression locale interrompue".to_string())?;
     Ok(Output {
-        status,
-        stdout: stdout_bytes,
-        stderr: stderr_bytes,
+        status: exit_status_from_code(result.exit_code),
+        stdout: result.stdout,
+        stderr: result.stderr,
     })
+}
+
+#[cfg(unix)]
+fn exit_status_from_code(exit_code: i32) -> std::process::ExitStatus {
+    let raw = if exit_code >= 0 {
+        (exit_code & 0xff) << 8
+    } else {
+        (-exit_code) & 0x7f
+    };
+    std::process::ExitStatus::from_raw(raw)
+}
+
+#[cfg(windows)]
+fn exit_status_from_code(exit_code: i32) -> std::process::ExitStatus {
+    std::process::ExitStatus::from_raw(exit_code as u32)
 }
 
 fn mflux_interpreter_candidate() -> Result<Interpreter, String> {
@@ -3041,6 +3035,7 @@ fn run_upscale_blocking(
     operation_id: String,
     on_event: Channel<UpscaleProgressEvent>,
     tasks: UpscaleTasks,
+    controller: DesktopController,
     _task_guard: UpscaleTaskGuard,
 ) -> Result<UpscaleResponse, String> {
     if !matches!(request.scale, 2 | 4) {
@@ -3139,11 +3134,11 @@ fn run_upscale_blocking(
         "--progress".into(),
         "jsonl".into(),
     ]);
-    let argument_refs = arguments.iter().map(String::as_str).collect::<Vec<_>>();
     let started = Instant::now();
     let output = run_python_streaming(
+        &controller,
         &interpreter,
-        &argument_refs,
+        &arguments,
         &environment,
         &operation_id,
         on_event,
@@ -3845,6 +3840,7 @@ fn run_upscale_batch_blocking(
     operation_id: String,
     on_event: Channel<UpscaleProgressEvent>,
     tasks: UpscaleTasks,
+    controller: DesktopController,
     _task_guard: UpscaleTaskGuard,
 ) -> Result<UpscaleBatchResponse, String> {
     let execution = if request.resume_batch.is_some() {
@@ -3852,15 +3848,11 @@ fn run_upscale_batch_blocking(
     } else {
         build_new_batch_execution(&request)?
     };
-    let argument_refs = execution
-        .arguments
-        .iter()
-        .map(String::as_str)
-        .collect::<Vec<_>>();
     let started = Instant::now();
     let output = run_python_streaming(
+        &controller,
         &execution.interpreter,
-        &argument_refs,
+        &execution.arguments,
         &execution.environment,
         &operation_id,
         on_event,
@@ -3939,12 +3931,21 @@ pub async fn run_upscale_batch(
     operation_id: String,
     on_event: Channel<UpscaleProgressEvent>,
     tasks: State<'_, UpscaleTasks>,
+    controller: State<'_, DesktopController>,
     app: tauri::AppHandle,
 ) -> Result<UpscaleBatchResponse, String> {
     let tasks = tasks.inner().clone();
+    let controller = controller.inner().clone();
     let task_guard = tasks.reserve(&operation_id)?;
     let response = tauri::async_runtime::spawn_blocking(move || {
-        run_upscale_batch_blocking(request, operation_id, on_event, tasks, task_guard)
+        run_upscale_batch_blocking(
+            request,
+            operation_id,
+            on_event,
+            tasks,
+            controller,
+            task_guard,
+        )
     })
     .await
     .map_err(|error| format!("file d’attente locale interrompue : {error}"))??;
@@ -4040,12 +4041,21 @@ pub async fn run_upscale(
     operation_id: String,
     on_event: Channel<UpscaleProgressEvent>,
     tasks: State<'_, UpscaleTasks>,
+    controller: State<'_, DesktopController>,
     app: tauri::AppHandle,
 ) -> Result<UpscaleResponse, String> {
     let tasks = tasks.inner().clone();
+    let controller = controller.inner().clone();
     let task_guard = tasks.reserve(&operation_id)?;
     let response = tauri::async_runtime::spawn_blocking(move || {
-        run_upscale_blocking(request, operation_id, on_event, tasks, task_guard)
+        run_upscale_blocking(
+            request,
+            operation_id,
+            on_event,
+            tasks,
+            controller,
+            task_guard,
+        )
     })
     .await
     .map_err(|error| format!("traitement local interrompu : {error}"))??;
@@ -5424,6 +5434,7 @@ mod tests {
             "test-operation".into(),
             Channel::new(|_| Ok(())),
             tasks,
+            DesktopController::default(),
             task_guard,
         )
         .unwrap();
@@ -5627,6 +5638,7 @@ mod tests {
             "test-batch-operation".into(),
             Channel::new(|_| Ok(())),
             tasks,
+            DesktopController::default(),
             task_guard,
         )
         .unwrap();
@@ -5701,6 +5713,7 @@ mod tests {
             "test-pause-operation".into(),
             Channel::new(|_| Ok(())),
             tasks,
+            DesktopController::default(),
             task_guard,
         )
         .unwrap();
@@ -5727,6 +5740,7 @@ mod tests {
             "test-resume-operation".into(),
             Channel::new(|_| Ok(())),
             tasks,
+            DesktopController::default(),
             task_guard,
         )
         .unwrap();

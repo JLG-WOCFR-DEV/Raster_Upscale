@@ -107,8 +107,8 @@ comparaison d’une sortie batch persistée, ainsi que les deux reprises depuis 
 exécution implicite, la découverte/reprise du dernier résultat sans racine et le round-trip d’une
 recette locale sans lancement implicite. La fenêtre Tauri utilise
 les dialogues système pour choisir une ou plusieurs images
-et la destination. Le backend Rust appelle `python -m raster_upscale batch run` avec des arguments
-fixes et parse uniquement l’enveloppe JSON machine ; il ne passe jamais par un shell. Une file
+et la destination. Le backend Rust confie `batch run` au contrôleur Python persistant avec des
+arguments allowlistés et parse uniquement l’enveloppe JSON machine ; il ne passe jamais par un shell. Une file
 charge le modèle une seule fois, diffuse son item actif, conserve chaque résultat durable et
 reconstruit les paramètres figés avant une reprise. Les fichiers nommés sont écrits directement
 dans le dossier choisi, tandis que les preuves restent associées dans
@@ -116,13 +116,16 @@ dans le dossier choisi, tandis que les preuves restent associées dans
 
 Le plan de contrôle U1 démarre désormais paresseusement
 `python -m raster_upscale.desktop.controller` avec un environnement vidé puis limité à `PATH` et
-aux trois drapeaux Python nécessaires. Le module annoncé, les commandes `ping`/`shutdown`, le
-schéma, les capacités et la taille maximale sont vérifiés avant tout état `Actif`. Si le processus
+aux trois drapeaux Python nécessaires. Le module annoncé, les commandes
+`ping`/`execute`/`pause`/`cancel`/`shutdown`, le schéma, les capacités et les tailles maximales sont
+vérifiés avant tout état `Actif`. Les listes de chemins restent dans le dossier privé de l’app :
+l’IPC JSONL ne transporte que des identifiants corrélés et une progression typée. Si le processus
 meurt ou répond hors contrat, Tauri le ferme, recrée une nouvelle génération et vérifie un nouveau
-handshake avant d’annoncer la récupération. Les commandes de traitement restent, pour cette
-tranche, des processus CLI fixes ; leur raccordement au contrôleur et le sidecar Python portable
-restent nécessaires pour terminer U1. À la fermeture, Tauri demande d’abord l’arrêt typé, attend
-au plus 500 ms, puis termine et récolte le processus si celui-ci ne répond pas.
+handshake avant d’annoncer la récupération. Les traitements mono-image et file d’attente utilisent
+désormais ce worker persistant ; les commandes de catalogue/modèles restent des processus CLI fixes
+et le sidecar Python portable reste nécessaire pour terminer U1. À la fermeture, Tauri demande
+d’abord l’arrêt typé, attend au plus 500 ms, puis termine et récolte le groupe contrôleur/worker si
+celui-ci ne répond pas.
 
 ## Build macOS non signé
 

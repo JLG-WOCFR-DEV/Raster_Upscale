@@ -19,8 +19,10 @@ from raster_upscale.comparison.schema import ComparisonWorkspaceRecord
 from raster_upscale.contracts.machine import MACHINE_EVENT_ADAPTER, MachineResultEnvelope
 from raster_upscale.corpus.distribution import DegradationDistributionSpec
 from raster_upscale.desktop.protocol import (
+    DESKTOP_CONTROLLER_COMMAND_ADAPTER,
     DESKTOP_CONTROLLER_EVENT_ADAPTER,
-    DesktopControllerCommand,
+    DesktopExecutionRequest,
+    DesktopExecutionResponse,
 )
 from raster_upscale.export.transfer import MacTransferVerificationRecord, TransferManifestRecord
 from raster_upscale.hallucination.schema import (
@@ -102,7 +104,7 @@ def exported_json_schemas() -> dict[str, dict[str, Any]]:
     result_schema["$schema"] = "https://json-schema.org/draft/2020-12/schema"
     result_schema["$id"] = f"{_SCHEMA_BASE}/{result_filename}"
     schemas[result_filename] = result_schema
-    controller_command_schema = DesktopControllerCommand.model_json_schema()
+    controller_command_schema = DESKTOP_CONTROLLER_COMMAND_ADAPTER.json_schema()
     controller_command_filename = "desktop-controller-command-v1.schema.json"
     controller_command_schema["$schema"] = "https://json-schema.org/draft/2020-12/schema"
     controller_command_schema["$id"] = f"{_SCHEMA_BASE}/{controller_command_filename}"
@@ -112,6 +114,16 @@ def exported_json_schemas() -> dict[str, dict[str, Any]]:
     controller_event_schema["$schema"] = "https://json-schema.org/draft/2020-12/schema"
     controller_event_schema["$id"] = f"{_SCHEMA_BASE}/{controller_event_filename}"
     schemas[controller_event_filename] = controller_event_schema
+    execution_request_schema = DesktopExecutionRequest.model_json_schema()
+    execution_request_filename = "desktop-execution-request-v1.schema.json"
+    execution_request_schema["$schema"] = "https://json-schema.org/draft/2020-12/schema"
+    execution_request_schema["$id"] = f"{_SCHEMA_BASE}/{execution_request_filename}"
+    schemas[execution_request_filename] = execution_request_schema
+    execution_response_schema = DesktopExecutionResponse.model_json_schema()
+    execution_response_filename = "desktop-execution-response-v1.schema.json"
+    execution_response_schema["$schema"] = "https://json-schema.org/draft/2020-12/schema"
+    execution_response_schema["$id"] = f"{_SCHEMA_BASE}/{execution_response_filename}"
+    schemas[execution_response_filename] = execution_response_schema
     return schemas
 
 

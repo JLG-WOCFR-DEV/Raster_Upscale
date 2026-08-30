@@ -1,23 +1,255 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import Annotated, Final, Literal, TypeAlias
 
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
+
+from raster_upscale.contracts.machine import ProgressEvent, StartedEvent
 
 DESKTOP_CONTROLLER_PROTOCOL: Final = "raster-upscale-desktop-controller"
 DESKTOP_CONTROLLER_SCHEMA_VERSION: Final = 1
 MAX_DESKTOP_CONTROLLER_LINE_BYTES: Final = 64 * 1024
+MAX_DESKTOP_EXECUTION_REQUEST_BYTES: Final = 1024 * 1024
+MAX_DESKTOP_EXECUTION_RESPONSE_BYTES: Final = 8 * 1024 * 1024
+MAX_DESKTOP_EXECUTION_STDERR_BYTES: Final = 64 * 1024
+MAX_DESKTOP_EXECUTION_ARGUMENTS: Final = 512
+MAX_DESKTOP_EXECUTION_ARGUMENT_BYTES: Final = 4096
+
+DesktopRequestId = Annotated[
+    str,
+    Field(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9._-]+$"),
+]
+DesktopOperationId = Annotated[
+    str,
+    Field(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9._-]+$"),
+]
+DesktopControllerCapability = Literal["ping", "execute", "pause", "cancel", "shutdown"]
+DesktopEnvironmentKey = Literal[
+    "RASTER_UPSCALE_MFLUX_PYTHON",
+    "RASTER_UPSCALE_MFLUX_MODEL_PATH",
+    "HF_HUB_OFFLINE",
+    "TRANSFORMERS_OFFLINE",
+    "HF_HUB_DISABLE_TELEMETRY",
+]
+
+_VALUE_OPTIONS: Final = frozenset(
+    {
+        "--model",
+        "--intent",
+        "--domain",
+        "--output-root",
+        "--output-dir",
+        "--scale",
+        "--device",
+        "--dtype",
+        "--seed",
+        "--param",
+        "--output-format",
+        "--quality",
+        "--bit-depth",
+        "--on-conflict",
+        "--resume",
+        "--rerun-item",
+        "--progress",
+    }
+)
+_BOOLEAN_OPTIONS: Final = frozenset({"--preserve-tree", "--flatten", "--json"})
+_REPEATABLE_OPTIONS: Final = frozenset({"--param", "--rerun-item"})
+_REQUIRED_OPTIONS: Final = frozenset(
+    {
+        "--model",
+        "--intent",
+        "--domain",
+        "--output-root",
+        "--output-dir",
+        "--scale",
+        "--device",
+        "--dtype",
+        "--name-suffix",
+        "--output-format",
+        "--on-conflict",
+        "--json",
+        "--progress",
+    }
+)
 
 
 class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-class DesktopControllerCommand(StrictModel):
+class DesktopControllerPingCommand(StrictModel):
     schema_version: Literal[1] = DESKTOP_CONTROLLER_SCHEMA_VERSION
-    command: Literal["ping", "shutdown"]
-    request_id: str = Field(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9._-]+$")
+    command: Literal["ping"] = "ping"
+    request_id: DesktopRequestId
+
+
+class DesktopControllerShutdownCommand(StrictModel):
+    schema_version: Literal[1] = DESKTOP_CONTROLLER_SCHEMA_VERSION
+    command: Literal["shutdown"] = "shutdown"
+    request_id: DesktopRequestId
+
+
+class DesktopControllerExecuteCommand(StrictModel):
+    schema_version: Literal[1] = DESKTOP_CONTROLLER_SCHEMA_VERSION
+    command: Literal["execute"] = "execute"
+    request_id: DesktopRequestId
+    operation_id: DesktopOperationId
+
+
+class DesktopControllerSignalCommand(StrictModel):
+    schema_version: Literal[1] = DESKTOP_CONTROLLER_SCHEMA_VERSION
+    command: Literal["pause", "cancel"]
+    request_id: DesktopRequestId
+    operation_id: DesktopOperationId
+
+
+DesktopControllerCommand: TypeAlias = Annotated[
+    DesktopControllerPingCommand
+    | DesktopControllerShutdownCommand
+    | DesktopControllerExecuteCommand
+    | DesktopControllerSignalCommand,
+    Field(discriminator="command"),
+]
+DESKTOP_CONTROLLER_COMMAND_ADAPTER: TypeAdapter[DesktopControllerCommand] = TypeAdapter(
+    DesktopControllerCommand
+)
+
+
+class DesktopExecutionRequest(StrictModel):
+    schema_version: Literal[1] = DESKTOP_CONTROLLER_SCHEMA_VERSION
+    operation_id: DesktopOperationId
+    command: Literal["batch.run"] = "batch.run"
+    arguments: list[
+        Annotated[str, Field(min_length=1, max_length=MAX_DESKTOP_EXECUTION_ARGUMENT_BYTES)]
+    ] = Field(min_length=3, max_length=MAX_DESKTOP_EXECUTION_ARGUMENTS)
+    environment: dict[DesktopEnvironmentKey, str] = Field(default_factory=dict, max_length=5)
+
+    @model_validator(mode="after")
+    def validate_execution_contract(self) -> DesktopExecutionRequest:
+        arguments = self.arguments
+        if arguments[:2] != ["batch", "run"]:
+            raise ValueError("desktop execution only supports batch run")
+        if arguments[-3:] != ["--json", "--progress", "jsonl"]:
+            raise ValueError("desktop execution requires the machine output suffix")
+
+        option_start = next(
+            (index for index, value in enumerate(arguments[2:], start=2) if value.startswith("--")),
+            len(arguments),
+        )
+        inputs = arguments[2:option_start]
+        if not 1 <= len(inputs) <= 200:
+            raise ValueError("desktop execution requires between 1 and 200 inputs")
+        if any(not Path(value).is_absolute() for value in inputs):
+            raise ValueError("desktop execution inputs must be absolute paths")
+
+        values: dict[str, list[str]] = {}
+        flags: set[str] = set()
+        index = option_start
+        while index < len(arguments):
+            option = arguments[index]
+            if option.startswith("--name-suffix="):
+                if option == "--name-suffix=":
+                    raise ValueError("desktop execution requires a non-empty name suffix")
+                if "--name-suffix" in flags:
+                    raise ValueError("desktop execution options must not be repeated")
+                flags.add("--name-suffix")
+                index += 1
+                continue
+            if option in _BOOLEAN_OPTIONS:
+                if option in flags:
+                    raise ValueError("desktop execution options must not be repeated")
+                flags.add(option)
+                index += 1
+                continue
+            if option not in _VALUE_OPTIONS:
+                raise ValueError(f"desktop execution option is not allowlisted: {option}")
+            if index + 1 >= len(arguments) or arguments[index + 1].startswith("--"):
+                raise ValueError(f"desktop execution option requires a value: {option}")
+            value = arguments[index + 1]
+            if option not in _REPEATABLE_OPTIONS and option in values:
+                raise ValueError("desktop execution options must not be repeated")
+            values.setdefault(option, []).append(value)
+            flags.add(option)
+            index += 2
+
+        missing = sorted(_REQUIRED_OPTIONS - flags)
+        if missing:
+            raise ValueError(f"desktop execution options are missing: {', '.join(missing)}")
+        if {"--preserve-tree", "--flatten"} <= flags:
+            raise ValueError("desktop execution tree options are mutually exclusive")
+        if values["--progress"] != ["jsonl"]:
+            raise ValueError("desktop execution progress must use JSONL")
+        if values["--scale"] not in (["2"], ["4"], ["2.0"], ["4.0"]):
+            raise ValueError("desktop execution scale must be 2 or 4")
+        if values["--model"] not in (["lanczos"], ["mflux-seedvr2-3b"]):
+            raise ValueError("desktop execution model is not allowlisted")
+        if values["--intent"] not in (
+            ["faithful"],
+            ["restore"],
+            ["creative-experimental"],
+        ):
+            raise ValueError("desktop execution intent is not allowlisted")
+        if values["--domain"] not in (
+            ["photo"],
+            ["portrait"],
+            ["document-text"],
+            ["illustration-screen"],
+            ["archive"],
+        ):
+            raise ValueError("desktop execution domain is not allowlisted")
+        if values["--device"] not in (["cpu"], ["mlx"]):
+            raise ValueError("desktop execution device is not allowlisted")
+        if values["--dtype"] not in (["uint8"], ["fp16"], ["fp16-q8"]):
+            raise ValueError("desktop execution dtype is not allowlisted")
+        if values["--output-format"] not in (["png"], ["jpeg"], ["webp"], ["tiff"]):
+            raise ValueError("desktop execution output format is not allowlisted")
+        if values["--on-conflict"] not in (
+            ["fail"],
+            ["skip"],
+            ["rename"],
+            ["overwrite"],
+        ):
+            raise ValueError("desktop execution conflict policy is not allowlisted")
+
+        for option in ("--output-root", "--output-dir", "--resume"):
+            if option in values and not Path(values[option][0]).is_absolute():
+                raise ValueError(f"desktop execution path must be absolute: {option}")
+        if "--quality" in values:
+            try:
+                quality = int(values["--quality"][0])
+            except ValueError as error:
+                raise ValueError("desktop execution quality must be an integer") from error
+            if not 1 <= quality <= 100:
+                raise ValueError("desktop execution quality must be between 1 and 100")
+        if "--bit-depth" in values and values["--bit-depth"] != ["8"]:
+            raise ValueError("desktop execution bit depth must be 8")
+        if "--seed" in values:
+            try:
+                int(values["--seed"][0])
+            except ValueError as error:
+                raise ValueError("desktop execution seed must be an integer") from error
+
+        for key, value in self.environment.items():
+            if len(value.encode("utf-8")) > MAX_DESKTOP_EXECUTION_ARGUMENT_BYTES:
+                raise ValueError(f"desktop execution environment value is too large: {key}")
+            if key in {"RASTER_UPSCALE_MFLUX_PYTHON", "RASTER_UPSCALE_MFLUX_MODEL_PATH"}:
+                if not Path(value).is_absolute():
+                    raise ValueError(f"desktop execution environment path must be absolute: {key}")
+            elif value != "1":
+                raise ValueError(f"desktop execution offline flag must equal 1: {key}")
+        return self
+
+
+class DesktopExecutionResponse(StrictModel):
+    schema_version: Literal[1] = DESKTOP_CONTROLLER_SCHEMA_VERSION
+    operation_id: DesktopOperationId
+    status: Literal["completed"] = "completed"
+    exit_code: int = Field(ge=-255, le=255)
+    stdout: str
+    stderr: str = Field(max_length=MAX_DESKTOP_EXECUTION_STDERR_BYTES)
 
 
 class DesktopControllerHello(StrictModel):
@@ -27,24 +259,55 @@ class DesktopControllerHello(StrictModel):
     controller_id: str = Field(min_length=32, max_length=32, pattern=r"^[0-9a-f]{32}$")
     process_id: int = Field(gt=0)
     core_version: str = Field(min_length=1, max_length=80)
-    capabilities: list[Literal["ping", "shutdown"]]
+    capabilities: list[DesktopControllerCapability]
     max_request_bytes: int = Field(gt=0, le=MAX_DESKTOP_CONTROLLER_LINE_BYTES)
+    max_execution_request_bytes: int = Field(gt=0, le=MAX_DESKTOP_EXECUTION_REQUEST_BYTES)
+    max_execution_response_bytes: int = Field(gt=0, le=MAX_DESKTOP_EXECUTION_RESPONSE_BYTES)
 
 
-class DesktopControllerPong(StrictModel):
+class _ControllerEventBase(StrictModel):
     schema_version: Literal[1] = DESKTOP_CONTROLLER_SCHEMA_VERSION
     protocol: Literal["raster-upscale-desktop-controller"] = DESKTOP_CONTROLLER_PROTOCOL
+    controller_id: str = Field(min_length=32, max_length=32, pattern=r"^[0-9a-f]{32}$")
+    request_id: DesktopRequestId
+
+
+class DesktopControllerPong(_ControllerEventBase):
     event: Literal["pong"] = "pong"
-    controller_id: str = Field(min_length=32, max_length=32, pattern=r"^[0-9a-f]{32}$")
-    request_id: str = Field(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9._-]+$")
 
 
-class DesktopControllerStopped(StrictModel):
-    schema_version: Literal[1] = DESKTOP_CONTROLLER_SCHEMA_VERSION
-    protocol: Literal["raster-upscale-desktop-controller"] = DESKTOP_CONTROLLER_PROTOCOL
+class DesktopControllerAccepted(_ControllerEventBase):
+    event: Literal["accepted"] = "accepted"
+    operation_id: DesktopOperationId
+    process_id: int = Field(gt=0)
+
+
+DesktopMachineProgress: TypeAlias = Annotated[
+    StartedEvent | ProgressEvent,
+    Field(discriminator="event"),
+]
+
+
+class DesktopControllerProgress(_ControllerEventBase):
+    event: Literal["progress"] = "progress"
+    operation_id: DesktopOperationId
+    progress: DesktopMachineProgress
+
+
+class DesktopControllerSignalled(_ControllerEventBase):
+    event: Literal["signalled"] = "signalled"
+    operation_id: DesktopOperationId
+    signal: Literal["pause", "cancel"]
+
+
+class DesktopControllerCompleted(_ControllerEventBase):
+    event: Literal["completed"] = "completed"
+    operation_id: DesktopOperationId
+    exit_code: int = Field(ge=-255, le=255)
+
+
+class DesktopControllerStopped(_ControllerEventBase):
     event: Literal["stopped"] = "stopped"
-    controller_id: str = Field(min_length=32, max_length=32, pattern=r"^[0-9a-f]{32}$")
-    request_id: str = Field(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9._-]+$")
 
 
 class DesktopControllerError(StrictModel):
@@ -52,14 +315,26 @@ class DesktopControllerError(StrictModel):
     protocol: Literal["raster-upscale-desktop-controller"] = DESKTOP_CONTROLLER_PROTOCOL
     event: Literal["error"] = "error"
     controller_id: str = Field(min_length=32, max_length=32, pattern=r"^[0-9a-f]{32}$")
-    request_id: str | None = Field(default=None, max_length=80)
-    code: Literal["controller.invalid-command", "controller.request-too-large"]
+    request_id: DesktopRequestId | None = None
+    operation_id: DesktopOperationId | None = None
+    code: Literal[
+        "controller.invalid-command",
+        "controller.request-too-large",
+        "controller.execution-busy",
+        "controller.execution-request-invalid",
+        "controller.execution-spawn-failed",
+        "controller.execution-response-failed",
+    ]
     retryable: bool = False
 
 
 DesktopControllerEvent: TypeAlias = Annotated[
     DesktopControllerHello
     | DesktopControllerPong
+    | DesktopControllerAccepted
+    | DesktopControllerProgress
+    | DesktopControllerSignalled
+    | DesktopControllerCompleted
     | DesktopControllerStopped
     | DesktopControllerError,
     Field(discriminator="event"),
@@ -80,4 +355,4 @@ def encode_desktop_controller_message(message: BaseModel) -> str:
 def decode_desktop_controller_command(raw: str) -> DesktopControllerCommand:
     if len(raw.encode("utf-8")) > MAX_DESKTOP_CONTROLLER_LINE_BYTES:
         raise ValueError("desktop controller request exceeds its byte limit")
-    return DesktopControllerCommand.model_validate_json(raw)
+    return DESKTOP_CONTROLLER_COMMAND_ADAPTER.validate_json(raw)

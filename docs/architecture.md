@@ -58,27 +58,35 @@ CLI / Tauri controller (control plane active; execution bridge in progress)
 
 The macOS app under `app/` now spans the read-only evidence viewer and explicit local execution.
 Its U1 control plane launches one fixed Python module, validates a versioned bounded handshake,
-pings the live generation and recovers it after an unexpected exit. This controller currently owns
-lifecycle only: upscale, batch and model actions still use fixed one-shot CLI commands while their
-typed request routing is moved behind the same process boundary. The viewer parser remains outside
-business logic and no controller command accepts an arbitrary module, shell fragment or path.
+pings the live generation and recovers it after an unexpected exit. Mono-image and batch upscale
+now run through that persistent controller; model inventory and asset actions remain fixed one-shot
+CLI commands. The viewer parser remains outside business logic and no controller command accepts
+an arbitrary module or shell fragment.
 
 ## Desktop controller
 
-`raster_upscale.desktop.controller` starts with no filesystem or network command. It emits a
-`hello` event before reading stdin and accepts only `ping` and `shutdown`; command and event JSON
-Schemas are checked into `schemas/`. Every UTF-8 JSONL line is capped at 64 Kio. The Tauri owner
-clears the inherited environment, restores only `PATH` plus fixed Python runtime flags, bounds the
-handshake and response wait to three seconds, and keeps at most eight unread lines buffered.
+`raster_upscale.desktop.controller` emits a `hello` event before reading stdin and accepts only
+`ping`, `execute`, `pause`, `cancel` and `shutdown`; command, event, execution-request and
+execution-response JSON Schemas are checked into `schemas/`. Every UTF-8 JSONL line is capped at
+64 Kio. Large path lists never cross JSONL: Tauri writes a private, 1 Mio request file and the
+controller writes an atomic, 8 Mio response file under the app-local state directory. The request
+validator admits only the exact `batch run` grammar, explicit absolute paths, allowlisted options
+and offline MFLUX variables. One child execution may exist at a time.
+
+The Tauri owner clears the inherited environment, restores only `PATH` plus fixed Python runtime
+flags, bounds the handshake and short control replies to three seconds, and keeps at most eight
+unread lines buffered. Execution itself has no arbitrary wall-clock timeout: controller exit,
+malformed/oversized output, a typed terminal event, pause or cancellation ends the wait.
 
 The Rust registry serializes access to one process, correlates every pong, and records generation
 and restart counts. A dead process, broken pipe, malformed response or timeout is discarded before
 one recovery attempt; the replacement must pass a fresh handshake and ping before the frontend can
 display `Relancé automatiquement`. No process identifier, controller UUID, path or environment is
 serialized into the runtime surface or support diagnostic.
-When the last Tauri owner is released, Rust first requests the typed `shutdown` event, waits at most
-500 ms for the child to exit, then kills and reaps it if necessary; the app cannot leave an orphaned
-controller behind.
+On Unix the controller leads a dedicated process group inherited by its worker. When the last
+Tauri owner is released, Rust first requests the typed `shutdown` event, waits at most 500 ms, then
+kills and reaps that group if necessary; the app cannot leave an orphaned controller or upscale
+worker behind.
 
 ## Application services
 

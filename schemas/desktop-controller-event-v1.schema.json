@@ -1,12 +1,131 @@
 {
   "$defs": {
+    "DesktopControllerAccepted": {
+      "additionalProperties": false,
+      "properties": {
+        "controller_id": {
+          "maxLength": 32,
+          "minLength": 32,
+          "pattern": "^[0-9a-f]{32}$",
+          "title": "Controller Id",
+          "type": "string"
+        },
+        "event": {
+          "const": "accepted",
+          "default": "accepted",
+          "title": "Event",
+          "type": "string"
+        },
+        "operation_id": {
+          "maxLength": 80,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._-]+$",
+          "title": "Operation Id",
+          "type": "string"
+        },
+        "process_id": {
+          "exclusiveMinimum": 0,
+          "title": "Process Id",
+          "type": "integer"
+        },
+        "protocol": {
+          "const": "raster-upscale-desktop-controller",
+          "default": "raster-upscale-desktop-controller",
+          "title": "Protocol",
+          "type": "string"
+        },
+        "request_id": {
+          "maxLength": 80,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._-]+$",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "controller_id",
+        "request_id",
+        "operation_id",
+        "process_id"
+      ],
+      "title": "DesktopControllerAccepted",
+      "type": "object"
+    },
+    "DesktopControllerCompleted": {
+      "additionalProperties": false,
+      "properties": {
+        "controller_id": {
+          "maxLength": 32,
+          "minLength": 32,
+          "pattern": "^[0-9a-f]{32}$",
+          "title": "Controller Id",
+          "type": "string"
+        },
+        "event": {
+          "const": "completed",
+          "default": "completed",
+          "title": "Event",
+          "type": "string"
+        },
+        "exit_code": {
+          "maximum": 255,
+          "minimum": -255,
+          "title": "Exit Code",
+          "type": "integer"
+        },
+        "operation_id": {
+          "maxLength": 80,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._-]+$",
+          "title": "Operation Id",
+          "type": "string"
+        },
+        "protocol": {
+          "const": "raster-upscale-desktop-controller",
+          "default": "raster-upscale-desktop-controller",
+          "title": "Protocol",
+          "type": "string"
+        },
+        "request_id": {
+          "maxLength": 80,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._-]+$",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "controller_id",
+        "request_id",
+        "operation_id",
+        "exit_code"
+      ],
+      "title": "DesktopControllerCompleted",
+      "type": "object"
+    },
     "DesktopControllerError": {
       "additionalProperties": false,
       "properties": {
         "code": {
           "enum": [
             "controller.invalid-command",
-            "controller.request-too-large"
+            "controller.request-too-large",
+            "controller.execution-busy",
+            "controller.execution-request-invalid",
+            "controller.execution-spawn-failed",
+            "controller.execution-response-failed"
           ],
           "title": "Code",
           "type": "string"
@@ -24,6 +143,21 @@
           "title": "Event",
           "type": "string"
         },
+        "operation_id": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9._-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Operation Id"
+        },
         "protocol": {
           "const": "raster-upscale-desktop-controller",
           "default": "raster-upscale-desktop-controller",
@@ -34,6 +168,8 @@
           "anyOf": [
             {
               "maxLength": 80,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9._-]+$",
               "type": "string"
             },
             {
@@ -69,6 +205,9 @@
           "items": {
             "enum": [
               "ping",
+              "execute",
+              "pause",
+              "cancel",
               "shutdown"
             ],
             "type": "string"
@@ -94,6 +233,18 @@
           "default": "hello",
           "title": "Event",
           "type": "string"
+        },
+        "max_execution_request_bytes": {
+          "exclusiveMinimum": 0,
+          "maximum": 1048576,
+          "title": "Max Execution Request Bytes",
+          "type": "integer"
+        },
+        "max_execution_response_bytes": {
+          "exclusiveMinimum": 0,
+          "maximum": 8388608,
+          "title": "Max Execution Response Bytes",
+          "type": "integer"
         },
         "max_request_bytes": {
           "exclusiveMinimum": 0,
@@ -124,7 +275,9 @@
         "process_id",
         "core_version",
         "capabilities",
-        "max_request_bytes"
+        "max_request_bytes",
+        "max_execution_request_bytes",
+        "max_execution_response_bytes"
       ],
       "title": "DesktopControllerHello",
       "type": "object"
@@ -172,6 +325,136 @@
       "title": "DesktopControllerPong",
       "type": "object"
     },
+    "DesktopControllerProgress": {
+      "additionalProperties": false,
+      "properties": {
+        "controller_id": {
+          "maxLength": 32,
+          "minLength": 32,
+          "pattern": "^[0-9a-f]{32}$",
+          "title": "Controller Id",
+          "type": "string"
+        },
+        "event": {
+          "const": "progress",
+          "default": "progress",
+          "title": "Event",
+          "type": "string"
+        },
+        "operation_id": {
+          "maxLength": 80,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._-]+$",
+          "title": "Operation Id",
+          "type": "string"
+        },
+        "progress": {
+          "discriminator": {
+            "mapping": {
+              "progress": "#/$defs/ProgressEvent",
+              "started": "#/$defs/StartedEvent"
+            },
+            "propertyName": "event"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/StartedEvent"
+            },
+            {
+              "$ref": "#/$defs/ProgressEvent"
+            }
+          ],
+          "title": "Progress"
+        },
+        "protocol": {
+          "const": "raster-upscale-desktop-controller",
+          "default": "raster-upscale-desktop-controller",
+          "title": "Protocol",
+          "type": "string"
+        },
+        "request_id": {
+          "maxLength": 80,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._-]+$",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "controller_id",
+        "request_id",
+        "operation_id",
+        "progress"
+      ],
+      "title": "DesktopControllerProgress",
+      "type": "object"
+    },
+    "DesktopControllerSignalled": {
+      "additionalProperties": false,
+      "properties": {
+        "controller_id": {
+          "maxLength": 32,
+          "minLength": 32,
+          "pattern": "^[0-9a-f]{32}$",
+          "title": "Controller Id",
+          "type": "string"
+        },
+        "event": {
+          "const": "signalled",
+          "default": "signalled",
+          "title": "Event",
+          "type": "string"
+        },
+        "operation_id": {
+          "maxLength": 80,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._-]+$",
+          "title": "Operation Id",
+          "type": "string"
+        },
+        "protocol": {
+          "const": "raster-upscale-desktop-controller",
+          "default": "raster-upscale-desktop-controller",
+          "title": "Protocol",
+          "type": "string"
+        },
+        "request_id": {
+          "maxLength": 80,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._-]+$",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "signal": {
+          "enum": [
+            "pause",
+            "cancel"
+          ],
+          "title": "Signal",
+          "type": "string"
+        }
+      },
+      "required": [
+        "controller_id",
+        "request_id",
+        "operation_id",
+        "signal"
+      ],
+      "title": "DesktopControllerSignalled",
+      "type": "object"
+    },
     "DesktopControllerStopped": {
       "additionalProperties": false,
       "properties": {
@@ -214,15 +497,224 @@
       ],
       "title": "DesktopControllerStopped",
       "type": "object"
+    },
+    "ProgressEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "command": {
+          "minLength": 1,
+          "title": "Command",
+          "type": "string"
+        },
+        "emitted_at": {
+          "format": "date-time",
+          "title": "Emitted At",
+          "type": "string"
+        },
+        "event": {
+          "const": "progress",
+          "default": "progress",
+          "title": "Event",
+          "type": "string"
+        },
+        "message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Message"
+        },
+        "operation_id": {
+          "minLength": 1,
+          "title": "Operation Id",
+          "type": "string"
+        },
+        "phase": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Phase"
+        },
+        "progress": {
+          "$ref": "#/$defs/ProgressValue"
+        },
+        "schema_version": {
+          "const": 2,
+          "default": 2,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "sequence": {
+          "minimum": 0,
+          "title": "Sequence",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "command",
+        "operation_id",
+        "sequence",
+        "emitted_at",
+        "progress"
+      ],
+      "title": "ProgressEvent",
+      "type": "object"
+    },
+    "ProgressValue": {
+      "additionalProperties": false,
+      "properties": {
+        "current": {
+          "minimum": 0,
+          "title": "Current",
+          "type": "integer"
+        },
+        "elapsed_seconds": {
+          "minimum": 0,
+          "title": "Elapsed Seconds",
+          "type": "number"
+        },
+        "eta_is_estimate": {
+          "default": false,
+          "title": "Eta Is Estimate",
+          "type": "boolean"
+        },
+        "eta_seconds": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Eta Seconds"
+        },
+        "phase_elapsed_seconds": {
+          "minimum": 0,
+          "title": "Phase Elapsed Seconds",
+          "type": "number"
+        },
+        "total": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Total"
+        },
+        "unit": {
+          "default": "items",
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "current",
+        "elapsed_seconds",
+        "phase_elapsed_seconds"
+      ],
+      "title": "ProgressValue",
+      "type": "object"
+    },
+    "StartedEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "command": {
+          "minLength": 1,
+          "title": "Command",
+          "type": "string"
+        },
+        "emitted_at": {
+          "format": "date-time",
+          "title": "Emitted At",
+          "type": "string"
+        },
+        "event": {
+          "const": "started",
+          "default": "started",
+          "title": "Event",
+          "type": "string"
+        },
+        "message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Message"
+        },
+        "operation_id": {
+          "minLength": 1,
+          "title": "Operation Id",
+          "type": "string"
+        },
+        "phase": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Phase"
+        },
+        "schema_version": {
+          "const": 2,
+          "default": 2,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "sequence": {
+          "minimum": 0,
+          "title": "Sequence",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "command",
+        "operation_id",
+        "sequence",
+        "emitted_at"
+      ],
+      "title": "StartedEvent",
+      "type": "object"
     }
   },
   "$id": "https://raster-upscale.local/schemas/desktop-controller-event-v1.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "discriminator": {
     "mapping": {
+      "accepted": "#/$defs/DesktopControllerAccepted",
+      "completed": "#/$defs/DesktopControllerCompleted",
       "error": "#/$defs/DesktopControllerError",
       "hello": "#/$defs/DesktopControllerHello",
       "pong": "#/$defs/DesktopControllerPong",
+      "progress": "#/$defs/DesktopControllerProgress",
+      "signalled": "#/$defs/DesktopControllerSignalled",
       "stopped": "#/$defs/DesktopControllerStopped"
     },
     "propertyName": "event"
@@ -233,6 +725,18 @@
     },
     {
       "$ref": "#/$defs/DesktopControllerPong"
+    },
+    {
+      "$ref": "#/$defs/DesktopControllerAccepted"
+    },
+    {
+      "$ref": "#/$defs/DesktopControllerProgress"
+    },
+    {
+      "$ref": "#/$defs/DesktopControllerSignalled"
+    },
+    {
+      "$ref": "#/$defs/DesktopControllerCompleted"
     },
     {
       "$ref": "#/$defs/DesktopControllerStopped"

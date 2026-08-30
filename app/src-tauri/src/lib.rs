@@ -1,11 +1,20 @@
 mod controller;
 mod upscale;
 
+use tauri::Manager;
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .manage(controller::DesktopController::default())
         .manage(upscale::UpscaleTasks::default())
+        .setup(|app| {
+            let state_root = app
+                .path()
+                .app_local_data_dir()?
+                .join("desktop-controller-v1");
+            app.manage(controller::DesktopController::new(state_root));
+            Ok(())
+        })
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .invoke_handler(tauri::generate_handler![
