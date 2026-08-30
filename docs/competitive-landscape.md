@@ -131,7 +131,7 @@ raster-upscale export commercial-challenge --overwrite
 
 # 3) Importer tout le dossier comme une session
 raster-upscale import-session \
-  --corpus corpus/smoke-v0.2/corpus.json \
+  --corpus exports/commercial-challenge/protocol/corpus.json \
   --results exports/commercial-challenge/outputs \
   --label "Topaz Photo AI · Standard" \
   --application "Topaz Photo AI" \

@@ -21,6 +21,8 @@ pub fn run() {
             upscale::import_upscale_recipe,
             upscale::export_upscale_recipe,
             upscale::export_support_diagnostic,
+            upscale::export_commercial_challenge,
+            upscale::reveal_commercial_challenge,
             upscale::pause_upscale,
             upscale::cancel_upscale,
             upscale::reveal_output,

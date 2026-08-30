@@ -25,6 +25,17 @@ export interface SupportDiagnosticExport {
   omittedFieldCount: number;
 }
 
+export interface CommercialChallengeExport {
+  path: string;
+  folderName: string;
+  manifestPath: string;
+  caseCount: number;
+  corpusId: string;
+  challengeId: string;
+  corpusSha256: string;
+  conflictAction: "use" | "rename";
+}
+
 export type UpscaleEngineId = "lanczos" | "mflux-seedvr2-3b";
 export type UpscaleIntent = "faithful" | "restore" | "creative-experimental";
 export type UpscaleDomain =

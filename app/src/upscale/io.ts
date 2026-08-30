@@ -3,6 +3,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 
 import type { ComparisonPreview } from "./comparisonPreviews";
 import type {
+  CommercialChallengeExport,
   PreparedImage,
   RuntimeProbe,
   SupportDiagnosticExport,
@@ -135,6 +136,14 @@ export async function exportUpscaleRecipe(
 
 export async function exportSupportDiagnostic(): Promise<SupportDiagnosticExport | null> {
   return invoke<SupportDiagnosticExport | null>("export_support_diagnostic");
+}
+
+export async function exportCommercialChallenge(): Promise<CommercialChallengeExport | null> {
+  return invoke<CommercialChallengeExport | null>("export_commercial_challenge");
+}
+
+export async function revealCommercialChallenge(path: string): Promise<void> {
+  await invoke("reveal_commercial_challenge", { path });
 }
 
 export async function prepareComparisonPreviews(paths: string[]): Promise<ComparisonPreview[]> {

@@ -141,6 +141,39 @@ def test_version_and_models_have_stable_machine_envelopes() -> None:
     )
 
 
+def test_commercial_challenge_export_has_a_machine_envelope(tmp_path: Path) -> None:
+    smoke, corpus = generate_smoke_corpus(
+        tmp_path / "smoke", cases_per_family=1, include_technical=False, overwrite=True
+    )
+    output = tmp_path / "challenge"
+
+    payload = _payload(
+        CliRunner().invoke(
+            app,
+            [
+                "export",
+                "commercial-challenge",
+                "--corpus",
+                str(corpus),
+                "--output",
+                str(output),
+                "--case",
+                smoke.cases[0].id,
+                "--json",
+            ],
+        )
+    )
+
+    assert payload["command"] == "export.commercial-challenge"
+    assert payload["status"] == "succeeded"
+    assert payload["result"]["path"] == str(output)
+    assert payload["result"]["manifest_path"] == str(output / "challenge.json")
+    assert payload["result"]["case_count"] == 1
+    assert payload["result"]["corpus_id"] == smoke.id
+    assert payload["result"]["conflict_action"] == "use"
+    assert payload["result"]["skipped"] is False
+
+
 def test_run_and_benchmark_json_do_not_mix_human_output(tmp_path: Path) -> None:
     source = tmp_path / "source.png"
     Image.new("RGB", (8, 6), (10, 20, 30)).save(source)

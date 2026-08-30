@@ -4,8 +4,11 @@ from pathlib import Path
 
 import typer
 
-from raster_upscale.benchmark.import_session import export_commercial_challenge
-from raster_upscale.cli_support import resolve_cli_conflict
+from raster_upscale.benchmark.import_session import (
+    CommercialChallengeDocument,
+    export_commercial_challenge,
+)
+from raster_upscale.cli_support import emit_machine_result, exit_with_error, resolve_cli_conflict
 from raster_upscale.conflicts import ConflictPolicy
 from raster_upscale.corpus.repository import load_corpus
 from raster_upscale.export.nvidia import build_nvidia_export
@@ -35,6 +38,7 @@ def export_commercial_challenge_cmd(
     ),
     overwrite: bool = typer.Option(False, "--overwrite"),
     on_conflict: ConflictPolicy = typer.Option(ConflictPolicy.FAIL, "--on-conflict"),
+    as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
 ) -> None:
     """Export corpus inputs for Topaz/Adobe/Upscayl; re-import with import-session."""
     case_ids = case
@@ -57,7 +61,19 @@ def export_commercial_challenge_cmd(
     try:
         resolution = resolve_cli_conflict(output, on_conflict, overwrite=overwrite)
         if resolution.skipped:
-            typer.echo(f"Skipped existing challenge: {resolution.destination}")
+            result = {
+                "path": str(resolution.destination),
+                "manifest_path": str(resolution.destination / "challenge.json"),
+                "case_count": 0,
+                "corpus_id": None,
+                "challenge_id": None,
+                "conflict_action": resolution.action.value,
+                "skipped": True,
+            }
+            if as_json:
+                emit_machine_result("export.commercial-challenge", result)
+            else:
+                typer.echo(f"Skipped existing challenge: {resolution.destination}")
             return
         path = export_commercial_challenge(
             corpus_manifest=corpus,
@@ -66,8 +82,28 @@ def export_commercial_challenge_cmd(
             overwrite=resolution.overwrites,
         )
     except (OSError, ValueError) as exc:
-        typer.echo(f"Challenge export failed: {exc}", err=True)
-        raise typer.Exit(2) from exc
+        exit_with_error(
+            as_json=as_json,
+            command="export.commercial-challenge",
+            code="challenge.export",
+            message=str(exc),
+            exit_code=2,
+        )
+    document = CommercialChallengeDocument.model_validate_json(
+        (path / "challenge.json").read_text(encoding="utf-8")
+    )
+    result = {
+        "path": str(path),
+        "manifest_path": str(path / "challenge.json"),
+        "case_count": len(document.cases),
+        "corpus_id": document.corpus_id,
+        "challenge_id": document.challenge_id,
+        "conflict_action": resolution.action.value,
+        "skipped": False,
+    }
+    if as_json:
+        emit_machine_result("export.commercial-challenge", result)
+        return
     typer.echo(f"Challenge: {path}")
     typer.echo(f"Inputs:    {path / 'inputs'}")
     typer.echo(f"Outputs →  {path / 'outputs'}  (save {{case_id}}.png here)")

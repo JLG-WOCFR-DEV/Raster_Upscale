@@ -6,13 +6,19 @@ dans le **même lab** que SeedVR2 et Lanczos — sans claims marketing.
 ## Flux recommandé
 
 ```text
-1. export commercial-challenge   → dossier inputs/
+1. mode Lab → Challenge externe  → dossier portable inputs/ + protocol/
 2. Upscale dans l'app (Topaz…)   → outputs/{case_id}.png
 3. import-session                → session external-*
 4. judge run + evaluation create → scoreboard multi-moteurs
 ```
 
 ### 1) Challenge pack (inputs lab)
+
+Dans l’app macOS : passer en mode **Lab**, ouvrir **Challenge externe**, puis choisir
+**Préparer le challenge externe…**. La feuille macOS choisit le dossier parent ; un nom numéroté
+évite tout écrasement. Le corpus compact de huit cas est intégré à l’app.
+
+Équivalent CLI :
 
 ```bash
 # 8 cases smoke représentatifs (photo, text, portrait…)
@@ -28,10 +34,15 @@ raster-upscale export commercial-challenge \
 
 Contenu :
 
-- `inputs/{case_id}.png` — à ouvrir dans Topaz  
-- `outputs/` — vide, tu y déposes les résultats  
-- `challenge.json` — tailles cibles / noms attendus  
-- `README.md`
+- `inputs/{case_id}.png` — à ouvrir dans Topaz ;
+- `outputs/` — vide, tu y déposes les résultats ;
+- `protocol/corpus.json` + références — sous-corpus autonome pour la réimportation ;
+- `challenge.json` — contrat `challenge-v2`, tailles cibles, noms attendus, empreintes et portée ;
+- `README.md` — mode opératoire hors ligne.
+
+Le paquet ne contient aucune image utilisateur, aucun résultat existant, aucun chemin absolu et
+aucune identité de machine. Il compare la qualité des sorties uniquement. Les temps et la mémoire
+restent propres à l’hôte ; aucune équité de performances Mac/RTX n’est revendiquée.
 
 ### 2) Dans Topaz (ou autre)
 
@@ -46,7 +57,7 @@ Pour chaque fichier dans `inputs/` :
 
 ```bash
 raster-upscale import-session \
-  --corpus corpus/smoke-v0.2/corpus.json \
+  --corpus exports/commercial-challenge/protocol/corpus.json \
   --results exports/commercial-challenge/outputs \
   --label "Topaz Photo AI · Standard vX" \
   --application "Topaz Photo AI" \

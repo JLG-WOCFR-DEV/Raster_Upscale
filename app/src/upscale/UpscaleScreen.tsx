@@ -45,6 +45,7 @@ import type {
   UpscaleVariant,
 } from "./types";
 import { LatestResultNotice } from "./LatestResultNotice";
+import { CommercialChallengeExport } from "./CommercialChallengeExport";
 import { VariantComparisonDialog } from "./VariantComparisonDialog";
 import { UpscaleSettings } from "./UpscaleSettings";
 import { type Dimensions, UpscaleStage } from "./UpscaleStage";
@@ -603,6 +604,21 @@ function UpscaleStatusStack({
           canRetry={tauri}
           onRetry={retryRuntime}
           runtime={runtime}
+        />
+      ) : null}
+
+      {workspaceMode === "lab" ? (
+        <CommercialChallengeExport
+          disabledReason={
+            !tauri
+              ? "Disponible dans l’app macOS. Rien n’est envoyé depuis cette vue."
+              : runtime.status === "checking"
+                ? "Attendez la fin de la vérification du runtime local."
+                : runtime.status === "unavailable"
+                  ? "Le runtime Raster Upscale doit être disponible pour préparer ce dossier."
+                  : null
+          }
+          enabled={tauri && runtime.status === "ready"}
         />
       ) : null}
 

@@ -5,12 +5,15 @@ Used to put Topaz / Adobe / Upscayl / etc. into the same protocol as lab engines
 
 from __future__ import annotations
 
+import hashlib
 import re
 import shutil
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
 
 from raster_upscale.benchmark.schema import (
     BenchmarkSessionRecord,
@@ -18,12 +21,52 @@ from raster_upscale.benchmark.schema import (
     CaseBenchmarkStatus,
 )
 from raster_upscale.benchmark.summary import write_benchmark_exports
-from raster_upscale.corpus.repository import load_corpus
+from raster_upscale.corpus.repository import load_corpus, save_corpus
 from raster_upscale.image.io import sha256_file
 from raster_upscale.runs.importer import ExternalResultImporter
 from raster_upscale.storage import write_json_atomic
 
 _IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".tif", ".tiff"}
+
+
+class _StrictModel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class CommercialChallengeCase(_StrictModel):
+    case_id: str
+    family: str
+    input_file: str
+    expected_output_names: list[str] = Field(min_length=1)
+    expected_scale: float = Field(gt=0)
+    reference_width: int = Field(gt=0)
+    reference_height: int = Field(gt=0)
+
+
+class CommercialChallengePrivacy(_StrictModel):
+    local_only: Literal[True] = True
+    user_content_included: Literal[False] = False
+    absolute_paths_included: Literal[False] = False
+
+
+class CommercialChallengeScope(_StrictModel):
+    output_quality_only: Literal[True] = True
+    performance_equity_claimed: Literal[False] = False
+    timing_rule: Literal["host-specific"] = "host-specific"
+
+
+class CommercialChallengeDocument(_StrictModel):
+    schema_version: Literal[2] = 2
+    kind: Literal["commercial-challenge"] = "commercial-challenge"
+    challenge_id: str
+    corpus_id: str
+    corpus_manifest: Literal["protocol/corpus.json"] = "protocol/corpus.json"
+    corpus_sha256: str
+    source_corpus_sha256: str
+    cases: list[CommercialChallengeCase] = Field(min_length=1)
+    instructions: str
+    privacy: CommercialChallengePrivacy = Field(default_factory=CommercialChallengePrivacy)
+    comparison_scope: CommercialChallengeScope = Field(default_factory=CommercialChallengeScope)
 
 
 def _slug(value: str) -> str:
@@ -226,7 +269,7 @@ def export_commercial_challenge(
     case_ids: list[str] | None = None,
     overwrite: bool = False,
 ) -> Path:
-    """Copy corpus inputs (+ README) for a commercial app to upscale offline."""
+    """Create a portable, path-safe corpus subset for an external app to upscale offline."""
     corpus_path = corpus_manifest.resolve()
     corpus = load_corpus(corpus_path)
     out = output_directory.resolve()
@@ -234,75 +277,92 @@ def export_commercial_challenge(
         if not overwrite:
             raise FileExistsError(f"Challenge directory not empty: {out}")
         shutil.rmtree(out)
-    inputs_dir = out / "inputs"
-    inputs_dir.mkdir(parents=True)
-    selected = corpus.cases
+    selected = list(corpus.cases)
     if case_ids:
         wanted = set(case_ids)
         selected = [c for c in corpus.cases if c.id in wanted]
+        missing = wanted - {case.id for case in selected}
+        if missing:
+            raise ValueError(f"Unknown corpus case ids: {sorted(missing)}")
+    if not selected:
+        raise ValueError("Commercial challenge requires at least one corpus case")
 
-    manifest_cases = []
+    inputs_dir = out / "inputs"
+    protocol_dir = out / "protocol"
+    inputs_dir.mkdir(parents=True)
+    protocol_dir.mkdir()
+
+    selected_families = {case.family for case in selected}
+    portable_corpus = corpus.model_copy(
+        update={
+            "families": [family for family in corpus.families if family in selected_families],
+            "cases": selected,
+        }
+    )
+    portable_manifest = protocol_dir / "corpus.json"
+    save_corpus(portable_manifest, portable_corpus)
+
+    manifest_cases: list[CommercialChallengeCase] = []
     for case in selected:
         src = case.resolve_input(corpus_path)
-        # preserve extension
         dest = inputs_dir / f"{case.id}{src.suffix.lower() or '.png'}"
         shutil.copy2(src, dest)
-        # also write expected output name
+
+        for relative, artifact in (
+            (case.input_path, src),
+            (case.reference_path, case.resolve_reference(corpus_path)),
+        ):
+            protocol_artifact = protocol_dir / Path(relative)
+            protocol_artifact.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(artifact, protocol_artifact)
+
         manifest_cases.append(
-            {
-                "case_id": case.id,
-                "family": case.family,
-                "input_file": dest.name,
-                "expected_output_names": [
+            CommercialChallengeCase(
+                case_id=case.id,
+                family=case.family,
+                input_file=dest.name,
+                expected_output_names=[
                     f"{case.id}.png",
                     f"{case.id}_4x.png",
                     f"{case.id}-output.png",
                 ],
-                "expected_scale": case.expected_scale,
-                "reference_width": case.reference_width,
-                "reference_height": case.reference_height,
-            }
+                expected_scale=case.expected_scale,
+                reference_width=case.reference_width,
+                reference_height=case.reference_height,
+            )
         )
 
-    readme = f"""# Commercial upscaler challenge pack
+    source_corpus_sha256 = sha256_file(corpus_path)
+    portable_corpus_sha256 = sha256_file(portable_manifest)
+    challenge_seed = f"{portable_corpus_sha256}:{','.join(case.id for case in selected)}"
+    challenge_id = hashlib.sha256(challenge_seed.encode()).hexdigest()
+    challenge = CommercialChallengeDocument(
+        challenge_id=challenge_id,
+        corpus_id=corpus.id,
+        corpus_sha256=portable_corpus_sha256,
+        source_corpus_sha256=source_corpus_sha256,
+        cases=manifest_cases,
+        instructions="Put upscaled images in outputs/ named {case_id}.png",
+    )
 
-1. Open each file in `inputs/` in **Topaz Photo AI / Gigapixel / Adobe / Upscayl**.
-2. Upscale to the target size noted in `challenge.json` (usually ×4 of the input).
-3. Save outputs into `outputs/` using one of the expected names per case
-   (simplest: `{{case_id}}.png`).
-4. Back in Raster_Upscale:
+    readme = """# Challenge externe Raster Upscale
 
-```bash
-raster-upscale import-session \\
-  --corpus {corpus_path.name} \\
-  --results path/to/outputs \\
-  --label "Topaz Photo AI · preset X" \\
-  --application "Topaz Photo AI" \\
-  --application-version "…" \\
-  --output-root benchmarks/external-topaz
-```
+Ce dossier est autonome et reste hors ligne.
 
-5. Then compare:
+1. Ouvrir chaque fichier de `inputs/` dans Topaz, Adobe, Upscayl ou une autre app.
+2. Agrandir selon `challenge.json` (généralement ×4), sans recadrage.
+3. Noter l’app, sa version, le modèle et le preset utilisés.
+4. Enregistrer chaque résultat dans `outputs/` sous le nom `{case_id}.png`.
+5. Réimporter ensuite `outputs/` avec le manifeste `protocol/corpus.json`.
 
-```bash
-raster-upscale judge run \\
-  --session benchmarks/external-topaz/SESSION \\
-  --session benchmarks/mflux-seedvr2-…/SESSION \\
-  --session benchmarks/lanczos-…/SESSION \\
-  --lpips --ocr --redgradation \\
-  --output evaluations/commercial-vs-lab
-```
+Le protocole compare la qualité des sorties. Les durées et la mémoire restent propres à chaque
+machine : ce paquet ne revendique aucune équité de performances entre Mac, RTX ou autre matériel.
+
+Le dossier n’inclut aucune image utilisateur, aucun résultat existant, aucun chemin absolu et
+aucune identité de machine. Raster Upscale ne contacte pas les applications tierces.
 """
     (out / "README.md").write_text(readme, encoding="utf-8")
     (out / "outputs").mkdir(exist_ok=True)
     (out / "outputs" / ".gitkeep").write_text("", encoding="utf-8")
-    challenge = {
-        "schema_version": 1,
-        "kind": "commercial-challenge",
-        "corpus_manifest": str(corpus_path),
-        "corpus_sha256": sha256_file(corpus_path),
-        "cases": manifest_cases,
-        "instructions": "Put upscaled images in outputs/ named {{case_id}}.png",
-    }
-    write_json_atomic(out / "challenge.json", challenge)
+    write_json_atomic(out / "challenge.json", challenge.model_dump(mode="json"))
     return out

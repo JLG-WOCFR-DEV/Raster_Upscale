@@ -12,6 +12,7 @@ use std::process::{Command, Output, Stdio};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
+use tauri::path::BaseDirectory;
 use tauri::{Manager, State, ipc::Channel};
 use tauri_plugin_dialog::DialogExt;
 
@@ -30,8 +31,21 @@ const MAX_COMPARISON_PREVIEW_CACHE_BYTES: u64 = 512 * 1024 * 1024;
 const MAX_COMPARISON_PREVIEW_FILES: usize = 64;
 const MAX_RECIPE_BYTES: u64 = 1024 * 1024;
 const MAX_SUPPORT_DIAGNOSTIC_BYTES: usize = 64 * 1024;
+const MAX_COMMERCIAL_CHALLENGE_MANIFEST_BYTES: u64 = 256 * 1024;
 const MAX_LATEST_UPSCALE_RUN_POINTER_BYTES: u64 = 16 * 1024;
 const LATEST_UPSCALE_RUN_POINTER_FILE: &str = "latest-upscale-run-v1.json";
+const COMMERCIAL_CHALLENGE_RESOURCE: &str = "corpus/smoke-v0.2/corpus.json";
+const COMMERCIAL_CHALLENGE_DIRECTORY: &str = "Raster Upscale - challenge externe";
+const COMMERCIAL_CHALLENGE_CASE_IDS: &[&str] = &[
+    "clean-photo-01",
+    "phone-jpeg-01",
+    "portrait-01",
+    "text-ui-document-01",
+    "text-ui-document-02",
+    "illustration-01",
+    "archive-grain-01",
+    "oversharpened-01",
+];
 const SUPPORT_DIAGNOSTIC_EXCLUDED_FIELDS: &[&str] = &[
     "images",
     "local-paths",
@@ -307,6 +321,63 @@ pub struct SupportDiagnosticExport {
     diagnostic_id: String,
     privacy_profile: &'static str,
     omitted_field_count: usize,
+}
+
+#[derive(Debug, Deserialize)]
+struct MachineCommercialChallengeExport {
+    path: PathBuf,
+    manifest_path: PathBuf,
+    case_count: usize,
+    corpus_id: Option<String>,
+    challenge_id: Option<String>,
+    conflict_action: String,
+    skipped: bool,
+}
+
+#[derive(Debug, Deserialize)]
+struct CommercialChallengeDocument {
+    schema_version: u8,
+    kind: String,
+    challenge_id: String,
+    corpus_id: String,
+    corpus_manifest: String,
+    corpus_sha256: String,
+    cases: Vec<CommercialChallengeCase>,
+    privacy: CommercialChallengePrivacy,
+    comparison_scope: CommercialChallengeScope,
+}
+
+#[derive(Debug, Deserialize)]
+struct CommercialChallengeCase {
+    case_id: String,
+    input_file: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct CommercialChallengePrivacy {
+    local_only: bool,
+    user_content_included: bool,
+    absolute_paths_included: bool,
+}
+
+#[derive(Debug, Deserialize)]
+struct CommercialChallengeScope {
+    output_quality_only: bool,
+    performance_equity_claimed: bool,
+    timing_rule: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CommercialChallengeExport {
+    path: String,
+    folder_name: String,
+    manifest_path: String,
+    case_count: usize,
+    corpus_id: String,
+    challenge_id: String,
+    corpus_sha256: String,
+    conflict_action: String,
 }
 
 #[derive(Debug, Serialize)]
@@ -1454,6 +1525,195 @@ fn export_recipe_to_path(
 fn suggested_recipe_name(engine_id: &str, domain: &str) -> Result<String, String> {
     recipe_execution_contract(engine_id, domain)?;
     Ok(format!("raster-upscale-{domain}-{engine_id}.recipe.json"))
+}
+
+fn checked_commercial_challenge_export(
+    result: MachineCommercialChallengeExport,
+    parent: &Path,
+) -> Result<CommercialChallengeExport, String> {
+    if result.skipped {
+        return Err("le challenge externe a été ignoré au lieu d’être créé".into());
+    }
+    if result.case_count != COMMERCIAL_CHALLENGE_CASE_IDS.len() {
+        return Err("le challenge externe ne contient pas les huit cas verrouillés".into());
+    }
+    if result.conflict_action != "use" && result.conflict_action != "rename" {
+        return Err("la résolution de destination du challenge est invalide".into());
+    }
+
+    let canonical_parent = parent
+        .canonicalize()
+        .map_err(|error| format!("destination du challenge inaccessible : {error}"))?;
+    let canonical_root = result
+        .path
+        .canonicalize()
+        .map_err(|error| format!("dossier du challenge inaccessible : {error}"))?;
+    if !canonical_root.is_dir() || !canonical_root.starts_with(&canonical_parent) {
+        return Err("le challenge créé sort de la destination choisie".into());
+    }
+    let manifest_metadata = fs::symlink_metadata(&result.manifest_path)
+        .map_err(|error| format!("manifeste du challenge inaccessible : {error}"))?;
+    if manifest_metadata.file_type().is_symlink()
+        || !manifest_metadata.is_file()
+        || manifest_metadata.len() > MAX_COMMERCIAL_CHALLENGE_MANIFEST_BYTES
+    {
+        return Err("le manifeste du challenge n’est pas un JSON local borné".into());
+    }
+    let canonical_manifest = result
+        .manifest_path
+        .canonicalize()
+        .map_err(|error| format!("manifeste du challenge inaccessible : {error}"))?;
+    if canonical_manifest.parent() != Some(canonical_root.as_path())
+        || canonical_manifest
+            .file_name()
+            .and_then(|name| name.to_str())
+            != Some("challenge.json")
+    {
+        return Err("le manifeste du challenge sort de son dossier".into());
+    }
+
+    let document: CommercialChallengeDocument =
+        read_json_file(&canonical_manifest, "manifeste du challenge")?;
+    if document.schema_version != 2
+        || document.kind != "commercial-challenge"
+        || document.corpus_manifest != "protocol/corpus.json"
+        || document.challenge_id.len() != 64
+        || document.corpus_sha256.len() != 64
+        || !document
+            .challenge_id
+            .bytes()
+            .all(|value| value.is_ascii_hexdigit())
+        || !document
+            .corpus_sha256
+            .bytes()
+            .all(|value| value.is_ascii_hexdigit())
+    {
+        return Err("le contrat versionné du challenge est invalide".into());
+    }
+    if !document.privacy.local_only
+        || document.privacy.user_content_included
+        || document.privacy.absolute_paths_included
+        || !document.comparison_scope.output_quality_only
+        || document.comparison_scope.performance_equity_claimed
+        || document.comparison_scope.timing_rule != "host-specific"
+    {
+        return Err("les garanties locales du challenge ne sont pas respectées".into());
+    }
+    if result.corpus_id.as_deref() != Some(document.corpus_id.as_str())
+        || result.challenge_id.as_deref() != Some(document.challenge_id.as_str())
+    {
+        return Err("l’identité du challenge ne correspond pas à la réponse locale".into());
+    }
+
+    let actual_case_ids = document
+        .cases
+        .iter()
+        .map(|case| case.case_id.as_str())
+        .collect::<HashSet<_>>();
+    let expected_case_ids = COMMERCIAL_CHALLENGE_CASE_IDS
+        .iter()
+        .copied()
+        .collect::<HashSet<_>>();
+    if document.cases.len() != expected_case_ids.len() || actual_case_ids != expected_case_ids {
+        return Err(
+            "les identifiants du challenge ne correspondent pas au protocole verrouillé".into(),
+        );
+    }
+    let inputs = canonical_root.join("inputs");
+    let outputs = canonical_root.join("outputs");
+    if !inputs.is_dir() || !outputs.is_dir() {
+        return Err("les dossiers inputs/ et outputs/ du challenge sont absents".into());
+    }
+    for case in &document.cases {
+        let input_name = Path::new(&case.input_file);
+        if input_name.file_name() != Some(input_name.as_os_str())
+            || !inputs.join(input_name).is_file()
+        {
+            return Err(format!(
+                "entrée du challenge absente ou invalide : {}",
+                case.case_id
+            ));
+        }
+    }
+    let portable_manifest = canonical_root.join(&document.corpus_manifest);
+    if !portable_manifest.is_file()
+        || sha256_file(&portable_manifest, "corpus portable")? != document.corpus_sha256
+    {
+        return Err("le corpus portable du challenge ne correspond pas à son empreinte".into());
+    }
+
+    let folder_name = canonical_root
+        .file_name()
+        .and_then(|name| name.to_str())
+        .ok_or_else(|| "nom du dossier de challenge invalide".to_string())?
+        .to_string();
+    Ok(CommercialChallengeExport {
+        path: canonical_root.display().to_string(),
+        folder_name,
+        manifest_path: canonical_manifest.display().to_string(),
+        case_count: document.cases.len(),
+        corpus_id: document.corpus_id,
+        challenge_id: document.challenge_id,
+        corpus_sha256: document.corpus_sha256,
+        conflict_action: result.conflict_action,
+    })
+}
+
+fn export_commercial_challenge_to_parent(
+    corpus_manifest: &Path,
+    parent: &Path,
+) -> Result<CommercialChallengeExport, String> {
+    let canonical_parent = parent
+        .canonicalize()
+        .map_err(|error| format!("destination du challenge inaccessible : {error}"))?;
+    if !canonical_parent.is_dir() {
+        return Err("la destination du challenge doit être un dossier existant".into());
+    }
+    let canonical_corpus = corpus_manifest
+        .canonicalize()
+        .map_err(|error| format!("corpus intégré inaccessible : {error}"))?;
+    if !canonical_corpus.is_file() {
+        return Err("le corpus intégré doit être un fichier".into());
+    }
+    let destination = canonical_parent.join(COMMERCIAL_CHALLENGE_DIRECTORY);
+    let corpus_text = canonical_corpus
+        .to_str()
+        .ok_or_else(|| "chemin du corpus intégré non UTF-8".to_string())?;
+    let destination_text = destination
+        .to_str()
+        .ok_or_else(|| "destination du challenge non UTF-8".to_string())?;
+    let mut arguments = vec![
+        "export".to_string(),
+        "commercial-challenge".into(),
+        "--corpus".into(),
+        corpus_text.into(),
+        "--output".into(),
+        destination_text.into(),
+        "--on-conflict".into(),
+        "rename".into(),
+        "--json".into(),
+    ];
+    for case_id in COMMERCIAL_CHALLENGE_CASE_IDS {
+        arguments.push("--case".into());
+        arguments.push((*case_id).into());
+    }
+    let (interpreter, _) = resolve_runtime()?;
+    let argument_refs = arguments.iter().map(String::as_str).collect::<Vec<_>>();
+    let output = run_python(&interpreter, &argument_refs)?;
+    let envelope: MachineEnvelope<MachineCommercialChallengeExport> =
+        parse_machine_envelope(&output)?;
+    if envelope.status != "succeeded" || !output.status.success() {
+        if let Some(error) = envelope.error {
+            return Err(format!("{} : {}", error.code, error.message));
+        }
+        return Err("l’export du challenge externe a échoué".into());
+    }
+    checked_commercial_challenge_export(
+        envelope
+            .result
+            .ok_or_else(|| "résultat du challenge externe absent".to_string())?,
+        &canonical_parent,
+    )
 }
 
 fn read_json_file<T: for<'de> Deserialize<'de>>(path: &Path, label: &str) -> Result<T, String> {
@@ -3342,6 +3602,92 @@ pub async fn export_support_diagnostic(
     .map(Some)
 }
 
+fn commercial_challenge_corpus(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    let bundled = app
+        .path()
+        .resolve(COMMERCIAL_CHALLENGE_RESOURCE, BaseDirectory::Resource)
+        .map_err(|error| format!("ressource du challenge non résolue : {error}"))?;
+    if bundled.is_file() {
+        return bundled
+            .canonicalize()
+            .map_err(|error| format!("ressource du challenge inaccessible : {error}"));
+    }
+    if cfg!(debug_assertions) {
+        let fallback = repo_root().join(COMMERCIAL_CHALLENGE_RESOURCE);
+        if fallback.is_file() {
+            return fallback
+                .canonicalize()
+                .map_err(|error| format!("corpus de développement inaccessible : {error}"));
+        }
+    }
+    Err("le corpus compact du challenge n’est pas intégré à cette app macOS".into())
+}
+
+#[tauri::command]
+pub async fn export_commercial_challenge(
+    app: tauri::AppHandle,
+) -> Result<Option<CommercialChallengeExport>, String> {
+    let selected = app
+        .dialog()
+        .file()
+        .set_title("Choisir où créer le challenge externe")
+        .blocking_pick_folder();
+    let Some(selected) = selected else {
+        return Ok(None);
+    };
+    let parent = selected
+        .into_path()
+        .map_err(|error| format!("destination du challenge invalide : {error}"))?;
+    let corpus = commercial_challenge_corpus(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        export_commercial_challenge_to_parent(&corpus, &parent)
+    })
+    .await
+    .map_err(|error| format!("export du challenge interrompu : {error}"))?
+    .map(Some)
+}
+
+#[tauri::command]
+pub fn reveal_commercial_challenge(path: String) -> Result<(), String> {
+    let candidate = Path::new(&path);
+    if !candidate.is_absolute() {
+        return Err("le chemin du challenge doit être absolu".into());
+    }
+    let root = candidate
+        .canonicalize()
+        .map_err(|error| format!("challenge externe inaccessible : {error}"))?;
+    if !root.is_dir() {
+        return Err("le challenge externe doit être un dossier".into());
+    }
+    let manifest = root.join("challenge.json");
+    let metadata = fs::symlink_metadata(&manifest)
+        .map_err(|error| format!("manifeste du challenge inaccessible : {error}"))?;
+    if metadata.file_type().is_symlink()
+        || !metadata.is_file()
+        || metadata.len() > MAX_COMMERCIAL_CHALLENGE_MANIFEST_BYTES
+    {
+        return Err("le manifeste du challenge n’est pas un JSON local borné".into());
+    }
+    let document: CommercialChallengeDocument =
+        read_json_file(&manifest, "manifeste du challenge")?;
+    if document.schema_version != 2 || document.kind != "commercial-challenge" {
+        return Err("le dossier sélectionné n’est pas un challenge Raster Upscale v2".into());
+    }
+    #[cfg(target_os = "macos")]
+    {
+        Command::new("open")
+            .arg("-R")
+            .arg(&manifest)
+            .spawn()
+            .map_err(|error| format!("impossible d’ouvrir le Finder : {error}"))?;
+        Ok(())
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        Err("la révélation du challenge est disponible sur macOS".into())
+    }
+}
+
 #[tauri::command]
 pub fn reveal_output(path: String) -> Result<(), String> {
     let (canonical, _, _) = canonical_image(&path)?;
@@ -4490,6 +4836,41 @@ mod tests {
         );
         fs::write(&recipe_path, tampered).unwrap();
         assert!(import_recipe_from_path(&recipe_path).is_err());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn exports_a_portable_eight_case_commercial_challenge() {
+        if !repo_root().join(".venv/bin/python").is_file() {
+            return;
+        }
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = env::temp_dir().join(format!("raster-upscale-challenge-ui-{nonce}"));
+        fs::create_dir_all(&root).unwrap();
+        let corpus = repo_root().join(COMMERCIAL_CHALLENGE_RESOURCE);
+
+        let exported = export_commercial_challenge_to_parent(&corpus, &root).unwrap();
+        let renamed = export_commercial_challenge_to_parent(&corpus, &root).unwrap();
+        let payload = fs::read_to_string(&exported.manifest_path).unwrap();
+
+        assert_eq!(exported.case_count, COMMERCIAL_CHALLENGE_CASE_IDS.len());
+        assert_eq!(exported.folder_name, COMMERCIAL_CHALLENGE_DIRECTORY);
+        assert_eq!(exported.conflict_action, "use");
+        assert_eq!(renamed.conflict_action, "rename");
+        assert_ne!(renamed.path, exported.path);
+        assert!(Path::new(&exported.path).join("inputs").is_dir());
+        assert!(Path::new(&exported.path).join("outputs").is_dir());
+        assert!(
+            Path::new(&exported.path)
+                .join("protocol/corpus.json")
+                .is_file()
+        );
+        assert!(!payload.contains(&repo_root().display().to_string()));
+        assert!(payload.contains("\"performance_equity_claimed\": false"));
+
         fs::remove_dir_all(root).unwrap();
     }
 

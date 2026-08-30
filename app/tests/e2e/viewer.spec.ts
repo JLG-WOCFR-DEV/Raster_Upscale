@@ -192,6 +192,123 @@ test("exports a redacted local support diagnostic with retryable privacy states"
   await expect(diagnostic.getByText(/\/Users\/alice\/private/)).toBeHidden();
 });
 
+test("prepares a portable external challenge with complete local states", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.localStorage.setItem("raster-upscale:first-run-guide:v1", "completed");
+    let exportAttempt = 0;
+    Object.defineProperty(window, "__TAURI_INTERNALS__", {
+      configurable: true,
+      value: {
+        metadata: {
+          currentWindow: { label: "main" },
+          currentWebview: { label: "main" },
+        },
+        convertFileSrc: (path: string) => path,
+        transformCallback: () => 1,
+        unregisterCallback: () => {},
+        invoke: async (command: string) => {
+          if (command === "probe_upscale_runtime") {
+            return {
+              available: true,
+              version: "0.5.0-test",
+              interpreter: "/mock/python",
+              source: "fixture Playwright",
+              totalMemoryBytes: 24 * 1024 ** 3,
+              detail: "Runtime local simulé.",
+              engines: [
+                {
+                  engineId: "lanczos",
+                  label: "Fidèle · Lanczos",
+                  available: true,
+                  experimental: false,
+                  runtimeId: "pillow-lanczos",
+                  provider: "pillow-cpu",
+                  device: "cpu",
+                  dtype: "uint8",
+                  detail: "CPU local.",
+                },
+              ],
+            };
+          }
+          if (command === "export_commercial_challenge") {
+            exportAttempt += 1;
+            await new Promise((resolve) => window.setTimeout(resolve, 500));
+            if (exportAttempt === 1) return null;
+            if (exportAttempt === 2) {
+              throw new Error("Le corpus intégré ne correspond pas à son empreinte.");
+            }
+            return {
+              path: "/Users/alice/Desktop/Raster Upscale - challenge externe",
+              folderName: "Raster Upscale - challenge externe",
+              manifestPath:
+                "/Users/alice/Desktop/Raster Upscale - challenge externe/challenge.json",
+              caseCount: 8,
+              corpusId: "smoke-v0-2",
+              challengeId: "a".repeat(64),
+              corpusSha256: "b".repeat(64),
+              conflictAction: "use",
+            };
+          }
+          if (command === "reveal_commercial_challenge") {
+            window.localStorage.setItem("challenge-revealed", "true");
+            return null;
+          }
+          if (command === "discover_latest_upscale_run") return null;
+          if (command === "plugin:event|listen") return 1;
+          if (command === "plugin:event|unlisten") return null;
+          throw new Error(`Commande Tauri inattendue : ${command}`);
+        },
+      },
+    });
+    Object.defineProperty(window, "__TAURI_EVENT_PLUGIN_INTERNALS__", {
+      configurable: true,
+      value: { unregisterListener: () => {} },
+    });
+  });
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Lab", exact: true }).click();
+  await page.getByText("Challenge externe", { exact: true }).click();
+  const challengePanel = page.locator("details").filter({
+    has: page.getByText("Comparer la qualité avec une app tierce", { exact: true }),
+  });
+
+  await expect(challengePanel.getByText("challenge-v2", { exact: true })).toBeVisible();
+  await expect(challengePanel.getByText(/8 images synthétiques verrouillées/)).toBeVisible();
+  await expect(
+    challengePanel.getByText(/ne démontre pas une équité de performances/),
+  ).toBeVisible();
+  const exportButton = challengePanel.locator("button").first();
+  await expect(exportButton).toHaveAccessibleName("Préparer le challenge externe…");
+
+  await exportButton.click();
+  await expect(exportButton).toHaveAttribute("aria-busy", "true");
+  await expect(
+    challengePanel.getByText("Copie et contrôle des huit cas du protocole…"),
+  ).toBeVisible();
+  await expect(challengePanel.locator("[data-activity-spinner='true']")).toBeVisible();
+  await expect(
+    challengePanel.getByText("Export annulé. Aucun dossier n’a été créé."),
+  ).toBeVisible();
+
+  await exportButton.click();
+  await expect(challengePanel.getByText(/Challenge non créé : Le corpus intégré/)).toBeVisible();
+  const retryButton = challengePanel.getByRole("button", { name: "Réessayer l’export…" });
+  await expect(retryButton).toBeVisible();
+  await retryButton.click();
+  await expect(
+    challengePanel.getByText(
+      "Challenge créé : Raster Upscale - challenge externe · 8 cas · protocole smoke-v0-2.",
+    ),
+  ).toBeVisible();
+  await expect(challengePanel.getByText(/\/Users\/alice\/Desktop/)).toBeHidden();
+
+  await challengePanel.getByRole("button", { name: "Afficher dans le Finder" }).click();
+  await expect
+    .poll(() => page.evaluate(() => window.localStorage.getItem("challenge-revealed")))
+    .toBe("true");
+});
+
 test("discovers and reopens the last verified macOS result without selecting a root", async ({
   page,
 }) => {

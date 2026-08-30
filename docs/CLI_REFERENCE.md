@@ -842,6 +842,7 @@ Usage: `raster-upscale export commercial-challenge [OPTIONS]`
 | `--case` | str, repeatable | optional | Case ids (default: a compact photo+text+portrait set if present) |
 | `--overwrite` | boolean | default: `false` | — |
 | `--on-conflict` | choice: fail \| skip \| rename \| overwrite | default: `fail` | — |
+| `--json` | boolean | default: `false` | Emit a machine-result envelope. |
 
 ## `raster-upscale export nvidia`
 

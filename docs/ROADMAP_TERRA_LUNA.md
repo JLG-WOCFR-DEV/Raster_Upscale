@@ -226,11 +226,13 @@ Gate alpha : Lanczos et le worker fixture passent en E2E CLI/UI, une annulation 
 reprenable, les hashes sont identiques entre interfaces, aucune télémétrie n'existe et les
 workflows essentiels sont accessibles au clavier.
 
-Progression U6 au 30 août 2026 : historique mono-image vérifié et reprise sans auto-run,
-recettes canoniques importables/exportables, puis diagnostic support `support-safe-v1` opt-in
-allowlisté, scanné fail-closed et écrit localement avec permissions privées. Un index natif privé
-relie désormais la surface Upscale vide au dernier résultat mono-image, dont les preuves et SHA-256
-sont revérifiés avant une réouverture explicite. L’export de challenge externe reste ouvert.
+U6 est terminé au 30 août 2026 : historique mono-image vérifié et reprise sans auto-run,
+recettes canoniques importables/exportables, diagnostic support `support-safe-v1` opt-in allowlisté,
+scanné fail-closed et écrit localement avec permissions privées. Un index natif privé relie la
+surface Upscale vide au dernier résultat mono-image, dont les preuves et SHA-256 sont revérifiés
+avant une réouverture explicite. Le mode Lab exporte aussi un challenge externe `challenge-v2`
+autonome de huit cas depuis le corpus intégré à l’app macOS : aucune image utilisateur, aucun chemin
+absolu, aucun écrasement et aucune revendication d’équité de performances entre matériels.
 
 ## Version 1.0 — Critères de sortie
 

@@ -226,11 +226,15 @@ raster-upscale export nvidia
 raster-upscale export commercial-challenge --overwrite
 # Upscaler les fichiers de inputs/ dans l’app tierce → outputs/{case_id}.png
 raster-upscale import-session \
-  --corpus corpus/smoke-v0.2/corpus.json \
+  --corpus exports/commercial-challenge/protocol/corpus.json \
   --results exports/commercial-challenge/outputs \
   --label "Topaz Photo AI · preset X" \
   --application "Topaz Photo AI"
 ```
+
+Dans l’app macOS, le même paquet autonome se prépare via **Lab → Challenge externe**. Il contient
+huit cas synthétiques verrouillés et leurs références, jamais vos images ou des chemins absolus.
+La comparaison porte sur la qualité des sorties ; les performances restent propres à chaque hôte.
 
 Détails : [docs/commercial-comparison.md](docs/commercial-comparison.md).
 
