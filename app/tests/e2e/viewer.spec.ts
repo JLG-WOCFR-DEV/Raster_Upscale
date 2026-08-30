@@ -105,6 +105,7 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
           command: string,
           args?: {
             options?: { directory?: boolean };
+            path?: string;
             request?: { scale?: 2 | 4; outputFormat?: string };
           },
         ) => {
@@ -156,7 +157,10 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
               scale,
               durationMs: runIndex * 1_000,
               reproducibilityStatus: "verified",
-              qualityMetrics: {},
+              qualityMetrics: {
+                reference_psnr_db: 30 + runIndex / 10,
+                reference_ssim: 0.9 + runIndex / 100,
+              },
               runtime: {
                 status: "ready",
                 runtimeId: "pillow-cpu",
@@ -174,6 +178,53 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
               engineId: "lanczos",
               intent: "faithful",
               domain: "photo",
+            };
+          }
+          if (command === "inspect_upscale_run") {
+            const match = args?.path?.match(/variant-(\d+)$/);
+            const variantIndex = Number(match?.[1] ?? 1);
+            const scale = variantIndex === 1 ? 2 : 4;
+            return {
+              source: {
+                path: "/mock/source/affiche.png",
+                fileName: "affiche.png",
+                extension: "png",
+                sizeBytes: 12_345,
+                width: 160,
+                height: 120,
+              },
+              outputRoot: "/mock/output",
+              result: {
+                runId: `variant-${variantIndex}`,
+                runDirectory: `/mock/runs/variant-${variantIndex}`,
+                outputPath: `/mock/output/affiche-upscaled-${scale}x-${variantIndex}.png`,
+                jobJournal: `/mock/runs/variant-${variantIndex}/job.json`,
+                status: "succeeded",
+                scale,
+                durationMs: variantIndex * 1_000,
+                reproducibilityStatus: "verified",
+                qualityMetrics: {
+                  reference_psnr_db: 30 + variantIndex / 10,
+                  reference_ssim: 0.9 + variantIndex / 100,
+                },
+                runtime: {
+                  status: "ready",
+                  runtimeId: "pillow-cpu",
+                  framework: "Pillow",
+                  provider: "Pillow",
+                  device: "CPU",
+                  dtype: "uint8",
+                },
+                outputFormat: "png",
+                outputWidth: 160 * scale,
+                outputHeight: 120 * scale,
+                outputSizeBytes: 24_690 * scale,
+                conflictAction: "use",
+                deliveryVerificationStatus: "verified",
+                engineId: "lanczos",
+                intent: "faithful",
+                domain: "photo",
+              },
             };
           }
           if (command === "plugin:event|listen") return 1;
@@ -194,6 +245,35 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
   await page.getByRole("button", { name: "Choisir le dossier et créer" }).click();
   await expect(page.getByText("1 version conservée pour cette image.")).toBeVisible();
 
+  const beforeAfter = page.getByRole("region", { name: "Comparateur avant et après" });
+  await expect(
+    beforeAfter.getByText("Glisser pour déplacer · Espace + glisser", { exact: true }),
+  ).toBeVisible();
+  await beforeAfter.getByRole("slider", { name: "Zoom" }).fill("200");
+  const beforeAfterViewport = beforeAfter.getByRole("region", {
+    name: "Déplacer la comparaison avant et après",
+  });
+  const beforeAfterBox = await beforeAfterViewport.boundingBox();
+  expect(beforeAfterBox).not.toBeNull();
+  await beforeAfterViewport.focus();
+  await page.keyboard.down("Space");
+  await expect(beforeAfterViewport).toHaveCSS("cursor", "grab");
+  await page.mouse.move(
+    beforeAfterBox!.x + beforeAfterBox!.width / 2,
+    beforeAfterBox!.y + beforeAfterBox!.height / 2,
+  );
+  await page.mouse.down();
+  await page.mouse.move(
+    beforeAfterBox!.x + beforeAfterBox!.width / 2 - 80,
+    beforeAfterBox!.y + beforeAfterBox!.height / 2 - 45,
+    { steps: 4 },
+  );
+  await page.mouse.up();
+  await page.keyboard.up("Space");
+  await expect
+    .poll(() => beforeAfterViewport.evaluate((element) => element.scrollLeft))
+    .toBeGreaterThan(30);
+
   await page.getByRole("button", { name: "Créer une autre version" }).click();
   await page.getByRole("button", { name: "4×", exact: true }).click();
   await page.getByRole("button", { name: "Créer la version 4×" }).click();
@@ -205,6 +285,9 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText("Zone commune", { exact: true })).toBeVisible();
   await expect(
+    dialog.getByText("Glisser l’image · Espace + glisser", { exact: true }),
+  ).toBeVisible();
+  await expect(
     dialog.getByText(/même zone relative, zoom et déplacement synchronisés/),
   ).toBeVisible();
   await expect(dialog.getByRole("img", { name: /Version 1/ })).toBeVisible();
@@ -214,9 +297,65 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
     dialog.getByRole("button", { name: "Fermer la comparaison des versions" }),
   ).toBeFocused();
 
+  const zoom = dialog.getByRole("slider", { name: "Zoom" });
+  await zoom.fill("200");
+  const firstViewport = dialog.getByRole("region", { name: "Déplacer la version 1" });
+  const secondViewport = dialog.getByRole("region", { name: "Déplacer la version 2" });
+  const viewportBox = await firstViewport.boundingBox();
+  expect(viewportBox).not.toBeNull();
+  await firstViewport.focus();
+  await page.keyboard.down("Space");
+  await page.mouse.move(viewportBox!.x + viewportBox!.width / 2, viewportBox!.y + 110);
+  await page.mouse.down();
+  await page.mouse.move(viewportBox!.x + viewportBox!.width / 2 - 90, viewportBox!.y + 55, {
+    steps: 4,
+  });
+  await page.mouse.up();
+  await page.keyboard.up("Space");
+  await expect
+    .poll(() => firstViewport.evaluate((element) => element.scrollLeft))
+    .toBeGreaterThan(40);
+  await expect
+    .poll(() => secondViewport.evaluate((element) => element.scrollLeft))
+    .toBeGreaterThan(40);
+
+  const scrollBeforeProtectedSpace = await firstViewport.evaluate((element) => element.scrollLeft);
+  await zoom.focus();
+  await page.keyboard.press("Space");
+  expect(await firstViewport.evaluate((element) => element.scrollLeft)).toBe(
+    scrollBeforeProtectedSpace,
+  );
+
+  await firstViewport.evaluate((element) => {
+    const editor = document.createElement("span");
+    editor.contentEditable = "true";
+    editor.dataset.testid = "nested-pan-editor";
+    editor.textContent = "note";
+    element.append(editor);
+  });
+  const nestedEditor = page.getByTestId("nested-pan-editor");
+  await nestedEditor.focus();
+  await page.keyboard.press("End");
+  await page.keyboard.type(" ");
+  await expect(nestedEditor).toHaveText("note ");
+
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(compare).toBeFocused();
+
+  await page.getByRole("button", { name: "Lab", exact: true }).click();
+  await page.reload();
+  await expect(page.getByText("2 versions précédentes")).toBeVisible();
+  const reopen = page.getByRole("button", { name: "Rouvrir la comparaison" });
+  await reopen.click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText("Axes bruts enregistrés · 2")).toHaveCount(2);
+  await dialog.getByText("Axes bruts enregistrés · 2").first().click();
+  await expect(dialog.getByText("reference_psnr_db").first()).toBeVisible();
+  await expect(dialog.getByText(/sans score global/)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("button", { name: "Comparer les 2 versions" })).toBeFocused();
 });
 
 test("persists the workspace depth across local processing screens", async ({ page }) => {
@@ -237,7 +376,7 @@ test("persists the workspace depth across local processing screens", async ({ pa
     "true",
   );
 
-  await page.getByRole("button", { name: "Queue locale" }).click();
+  await page.getByRole("button", { name: "File d’attente" }).click();
   await expect(page.getByText("Diagnostic local", { exact: true })).toBeVisible();
   modeSwitch = page.getByRole("group", { name: "Niveau d’interface" });
   await modeSwitch.getByRole("button", { name: "Simple", exact: true }).click();
@@ -352,7 +491,7 @@ test("compares a durable batch result and restores focus to its row", async ({ p
   }, fixtureUrl);
 
   await page.goto("/");
-  await page.getByRole("button", { name: "Queue locale" }).click();
+  await page.getByRole("button", { name: "File d’attente" }).click();
   await expect(page.getByText("1 image(s) terminée(s)").first()).toBeVisible();
 
   const compare = page.getByRole("button", { name: "Comparer" });

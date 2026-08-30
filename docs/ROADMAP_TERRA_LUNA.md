@@ -215,12 +215,12 @@ des preuves. Voir `docs/ui-alpha-readonly.md`.
 | --- | --- | --- | --- | --- | --- | --- |
 | U1 | Pont Tauri ↔ contrôleur Python persistant | Terra | xhigh | XL | G2, A2 | Sidecar allowlisté, handshake de schéma, IPC/événements bornés et capacités filesystem minimales ; l'UI ne parse jamais le texte humain ; lifecycle et crash recovery E2E. |
 | U2 | Shell, onboarding, doctor et modes Simple/Lab | Luna | high | L | U1 | Drag-and-drop, intentions guidées, moteur/recette résolus visibles, contrôles avancés générés depuis A9 ; le créatif est explicitement expérimental ; navigation clavier et reduced motion. |
-| U3 | Queue batch | Terra | high | L état + L UI | U1, J4, J5 | Add/reorder/pause entre jobs/cancel/retry/resume ; un job GPU par défaut ; redémarrage app récupérable. |
+| U3 | File batch | Terra | high | L état + L UI | U1, J4, J5 | Add/reorder/pause entre jobs/cancel/retry/resume ; un job GPU par défaut ; redémarrage app récupérable. |
 | U4 | Viewer et preview comparative | Luna | high | L | U1, P1 | Zoom/pan synchronisé, split, grille de deux à quatre candidats, 100 %, ROIs/diff ; previews mises en cache par plan hashé et mémoire bornée sur grandes images. |
 | U5 | Modèles, licences et cache | Luna | high | L | U1, J8 | Install/progression/verify/remove, espace disque, carte code/poids/assets/runtime, format de sérialisation, statut de preuve et raisons exactes d'un état non prêt. |
 | U6 | Historique, recettes, preuves et exports | Luna | high | M | U1, J1, J6, J7 | Recherche locale, réouverture d'un run, import/export de recette, livrable/evidence, challenge externe et diagnostics redacted opt-in ; aucun compte ni cloud. |
 
-Écrans alpha : `Upscale`, `Queue`, `Compare`, `Models`, `History`, `Diagnostics`.
+Écrans alpha : `Upscale`, `File d’attente`, `Compare`, `Models`, `History`, `Diagnostics`.
 
 Gate alpha : Lanczos et le worker fixture passent en E2E CLI/UI, une annulation est
 reprenable, les hashes sont identiques entre interfaces, aucune télémétrie n’existe et les
@@ -230,7 +230,7 @@ workflows essentiels sont accessibles au clavier.
 
 - installation/signature macOS et Windows reproductibles ;
 - migrations de schémas et presets testées depuis la dernière version supportée ;
-- queue, reprise, viewer, modèles et export stables ;
+- file d’attente, reprise, viewer, modèles et export stables ;
 - parité produit sur intention, batch, comparaison et livraison, sans devenir un éditeur photo ;
 - crash bundle local redacted et explicitement opt-in ;
 - FR/EN cohérents ;

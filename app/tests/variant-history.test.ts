@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import type { UpscaleVariant } from "../src/upscale/types";
 import { appendUpscaleVariant, MAX_UPSCALE_VARIANTS } from "../src/upscale/variantHistory";
+import {
+  parseStoredVariantComparison,
+  storedVariantComparison,
+} from "../src/upscale/variantPersistence";
 
 function variant(runId: string): UpscaleVariant {
   return {
@@ -26,5 +30,53 @@ describe("appendUpscaleVariant", () => {
     const history = appendUpscaleVariant(appendUpscaleVariant([], first), first);
 
     expect(history).toHaveLength(1);
+  });
+});
+
+describe("durable variant comparison index", () => {
+  it("stores only source identity and ordered proof directories", () => {
+    const stored = storedVariantComparison(
+      {
+        path: "/images/source.png",
+        fileName: "source.png",
+        extension: "png",
+        sizeBytes: 42,
+      },
+      [variant("one"), variant("two")].map((item) => ({
+        ...item,
+        result: { ...item.result, runDirectory: `/proofs/${item.result.runId}` },
+      })),
+    );
+
+    expect(stored).toEqual({
+      schemaVersion: 1,
+      sourcePath: "/images/source.png",
+      sourceFileName: "source.png",
+      runDirectories: ["/proofs/one", "/proofs/two"],
+    });
+  });
+
+  it("fails closed for malformed, duplicate or oversized proof indexes", () => {
+    expect(parseStoredVariantComparison("not json")).toBeNull();
+    expect(
+      parseStoredVariantComparison(
+        JSON.stringify({
+          schemaVersion: 1,
+          sourcePath: "/images/source.png",
+          sourceFileName: "source.png",
+          runDirectories: ["/proofs/one", "/proofs/one"],
+        }),
+      ),
+    ).toBeNull();
+    expect(
+      parseStoredVariantComparison(
+        JSON.stringify({
+          schemaVersion: 1,
+          sourcePath: "/images/source.png",
+          sourceFileName: "source.png",
+          runDirectories: ["1", "2", "3", "4", "5"],
+        }),
+      ),
+    ).toBeNull();
   });
 });

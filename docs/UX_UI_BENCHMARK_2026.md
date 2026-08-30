@@ -11,7 +11,7 @@ du bundle macOS Raster Upscale 0.5.0. Les captures concurrentes prouvent les par
 pas un audit exhaustif de leurs applications installées ni la qualité de leurs sorties. La passe
 locale couvre l’état vide, la préparation 2×, un résultat PNG 320 × 240 → 640 × 480 marqué
 `qualified · verified` en 1,4 s avec `pillow-lanczos`, le comparateur sur une sortie MLX/TIFF,
-puis une queue multi-image avec interruption, reprise et restauration après redémarrage.
+puis une file d’attente multi-image avec interruption, reprise et restauration après redémarrage.
 La passe du 30 août ajoute deux variantes Lanczos réelles 2×/4× d’une même source, inspectées à
 200 % sur une zone synchronisée dans le bundle macOS fraîchement reconstruit.
 
@@ -24,7 +24,7 @@ fonctionnel des meilleures applications du marché.
   sélectionner une destination, produire localement, comparer avant/après et révéler le fichier.
 - L’interface est déjà au-dessus de nombreuses apps techniques sur trois points : frontière locale
   lisible, runtime réellement résolu visible, et preuve reproductible attachée au résultat.
-- La progression structurée, l’ETA prudente, l’annulation, la comparaison détaillée, la queue
+- La progression structurée, l’ETA prudente, l’annulation, la comparaison détaillée, la file d’attente
   reprenable et les profils orientés contenu sont désormais acquis. La parité professionnelle
   manque surtout sur les réglages de livraison avancés, l’historique qui rouvre un travail et la
   qualification d’un moteur Apple Silicon de qualité.
@@ -63,19 +63,19 @@ Légende : **oui** = utilisable dans l’app ; **partiel** = fondation présente
 | Original préservé + destination explicite | Standard pro | **oui** | Garder le dossier et la non-écrasement visibles. |
 | Exécution 100 % locale sans compte | Upscayl, ON1 en local | **oui** | Différenciation centrale, jamais cachée. |
 | Premier lancement guidé | Pixelmator, Adobe, ON1 | **oui** | Trois repères en moins d’une minute : dépôt, intention, comparaison. Le guide est skippable, mémorisé localement, rouvrable et rend le focus à la vraie zone de dépôt. |
-| Profondeur Simple / Lab | Pixelmator, Krea, Topaz, ON1 | **oui** | Simple garde profil, échelle, format et destination ; Lab révèle diagnostic, mémoire et moteur exact dans le même écran. Le choix est local, persistant et commun à l’upscale et à la queue. |
+| Profondeur Simple / Lab | Pixelmator, Krea, Topaz, ON1 | **oui** | Simple garde profil, échelle, format et destination ; Lab révèle diagnostic, mémoire et moteur exact dans le même écran. Le choix est local, persistant et commun à l’upscale et à la file d’attente. |
 | Runtime réellement utilisé visible | Rare | **oui** | Diagnostic repliable : version, source Python, mémoire unifiée, état et détail de chaque moteur, puis nouvelle vérification locale. |
-| Avant/après côte à côte | Topaz, ON1 | **oui** | Zoom 100–300 % et pan synchronisé acquis ; conserver les libellés et dimensions ancrés pendant l’inspection. |
+| Avant/après côte à côte | Topaz, ON1 | **oui** | Zoom 100–300 % et pan synchronisé par glisser direct ou `Espace + glisser` ; les libellés et dimensions restent ancrés pendant l’inspection. |
 | Wipe draggable / press-and-hold | Topaz, Adobe | **oui** | Wipe glissable, vue résultat et maintien de l’original sont réunis sans ouvrir un workspace séparé. |
 | Progression structurée + annulation | Adobe, Topaz | **oui** | Canal JSONL, phases, temps écoulé, ETA seulement estimée et cancel SIGINT ; un spinner partagé rend aussi visibles vérification, lecture, reprise et arrêt en cours, avec repli statique en reduced motion. La sonde runtime est mutualisée entre écrans et bornée à 20 s. |
-| Batch et queue | Topaz, Adobe, Upscayl, ON1 | **oui** | Multi-sélection/drop, réordonnancement accessible avant lancement, vignettes locales, projection MP/charge pixels, une session modèle bornée, progression par item, arrêt, reprise après redémarrage et retry ciblé. |
+| Batch et file d’attente | Topaz, Adobe, Upscayl, ON1 | **oui** | Multi-sélection/drop, réordonnancement accessible avant lancement, vignettes locales, projection MP/charge pixels, une session modèle bornée, progression par item, arrêt, reprise après redémarrage et retry ciblé. |
 | Modèles/presets orientés contenu | Topaz, Upscayl, Magnific | **oui** | `Fidèle`, `Photo`, `Texte/illustration` sont des recettes explicites ; le moteur exact reste visible dans une divulgation avancée, sans recommandation ni fallback silencieux. |
 | Moteur Apple Silicon neural | Topaz, Pixelmator | **oui, expérimental** | SeedVR2 3B q8/MLX est détecté seulement avec Metal, MFLUX 0.18 et poids vérifiés ; Lanczos reste le défaut fidèle, sans fallback silencieux. |
 | Nom et format de sortie maîtrisés | Toutes les apps pro | **oui** | Nom source + suffixe 2×/4×, PNG/JPEG/WebP/TIFF, qualité 95 pour les formats avec perte et renommage anti-écrasement. |
 | Metadata/ICC/alpha | Adobe, ON1, Upscayl | **partiel** | P1 : politique visible alimentée par le contrat de delivery existant. |
 | Dimensions, long edge, MP, PPI | Topaz, ON1 | **partiel** | Dimensions et MP prévus sont visibles ; long edge et PPI restent P1 en divulgation progressive. |
 | Historique qui rouvre/rejoue un run | Krea, Lightroom | **partiel** | P1 : lier automatiquement résultat, journal et action « Rejouer ». |
-| Comparaison de 2–4 versions/moteurs | Topaz | **oui dans la source active** | Deux à quatre sorties gardent un ROI relatif, le zoom/pan et leur runtime. P2 : restaurer cette sélection depuis les preuves et ajouter les axes qualité, jamais comparer les performances Mac/RTX. |
+| Comparaison de 2–4 versions/moteurs | Topaz | **oui, durable** | Deux à quatre sorties gardent un ROI relatif, le zoom/pan synchronisé et leur runtime. Le déplacement se fait par glisser direct ou `Espace + glisser`, avec une aide visible. Après redémarrage, leurs preuves et empreintes sont revérifiées avant réouverture. Le Lab expose les axes scalaires séparés ; P2 reste les ROIs nommés, jamais une comparaison de performances Mac/RTX. |
 | Face recovery opt-in | Topaz, ON1 | **non** | P2 après métrique identité et avertissement d’invention. |
 | Fidèle vs créatif explicite | Magnific | **oui** | `Photo` annonce `creative-experimental` et reste indisponible tant que le moteur MLX vérifié manque ; les deux autres profils restent fidèles. |
 | Presets print/soft proof | ON1 | **non** | Après 1.0 ; ne pas transformer l’app en suite d’impression. |
@@ -98,7 +98,7 @@ Légende : **oui** = utilisable dans l’app ; **partiel** = fondation présente
 4. **Acquis le 29 août :** dimensions et mégapixels sont annoncés avant lancement. Un préflight
    compare le plancher vérifiable de trois surfaces RGBA à la mémoire unifiée du Mac et avertit à
    partir de 10 %. Il ne présente pas ce plancher comme un pic MLX : modèle, caches Metal et autres
-   apps sont explicitement exclus. La queue utilise sa plus grande image, pas le cumul séquentiel.
+   apps sont explicitement exclus. La file utilise sa plus grande image, pas le cumul séquentiel.
 
 L’admission produit du moteur MLX est acceptée seulement si :
 
@@ -121,7 +121,7 @@ produit ni un claim de qualité.
 
 1. **Acquis le 29 août :** comparateur `Résultat / Wipe / Côte à côte`, maintien de l’original,
    zoom 100–300 % et pan synchronisé sur les deux images.
-2. **Acquis le 29 août :** queue batch locale reprenable, progression par image, annulation et
+2. **Acquis le 29 août :** file d’attente batch locale reprenable, progression par image, annulation et
    retry ciblé, bâtis sur le journal existant plutôt que sur un second orchestrateur frontend.
 3. **Acquis le 29 août :** profils `Fidèle`, `Photo`, `Texte/illustration` avec recette durable et
    moteur exact en divulgation avancée. Le prochain tiroir doit couvrir dimensions, PPI, ICC et
@@ -138,21 +138,23 @@ Validation native de la grille multi-versions : une source 160 × 120 a produit 
 `Fidèle` 2× puis une version `Texte / illustration` 4× avec Lanczos CPU. Le zoom a été porté à
 200 %, puis le pan vertical du premier panneau a recadré le second sur la même zone. `Escape` a
 fermé le dialogue et rendu le focus à `Comparer les 2 versions`. Les fichiers et preuves sont
-durables ; la sélection des variantes reste volontairement limitée à la source active pour cette
-première tranche.
+durables. Cette passe ajoute un index local du dernier groupe : au redémarrage, le backend
+relit chaque batch mono-image, vérifie les empreintes SHA-256 de la source et du livrable, puis
+restaure la grille. Le navigateur rejoue aussi la réouverture directe, le retour de focus et les
+axes scalaires dépliables du mode Lab. Les axes restent bruts, sans score global.
 
-Validation native de la queue : deux images ont produit deux livrables 2× en 1,3 s avec Lanczos,
+Validation native de la file : deux images ont produit deux livrables 2× en 1,3 s avec Lanczos,
 puis le résultat a été restauré après redémarrage. Une seconde passe de cinq PNG 3000 × 3000 a été
 interrompue pendant le premier item ; les cinq états sont restés reprenables, puis la tentative 2
 a livré cinq PNG 6000 × 6000 en 88 s sans répéter un succès durable. Les preuves et sorties restent
 locales ; aucun job GitHub ni service distant n’intervient.
 
-La passe suivante recharge les aperçus depuis le scope asset Tauri sans élargir la permission à
+Cette passe recharge les aperçus depuis le scope asset Tauri sans élargir la permission à
 un dossier entier. Sur cinq sources 3000 × 3000, l’écran annonce 3,1 Mo de sources, une charge
 géométrique ×4 et 180 MP de sortie 2×. Ce calcul est explicitement présenté comme une projection,
 sans inventer d’ETA ni de taille de fichier avant le préflight.
 
-Le feedback d’activité suit désormais le même langage visuel dans l’upscale, la queue et le
+Le feedback d’activité suit désormais le même langage visuel dans l’upscale, la file d’attente et le
 lecteur de preuves : roue compositor-only pendant le travail, libellé explicite dans une région
 vivante et version statique lorsque macOS demande de réduire les animations.
 
@@ -168,9 +170,9 @@ recette ; le sélecteur supporte Tab, les flèches et Espace grâce au groupe de
 
 ### P2 — dépasser le marché sans diluer le produit
 
-1. **Acquis le 30 août côté session :** grille de deux à quatre variantes sur une zone relative
-   commune, avec zoom/pan synchronisé, profil, dimensions et runtime par sortie. Restent la
-   réouverture durable, les ROIs nommés et les axes qualité du lab.
+1. **Acquis le 30 août, y compris après redémarrage :** grille de deux à quatre variantes sur une
+   zone relative commune, avec zoom/pan synchronisé, profil, dimensions, runtime et axes scalaires
+   par sortie. Les preuves et empreintes sont revérifiées avant réouverture. Restent les ROIs nommés.
 2. Presets de destination enregistrables et raccourcis clavier macOS.
 3. Face recovery seulement après gate identité/hallucination.
 4. Cartes modèles/runtime avec provenance, licence, mémoire attendue et device réellement résolu.
@@ -183,7 +185,7 @@ recette ; le sélecteur supporte Tab, les flèches et Espace grâce au groupe de
 - **Comparer dans le même contexte.** La source ne disparaît jamais quand le résultat arrive.
 - **Aucune magie silencieuse.** Un mode créatif explique qu’il peut inventer ; un mode Auto expose
   la recette finalement choisie.
-- **Le long traitement libère l’interface.** Queue et historique remplacent les overlays bloquants
+- **Le long traitement libère l’interface.** File d’attente et historique remplacent les overlays bloquants
   dès l’arrivée de MLX.
 - **macOS est une cible, pas un thème.** Dialogues système, Finder, raccourcis, Apple Silicon,
   focus clavier, reduced motion et VoiceOver restent des critères de sortie.

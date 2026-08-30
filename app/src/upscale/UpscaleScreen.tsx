@@ -3,10 +3,12 @@ import * as stylex from "@stylexjs/stylex";
 import { AlertTriangle, CircleStop, ImagePlus, ImageUp, Lock } from "lucide-react";
 import {
   type Dispatch,
+  type RefObject,
   type SetStateAction,
   useCallback,
   useEffect,
   useMemo,
+  useReducer,
   useRef,
   useState,
 } from "react";
@@ -30,6 +32,7 @@ import {
   prepareImage,
   revealOutput,
 } from "./io";
+import { presetIdForRecipe } from "./presets";
 import type {
   ImageSource,
   OutputFormat,
@@ -46,9 +49,15 @@ import { type Dimensions, UpscaleStage } from "./UpscaleStage";
 import { upscaleStyles as styles } from "./upscaleStyles";
 import { upscaleResourceProjection } from "./resourceProjection";
 import { RuntimeDiagnostic } from "./RuntimeDiagnostic";
+import { StoredComparisonNotice } from "./StoredComparisonNotice";
 import { useRuntimeState } from "./useRuntimeState";
+import {
+  type RestoredComparison,
+  useStoredComparisonRestoration,
+} from "./useStoredComparisonRestoration";
 import { useUpscalePresetSelection } from "./useUpscalePresetSelection";
 import { useVariantComparison } from "./useVariantComparison";
+import type { StoredVariantComparison } from "./variantPersistence";
 
 function readBrowserPreview(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -84,7 +93,7 @@ function sourceFromSession(session: UpscaleSession): ImageSource | null {
 function useNativeDrop(
   tauri: boolean,
   loadTauriPath: (path: string) => Promise<void>,
-  setDragging: Dispatch<SetStateAction<boolean>>,
+  setDragging: (active: boolean) => void,
   setSession: Dispatch<SetStateAction<UpscaleSession>>,
   blocked: boolean,
 ) {
@@ -205,7 +214,7 @@ function useUpscaleExecution({
   scale: 2 | 4;
   session: UpscaleSession;
   onSucceeded: (variant: UpscaleVariant) => void;
-  setOutputDimensions: Dispatch<SetStateAction<Dimensions | null>>;
+  setOutputDimensions: (dimensions: Dimensions | null) => void;
   setSession: Dispatch<SetStateAction<UpscaleSession>>;
   tauri: boolean;
 }) {
@@ -348,32 +357,76 @@ function useUpscaleExecution({
   return { cancel, run };
 }
 
-export function UpscaleScreen({ workspaceMode }: { workspaceMode: WorkspaceMode }) {
-  const tauri = isTauriRuntime();
-  const fileInput = useRef<HTMLInputElement>(null);
-  const dialogPortal = useRef<HTMLDivElement>(null);
-  const [session, setSession] = useState<UpscaleSession>({ status: "empty" });
-  const {
-    closeComparison,
-    comparisonTrigger,
-    openComparison,
-    rememberVariant,
-    resetVariants,
-    variants,
-  } = useVariantComparison();
-  const { retryRuntime, runtime } = useRuntimeState(tauri);
-  const [scale, setScale] = useState<2 | 4>(2);
-  const { engineId, preset, presetId, selectEngine, selectPreset } = useUpscalePresetSelection();
-  const [outputFormat, setOutputFormat] = useState<OutputFormat>("png");
-  const [outputRoot, setOutputRoot] = useState<string | null>(null);
-  const [dragging, setDragging] = useState(false);
-  const [inputDimensions, setInputDimensions] = useState<Dimensions | null>(null);
-  const [outputDimensions, setOutputDimensions] = useState<Dimensions | null>(null);
-  const isRunning = session.status === "running";
+interface UpscaleControls {
+  dragging: boolean;
+  inputDimensions: Dimensions | null;
+  outputDimensions: Dimensions | null;
+  outputFormat: OutputFormat;
+  outputRoot: string | null;
+  scale: 2 | 4;
+}
 
+function controlsReducer(
+  state: UpscaleControls,
+  update: Partial<UpscaleControls>,
+): UpscaleControls {
+  return { ...state, ...update };
+}
+
+function useUpscaleControls() {
+  const [controls, updateControls] = useReducer(controlsReducer, {
+    dragging: false,
+    inputDimensions: null,
+    outputDimensions: null,
+    outputFormat: "png",
+    outputRoot: null,
+    scale: 2,
+  });
+  return {
+    ...controls,
+    setDragging: useCallback((dragging: boolean) => updateControls({ dragging }), []),
+    setInputDimensions: useCallback(
+      (inputDimensions: Dimensions | null) => updateControls({ inputDimensions }),
+      [],
+    ),
+    setOutputDimensions: useCallback(
+      (outputDimensions: Dimensions | null) => updateControls({ outputDimensions }),
+      [],
+    ),
+    setOutputFormat: useCallback(
+      (outputFormat: OutputFormat) => updateControls({ outputFormat }),
+      [],
+    ),
+    setOutputRoot: useCallback((outputRoot: string | null) => updateControls({ outputRoot }), []),
+    setScale: useCallback((scale: 2 | 4) => updateControls({ scale }), []),
+  };
+}
+
+function useUpscaleImageSelection({
+  blocked,
+  clearRestoreState,
+  fileInput,
+  resetVariants,
+  setDragging,
+  setInputDimensions,
+  setOutputDimensions,
+  setSession,
+  tauri,
+}: {
+  blocked: boolean;
+  clearRestoreState: () => void;
+  fileInput: RefObject<HTMLInputElement | null>;
+  resetVariants: () => void;
+  setDragging: (active: boolean) => void;
+  setInputDimensions: (dimensions: Dimensions | null) => void;
+  setOutputDimensions: (dimensions: Dimensions | null) => void;
+  setSession: Dispatch<SetStateAction<UpscaleSession>>;
+  tauri: boolean;
+}) {
   const loadTauriPath = useCallback(
     async (path: string) => {
       resetVariants();
+      clearRestoreState();
       setSession({ status: "preparing" });
       setInputDimensions(null);
       setOutputDimensions(null);
@@ -387,9 +440,8 @@ export function UpscaleScreen({ workspaceMode }: { workspaceMode: WorkspaceMode 
         setSession({ status: "failed", source: null, message: errorMessage(reason) });
       }
     },
-    [resetVariants],
+    [clearRestoreState, resetVariants, setInputDimensions, setOutputDimensions, setSession],
   );
-
   const loadBrowserFile = useCallback(
     async (file: File | null) => {
       if (!file) return;
@@ -402,6 +454,7 @@ export function UpscaleScreen({ workspaceMode }: { workspaceMode: WorkspaceMode 
         return;
       }
       resetVariants();
+      clearRestoreState();
       setSession({ status: "preparing" });
       try {
         const previewUrl = await readBrowserPreview(file);
@@ -424,11 +477,9 @@ export function UpscaleScreen({ workspaceMode }: { workspaceMode: WorkspaceMode 
         setSession({ status: "failed", source: null, message: errorMessage(reason) });
       }
     },
-    [resetVariants],
+    [clearRestoreState, resetVariants, setInputDimensions, setOutputDimensions, setSession],
   );
-
-  useNativeDrop(tauri, loadTauriPath, setDragging, setSession, isRunning);
-
+  useNativeDrop(tauri, loadTauriPath, setDragging, setSession, blocked);
   const chooseSource = useCallback(async () => {
     if (!tauri) {
       fileInput.current?.click();
@@ -440,7 +491,171 @@ export function UpscaleScreen({ workspaceMode }: { workspaceMode: WorkspaceMode 
     } catch (reason) {
       setSession({ status: "failed", source: null, message: errorMessage(reason) });
     }
-  }, [loadTauriPath, tauri]);
+  }, [fileInput, loadTauriPath, setSession, tauri]);
+  return { chooseSource, loadBrowserFile };
+}
+
+function UpscaleStatusStack({
+  onForgetStoredComparison,
+  onRestore,
+  restoreError,
+  restoring,
+  retryRuntime,
+  runtime,
+  session,
+  showStoredComparison,
+  storedComparison,
+  tauri,
+  workspaceMode,
+}: {
+  onForgetStoredComparison: () => void;
+  onRestore: () => void;
+  restoreError: string | null;
+  restoring: boolean;
+  retryRuntime: () => void;
+  runtime: RuntimeState;
+  session: UpscaleSession;
+  showStoredComparison: boolean;
+  storedComparison: StoredVariantComparison | null;
+  tauri: boolean;
+  workspaceMode: WorkspaceMode;
+}) {
+  const runtimeLabel =
+    runtime.status === "ready"
+      ? `Raster Upscale ${runtime.probe.version ?? ""} · ${runtime.probe.source ?? "runtime local"}`
+      : runtime.status === "checking"
+        ? "Vérification du runtime…"
+        : "Runtime indisponible";
+  return (
+    <>
+      <output
+        {...stylex.props(styles.localNotice)}
+        aria-busy={runtime.status === "checking"}
+        aria-live="polite"
+      >
+        <span {...stylex.props(styles.localNoticeLead)}>
+          <Lock {...stylex.props(styles.localNoticeIcon)} aria-hidden="true" size={15} />
+          Image et résultat restent sur ce Mac. Aucun envoi réseau.
+        </span>
+        <span {...stylex.props(styles.runtimeText)}>
+          {runtime.status === "checking" ? <ActivitySpinner size={12} /> : null}
+          {runtimeLabel}
+        </span>
+      </output>
+
+      {workspaceMode === "lab" || (tauri && runtime.status === "unavailable") ? (
+        <RuntimeDiagnostic canRetry={tauri} onRetry={retryRuntime} runtime={runtime} />
+      ) : null}
+
+      {session.status === "failed" ? (
+        <div {...stylex.props(styles.errorBar)} role="alert">
+          <AlertTriangle aria-hidden="true" size={17} />
+          <span>{session.message}</span>
+        </div>
+      ) : null}
+
+      {session.status === "cancelled" ? (
+        <output {...stylex.props(styles.cancelledBar)}>
+          <CircleStop aria-hidden="true" size={17} />
+          <span>Traitement annulé. Aucun fichier final n’a été livré.</span>
+        </output>
+      ) : null}
+
+      {showStoredComparison && storedComparison ? (
+        <StoredComparisonNotice
+          comparison={storedComparison}
+          error={restoreError}
+          onForget={onForgetStoredComparison}
+          onRestore={onRestore}
+          restoring={restoring}
+        />
+      ) : null}
+    </>
+  );
+}
+
+export function UpscaleScreen({ workspaceMode }: { workspaceMode: WorkspaceMode }) {
+  const tauri = isTauriRuntime();
+  const fileInput = useRef<HTMLInputElement>(null);
+  const dialogPortal = useRef<HTMLDivElement>(null);
+  const restoredComparisonTrigger = useRef<HTMLButtonElement>(null);
+  const [session, setSession] = useState<UpscaleSession>({ status: "empty" });
+  const {
+    closeComparison,
+    comparisonTrigger,
+    forgetStoredComparison,
+    openComparison,
+    rememberVariant,
+    resetVariants,
+    restoreVariants,
+    storedComparison,
+    variants,
+  } = useVariantComparison();
+  const { retryRuntime, runtime } = useRuntimeState(tauri);
+  const { engineId, preset, presetId, selectEngine, selectPreset } = useUpscalePresetSelection();
+  const {
+    dragging,
+    inputDimensions,
+    outputDimensions,
+    outputFormat,
+    outputRoot,
+    scale,
+    setDragging,
+    setInputDimensions,
+    setOutputDimensions,
+    setOutputFormat,
+    setOutputRoot,
+    setScale,
+  } = useUpscaleControls();
+  const applyRestoredComparison = useCallback(
+    ({ outputRoot, result, source }: RestoredComparison) => {
+      const restoredSource: ImageSource = {
+        kind: "tauri",
+        image: source,
+        previewUrl: localImageUrl(source.path),
+      };
+      setScale(result.scale);
+      setOutputFormat(result.outputFormat);
+      selectPreset(presetIdForRecipe(result.engineId, result.domain));
+      setOutputRoot(outputRoot);
+      setInputDimensions(null);
+      setOutputDimensions(null);
+      setSession({
+        status: "succeeded",
+        source: restoredSource,
+        outputRoot,
+        result,
+        outputPreviewUrl: localImageUrl(result.outputPath),
+      });
+    },
+    [
+      selectPreset,
+      setInputDimensions,
+      setOutputDimensions,
+      setOutputFormat,
+      setOutputRoot,
+      setScale,
+    ],
+  );
+  const { clearRestoreState, restore, restoreError, restoring } = useStoredComparisonRestoration({
+    comparisonButtonRef: restoredComparisonTrigger,
+    onOpenComparison: openComparison,
+    onRestored: applyRestoredComparison,
+    restoreVariants,
+    storedComparison,
+  });
+  const isRunning = session.status === "running";
+  const { chooseSource, loadBrowserFile } = useUpscaleImageSelection({
+    blocked: isRunning,
+    clearRestoreState,
+    fileInput,
+    resetVariants,
+    setDragging,
+    setInputDimensions,
+    setOutputDimensions,
+    setSession,
+    tauri,
+  });
 
   const chooseDestination = useCallback(async (): Promise<string | null> => {
     if (!tauri) return null;
@@ -453,7 +668,15 @@ export function UpscaleScreen({ workspaceMode }: { workspaceMode: WorkspaceMode 
       setSession({ status: "failed", source, message: errorMessage(reason) });
       return null;
     }
-  }, [session, tauri]);
+  }, [session, setOutputRoot, tauri]);
+
+  const rememberCompletedVariant = useCallback(
+    (variant: UpscaleVariant) => {
+      const activeSource = sourceFromSession(session);
+      if (activeSource) rememberVariant(activeSource.image, variant);
+    },
+    [rememberVariant, session],
+  );
 
   const { cancel, run } = useUpscaleExecution({
     chooseDestination,
@@ -464,7 +687,7 @@ export function UpscaleScreen({ workspaceMode }: { workspaceMode: WorkspaceMode 
     runtime,
     scale,
     session,
-    onSucceeded: rememberVariant,
+    onSucceeded: rememberCompletedVariant,
     setOutputDimensions,
     setSession,
     tauri,
@@ -475,15 +698,21 @@ export function UpscaleScreen({ workspaceMode }: { workspaceMode: WorkspaceMode 
     setInputDimensions(null);
     setOutputDimensions(null);
     resetVariants();
+    clearRestoreState();
     setSession({ status: "empty" });
-  }, [resetVariants]);
+  }, [clearRestoreState, resetVariants, setInputDimensions, setOutputDimensions]);
+
+  const forgetComparisonShortcut = useCallback(() => {
+    forgetStoredComparison();
+    clearRestoreState();
+  }, [clearRestoreState, forgetStoredComparison]);
 
   const prepareAnotherVersion = useCallback(() => {
     const source = sourceFromSession(session);
     if (!source) return;
     setOutputDimensions(null);
     setSession({ status: "ready", source });
-  }, [session]);
+  }, [session, setOutputDimensions]);
 
   const source = sourceFromSession(session);
   const result = session.status === "succeeded" ? session.result : null;
@@ -520,13 +749,6 @@ export function UpscaleScreen({ workspaceMode }: { workspaceMode: WorkspaceMode 
     return null;
   }, [runtime, selectedEngine, tauri]);
 
-  const runtimeLabel =
-    runtime.status === "ready"
-      ? `Raster Upscale ${runtime.probe.version ?? ""} · ${runtime.probe.source ?? "runtime local"}`
-      : runtime.status === "checking"
-        ? "Vérification du runtime…"
-        : "Runtime indisponible";
-
   return (
     <div {...stylex.props(styles.screen)}>
       <input
@@ -538,38 +760,19 @@ export function UpscaleScreen({ workspaceMode }: { workspaceMode: WorkspaceMode 
         tabIndex={-1}
         onChange={(event) => void loadBrowserFile(event.target.files?.item(0) ?? null)}
       />
-      <output
-        {...stylex.props(styles.localNotice)}
-        aria-busy={runtime.status === "checking"}
-        aria-live="polite"
-      >
-        <span {...stylex.props(styles.localNoticeLead)}>
-          <Lock {...stylex.props(styles.localNoticeIcon)} aria-hidden="true" size={15} />
-          Image et résultat restent sur ce Mac. Aucun envoi réseau.
-        </span>
-        <span {...stylex.props(styles.runtimeText)}>
-          {runtime.status === "checking" ? <ActivitySpinner size={12} /> : null}
-          {runtimeLabel}
-        </span>
-      </output>
-
-      {workspaceMode === "lab" || (tauri && runtime.status === "unavailable") ? (
-        <RuntimeDiagnostic canRetry={tauri} onRetry={retryRuntime} runtime={runtime} />
-      ) : null}
-
-      {session.status === "failed" ? (
-        <div {...stylex.props(styles.errorBar)} role="alert">
-          <AlertTriangle aria-hidden="true" size={17} />
-          <span>{session.message}</span>
-        </div>
-      ) : null}
-
-      {session.status === "cancelled" ? (
-        <output {...stylex.props(styles.cancelledBar)}>
-          <CircleStop aria-hidden="true" size={17} />
-          <span>Traitement annulé. Aucun fichier final n’a été livré.</span>
-        </output>
-      ) : null}
+      <UpscaleStatusStack
+        onForgetStoredComparison={forgetComparisonShortcut}
+        onRestore={() => void restore()}
+        restoreError={restoreError}
+        restoring={restoring}
+        retryRuntime={retryRuntime}
+        runtime={runtime}
+        session={session}
+        showStoredComparison={!source && tauri}
+        storedComparison={storedComparison}
+        tauri={tauri}
+        workspaceMode={workspaceMode}
+      />
 
       {!source ? (
         <DropSurface
@@ -602,6 +805,7 @@ export function UpscaleScreen({ workspaceMode }: { workspaceMode: WorkspaceMode 
           <UpscaleSettings
             actionDisabled={actionDisabled}
             actionExplanation={actionExplanation}
+            comparisonButtonRef={restoredComparisonTrigger}
             engineId={engineId}
             engineProbes={engineProbes}
             expectedDimensions={expectedDimensions}
@@ -639,6 +843,7 @@ export function UpscaleScreen({ workspaceMode }: { workspaceMode: WorkspaceMode 
         sourceFileName={source?.image.fileName ?? "image"}
         trigger={comparisonTrigger}
         variants={variants}
+        workspaceMode={workspaceMode}
       />
       <div ref={dialogPortal} />
     </div>

@@ -258,7 +258,7 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
       >
         <span {...stylex.props(styles.noticeLead)}>
           <Lock aria-hidden="true" size={15} />
-          Queue persistante sur ce Mac · aucun service cloud.
+          File d’attente persistante sur ce Mac · aucun service cloud.
         </span>
         <span {...stylex.props(styles.runtimeText)}>
           {runtime.status === "checking" ? <ActivitySpinner size={12} /> : null}

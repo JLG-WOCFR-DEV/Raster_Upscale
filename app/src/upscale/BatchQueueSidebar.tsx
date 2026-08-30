@@ -72,7 +72,7 @@ export function BatchQueueSidebar({
   workspaceMode: WorkspaceMode;
 }) {
   return (
-    <aside {...stylex.props(styles.settingsPane)} aria-label="Réglages de la queue">
+    <aside {...stylex.props(styles.settingsPane)} aria-label="Réglages de la file d’attente">
       {!result ? (
         <>
           <div {...stylex.props(styles.settingsSection)}>
@@ -223,7 +223,7 @@ export function BatchQueueSidebar({
               {busy ? <ActivitySpinner size={16} /> : <Play aria-hidden="true" size={16} />}
               {busy
                 ? "Opération en cours…"
-                : `Lancer ${images.length ? `${images.length} image(s)` : "la queue"}`}
+                : `Lancer ${images.length ? `${images.length} image(s)` : "la file"}`}
             </Button>
             {!canRun && disabledReason ? (
               <p {...stylex.props(styles.disabledReason)}>{disabledReason}</p>
@@ -285,7 +285,7 @@ export function BatchQueueSidebar({
               disabled={busy}
             >
               <ImagePlus aria-hidden="true" size={16} />
-              Nouvelle queue
+              Nouvelle file
             </Button>
             <p {...stylex.props(styles.pathText)} title={result.batchDirectory}>
               Preuve locale · {result.batchId}

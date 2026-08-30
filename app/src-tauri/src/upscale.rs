@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, HashMap};
 use std::env;
 #[cfg(target_os = "macos")]
@@ -268,6 +269,14 @@ pub struct UpscaleResponse {
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct UpscaleInspection {
+    source: PreparedImage,
+    output_root: String,
+    result: UpscaleResponse,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct UpscaleBatchResponse {
     batch_id: String,
     batch_directory: String,
@@ -463,6 +472,7 @@ struct BatchItemRecord {
     run_id: Option<String>,
     run_directory: Option<String>,
     delivered_output: Option<String>,
+    delivered_output_sha256: Option<String>,
     delivery: Option<BatchDelivery>,
     error: Option<String>,
     #[serde(default)]
@@ -473,6 +483,7 @@ struct BatchItemRecord {
 struct BatchInputRecord {
     item_id: String,
     source_path: String,
+    source_sha256: String,
     source_width: u32,
     source_height: u32,
     target_width: u32,
@@ -483,6 +494,7 @@ struct BatchInputRecord {
 #[derive(Debug, Deserialize)]
 struct BatchDelivery {
     path: String,
+    sha256: String,
     format: String,
     width: u32,
     height: u32,
@@ -491,8 +503,16 @@ struct BatchDelivery {
 
 #[derive(Debug, Deserialize)]
 struct RunEvidence {
+    run_id: String,
+    timings: RunTimings,
     #[serde(default)]
-    quality_metrics: BTreeMap<String, f64>,
+    quality_metrics: BTreeMap<String, serde_json::Value>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+struct RunTimings {
+    #[serde(default)]
+    total_seconds: f64,
 }
 
 #[derive(Debug, Deserialize)]
@@ -777,7 +797,7 @@ fn pause_process(pid: u32) -> Result<(), String> {
         return Ok(());
     }
     Err(format!(
-        "impossible de mettre la queue locale en pause : {error}"
+        "impossible de mettre la file d’attente locale en pause : {error}"
     ))
 }
 
@@ -1107,6 +1127,42 @@ fn read_json_file<T: for<'de> Deserialize<'de>>(path: &Path, label: &str) -> Res
     serde_json::from_str(&payload).map_err(|error| format!("{label} invalide : {error}"))
 }
 
+fn sha256_file(path: &Path, label: &str) -> Result<String, String> {
+    let mut file =
+        fs::File::open(path).map_err(|error| format!("{label} inaccessible : {error}"))?;
+    let mut digest = Sha256::new();
+    let mut buffer = [0_u8; 64 * 1024];
+    loop {
+        let read = file
+            .read(&mut buffer)
+            .map_err(|error| format!("lecture de {label} impossible : {error}"))?;
+        if read == 0 {
+            break;
+        }
+        digest.update(&buffer[..read]);
+    }
+    Ok(hex::encode(digest.finalize()))
+}
+
+fn scalar_quality_metrics(metrics: &BTreeMap<String, serde_json::Value>) -> BTreeMap<String, f64> {
+    metrics
+        .iter()
+        .filter_map(|(key, value)| {
+            value
+                .as_f64()
+                .filter(|number| number.is_finite())
+                .map(|number| (key.clone(), number))
+        })
+        .collect()
+}
+
+fn duration_ms_from_run(run: &RunEvidence) -> u128 {
+    if !run.timings.total_seconds.is_finite() || run.timings.total_seconds <= 0.0 {
+        return 0;
+    }
+    (run.timings.total_seconds * 1_000.0).round() as u128
+}
+
 fn require_path_below(path: &Path, root: &Path, label: &str) -> Result<(), String> {
     if path.starts_with(root) {
         Ok(())
@@ -1187,38 +1243,38 @@ fn parameter_argument(key: &str, value: &serde_json::Value) -> Result<String, St
 fn canonical_batch_directory(path: &str) -> Result<(PathBuf, BatchRecord, JobRecord), String> {
     let batch_directory = Path::new(path)
         .canonicalize()
-        .map_err(|error| format!("queue locale inaccessible : {error}"))?;
+        .map_err(|error| format!("file d’attente locale inaccessible : {error}"))?;
     if !batch_directory.is_dir() {
-        return Err("la queue locale doit être un dossier".into());
+        return Err("la file d’attente locale doit être un dossier".into());
     }
     let parent = batch_directory
         .parent()
-        .ok_or_else(|| "racine de queue locale absente".to_string())?;
+        .ok_or_else(|| "racine de la file d’attente locale absente".to_string())?;
     if parent.file_name().and_then(|value| value.to_str()) != Some(".raster-upscale-evidence") {
-        return Err("la queue doit appartenir à un dossier .raster-upscale-evidence".into());
+        return Err("la file doit appartenir à un dossier .raster-upscale-evidence".into());
     }
     let batch: BatchRecord = read_json_file(&batch_directory.join("batch.json"), "preuve batch")?;
     let recorded_root = Path::new(&batch.output_root)
         .canonicalize()
         .map_err(|error| format!("racine de preuve inaccessible : {error}"))?;
     if recorded_root != parent {
-        return Err("la queue et sa racine de preuve ne concordent pas".into());
+        return Err("la file et sa racine de preuve ne concordent pas".into());
     }
-    let job: JobRecord = read_json_file(&batch_directory.join("job.json"), "journal de queue")?;
+    let job: JobRecord = read_json_file(&batch_directory.join("job.json"), "journal de file")?;
     Ok((batch_directory, batch, job))
 }
 
 fn build_new_batch_execution(request: &UpscaleBatchRequest) -> Result<BatchExecution, String> {
     if request.resume_batch.is_some() {
-        return Err("une nouvelle queue ne peut pas contenir de dossier de reprise".into());
+        return Err("une nouvelle file ne peut pas contenir de dossier de reprise".into());
     }
     if request.input_paths.is_empty() || request.input_paths.len() > MAX_BATCH_IMAGES {
         return Err(format!(
-            "la queue doit contenir entre 1 et {MAX_BATCH_IMAGES} images"
+            "la file d’attente doit contenir entre 1 et {MAX_BATCH_IMAGES} images"
         ));
     }
     if !request.rerun_item_ids.is_empty() {
-        return Err("la reprise ciblée exige une queue existante".into());
+        return Err("la reprise ciblée exige une file existante".into());
     }
     let output_root = canonical_output_root(
         request
@@ -1331,7 +1387,7 @@ fn build_resume_batch_execution(request: &UpscaleBatchRequest) -> Result<BatchEx
         || request.engine_id.is_some()
         || request.domain.is_some()
     {
-        return Err("la reprise utilise exclusivement les réglages figés de la queue".into());
+        return Err("la reprise utilise exclusivement les réglages figés de la file".into());
     }
     let resume_path = request
         .resume_batch
@@ -1339,27 +1395,27 @@ fn build_resume_batch_execution(request: &UpscaleBatchRequest) -> Result<BatchEx
         .ok_or_else(|| "dossier de reprise manquant".to_string())?;
     let (batch_directory, batch, _) = canonical_batch_directory(resume_path)?;
     if batch.items.is_empty() || batch.items.len() > MAX_BATCH_IMAGES {
-        return Err("taille de queue locale non prise en charge".into());
+        return Err("taille de file d’attente locale non prise en charge".into());
     }
     let scale = batch
         .scale
         .filter(|value| *value == 2.0 || *value == 4.0)
-        .ok_or_else(|| "seules les queues 2× ou 4× sont reprises dans l’app".to_string())?;
+        .ok_or_else(|| "seules les files 2× ou 4× sont reprises dans l’app".to_string())?;
     let seed = batch
         .seed
-        .ok_or_else(|| "la queue ne contient pas de graine reproductible".to_string())?;
+        .ok_or_else(|| "la file ne contient pas de graine reproductible".to_string())?;
     let recipe = batch
         .model_session
         .recipe
         .as_ref()
-        .ok_or_else(|| "recette figée absente de la queue".to_string())?;
+        .ok_or_else(|| "recette figée absente de la file".to_string())?;
     let output_directory = Path::new(&batch.output_directory)
         .canonicalize()
-        .map_err(|error| format!("destination de queue inaccessible : {error}"))?;
+        .map_err(|error| format!("destination de file inaccessible : {error}"))?;
     let evidence_root = Path::new(&batch.output_root)
         .canonicalize()
         .map_err(|error| format!("racine de preuve inaccessible : {error}"))?;
-    require_path_below(&batch_directory, &evidence_root, "la queue")?;
+    require_path_below(&batch_directory, &evidence_root, "la file")?;
 
     let (interpreter, _) = resolve_runtime()?;
     let (_, _, _, environment) = batch_engine_environment(&interpreter, &batch.model_id)?;
@@ -1768,7 +1824,7 @@ fn run_upscale_blocking(
             .model_session
             .reproducibility_status
             .ok_or_else(|| "statut de reproductibilité absent du batch".to_string())?,
-        quality_metrics: run_evidence.quality_metrics,
+        quality_metrics: scalar_quality_metrics(&run_evidence.quality_metrics),
         runtime,
         output_format,
         output_width: delivery.width,
@@ -1782,6 +1838,155 @@ fn run_upscale_blocking(
     })
 }
 
+fn build_upscale_inspection(path: &str) -> Result<UpscaleInspection, String> {
+    let (batch_directory, batch, job) = canonical_batch_directory(path)?;
+    if batch.items.len() != 1 {
+        return Err("la preuve doit contenir exactement une image pour être restaurée".into());
+    }
+    if !matches!(job.state.as_str(), "succeeded" | "partial") {
+        return Err("la preuve ne décrit pas un traitement terminé".into());
+    }
+
+    let output_root = Path::new(&batch.output_directory)
+        .canonicalize()
+        .map_err(|error| format!("destination du run inaccessible : {error}"))?;
+    let scale = batch
+        .scale
+        .filter(|value| *value == 2.0 || *value == 4.0)
+        .map(|value| value as u8)
+        .ok_or_else(|| "facteur du run non pris en charge dans l’app".to_string())?;
+    let output_format = validated_output_format(&batch.delivery_spec.format)?;
+    let recipe = batch
+        .model_session
+        .recipe
+        .as_ref()
+        .ok_or_else(|| "recette absente de la preuve".to_string())?;
+    validated_recipe_domain(&batch.model_id, &recipe.domain)?;
+    let runtime_record = batch
+        .model_session
+        .runtime
+        .as_ref()
+        .ok_or_else(|| "preuve runtime absente du run".to_string())?;
+    let resolved = runtime_record.resolved.as_ref();
+    let runtime = UpscaleRuntime {
+        status: runtime_record.status.clone(),
+        runtime_id: resolved.and_then(|value| value.runtime_id.clone()),
+        framework: resolved.and_then(|value| value.framework.clone()),
+        provider: resolved.and_then(|value| value.provider.clone()),
+        device: resolved.and_then(|value| value.device.clone()),
+        dtype: resolved.and_then(|value| value.dtype.clone()),
+    };
+
+    let item = batch
+        .items
+        .into_iter()
+        .next()
+        .ok_or_else(|| "preuve du run absente".to_string())?;
+    if item.status != "succeeded" {
+        return Err("le run n’a pas de sortie réussie à restaurer".into());
+    }
+    let run_id = item
+        .run_id
+        .ok_or_else(|| "identifiant du run absent de la preuve".to_string())?;
+    let run_relative = item
+        .run_directory
+        .as_deref()
+        .ok_or_else(|| "dossier du run absent de la preuve".to_string())?;
+    let run_directory = batch_directory
+        .join(run_relative)
+        .canonicalize()
+        .map_err(|error| format!("run prouvé mais inaccessible : {error}"))?;
+    require_path_below(&run_directory, &batch_directory, "le run")?;
+    let run_evidence: RunEvidence =
+        read_json_file(&run_directory.join("run.json"), "preuve du run")?;
+    if run_evidence.run_id != run_id {
+        return Err("l’identifiant du run contredit sa preuve".into());
+    }
+
+    let delivery = item
+        .delivery
+        .ok_or_else(|| "contrat de livraison absent de la preuve".to_string())?;
+    if delivery.format != output_format {
+        return Err("la preuve de livraison contredit le format du run".into());
+    }
+    let delivered_output = item
+        .delivered_output
+        .as_deref()
+        .ok_or_else(|| "chemin livré absent de la preuve".to_string())?;
+    let output_path = Path::new(delivered_output)
+        .canonicalize()
+        .map_err(|error| format!("sortie prouvée mais inaccessible : {error}"))?;
+    require_path_below(&output_path, &output_root, "la sortie")?;
+    image_extension(&output_path)?;
+    let delivery_path = Path::new(&delivery.path)
+        .canonicalize()
+        .map_err(|error| format!("artefact livré mais inaccessible : {error}"))?;
+    if output_path != delivery_path {
+        return Err("la sortie et sa preuve de livraison ne concordent pas".into());
+    }
+    let delivered_output_sha256 = item
+        .delivered_output_sha256
+        .as_deref()
+        .ok_or_else(|| "empreinte de sortie absente de la preuve".to_string())?;
+    let actual_output_sha256 = sha256_file(&output_path, "sortie prouvée")?;
+    if actual_output_sha256 != delivered_output_sha256 || actual_output_sha256 != delivery.sha256 {
+        return Err("la sortie locale ne correspond plus à son empreinte de preuve".into());
+    }
+
+    let (source_path, extension, source_metadata) = canonical_image(&item.input.source_path)?;
+    if sha256_file(&source_path, "source prouvée")? != item.input.source_sha256 {
+        return Err("la source locale ne correspond plus à son empreinte de preuve".into());
+    }
+    let source_file_name = source_path
+        .file_name()
+        .and_then(|value| value.to_str())
+        .ok_or_else(|| "nom de source non UTF-8".to_string())?
+        .to_string();
+    let job_journal = batch_directory
+        .join("job.json")
+        .canonicalize()
+        .map_err(|error| format!("journal du run inaccessible : {error}"))?;
+    require_path_below(&job_journal, &batch_directory, "le journal")?;
+    let output_size_bytes = fs::metadata(&output_path)
+        .map_err(|error| format!("taille de sortie inaccessible : {error}"))?
+        .len();
+    let reproducibility_status = batch
+        .model_session
+        .reproducibility_status
+        .ok_or_else(|| "statut de reproductibilité absent du run".to_string())?;
+
+    Ok(UpscaleInspection {
+        source: PreparedImage {
+            path: source_path.display().to_string(),
+            file_name: source_file_name,
+            extension,
+            size_bytes: source_metadata.len(),
+        },
+        output_root: output_root.display().to_string(),
+        result: UpscaleResponse {
+            run_id,
+            run_directory: batch_directory.display().to_string(),
+            output_path: output_path.display().to_string(),
+            job_journal: job_journal.display().to_string(),
+            status: "succeeded".into(),
+            scale,
+            duration_ms: duration_ms_from_run(&run_evidence),
+            reproducibility_status,
+            quality_metrics: scalar_quality_metrics(&run_evidence.quality_metrics),
+            runtime,
+            output_format,
+            output_width: delivery.width,
+            output_height: delivery.height,
+            output_size_bytes,
+            conflict_action: item.input.conflict_action,
+            delivery_verification_status: delivery.verification_status,
+            engine_id: batch.model_id,
+            intent: Some(recipe.intent.clone()),
+            domain: Some(recipe.domain.clone()),
+        },
+    })
+}
+
 fn build_batch_response(
     batch_directory: &Path,
     status_override: Option<&str>,
@@ -1791,16 +1996,16 @@ fn build_batch_response(
         canonical_batch_directory(&batch_directory.display().to_string())?;
     let output_root = Path::new(&batch.output_directory)
         .canonicalize()
-        .map_err(|error| format!("destination de queue inaccessible : {error}"))?;
+        .map_err(|error| format!("destination de file inaccessible : {error}"))?;
     let scale = batch
         .scale
         .filter(|value| *value == 2.0 || *value == 4.0)
         .map(|value| value as u8)
-        .ok_or_else(|| "facteur de queue non pris en charge dans l’app".to_string())?;
+        .ok_or_else(|| "facteur de file non pris en charge dans l’app".to_string())?;
     let job_journal = canonical_directory
         .join("job.json")
         .canonicalize()
-        .map_err(|error| format!("journal de queue annoncé mais inaccessible : {error}"))?;
+        .map_err(|error| format!("journal de file annoncé mais inaccessible : {error}"))?;
     require_path_below(&job_journal, &canonical_directory, "le journal")?;
 
     let recipe_intent = batch
@@ -1848,7 +2053,7 @@ fn build_batch_response(
         let file_name = Path::new(&item.input.source_path)
             .file_name()
             .and_then(|value| value.to_str())
-            .ok_or_else(|| "nom d’image de queue non UTF-8".to_string())?
+            .ok_or_else(|| "nom d’image de file non UTF-8".to_string())?
             .to_string();
         let (output_path, output_size_bytes, output_width, output_height, verification) = if item
             .status
@@ -1860,7 +2065,7 @@ fn build_batch_response(
                 .ok_or_else(|| "sortie réussie absente de la preuve".to_string())?;
             let canonical_output = Path::new(delivered)
                 .canonicalize()
-                .map_err(|error| format!("sortie de queue inaccessible : {error}"))?;
+                .map_err(|error| format!("sortie de file inaccessible : {error}"))?;
             require_path_below(&canonical_output, &output_root, "la sortie")?;
             image_extension(&canonical_output)?;
             let delivery = item
@@ -1991,15 +2196,15 @@ fn run_upscale_batch_blocking(
                 return Err("le format livré diffère du format demandé".into());
             }
             if result.succeeded + result.failed + result.skipped == 0 && !paused {
-                return Err("la queue locale ne contient aucun résultat".into());
+                return Err("la file d’attente locale ne contient aucun résultat".into());
             }
             let announced = Path::new(&result.batch_directory)
                 .canonicalize()
-                .map_err(|error| format!("queue annoncée mais inaccessible : {error}"))?;
+                .map_err(|error| format!("file annoncée mais inaccessible : {error}"))?;
             if let Some(expected) = execution.expected_batch_directory.as_ref()
                 && &announced != expected
             {
-                return Err("la reprise a répondu avec une autre queue".into());
+                return Err("la reprise a répondu avec une autre file".into());
             }
             (
                 announced,
@@ -2019,14 +2224,14 @@ fn run_upscale_batch_blocking(
                     .details
                     .get("batch_directory")
                     .and_then(serde_json::Value::as_str)
-                    .ok_or_else(|| "queue interrompue sans dossier de reprise".to_string())?;
+                    .ok_or_else(|| "file interrompue sans dossier de reprise".to_string())?;
                 let announced = Path::new(announced)
                     .canonicalize()
-                    .map_err(|value| format!("queue interrompue inaccessible : {value}"))?;
+                    .map_err(|value| format!("file interrompue inaccessible : {value}"))?;
                 if let Some(expected) = execution.expected_batch_directory.as_ref()
                     && &announced != expected
                 {
-                    return Err("l’interruption concerne une autre queue".into());
+                    return Err("l’interruption concerne une autre file".into());
                 }
                 (announced, "interrupted".into())
             } else {
@@ -2056,7 +2261,7 @@ pub async fn run_upscale_batch(
         run_upscale_batch_blocking(request, operation_id, on_event, tasks, task_guard)
     })
     .await
-    .map_err(|error| format!("queue locale interrompue : {error}"))??;
+    .map_err(|error| format!("file d’attente locale interrompue : {error}"))??;
     allow_batch_preview_assets(&app, &response)?;
     Ok(response)
 }
@@ -2070,6 +2275,22 @@ pub fn inspect_upscale_batch(
     let response = build_batch_response(&batch_directory, None, 0)?;
     allow_batch_preview_assets(&app, &response)?;
     Ok(response)
+}
+
+#[tauri::command]
+pub async fn inspect_upscale_run(
+    path: String,
+    app: tauri::AppHandle,
+) -> Result<UpscaleInspection, String> {
+    let inspection = tauri::async_runtime::spawn_blocking(move || build_upscale_inspection(&path))
+        .await
+        .map_err(|error| format!("vérification du run interrompue : {error}"))??;
+    for asset in [&inspection.source.path, &inspection.result.output_path] {
+        app.asset_protocol_scope()
+            .allow_file(asset)
+            .map_err(|error| format!("aperçu du run non autorisé : {error}"))?;
+    }
+    Ok(inspection)
 }
 
 fn batch_preview_paths<'a>(
@@ -2087,11 +2308,11 @@ fn allow_batch_preview_assets(
         for path in batch_preview_paths(&item.source_path, item.output_path.as_deref()) {
             let canonical = Path::new(path)
                 .canonicalize()
-                .map_err(|error| format!("aperçu de queue inaccessible : {error}"))?;
+                .map_err(|error| format!("aperçu de file inaccessible : {error}"))?;
             image_extension(&canonical)?;
             app.asset_protocol_scope()
                 .allow_file(&canonical)
-                .map_err(|error| format!("aperçu de queue non autorisé : {error}"))?;
+                .map_err(|error| format!("aperçu de file non autorisé : {error}"))?;
         }
     }
     Ok(())
@@ -2226,6 +2447,20 @@ mod tests {
         assert_eq!(
             batch_preview_paths("/images/pending.png", None).collect::<Vec<_>>(),
             vec!["/images/pending.png"]
+        );
+    }
+
+    #[test]
+    fn exposes_only_finite_top_level_quality_axes() {
+        let metrics = BTreeMap::from([
+            ("psnr".into(), serde_json::json!(31.25)),
+            ("roi_metrics".into(), serde_json::json!({ "centre": 0.9 })),
+            ("missing".into(), serde_json::Value::Null),
+        ]);
+
+        assert_eq!(
+            scalar_quality_metrics(&metrics),
+            BTreeMap::from([("psnr".into(), 31.25)])
         );
     }
 
@@ -2468,6 +2703,23 @@ mod tests {
                 .starts_with(canonical_output_root.join(".raster-upscale-evidence"))
         );
 
+        let inspected = build_upscale_inspection(&response.run_directory).unwrap();
+        assert_eq!(inspected.result.run_id, response.run_id);
+        assert_eq!(inspected.result.output_path, response.output_path);
+        assert_eq!(inspected.source.path, input_path.display().to_string());
+        assert_eq!(
+            inspected.output_root,
+            canonical_output_root.display().to_string()
+        );
+        assert!(inspected.result.duration_ms > 0);
+
+        fs::write(&response.output_path, b"sortie modifiee").unwrap();
+        assert!(
+            build_upscale_inspection(&response.run_directory)
+                .unwrap_err()
+                .contains("empreinte de preuve")
+        );
+
         fs::remove_dir_all(output_root).unwrap();
     }
 
@@ -2533,6 +2785,11 @@ mod tests {
         assert_eq!(inspected.batch_id, response.batch_id);
         assert_eq!(inspected.status, "succeeded");
         assert_eq!(inspected.items.len(), 2);
+        assert!(
+            build_upscale_inspection(&response.batch_directory)
+                .unwrap_err()
+                .contains("exactement une image")
+        );
 
         fs::remove_dir_all(output_root).unwrap();
     }

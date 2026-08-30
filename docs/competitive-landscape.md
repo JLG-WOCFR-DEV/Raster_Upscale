@@ -32,7 +32,7 @@ restent distinguées tant que l'opération n'est pas confirmée comme clôturée
 | | **Apps type Topaz** | **Upscale Lab (0.5 + preuves Mac)** |
 |--|---------------------|-------------------------------------|
 | Objectif | Produit utilisateur final | **Alpha locale pratique** adossée au laboratoire de mesure |
-| UX | GUI, presets, batch pro | Tauri macOS : drop, profils explicites, 2×/4×, destination, avant/après, comparaison synchronisée de 2–4 variantes, queue reprenable avec vignettes/projection et preuves |
+| UX | GUI, presets, batch pro | Tauri macOS : drop, profils explicites, 2×/4×, destination, avant/après, comparaison durable de 2–4 variantes avec axes Lab séparés, file d’attente reprenable avec vignettes/projection et preuves |
 | Moteurs | Propriétaires | Isolés : SeedVR2 (MLX), Lanczos, Real-PLKSR/PiSA (à mesurer CUDA) |
 | Preuves | Marketing + tests informels | Sessions, evidence ZIP, OCR, LPIPS, redgrad, face, blind A/B |
 | Licence | Commerciale | Lab open ; poids tiers (SeedVR2, FUNSD, XFUND) avec contraintes |

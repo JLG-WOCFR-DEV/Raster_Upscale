@@ -82,7 +82,7 @@ const SCREEN_KINDS: Record<EvidenceScreen, readonly EvidenceKind[]> = {
 
 const SCREEN_COPY: Record<Screen, { title: string; empty: string }> = {
   upscale: { title: "Upscale", empty: "" },
-  queue: { title: "Queue locale", empty: "" },
+  queue: { title: "File d’attente", empty: "" },
   sessions: { title: "Sessions", empty: "Aucune session, run ou batch reconnu dans cette racine." },
   jobs: { title: "Journaux", empty: "Aucun journal local reconnu dans cette racine." },
   compare: { title: "Compare", empty: "Aucun workspace de comparaison reconnu dans cette racine." },
@@ -504,7 +504,7 @@ function AppTopbar({
               : "Profil · échelle · sortie locale"
             : screen === "queue"
               ? workspaceMode === "lab"
-                ? "Queue · runtime · reprise locale"
+                ? "File d’attente · runtime · reprise locale"
                 : "Plusieurs images · ordre · destination"
               : index
                 ? `${index.rootLabel} · lu ${formatDate(index.scannedAt)}`

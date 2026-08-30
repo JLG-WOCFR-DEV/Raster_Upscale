@@ -5,21 +5,25 @@ Au premier lancement, un guide local en trois repères explique le dépôt, l’
 comparaison en moins d’une minute ; il est mémorisé sur ce Mac, reste skippable et peut être
 rouvert depuis la barre d’outils. Le mode `Simple`, actif par défaut, conserve les décisions
 produit ; le mode `Lab` ajoute le diagnostic local, le détail mémoire et le contrôle direct du
-moteur. Cette profondeur est mémorisée localement et partagée par l’upscale et la queue.
+moteur. Cette profondeur est mémorisée localement et partagée par l’upscale et la file d’attente.
 L’écran principal accepte ensuite un glisser-déposer, prépare une sortie 2× ou 4× avec Lanczos CPU,
 annonce son nom et ses dimensions, livre en PNG/JPEG/WebP/TIFF, affiche l’avant/après et conserve
 le journal de preuve. Jusqu’à quatre versions successives de la source active restent disponibles
-dans la session : une grille compare leurs sorties sur la même zone relative avec zoom et pan
-synchronisés, tout en gardant moteur, profil, dimensions et runtime visibles par version. Trois
+dans un index local : une grille compare leurs sorties sur la même zone relative avec zoom et pan
+synchronisés, par glisser direct ou `Espace + glisser` comme dans les outils d’image de macOS,
+tout en gardant moteur, profil, dimensions et runtime visibles par version. Après
+redémarrage, l’écran relit chaque dossier de preuve, vérifie les empreintes de la source et du
+livrable, puis rouvre directement le comparateur. En mode `Lab`, chaque panneau peut déplier les
+axes qualité scalaires enregistrés ; ils restent séparés et ne deviennent jamais un score global. Trois
 profils orientés contenu rendent la recette explicite : `Fidèle` et
 `Texte / illustration` utilisent la lane déterministe Lanczos avec leur domaine enregistré ;
 `Photo` n’est sélectionnable que si le moteur SeedVR2 MLX/Metal expérimental est réellement
 disponible. Le moteur exact reste visible dans les options avancées et aucun repli silencieux
-n’est autorisé. La queue locale accepte plusieurs images, affiche des vignettes et une
+n’est autorisé. La file d’attente locale accepte plusieurs images, affiche des vignettes et une
 projection géométrique du lot, permet de réordonner les sources, reste annulable, reprend après
 interruption ou redémarrage, se met en pause à la frontière sûre suivant l’image active et permet
 de retenter un échec précis. Chaque sortie terminée rouvre le même comparateur résultat, wipe ou
-côte à côte avec zoom/pan synchronisé. Le viewer U0 reste disponible
+côte à côte avec zoom/pan synchronisé et la même commande `Espace + glisser`. Le viewer U0 reste disponible
 pour inventorier les sessions, journaux et workspaces locaux. Les vérifications, lectures,
 traitements et annulations en cours partagent un indicateur d’activité animé ; avec
 `prefers-reduced-motion`, l’activité essentielle conserve une rotation linéaire ralentie tandis
@@ -29,11 +33,10 @@ indéfiniment. Un diagnostic repliable expose Python, la source du runtime, la m
 l’état exact de chaque moteur, avec une action de nouvelle vérification en mode Lab ; une panne
 reste néanmoins visible et récupérable en mode Simple. Après lecture des
 dimensions, le préflight compare un plancher de trois surfaces RGBA à la mémoire du Mac ; il
-précise que modèle MLX, caches Metal et autres apps restent hors calcul. Pour une queue, cette
+précise que modèle MLX, caches Metal et autres apps restent hors calcul. Pour une file, cette
 projection porte sur la plus grande image puisque le traitement est séquentiel. Aucun service
-réseau n’est contacté. Les fichiers et preuves de chaque version sont durables sur disque ; la
-sélection multi-versions elle-même est encore liée à la source active et n’est pas restaurée après
-fermeture de l’application.
+réseau n’est contacté. Les fichiers, preuves et le raccourci vers le dernier groupe de versions
+restent locaux. Oublier ce raccourci ne supprime aucun livrable ni aucune preuve.
 
 ## Prérequis macOS
 
@@ -53,11 +56,12 @@ npm run tauri dev
 ```
 
 Le navigateur Vite valide le premier lancement, les modes Simple/Lab, leur persistance, l’état
-vide, la préparation d’une fixture, deux rendus successifs et leur comparaison synchronisée, la
+vide, la préparation d’une fixture, deux rendus successifs, leur comparaison synchronisée puis sa
+réouverture après rechargement avec les axes du mode Lab, la
 comparaison d’une sortie batch persistée et le viewer sans lancer de processus. La fenêtre Tauri utilise
 les dialogues système pour choisir une ou plusieurs images
 et la destination. Le backend Rust appelle `python -m raster_upscale batch run` avec des arguments
-fixes et parse uniquement l’enveloppe JSON machine ; il ne passe jamais par un shell. Une queue
+fixes et parse uniquement l’enveloppe JSON machine ; il ne passe jamais par un shell. Une file
 charge le modèle une seule fois, diffuse son item actif, conserve chaque résultat durable et
 reconstruit les paramètres figés avant une reprise. Les fichiers nommés sont écrits directement
 dans le dossier choisi, tandis que les preuves restent associées dans
@@ -85,5 +89,5 @@ documentées et refuse les versions futures inconnues.
 Le pont d’upscale renvoie un résultat typé contenant les sorties livrées, leurs dimensions, poids,
 formats, états de vérification, le profil, l’intention et le domaine de recette, le moteur et le
 runtime résolus, la durée, les métriques et le journal. `cargo test` exécute aussi la vraie lane
-Lanczos, une queue de deux images et son rechargement depuis les preuves quand le `.venv` du
-projet est disponible.
+Lanczos, sa relecture avec vérification SHA-256, le refus d’une sortie modifiée, une file de deux
+images et son rechargement depuis les preuves quand le `.venv` du projet est disponible.

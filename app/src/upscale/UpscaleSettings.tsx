@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
+import type { RefObject } from "react";
 
 import { ActivitySpinner } from "../ActivitySpinner";
 import type { WorkspaceMode } from "../workspaceMode";
@@ -32,6 +33,7 @@ interface ExpectedDimensions {
 interface UpscaleSettingsProps {
   actionDisabled: boolean;
   actionExplanation: string | null;
+  comparisonButtonRef: RefObject<HTMLButtonElement | null>;
   engineId: UpscaleEngineId;
   engineProbes: UpscaleEngineProbe[];
   expectedDimensions: ExpectedDimensions | null;
@@ -58,12 +60,14 @@ interface UpscaleSettingsProps {
 }
 
 function UpscaleResultBlock({
+  comparisonButtonRef,
   onCompareVariants,
   onCreateAnother,
   onReveal,
   result,
   variantCount,
 }: {
+  comparisonButtonRef: RefObject<HTMLButtonElement | null>;
   onCompareVariants: (trigger: HTMLButtonElement) => void;
   onCreateAnother: () => void;
   onReveal: () => void;
@@ -114,6 +118,7 @@ function UpscaleResultBlock({
       </p>
       {variantCount >= 2 ? (
         <Button
+          ref={comparisonButtonRef}
           {...stylex.props(styles.primaryAction)}
           onClick={(event) => onCompareVariants(event.currentTarget)}
         >
@@ -145,6 +150,7 @@ function UpscaleResultBlock({
 export function UpscaleSettings({
   actionDisabled,
   actionExplanation,
+  comparisonButtonRef,
   engineId,
   engineProbes,
   expectedDimensions,
@@ -376,6 +382,7 @@ export function UpscaleSettings({
         </div>
       ) : (
         <UpscaleResultBlock
+          comparisonButtonRef={comparisonButtonRef}
           onCompareVariants={onCompareVariants}
           onCreateAnother={onCreateAnother}
           onReveal={onReveal}

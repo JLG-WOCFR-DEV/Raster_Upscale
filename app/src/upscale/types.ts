@@ -74,6 +74,12 @@ export interface UpscaleVariant {
   previewUrl: string;
 }
 
+export interface UpscaleInspection {
+  source: PreparedImage;
+  outputRoot: string;
+  result: UpscaleResult;
+}
+
 export type OutputFormat = "png" | "jpeg" | "webp" | "tiff";
 
 export interface UpscaleRequest {

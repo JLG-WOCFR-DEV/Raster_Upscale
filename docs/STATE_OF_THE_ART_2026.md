@@ -23,10 +23,10 @@ gestion des modèles et preuve de ce qui a réellement tourné.
 Raster_Upscale possède déjà sa différenciation la plus rare : corpus versionnés, métriques
 par domaine, runs hashés et evidence bundles. Au 30 août, la surface macOS couvre désormais
 les trois premiers fondamentaux d'usage — **intention, batch et comparaison** — dans un flux
-local. Une source active peut conserver deux à quatre variantes et les examiner sur une zone
-relative synchronisée. L'écart produit se concentre sur la livraison professionnelle, la
-réouverture durable de ces comparaisons avec les axes qualité du lab et la gestion graphique
-des modèles.
+local. Une source peut conserver deux à quatre variantes, les retrouver après redémarrage depuis
+leurs preuves hashées et les examiner sur une zone relative synchronisée. Le mode Lab expose les
+axes scalaires enregistrés sans fabriquer de score global. L'écart produit se concentre désormais
+sur les ROIs nommés, la livraison professionnelle et la gestion graphique des modèles.
 
 ## Ce que dit la recherche
 
@@ -97,7 +97,7 @@ benchmark de recherche possible, pas une priorité d'intégration.
 | --- | --- | --- |
 | [Upscayl](https://github.com/upscayl/upscayl) | Onboarding simple, doctor GPU, batch, Lens Viewer, modèles décrits ; local cross-platform via Real-ESRGAN/ncnn | Backend monolithique, dépendance Vulkan supposée universelle, réutilisation de code AGPL sans analyse. |
 | [chaiNNer](https://github.com/chaiNNer-org/chaiNNer) | Workflows sérialisés, capacités multi-runtime, Python isolé | Éditeur nodal et surface de configuration avant 1.0. |
-| [ComfyUI](https://github.com/Comfy-Org/ComfyUI) | Queue, exécution partielle, cache, gestion mémoire, plans/seeds réouvrables | Plugins arbitraires et marketplace difficiles à sécuriser. |
+| [ComfyUI](https://github.com/Comfy-Org/ComfyUI) | File d’attente, exécution partielle, cache, gestion mémoire, plans/seeds réouvrables | Plugins arbitraires et marketplace difficiles à sécuriser. |
 | [InvokeAI](https://github.com/invoke-ai/InvokeAI) | Historique qui rouvre un run et gestionnaire de modèles mature | Suite générative générale hors du scope SR. |
 | [OpenModelDB](https://openmodeldb.info/) | Fiches riches par architecture, domaine et échelle | Catalogue communautaire chargé sans revue de licence, hash et sérialisation. |
 | [ncnn](https://github.com/Tencent/ncnn) | Runtime C++ compact, CPU/Vulkan, FP16/INT8 | Conversion supposée équivalente sans test modèle par modèle. |
@@ -142,8 +142,8 @@ choix n'est donc pas de cacher ce compromis, mais de le rendre explicite et mesu
 | Capacité | État du marché | Raster_Upscale aujourd'hui | Réponse |
 | --- | --- | --- | --- |
 | Intention | Presets orientés usage | Profils Fidèle, Photo et Texte / illustration résolus en recettes explicites sans fallback silencieux | Conserver le moteur réel, le domaine et l'intention dans chaque preuve. |
-| Batch | Standard dans toutes les apps matures | Queue locale multi-image avec réordonnancement, vignettes, projection pixels, annulation, pause sûre, reprise et retry ciblé | Durcir les très gros lots et les erreurs partielles avant 1.0. |
-| Comparaison | Wipe, side-by-side, parfois quatre candidats | Résultat, wipe et côte à côte, plus grille de 2–4 variantes de la source active avec zoom/pan synchronisé et runtime visible | Relier ensuite une comparaison durable aux axes qualité et ROIs nommés du lab. |
+| Batch | Standard dans toutes les apps matures | File d’attente locale multi-image avec réordonnancement, vignettes, projection pixels, annulation, pause sûre, reprise et retry ciblé | Durcir les très gros lots et les erreurs partielles avant 1.0. |
+| Comparaison | Wipe, side-by-side, parfois quatre candidats | Résultat, wipe et côte à côte, plus grille durable de 2–4 variantes avec zoom/pan synchronisé, runtime et axes scalaires du Lab | Ajouter des ROIs nommés sans réduire les axes à un score global. |
 | Livraison | Dimensions, PPI, formats, ICC, metadata | PNG canonique solide, dérivé produit limité | J6/J9, P3 et S5. |
 | Automation | CLI ou API déclarative | CLI riche mais sortie machine partielle | A1–A6 puis contrôleur de jobs. |
 | Modèles | Cartes, compatibilité et téléchargement | Gestionnaire headless partiel | I9, A7/A9, J8 et U5. |
@@ -155,7 +155,7 @@ choix n'est donc pas de cacher ce compromis, mais de le rendre explicite et mesu
 
 - détails avancés séparés pour fidélité pixel et reconstruction sémantique ;
 - cibles scale, dimensions, mégapixels, taille physique + PPI et restauration `1x` ;
-- réouverture durable d'une comparaison de deux à quatre candidats avec ROIs nommés et axes du lab ;
+- ROIs nommés dans la comparaison durable de deux à quatre candidats ;
 - cartes modèle/runtime séparées, avec valeurs demandées et réellement appliquées ;
 - profils de benchmark fidélité, perception, tâche, risque et coût ;
 - challenge commercial importable avant tout claim comparatif.

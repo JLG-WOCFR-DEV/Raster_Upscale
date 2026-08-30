@@ -7,7 +7,10 @@
 Laboratoire local **reproductible** pour comparer des moteurs de super-résolution d’images.  
 La CLI reste le contrat de référence ; l’interface macOS exécute maintenant l’upscale local,
 compare avant/après, conserve jusqu’à quatre versions d’une image sur une zone synchronisée et
-fournit une queue multi-image reprenable adossée aux mêmes preuves.
+rouvre cette comparaison après redémarrage depuis les preuves hashées. Le zoom se complète d’un
+déplacement direct ou `Espace + glisser`, synchronisé entre versions. Le mode Lab expose les axes
+scalaires enregistrés sans score global. Une file d’attente multi-image reprenable s’appuie sur les
+mêmes preuves.
 
 Aucun moteur neural n’est déclaré « meilleur que Topaz » (ou équivalent) sans protocole partagé, corpus verrouillé et validation humaine.
 
@@ -21,7 +24,7 @@ Aucun moteur neural n’est déclaré « meilleur que Topaz » (ou équivalent) 
 | Juges auto (OCR, LPIPS, redgradation, faces, campagnes) | ✅ |
 | Preuves Mac SeedVR2 q8 | ✅ (générées en local ; hors git) |
 | Pack NVIDIA / Real-PLKSR | ✅ `raster-upscale export nvidia` |
-| Interface desktop (Tauri) | 🧪 upscale, comparaison 2–4 versions et queue locale reprenable sur macOS |
+| Interface desktop (Tauri) | 🧪 upscale, comparaison durable de 2–4 versions et file d’attente locale reprenable sur macOS |
 
 **Non versionné dans git (volontairement) :** poids de modèles, sessions de bench, corpus générés, evidence ZIP, environnements virtuels. Tout se régénère via scripts et docs.
 

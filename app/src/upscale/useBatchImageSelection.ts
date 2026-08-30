@@ -48,7 +48,7 @@ export function useBatchImageSelection({
         const existing = new Set(images.map((image) => image.path));
         const candidates = paths.filter((path) => !existing.has(path));
         if (images.length + candidates.length > MAX_BATCH_IMAGES) {
-          throw new Error(`La queue accepte au maximum ${MAX_BATCH_IMAGES} images.`);
+          throw new Error(`La file d’attente accepte au maximum ${MAX_BATCH_IMAGES} images.`);
         }
         const prepared = await Promise.allSettled(candidates.map((path) => prepareImage(path)));
         const accepted = prepared.flatMap((entry) =>

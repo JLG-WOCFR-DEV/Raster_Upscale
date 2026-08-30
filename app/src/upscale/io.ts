@@ -6,6 +6,7 @@ import type {
   RuntimeProbe,
   UpscaleBatchRequest,
   UpscaleBatchResult,
+  UpscaleInspection,
   UpscaleProgressEvent,
   UpscaleRequest,
   UpscaleResult,
@@ -36,7 +37,7 @@ export async function chooseInputImage(): Promise<string | null> {
 
 export async function chooseInputImages(): Promise<string[]> {
   const selected = await open({
-    title: "Ajouter des images à la queue locale",
+    title: "Ajouter des images à la file d’attente locale",
     directory: false,
     multiple: true,
     filters: imageFilters,
@@ -57,7 +58,7 @@ export async function chooseOutputDirectory(): Promise<string | null> {
 
 export async function chooseBatchDirectory(): Promise<string | null> {
   const selected = await open({
-    title: "Choisir un dossier de queue à reprendre",
+    title: "Choisir un dossier de file à reprendre",
     directory: true,
     multiple: false,
     recursive: true,
@@ -102,6 +103,10 @@ export async function executeUpscaleBatch(
 
 export async function inspectUpscaleBatch(path: string): Promise<UpscaleBatchResult> {
   return invoke<UpscaleBatchResult>("inspect_upscale_batch", { path });
+}
+
+export async function inspectUpscaleRun(path: string): Promise<UpscaleInspection> {
+  return invoke<UpscaleInspection>("inspect_upscale_run", { path });
 }
 
 export async function cancelUpscale(operationId: string): Promise<boolean> {

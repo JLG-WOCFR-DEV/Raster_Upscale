@@ -12,6 +12,7 @@ pub fn run() {
             upscale::run_upscale,
             upscale::run_upscale_batch,
             upscale::inspect_upscale_batch,
+            upscale::inspect_upscale_run,
             upscale::pause_upscale,
             upscale::cancel_upscale,
             upscale::reveal_output,

@@ -17,7 +17,7 @@ export type QueueState = "idle" | "preparing" | "running" | "pausing" | "cancell
 export function batchQueueErrorMessage(reason: unknown): string {
   if (reason instanceof Error) return reason.message;
   if (typeof reason === "string") return reason;
-  return "La queue locale a échoué sans détail exploitable.";
+  return "La file d’attente locale a échoué sans détail exploitable.";
 }
 
 export function useBatchRunRequest({
@@ -87,7 +87,7 @@ export function useBatchRunRequest({
         phaseElapsedSeconds: 0,
         etaSeconds: null,
         etaIsEstimate: false,
-        message: "Préparation de la queue locale",
+        message: "Préparation de la file d’attente locale",
       });
       try {
         const nextResult = await executeUpscaleBatch(request, nextOperationId, (nextProgress) => {

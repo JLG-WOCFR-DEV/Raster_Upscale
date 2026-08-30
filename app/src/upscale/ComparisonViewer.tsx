@@ -5,6 +5,7 @@ import { useCallback, useId, useRef, useState, type KeyboardEvent, type UIEvent 
 
 import type { Dimensions } from "./UpscaleStage";
 import { upscaleStyles as styles } from "./upscaleStyles";
+import { useDragToPan, useSpacePressed } from "./useDragToPan";
 
 type ComparisonMode = "single" | "wipe" | "split";
 
@@ -72,12 +73,17 @@ export function ComparisonViewer({
   const [zoom, setZoom] = useState(100);
   const [showOriginal, setShowOriginal] = useState(false);
   const zoomId = useId();
-  const beforeScroll = useRef<HTMLDivElement>(null);
-  const afterScroll = useRef<HTMLDivElement>(null);
+  const panHintId = useId();
+  const beforeScroll = useRef<HTMLElement>(null);
+  const afterScroll = useRef<HTMLElement>(null);
   const syncingScroll = useRef(false);
+  const spacePressed = useSpacePressed();
+  const beforePan = useDragToPan({ enabled: mode === "split" || spacePressed });
+  const afterPan = useDragToPan({ enabled: mode === "split" || spacePressed });
+  const combinedPan = useDragToPan({ enabled: mode === "single" || spacePressed });
 
   const synchronizeScroll = useCallback(
-    (event: UIEvent<HTMLDivElement>, target: HTMLDivElement | null) => {
+    (event: UIEvent<HTMLElement>, target: HTMLElement | null) => {
       if (!target || syncingScroll.current) return;
       const source = event.currentTarget;
       const sourceMaxX = source.scrollWidth - source.clientWidth;
@@ -125,6 +131,10 @@ export function ComparisonViewer({
           ))}
         </fieldset>
 
+        <span id={panHintId} {...stylex.props(styles.comparisonPanHint)}>
+          Glisser pour déplacer · Espace + glisser
+        </span>
+
         <div {...stylex.props(styles.comparisonActions)}>
           {mode !== "split" ? (
             <Button
@@ -168,9 +178,16 @@ export function ComparisonViewer({
       {mode === "split" ? (
         <div {...stylex.props(styles.splitComparison)}>
           <div {...stylex.props(styles.comparisonFrame)}>
-            <div
+            <section
               ref={beforeScroll}
-              {...stylex.props(styles.comparisonViewport)}
+              {...stylex.props(
+                styles.comparisonViewport,
+                styles.comparisonViewportPannable,
+                beforePan.dragging && styles.comparisonViewportDragging,
+              )}
+              {...beforePan.panProps}
+              aria-label="Déplacer l’original"
+              aria-describedby={panHintId}
               onScroll={(event) => synchronizeScroll(event, afterScroll.current)}
             >
               <figure {...stylex.props(styles.comparisonPlane)} style={zoomStyle}>
@@ -180,16 +197,23 @@ export function ComparisonViewer({
                   onDimensions={onBeforeDimensions}
                 />
               </figure>
-            </div>
+            </section>
             <span {...stylex.props(styles.comparisonLabel, styles.comparisonLabelLeft)}>Avant</span>
             <span {...stylex.props(styles.comparisonDimensions)}>
               {dimensionsLabel(beforeDimensions)}
             </span>
           </div>
           <div {...stylex.props(styles.comparisonFrame)}>
-            <div
+            <section
               ref={afterScroll}
-              {...stylex.props(styles.comparisonViewport)}
+              {...stylex.props(
+                styles.comparisonViewport,
+                styles.comparisonViewportPannable,
+                afterPan.dragging && styles.comparisonViewportDragging,
+              )}
+              {...afterPan.panProps}
+              aria-label="Déplacer le résultat"
+              aria-describedby={panHintId}
               onScroll={(event) => synchronizeScroll(event, beforeScroll.current)}
             >
               <figure {...stylex.props(styles.comparisonPlane)} style={zoomStyle}>
@@ -199,7 +223,7 @@ export function ComparisonViewer({
                   onDimensions={onAfterDimensions}
                 />
               </figure>
-            </div>
+            </section>
             <span {...stylex.props(styles.comparisonLabel, styles.comparisonLabelLeft)}>
               Après · {scale}×
             </span>
@@ -210,7 +234,17 @@ export function ComparisonViewer({
         </div>
       ) : (
         <div {...stylex.props(styles.comparisonFrame)}>
-          <div {...stylex.props(styles.comparisonViewport)}>
+          <section
+            {...stylex.props(
+              styles.comparisonViewport,
+              (mode === "single" || spacePressed || combinedPan.dragging) &&
+                styles.comparisonViewportPannable,
+              combinedPan.dragging && styles.comparisonViewportDragging,
+            )}
+            {...combinedPan.panProps}
+            aria-label="Déplacer la comparaison avant et après"
+            aria-describedby={panHintId}
+          >
             <figure {...stylex.props(styles.comparisonPlane)} style={zoomStyle}>
               <ComparisonImage
                 source={before}
@@ -240,7 +274,11 @@ export function ComparisonViewer({
                     </span>
                   </span>
                   <input
-                    {...stylex.props(styles.wipeInput)}
+                    {...stylex.props(
+                      styles.wipeInput,
+                      (spacePressed || combinedPan.dragging) && styles.wipeInputPanning,
+                    )}
+                    data-space-pan-control="true"
                     type="range"
                     min="0"
                     max="100"
@@ -251,7 +289,7 @@ export function ComparisonViewer({
                 </>
               ) : null}
             </figure>
-          </div>
+          </section>
           <span {...stylex.props(styles.comparisonLabel, styles.comparisonLabelLeft)}>
             {mode === "single" ? (showOriginal ? "Original" : `Résultat · ${scale}×`) : "Après"}
           </span>

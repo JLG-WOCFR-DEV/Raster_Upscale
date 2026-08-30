@@ -224,14 +224,14 @@ export function BatchQueuePane({
             {result
               ? summary
               : images.length
-                ? `${images.length} image(s) dans la queue`
-                : "Nouvelle queue"}
+                ? `${images.length} image(s) dans la file d’attente`
+                : "Nouvelle file"}
           </h2>
         </div>
         <div {...stylex.props(styles.headerActions)}>
           <Button {...stylex.props(styles.secondaryButton)} onClick={onOpenBatch} disabled={busy}>
             <ListRestart aria-hidden="true" size={16} />
-            Reprendre une queue
+            Reprendre une file
           </Button>
           {!result ? (
             <Button
@@ -260,7 +260,7 @@ export function BatchQueuePane({
               </strong>
               <span {...stylex.props(styles.progressDetail)}>
                 {state === "pausing"
-                  ? "L’image active se termine, puis la queue sera enregistrée."
+                  ? "L’image active se termine, puis la file sera enregistrée."
                   : (progress?.message ?? phase.detail)}
               </span>
             </span>
@@ -309,7 +309,7 @@ export function BatchQueuePane({
             Lecture locale en cours
           </span>
           <span {...stylex.props(styles.progressDetail)}>
-            Préparation des images ou ouverture de la queue enregistrée.
+            Préparation des images ou ouverture de la file enregistrée.
           </span>
         </output>
       ) : null}
