@@ -83,6 +83,10 @@ Le diagnostic Lab vérifie aussi un contrôleur Python local persistant par hand
 Chaque ligne est bornée à 64 Kio ; les traitements mono-image et la file d’attente passent par des
 requêtes/réponses privées bornées, et une disparition inattendue est détectée puis récupérée à la
 sonde suivante. Aucun PID, chemin ou environnement n’est présenté dans l’interface.
+Le build macOS embarque un sidecar Python propre à l’architecture pour le cœur Lanczos, le
+catalogue et les actions locales sur les modèles : l’application construite ne dépend donc pas du
+`.venv` du dépôt. PyTorch et le worker MLX expérimental restent des environnements de recherche
+optionnels séparés.
 
 Optionnels :
 

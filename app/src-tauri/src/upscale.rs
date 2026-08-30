@@ -16,7 +16,7 @@ use std::os::unix::process::ExitStatusExt;
 use std::os::windows::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::thread;
 use std::time::{Duration, Instant};
 use tauri::path::BaseDirectory;
@@ -69,6 +69,7 @@ const SUPPORT_DIAGNOSTIC_EXCLUDED_FIELDS: &[&str] = &[
     "runtime-details",
 ];
 const PNG_SIGNATURE: &[u8; 8] = b"\x89PNG\r\n\x1a\n";
+static BUNDLED_RUNTIME: OnceLock<PathBuf> = OnceLock::new();
 
 #[derive(Debug, Default)]
 struct ActiveUpscale {
@@ -997,7 +998,48 @@ fn repo_root() -> PathBuf {
         .to_path_buf()
 }
 
+pub fn configure_bundled_runtime(path: PathBuf) -> Result<(), String> {
+    if !path.is_absolute() {
+        return Err("le sidecar intégré doit avoir un chemin absolu".into());
+    }
+    let canonical = path
+        .canonicalize()
+        .map_err(|error| format!("sidecar intégré inaccessible : {error}"))?;
+    if !canonical.is_file() {
+        return Err("le sidecar intégré n’est pas un fichier".into());
+    }
+    match BUNDLED_RUNTIME.set(canonical.clone()) {
+        Ok(()) => Ok(()),
+        Err(_) if BUNDLED_RUNTIME.get() == Some(&canonical) => Ok(()),
+        Err(_) => Err("un autre sidecar intégré est déjà configuré".into()),
+    }
+}
+
+pub fn bundled_runtime_for_executable(executable: &Path) -> Option<PathBuf> {
+    let candidate = executable.parent()?.join("raster-upscale-sidecar");
+    candidate.is_file().then_some(candidate)
+}
+
+fn interpreter_working_directory(interpreter: &Interpreter) -> PathBuf {
+    if interpreter.source == "sidecar intégré" {
+        Path::new(&interpreter.program)
+            .parent()
+            .map(Path::to_path_buf)
+            .unwrap_or_else(repo_root)
+    } else {
+        repo_root()
+    }
+}
+
 fn interpreter_candidates() -> Result<Vec<Interpreter>, String> {
+    if let Some(sidecar) = BUNDLED_RUNTIME.get() {
+        return Ok(vec![Interpreter {
+            program: sidecar.as_os_str().to_owned(),
+            label: "sidecar Python intégré".into(),
+            source: "sidecar intégré".into(),
+        }]);
+    }
+
     if let Some(configured) = env::var_os("RASTER_UPSCALE_PYTHON") {
         let path = PathBuf::from(configured);
         if !path.is_absolute() {
@@ -1066,7 +1108,7 @@ fn run_python_with_environment(
     command
         .args(["-m", "raster_upscale"])
         .args(arguments)
-        .current_dir(repo_root())
+        .current_dir(interpreter_working_directory(interpreter))
         .env("PYTHONUTF8", "1")
         .envs(environment.iter().cloned());
     run_command_with_timeout(&mut command, RUNTIME_PROBE_TIMEOUT, &interpreter.label)
@@ -1216,7 +1258,7 @@ fn run_python_streaming(
     let mut control_error = None;
     let result = controller.execute(
         &interpreter.program,
-        &repo_root(),
+        &interpreter_working_directory(interpreter),
         arguments,
         environment,
         operation_id,
@@ -1388,7 +1430,7 @@ fn probe_mflux_runtime(core: &Interpreter) -> Result<MfluxRuntime, String> {
     let mut probe_command = Command::new(&interpreter.program);
     probe_command
         .arg(&probe_path)
-        .current_dir(repo_root())
+        .current_dir(interpreter_working_directory(&interpreter))
         .env("PYTHONUTF8", "1")
         .envs(environment.iter().cloned());
     let probe_output =
@@ -2094,7 +2136,7 @@ fn verify_model_assets_blocking(model_id: &str) -> Result<ModelVerificationSnaps
             model_id,
             "--json",
         ])
-        .current_dir(repo_root())
+        .current_dir(interpreter_working_directory(&interpreter))
         .env("PYTHONUTF8", "1");
     let output =
         run_command_with_timeout(&mut command, MODEL_VERIFICATION_TIMEOUT, &interpreter.label)?;
@@ -2190,7 +2232,7 @@ fn install_local_model_asset_blocking(
             accepted_license,
             "--json",
         ])
-        .current_dir(repo_root())
+        .current_dir(interpreter_working_directory(&interpreter))
         .env("PYTHONUTF8", "1");
     if replace_existing {
         command.arg("--force");
@@ -2240,7 +2282,7 @@ fn remove_local_model_blocking(model_id: &str) -> Result<ModelRemovalSnapshot, S
             "--yes",
             "--json",
         ])
-        .current_dir(repo_root())
+        .current_dir(interpreter_working_directory(&interpreter))
         .env("PYTHONUTF8", "1");
     let output = run_command_with_timeout(&mut command, MODEL_REMOVAL_TIMEOUT, &interpreter.label)?;
     let envelope: MachineEnvelope<ModelRemovalSnapshot> = parse_machine_envelope(&output)?;
@@ -2645,7 +2687,10 @@ pub fn prepare_image(path: String, app: tauri::AppHandle) -> Result<PreparedImag
 fn build_runtime_probe(controller: &DesktopController) -> RuntimeProbe {
     let resolved = (|| {
         let (interpreter, version) = resolve_runtime()?;
-        let controller_probe = controller.probe(&interpreter.program, &repo_root())?;
+        let controller_probe = controller.probe(
+            &interpreter.program,
+            &interpreter_working_directory(&interpreter),
+        )?;
         if controller_probe.core_version() != Some(version.as_str()) {
             return Err("le contrôleur local et le runtime n’annoncent pas la même version".into());
         }
@@ -2741,6 +2786,7 @@ fn support_identifier(value: &str, label: &str) -> Result<String, String> {
 
 fn support_runtime_source_class(source: Option<&str>) -> &'static str {
     match source {
+        Some("sidecar intégré") => "bundled-sidecar",
         Some("RASTER_UPSCALE_PYTHON") => "configured-environment",
         Some("environnement du projet") => "project-environment",
         Some("PATH local") => "local-path",
@@ -4798,6 +4844,33 @@ mod tests {
     use super::*;
     use std::process::ExitStatus;
     use std::time::{SystemTime, UNIX_EPOCH};
+
+    #[test]
+    fn resolves_the_packaged_sidecar_next_to_the_macos_executable() {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = env::temp_dir().join(format!("raster-upscale-sidecar-resolution-{nonce}"));
+        fs::create_dir_all(&root).unwrap();
+        let executable = root.join("raster-upscale-evidence-app");
+        let sidecar = root.join("raster-upscale-sidecar");
+        fs::write(&executable, b"app").unwrap();
+        fs::write(&sidecar, b"sidecar").unwrap();
+
+        assert_eq!(
+            bundled_runtime_for_executable(&executable),
+            Some(sidecar.clone())
+        );
+        let interpreter = Interpreter {
+            program: sidecar.into_os_string(),
+            label: "sidecar Python intégré".into(),
+            source: "sidecar intégré".into(),
+        };
+        assert_eq!(interpreter_working_directory(&interpreter), root);
+
+        fs::remove_dir_all(interpreter_working_directory(&interpreter)).unwrap();
+    }
 
     #[cfg(unix)]
     fn exit_status(code: i32) -> ExitStatus {

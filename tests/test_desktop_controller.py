@@ -263,3 +263,71 @@ def test_controller_process_executes_lanczos_through_bounded_state_files(
         if process.poll() is None:
             process.kill()
             process.wait(timeout=5)
+
+
+def test_sidecar_dispatches_only_the_fixed_cli_and_controller_modules(tmp_path: Path) -> None:
+    version = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "raster_upscale.desktop.sidecar",
+            "-m",
+            "raster_upscale",
+            "version",
+            "--json",
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    assert version.returncode == 0
+    assert json.loads(version.stdout)["result"]["version"]
+
+    rejected = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "raster_upscale.desktop.sidecar",
+            "-m",
+            "os",
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    assert rejected.returncode == 2
+    assert rejected.stdout == ""
+    assert rejected.stderr == ""
+
+    process = subprocess.Popen(
+        [
+            sys.executable,
+            "-m",
+            "raster_upscale.desktop.sidecar",
+            "-m",
+            "raster_upscale.desktop.controller",
+            "--state-root",
+            str(tmp_path / "sidecar-state"),
+        ],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        encoding="utf-8",
+    )
+    assert process.stdin is not None
+    assert process.stdout is not None
+    try:
+        hello = DESKTOP_CONTROLLER_EVENT_ADAPTER.validate_json(process.stdout.readline())
+        assert hello.event == "hello"
+        process.stdin.write(command("shutdown", "stop-sidecar") + "\n")
+        process.stdin.flush()
+        stopped = DESKTOP_CONTROLLER_EVENT_ADAPTER.validate_json(process.stdout.readline())
+        assert stopped.event == "stopped"
+        assert process.wait(timeout=5) == 0
+    finally:
+        if process.poll() is None:
+            process.kill()
+            process.wait(timeout=5)

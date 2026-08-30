@@ -91,6 +91,13 @@ remplace, refait le handshake et publie seulement un état codé de récupérati
 contrôleur possède un groupe de processus dédié afin que sa récupération ou sa fermeture récolte
 aussi un worker éventuel.
 
+Dans le paquet macOS, l’interpréteur est un sidecar PyInstaller propre à l’architecture, placé à
+côté de l’exécutable Tauri et sélectionné avant les runtimes de développement. Son point d’entrée
+refuse toute forme autre que `-m raster_upscale` et
+`-m raster_upscale.desktop.controller`. Le build vérifie une exécution Lanczos complète via ce
+contrôleur figé, sans `.venv`, puis l’arrêt typé. Les environnements de recherche optionnels, dont
+MLX, restent externes au sidecar produit.
+
 ## Commandes raccordées
 
 Les commandes suivantes produisent l'enveloppe finale avec `--json` :

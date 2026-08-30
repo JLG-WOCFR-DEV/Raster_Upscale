@@ -1,7 +1,7 @@
 # Architecture
 
 ```text
-CLI / Tauri controller (control plane active; execution bridge in progress)
+CLI / Tauri controller (portable control plane and execution bridge)
           |
           +---------------- corpus generator / validator
           |                         |
@@ -59,9 +59,13 @@ CLI / Tauri controller (control plane active; execution bridge in progress)
 The macOS app under `app/` now spans the read-only evidence viewer and explicit local execution.
 Its U1 control plane launches one fixed Python module, validates a versioned bounded handshake,
 pings the live generation and recovers it after an unexpected exit. Mono-image and batch upscale
-now run through that persistent controller; model inventory and asset actions remain fixed one-shot
-CLI commands. The viewer parser remains outside business logic and no controller command accepts
-an arbitrary module or shell fragment.
+run through that persistent controller; model inventory and asset actions remain fixed short CLI
+commands. A PyInstaller executable built for the host architecture is bundled as a Tauri external
+binary. At startup, the app resolves this sibling binary before development runtimes, so core
+Lanczos, catalog and managed-model actions do not depend on the repository `.venv`. The sidecar
+dispatches only `raster_upscale` and `raster_upscale.desktop.controller`; it embeds neither
+PyTorch nor the optional MLX research environment. The viewer parser remains outside business
+logic and no controller command accepts an arbitrary module or shell fragment.
 
 ## Desktop controller
 

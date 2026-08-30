@@ -8,6 +8,11 @@ pub fn run() {
     tauri::Builder::default()
         .manage(upscale::UpscaleTasks::default())
         .setup(|app| {
+            let executable = std::env::current_exe()?;
+            if let Some(bundled_sidecar) = upscale::bundled_runtime_for_executable(&executable) {
+                upscale::configure_bundled_runtime(bundled_sidecar)
+                    .map_err(std::io::Error::other)?;
+            }
             let state_root = app
                 .path()
                 .app_local_data_dir()?

@@ -226,17 +226,21 @@ Gate alpha : Lanczos et le worker fixture passent en E2E CLI/UI, une annulation 
 reprenable, les hashes sont identiques entre interfaces, aucune télémétrie n'existe et les
 workflows essentiels sont accessibles au clavier.
 
-U1 est partiel au 30 août 2026 : l’app possède maintenant un plan de contrôle Python persistant,
-lancé par module fixe avec un environnement réduit. Son handshake JSONL v1 vérifie schéma, PID,
-version, capacités et plafonds de 64 Kio/1 Mio/8 Mio. Les traitements mono-image et la file
-d’attente passent par ce contrôleur : Rust dépose une requête privée typée, le worker relaie une
-progression structurée, puis une réponse atomique est relue et supprimée. Pause, annulation et
-reprise durable restent validées sur la vraie lane Lanczos. Rust possède le groupe de processus,
-rejette toute réponse hors contrat et remplace automatiquement une génération morte avant un
-nouveau handshake et ping. Le diagnostic Lab n’affiche que `Actif` ou `Relancé automatiquement`,
-jamais les identifiants, chemins ou variables du processus. Les commandes de catalogue/modèles
-utilisent encore leurs processus CLI fixes et l’embarquement d’un sidecar Python portable reste
-requis pour terminer U1.
+U1 est terminé au 30 août 2026 : l’app possède un plan de contrôle Python persistant, lancé par
+module fixe avec un environnement réduit. Son handshake JSONL v1 vérifie schéma, PID, version,
+capacités et plafonds de 64 Kio/1 Mio/8 Mio. Les traitements mono-image et la file d’attente
+passent par ce contrôleur : Rust dépose une requête privée typée, le worker relaie une progression
+structurée, puis une réponse atomique est relue et supprimée. Pause, annulation et reprise durable
+restent validées sur la vraie lane Lanczos. Rust possède le groupe de processus, rejette toute
+réponse hors contrat et remplace automatiquement une génération morte avant un nouveau handshake
+et ping. Le diagnostic Lab n’affiche que `Actif` ou `Relancé automatiquement`, jamais les
+identifiants, chemins ou variables du processus. Le build macOS embarque maintenant un exécutable
+PyInstaller propre à l’architecture qui n’accepte que les deux formes de modules nécessaires ;
+Tauri le résout à côté de son exécutable avant toute configuration de développement. Les commandes
+de catalogue et de modèles restent des invocations courtes distinctes, mais utilisent ce même
+runtime intégré. Le smoke de paquet exécute un vrai Lanczos par le contrôleur figé puis vérifie sa
+réponse, la consommation de la requête privée et l’arrêt typé. PyTorch et le worker MLX de recherche
+ne sont pas embarqués dans le cœur portable.
 
 U3 est terminé au 30 août 2026 : la file d’attente locale conserve son ordre déterministe,
 le réordonnancement accessible et un seul traitement borné, puis reste annulable, mise en pause

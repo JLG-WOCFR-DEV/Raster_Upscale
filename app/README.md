@@ -83,12 +83,17 @@ copie est limitée à 96 Mo ; l’ensemble conserve au plus 64 fichiers et 512 M
 anciens fichiers non actifs. Sa clé dépend du chemin canonique, de la taille, de la date du
 livrable et du plan de réduction. Toute copie peut être régénérée depuis le livrable intact.
 
-## Prérequis macOS
+## Prérequis de construction macOS
 
 - Node.js et npm ;
 - Rust stable ;
 - Xcode Command Line Tools ;
-- l’environnement Python du dépôt, préparé dans `../.venv`.
+- l’environnement Python du dépôt, préparé dans `../.venv` avec l’extra `release`.
+
+Ces prérequis servent à développer et construire. Une fois créé, le paquet macOS exécute le cœur
+Lanczos, le catalogue et les actions locales sur les modèles avec son sidecar intégré ; il ne
+dépend plus du `.venv` du dépôt. Le moteur MLX/Metal expérimental reste un worker de recherche
+optionnel installé séparément.
 
 ## Développement local
 
@@ -114,31 +119,38 @@ reconstruit les paramètres figés avant une reprise. Les fichiers nommés sont 
 dans le dossier choisi, tandis que les preuves restent associées dans
 `.raster-upscale-evidence`. Un conflit ajoute un suffixe numérique au lieu d’écraser.
 
-Le plan de contrôle U1 démarre désormais paresseusement
-`python -m raster_upscale.desktop.controller` avec un environnement vidé puis limité à `PATH` et
-aux trois drapeaux Python nécessaires. Le module annoncé, les commandes
+Le plan de contrôle U1 démarre désormais paresseusement le module fixe
+`raster_upscale.desktop.controller` avec un environnement vidé puis limité à `PATH` et aux trois
+drapeaux Python nécessaires. En développement, il utilise l’environnement du dépôt ; dans le
+paquet macOS, Tauri choisit d’abord le sidecar placé à côté de son propre exécutable. Le module
+annoncé, les commandes
 `ping`/`execute`/`pause`/`cancel`/`shutdown`, le schéma, les capacités et les tailles maximales sont
 vérifiés avant tout état `Actif`. Les listes de chemins restent dans le dossier privé de l’app :
 l’IPC JSONL ne transporte que des identifiants corrélés et une progression typée. Si le processus
 meurt ou répond hors contrat, Tauri le ferme, recrée une nouvelle génération et vérifie un nouveau
 handshake avant d’annoncer la récupération. Les traitements mono-image et file d’attente utilisent
-désormais ce worker persistant ; les commandes de catalogue/modèles restent des processus CLI fixes
-et le sidecar Python portable reste nécessaire pour terminer U1. À la fermeture, Tauri demande
+ce worker persistant ; les commandes courtes de catalogue/modèles restent des processus distincts,
+mais passent par le même runtime intégré. À la fermeture, Tauri demande
 d’abord l’arrêt typé, attend au plus 500 ms, puis termine et récolte le groupe contrôleur/worker si
 celui-ci ne répond pas.
 
-## Build macOS non signé
+## Build macOS local autonome
 
 ```bash
 npm run tauri:build
 ```
 
-Le build alpha produit `Raster Upscale.app`. Signature, notarisation et sidecar Python portable
-restent hors de cette tranche. Le moteur neural MLX/Metal est optionnel, hors ligne et explicitement
-expérimental ; Lanczos CPU reste le choix fidèle par défaut, sans hypothèse NVIDIA sur macOS.
+Le script construit d’abord `raster-upscale-sidecar-<target-triple>` avec PyInstaller 6.22.2,
+exécute un vrai upscale Lanczos par le contrôleur figé, puis laisse Tauri renommer et embarquer ce
+binaire dans `Raster Upscale.app`. Il produit un binaire fin pour l’architecture du Mac de build
+(`arm64` ou `x86_64`), puis applique une signature ad hoc locale au paquet complet. Cette signature
+n’est pas une notarisation de distribution. PyTorch n’est pas embarqué. Le moteur neural MLX/Metal
+est optionnel, hors ligne et explicitement expérimental ; Lanczos CPU reste le choix fidèle par
+défaut, sans hypothèse NVIDIA sur macOS.
 
 Le source gate racine `scripts/check-local.sh` rejoue le contrôle frontend, `cargo check` et
-`cargo test`. Le bundle complet reste une vérification macOS explicite avec `npm run tauri:build`.
+`cargo test`. Le bundle complet et son smoke sans `.venv` restent une vérification macOS explicite
+avec `npm run tauri:build`.
 
 ## Contrats
 

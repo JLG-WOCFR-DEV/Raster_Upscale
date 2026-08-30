@@ -1,0 +1,241 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+PYINSTALLER_VERSION="6.22.2"
+
+if [[ -n "${RASTER_UPSCALE_PYTHON:-}" ]]; then
+  PYTHON="$RASTER_UPSCALE_PYTHON"
+elif [[ -x "$ROOT/.venv/bin/python" ]]; then
+  PYTHON="$ROOT/.venv/bin/python"
+else
+  PYTHON="python3"
+fi
+
+if [[ "$(uname -s)" != "Darwin" ]]; then
+  echo "The portable desktop sidecar must be built on macOS." >&2
+  exit 2
+fi
+
+TARGET_TRIPLE="$(rustc --print host-tuple)"
+case "$TARGET_TRIPLE" in
+  aarch64-apple-darwin)
+    TARGET_ARCH="arm64"
+    ;;
+  x86_64-apple-darwin)
+    TARGET_ARCH="x86_64"
+    ;;
+  *)
+    echo "Unsupported macOS target triple: $TARGET_TRIPLE" >&2
+    exit 2
+    ;;
+esac
+
+INSTALLED_VERSION="$($PYTHON -c 'import PyInstaller; print(PyInstaller.__version__)' 2>/dev/null || true)"
+if [[ "$INSTALLED_VERSION" != "$PYINSTALLER_VERSION" ]]; then
+  echo "PyInstaller $PYINSTALLER_VERSION is required in $PYTHON." >&2
+  echo "Install the local release extra: $PYTHON -m pip install -e '$ROOT[release]'" >&2
+  exit 2
+fi
+CORE_VERSION="$($PYTHON -c 'from raster_upscale import __version__; print(__version__)')"
+
+BUILD_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/raster-upscale-sidecar.XXXXXX")"
+cleanup() {
+  rm -rf "$BUILD_ROOT"
+}
+trap cleanup EXIT
+
+OUTPUT_DIRECTORY="$ROOT/app/src-tauri/binaries"
+OUTPUT="$OUTPUT_DIRECTORY/raster-upscale-sidecar-$TARGET_TRIPLE"
+mkdir -p "$OUTPUT_DIRECTORY"
+
+PYINSTALLER_CONFIG_DIR="$BUILD_ROOT/config" "$PYTHON" -m PyInstaller \
+  --clean \
+  --noconfirm \
+  --onefile \
+  --console \
+  --name raster-upscale-sidecar \
+  --target-arch "$TARGET_ARCH" \
+  --paths "$ROOT/src" \
+  --collect-data raster_upscale \
+  --recursive-copy-metadata raster-upscale \
+  --exclude-module torch \
+  --exclude-module torchvision \
+  --exclude-module spandrel \
+  --exclude-module lpips \
+  --exclude-module DISTS_pytorch \
+  --exclude-module facenet_pytorch \
+  --exclude-module scipy \
+  --exclude-module pytest \
+  --exclude-module coverage \
+  --distpath "$BUILD_ROOT/dist" \
+  --workpath "$BUILD_ROOT/work" \
+  --specpath "$BUILD_ROOT/spec" \
+  "$ROOT/src/raster_upscale/desktop/sidecar.py"
+
+install -m 755 "$BUILD_ROOT/dist/raster-upscale-sidecar" "$OUTPUT"
+
+SMOKE_ROOT="$BUILD_ROOT/smoke"
+mkdir -p "$SMOKE_ROOT/output" "$SMOKE_ROOT/controller" "$SMOKE_ROOT/controller-output"
+"$PYTHON" - "$SMOKE_ROOT/source.png" <<'PY'
+from pathlib import Path
+import sys
+
+from PIL import Image
+
+Image.new("RGB", (4, 3), (18, 36, 72)).save(Path(sys.argv[1]))
+PY
+
+"$OUTPUT" -m raster_upscale version --json >"$SMOKE_ROOT/version.json"
+"$OUTPUT" -m raster_upscale batch run \
+  "$SMOKE_ROOT/source.png" \
+  --model lanczos \
+  --intent faithful \
+  --domain photo \
+  --output-root "$SMOKE_ROOT/output/.raster-upscale-evidence" \
+  --output-dir "$SMOKE_ROOT/output" \
+  --scale 2 \
+  --device cpu \
+  --dtype uint8 \
+  --name-suffix=-upscaled-2x \
+  --output-format png \
+  --on-conflict rename \
+  --json \
+  --progress jsonl \
+  >"$SMOKE_ROOT/result.json" \
+  2>"$SMOKE_ROOT/progress.jsonl"
+
+"$PYTHON" - "$OUTPUT" "$SMOKE_ROOT" "$CORE_VERSION" <<'PY'
+import json
+from pathlib import Path
+import select
+import subprocess
+import sys
+import time
+
+sidecar = Path(sys.argv[1])
+root = Path(sys.argv[2])
+expected_version = sys.argv[3]
+version = json.loads((root / "version.json").read_text(encoding="utf-8"))
+result = json.loads((root / "result.json").read_text(encoding="utf-8"))
+if version.get("status") != "succeeded" or version.get("result", {}).get("version") != expected_version:
+    raise SystemExit("sidecar version smoke failed")
+if result.get("status") != "succeeded" or result.get("result", {}).get("succeeded") != 1:
+    raise SystemExit("sidecar Lanczos smoke failed")
+if not (root / "output/source-upscaled-2x.png").is_file():
+    raise SystemExit("sidecar output smoke failed")
+
+request_id = "sidecar-execute-smoke"
+operation_id = "sidecar-operation-smoke"
+state_root = root / "controller"
+controller_output = root / "controller-output"
+request = {
+    "schema_version": 1,
+    "operation_id": operation_id,
+    "command": "batch.run",
+    "arguments": [
+        "batch",
+        "run",
+        str(root / "source.png"),
+        "--model",
+        "lanczos",
+        "--intent",
+        "faithful",
+        "--domain",
+        "photo",
+        "--output-root",
+        str(controller_output / ".raster-upscale-evidence"),
+        "--output-dir",
+        str(controller_output),
+        "--scale",
+        "2",
+        "--device",
+        "cpu",
+        "--dtype",
+        "uint8",
+        "--name-suffix=-controller-2x",
+        "--output-format",
+        "png",
+        "--on-conflict",
+        "rename",
+        "--json",
+        "--progress",
+        "jsonl",
+    ],
+    "environment": {},
+}
+request_path = state_root / f"{request_id}.request.json"
+request_path.write_text(json.dumps(request, separators=(",", ":")), encoding="utf-8")
+process = subprocess.Popen(
+    [
+        str(sidecar),
+        "-m",
+        "raster_upscale.desktop.controller",
+        "--state-root",
+        str(state_root),
+    ],
+    stdin=subprocess.PIPE,
+    stdout=subprocess.PIPE,
+    stderr=subprocess.PIPE,
+    text=True,
+    encoding="utf-8",
+)
+assert process.stdin is not None
+assert process.stdout is not None
+
+
+def read_event(timeout: float) -> dict[str, object]:
+    ready, _, _ = select.select([process.stdout], [], [], timeout)
+    if not ready:
+        raise SystemExit("sidecar controller response timed out")
+    line = process.stdout.readline()
+    if not line:
+        raise SystemExit(f"sidecar controller exited before replying: {process.poll()}")
+    return json.loads(line)
+
+
+try:
+    events = [read_event(10)]
+    process.stdin.write(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "command": "execute",
+                "request_id": request_id,
+                "operation_id": operation_id,
+            },
+            separators=(",", ":"),
+        )
+        + "\n"
+    )
+    process.stdin.flush()
+    deadline = time.monotonic() + 60
+    while events[-1].get("event") not in {"completed", "error"}:
+        events.append(read_event(max(0.0, deadline - time.monotonic())))
+    if events[-1].get("event") != "completed":
+        raise SystemExit(f"sidecar controller execution failed: {events[-1]}")
+    response = json.loads(
+        (state_root / f"{request_id}.response.json").read_text(encoding="utf-8")
+    )
+    machine_result = json.loads(response["stdout"])
+    if response.get("exit_code") != 0 or machine_result.get("status") != "succeeded":
+        raise SystemExit("sidecar controller response smoke failed")
+    if not (controller_output / "source-controller-2x.png").is_file():
+        raise SystemExit("sidecar controller output smoke failed")
+    if request_path.exists():
+        raise SystemExit("sidecar controller did not consume its private request")
+    process.stdin.write(
+        '{"schema_version":1,"command":"shutdown","request_id":"sidecar-smoke"}\n'
+    )
+    process.stdin.flush()
+    stopped = read_event(10)
+    if stopped.get("event") != "stopped" or process.wait(timeout=10) != 0:
+        raise SystemExit("sidecar controller shutdown smoke failed")
+finally:
+    if process.poll() is None:
+        process.kill()
+        process.wait(timeout=5)
+PY
+
+codesign --verify --strict "$OUTPUT"
+echo "Portable macOS sidecar built and verified: $OUTPUT"
