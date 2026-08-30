@@ -74,7 +74,7 @@ Légende : **oui** = utilisable dans l’app ; **partiel** = fondation présente
 | Nom et format de sortie maîtrisés | Toutes les apps pro | **oui** | Nom source + suffixe 2×/4×, PNG/JPEG/WebP/TIFF, qualité 95 pour les formats avec perte et renommage anti-écrasement. |
 | Metadata/ICC/alpha | Adobe, ON1, Upscayl | **partiel** | P1 : politique visible alimentée par le contrat de delivery existant. |
 | Dimensions, long edge, MP, PPI | Topaz, ON1 | **partiel** | Dimensions et MP prévus sont visibles ; long edge et PPI restent P1 en divulgation progressive. |
-| Historique qui rouvre/rejoue un run | Krea, Lightroom | **partiel** | P1 : lier automatiquement résultat, journal et action « Rejouer ». |
+| Historique qui rouvre/rejoue un run | Krea, Lightroom | **partiel, sûr** | Un batch mono-image réussi ou son run imbriqué rouvre le résultat après vérification SHA-256, ou préremplit source, destination, format, échelle et recette. La relance reste toujours un clic séparé. L’import/export de recette et la liaison au dernier résultat sans choix de racine restent ouverts. |
 | Comparaison de 2–4 versions/moteurs | Topaz | **oui, durable** | Deux à quatre sorties gardent un ROI relatif, le zoom/pan synchronisé et leur runtime. Le déplacement se fait par glisser direct ou `Espace + glisser`, avec une aide visible. Jusqu’à huit zones nommées rappellent leur centre relatif et leur zoom après redémarrage. Le mode Différences montre l’écart RVB écran contre la version 1 et exporte les crops visibles en PNG légendé via la feuille macOS. Au-delà de 3 072 px, la grille utilise une copie ImageIO éphémère ; attente, échec/retry, plafond de 64 fichiers et 512 Mo restent explicites, hors preuves. Les preuves et empreintes sont revérifiées avant réouverture. Le Lab expose les axes scalaires séparés ; ce n’est jamais une comparaison de performances Mac/RTX. |
 | Face recovery opt-in | Topaz, ON1 | **non** | P2 après métrique identité et avertissement d’invention. |
 | Fidèle vs créatif explicite | Magnific | **oui** | `Photo` annonce `creative-experimental` et reste indisponible tant que le moteur MLX vérifié manque ; les deux autres profils restent fidèles. |
@@ -126,8 +126,9 @@ produit ni un claim de qualité.
 3. **Acquis le 29 août :** profils `Fidèle`, `Photo`, `Texte/illustration` avec recette durable et
    moteur exact en divulgation avancée. Le prochain tiroir doit couvrir dimensions, PPI, ICC et
    metadata sans surcharger le parcours principal.
-4. Historique relié automatiquement au dernier résultat avec `Afficher`, `Rejouer` et
-   `Comparer`, sans rescanner manuellement une racine.
+4. **Acquis le 30 août :** depuis une racine locale, l’historique vérifie puis rouvre un résultat
+   mono-image, ou prépare ses réglages sans lancer le traitement. Restent la liaison automatique
+   au dernier résultat et l’import/export de recette sans rescanner manuellement une racine.
 
 Validation native du comparateur : le Wipe a été déplacé de 50 à 74, le zoom a été vérifié à
 200 %, puis le pan horizontal d’une vue a maintenu l’autre sur le même ROI. Les libellés et les

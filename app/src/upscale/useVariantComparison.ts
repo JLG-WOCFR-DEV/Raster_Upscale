@@ -40,7 +40,7 @@ function variantComparisonReducer(
   }
 }
 
-export function useVariantComparison() {
+export function useVariantComparison(initialVariants: UpscaleVariant[] = []) {
   const [storedComparison, setStoredComparison] = useState<StoredVariantComparison | null>(() =>
     typeof window === "undefined"
       ? null
@@ -49,7 +49,7 @@ export function useVariantComparison() {
   const storedComparisonRef = useRef(storedComparison);
   const [state, dispatch] = useReducer(variantComparisonReducer, {
     trigger: null,
-    variants: [],
+    variants: initialVariants,
   });
   const closeComparison = useCallback(() => dispatch({ type: "close" }), []);
   const openComparison = useCallback(

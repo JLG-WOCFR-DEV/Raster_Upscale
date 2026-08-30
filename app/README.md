@@ -33,7 +33,12 @@ projection géométrique du lot, permet de réordonner les sources, reste annula
 interruption ou redémarrage, se met en pause à la frontière sûre suivant l’image active et permet
 de retenter un échec précis. Chaque sortie terminée rouvre le même comparateur résultat, wipe ou
 côte à côte avec zoom/pan synchronisé et la même commande `Espace + glisser`. Le viewer U0 reste disponible
-pour inventorier les sessions, journaux et workspaces locaux. Les vérifications, lectures,
+pour inventorier les sessions, journaux et workspaces locaux. Dans `Historique`, un batch
+mono-image réussi ou son run associé peut être rouvert dans `Upscale`, ou seulement préparer
+sa source, sa destination, son format, son échelle et sa recette. Le backend revérifie auparavant
+la structure de preuve ainsi que les SHA-256 de la source et du livrable ; aucun traitement ne
+démarre au clic depuis l’historique et une preuve ancienne ou incompatible échoue avec sa raison
+exacte. Les vérifications, lectures,
 traitements et annulations en cours partagent un indicateur d’activité animé ; avec
 `prefers-reduced-motion`, l’activité essentielle conserve une rotation linéaire ralentie tandis
 que les mouvements décoratifs disparaissent. La sonde runtime est mutualisée entre les écrans et chaque
@@ -74,7 +79,8 @@ npm run tauri dev
 Le navigateur Vite valide le premier lancement, les modes Simple/Lab, leur persistance, l’état
 vide, la préparation d’une fixture, deux rendus successifs, leur comparaison synchronisée puis sa
 réouverture après rechargement avec les axes du mode Lab, la
-comparaison d’une sortie batch persistée et le viewer sans lancer de processus. La fenêtre Tauri utilise
+comparaison d’une sortie batch persistée, ainsi que les deux reprises depuis l’historique sans
+exécution implicite. La fenêtre Tauri utilise
 les dialogues système pour choisir une ou plusieurs images
 et la destination. Le backend Rust appelle `python -m raster_upscale batch run` avec des arguments
 fixes et parse uniquement l’enveloppe JSON machine ; il ne passe jamais par un shell. Une file

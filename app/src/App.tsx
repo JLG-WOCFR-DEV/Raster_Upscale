@@ -33,6 +33,13 @@ import {
   readEvidenceDetail,
   readFixtureDetail,
 } from "./evidence/io";
+import { HistoryReplayActions } from "./evidence/HistoryReplayActions";
+import {
+  type HistoryHandoff,
+  type HistoryReplayAction,
+  type HistoryReplayState,
+} from "./evidence/historyReplay";
+import { useHistoryReplay } from "./evidence/useHistoryReplay";
 import { scanEvidenceRoot } from "./evidence/scanner";
 import { readDir, readFile, readTextFile, stat } from "@tauri-apps/plugin-fs";
 import { join } from "@tauri-apps/api/path";
@@ -268,18 +275,26 @@ function EvidenceTable({
 }
 
 function Inspector({
+  canReplayHistory,
   detail,
+  historyReplayState,
   loading,
   previewLoading,
   previewUrl,
   previewLabel,
+  showHistoryReplay,
+  onHistoryReplay,
   onPreview,
 }: {
+  canReplayHistory: boolean;
   detail: EvidenceDetail | null;
+  historyReplayState: HistoryReplayState;
   loading: boolean;
   previewLoading: boolean;
   previewUrl: string | null;
   previewLabel: string | null;
+  showHistoryReplay: boolean;
+  onHistoryReplay: (action: HistoryReplayAction) => void;
   onPreview: (path: string, label: string) => void;
 }) {
   if (loading) {
@@ -393,6 +408,14 @@ function Inspector({
           />
         ) : null}
       </section>
+      {showHistoryReplay ? (
+        <HistoryReplayActions
+          canInspect={canReplayHistory}
+          onAction={onHistoryReplay}
+          state={historyReplayState}
+          summary={summary}
+        />
+      ) : null}
       <section {...stylex.props(styles.inspectorSection)}>
         <details {...stylex.props(styles.rawDetails)}>
           <summary {...stylex.props(styles.rawSummary)}>Afficher le JSON brut</summary>
@@ -635,8 +658,10 @@ function EvidenceToolbar({
 }
 
 function EvidenceWorkspace({
+  canReplayHistory,
   detail,
   detailLoading,
+  historyReplayState,
   kindFilter,
   previewLabel,
   previewLoading,
@@ -646,12 +671,15 @@ function EvidenceWorkspace({
   search,
   selected,
   onFilter,
+  onHistoryReplay,
   onPreview,
   onSearch,
   onSelect,
 }: {
+  canReplayHistory: boolean;
   detail: EvidenceDetail | null;
   detailLoading: boolean;
+  historyReplayState: HistoryReplayState;
   kindFilter: EvidenceKind | "all";
   previewLabel: string | null;
   previewLoading: boolean;
@@ -661,6 +689,7 @@ function EvidenceWorkspace({
   search: string;
   selected: EvidenceSummary | null;
   onFilter: (kind: EvidenceKind | "all") => void;
+  onHistoryReplay: (action: HistoryReplayAction) => void;
   onPreview: (path: string, label: string) => void;
   onSearch: (value: string) => void;
   onSelect: (record: EvidenceSummary) => void;
@@ -678,11 +707,15 @@ function EvidenceWorkspace({
         <EvidenceTable records={records} selected={selected} onSelect={onSelect} />
       </div>
       <Inspector
+        canReplayHistory={canReplayHistory}
         detail={detail}
+        historyReplayState={historyReplayState}
         loading={detailLoading}
         previewLoading={previewLoading}
         previewUrl={previewUrl}
         previewLabel={previewLabel}
+        showHistoryReplay={screen === "history"}
+        onHistoryReplay={onHistoryReplay}
         onPreview={onPreview}
       />
     </section>
@@ -690,10 +723,12 @@ function EvidenceWorkspace({
 }
 
 interface ViewerContentProps {
+  canReplayHistory: boolean;
   counts: SummaryCounts;
   detail: EvidenceDetail | null;
   detailLoading: boolean;
   error: string | null;
+  historyReplayState: HistoryReplayState;
   index: EvidenceIndex | null;
   kindFilter: EvidenceKind | "all";
   loading: boolean;
@@ -706,6 +741,7 @@ interface ViewerContentProps {
   selected: EvidenceSummary | null;
   onChooseRoot: () => void;
   onFilter: (kind: EvidenceKind | "all") => void;
+  onHistoryReplay: (action: HistoryReplayAction) => void;
   onPreview: (path: string, label: string) => void;
   onSearch: (value: string) => void;
   onSelect: (record: EvidenceSummary) => void;
@@ -751,8 +787,10 @@ function ViewerContent(props: ViewerContentProps) {
         />
       ) : (
         <EvidenceWorkspace
+          canReplayHistory={props.canReplayHistory}
           detail={props.detail}
           detailLoading={props.detailLoading}
+          historyReplayState={props.historyReplayState}
           kindFilter={props.kindFilter}
           previewLabel={props.previewLabel}
           previewLoading={props.previewLoading}
@@ -762,6 +800,7 @@ function ViewerContent(props: ViewerContentProps) {
           search={props.search}
           selected={props.selected}
           onFilter={props.onFilter}
+          onHistoryReplay={props.onHistoryReplay}
           onPreview={props.onPreview}
           onSearch={props.onSearch}
           onSelect={props.onSelect}
@@ -782,6 +821,7 @@ function ViewerContent(props: ViewerContentProps) {
 
 interface ViewerShellProps extends Omit<ViewerContentProps, "screen"> {
   guideOpen: boolean;
+  historyHandoff: HistoryHandoff | null;
   screen: Screen;
   theme: Theme;
   workspaceMode: WorkspaceMode;
@@ -818,7 +858,11 @@ function ViewerShell(props: ViewerShellProps) {
           onToggleTheme={props.onToggleTheme}
         />
         {props.screen === "upscale" ? (
-          <UpscaleScreen workspaceMode={props.workspaceMode} />
+          <UpscaleScreen
+            key={props.historyHandoff?.requestId ?? "direct"}
+            initialHistoryHandoff={props.historyHandoff}
+            workspaceMode={props.workspaceMode}
+          />
         ) : props.screen === "queue" ? (
           <BatchQueueScreen workspaceMode={props.workspaceMode} />
         ) : (
@@ -974,6 +1018,18 @@ export default function App() {
     [index, selected, tauri],
   );
 
+  const showHistoryHandoff = useCallback(() => {
+    setKindFilter("all");
+    setSearch("");
+    setScreen("upscale");
+  }, []);
+  const historyReplay = useHistoryReplay({
+    index,
+    onReady: showHistoryHandoff,
+    selected,
+    tauri,
+  });
+
   const counts = useMemo(() => {
     const all = index?.records ?? [];
     return {
@@ -987,6 +1043,7 @@ export default function App() {
   }, [index]);
 
   const switchScreen = (next: Screen) => {
+    historyReplay.cancel({ clearHandoff: next !== "upscale" });
     setScreen(next);
     setKindFilter("all");
     setSearch("");
@@ -1010,10 +1067,13 @@ export default function App() {
   };
   return (
     <ViewerShell
+      canReplayHistory={tauri}
       counts={counts}
       detail={detail}
       detailLoading={detailLoading}
       error={error}
+      historyHandoff={historyReplay.handoff}
+      historyReplayState={historyReplay.state}
       guideFinalFocus={() =>
         document.getElementById(
           guideFocusTarget.current === "drop" ? "upscale-drop-zone" : "onboarding-trigger",
@@ -1035,6 +1095,7 @@ export default function App() {
       onChooseRoot={chooseRoot}
       onDismissGuide={dismissGuide}
       onFilter={setKindFilter}
+      onHistoryReplay={(action) => void historyReplay.replay(action)}
       onPreview={previewArtifact}
       onSearch={setSearch}
       onSelect={setSelected}

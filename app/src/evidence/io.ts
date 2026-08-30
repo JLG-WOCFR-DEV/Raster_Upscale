@@ -8,6 +8,7 @@ import {
   recordDirectory,
   summarizeEvidenceRecord,
 } from "./contracts";
+import { historyReplayBatchDirectory } from "./historyReplay";
 import type {
   EvidenceDetail,
   EvidenceFileSystem,
@@ -82,6 +83,17 @@ export async function readEvidenceDetail(
     raw: parsed as Record<string, unknown>,
     artifacts: collectArtifacts(parsed as Record<string, unknown>),
   };
+}
+
+export async function resolveHistoryReplayBatchPath(
+  index: EvidenceIndex,
+  summary: EvidenceSummary,
+): Promise<string> {
+  const relativeDirectory = historyReplayBatchDirectory(summary);
+  if (relativeDirectory === null) {
+    throw new Error("Ce record ne pointe pas vers un traitement produit par l’app.");
+  }
+  return relativeDirectory ? join(index.rootPath, ...relativeDirectory.split("/")) : index.rootPath;
 }
 
 function imageMime(relativePath: string): string {

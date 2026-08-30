@@ -1,6 +1,6 @@
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import * as stylex from "@stylexjs/stylex";
-import { AlertTriangle, CircleStop, ImagePlus, ImageUp, Lock } from "lucide-react";
+import { AlertTriangle, CircleStop, History, ImagePlus, ImageUp, Lock } from "lucide-react";
 import {
   type Dispatch,
   type RefObject,
@@ -15,6 +15,7 @@ import {
 
 import { ActivitySpinner } from "../ActivitySpinner";
 import { isTauriRuntime } from "../evidence/io";
+import type { HistoryHandoff } from "../evidence/historyReplay";
 import type { WorkspaceMode } from "../workspaceMode";
 import {
   acceptsImageName,
@@ -32,7 +33,7 @@ import {
   prepareImage,
   revealOutput,
 } from "./io";
-import { presetIdForRecipe } from "./presets";
+import { presetIdForRecipe, type UpscalePresetId } from "./presets";
 import type {
   ImageSource,
   OutputFormat,
@@ -88,6 +89,47 @@ function sourceFromSession(session: UpscaleSession): ImageSource | null {
   )
     return session.source;
   return session.status === "failed" ? session.source : null;
+}
+
+function initialHistorySurface(handoff: HistoryHandoff | null): {
+  notice: string | null;
+  presetId: UpscalePresetId | undefined;
+  session: UpscaleSession;
+  variants: UpscaleVariant[];
+} {
+  if (!handoff) {
+    return { notice: null, presetId: undefined, session: { status: "empty" }, variants: [] };
+  }
+  const { inspection } = handoff;
+  const source: ImageSource = {
+    kind: "tauri",
+    image: inspection.source,
+    previewUrl: localImageUrl(inspection.source.path),
+  };
+  const presetId = presetIdForRecipe(inspection.result.engineId, inspection.result.domain);
+  if (handoff.action === "prepare-again") {
+    return {
+      notice:
+        "Recette préparée depuis l’historique. Vérifie les réglages puis lance le traitement manuellement.",
+      presetId,
+      session: { status: "ready", source },
+      variants: [],
+    };
+  }
+  const outputPreviewUrl = localImageUrl(inspection.result.outputPath);
+  return {
+    notice:
+      "Résultat rouvert depuis l’historique après vérification de la source, de la sortie et des empreintes.",
+    presetId,
+    session: {
+      status: "succeeded",
+      source,
+      outputRoot: inspection.outputRoot,
+      result: inspection.result,
+      outputPreviewUrl,
+    },
+    variants: [{ result: inspection.result, previewUrl: outputPreviewUrl }],
+  };
 }
 
 function useNativeDrop(
@@ -373,14 +415,15 @@ function controlsReducer(
   return { ...state, ...update };
 }
 
-function useUpscaleControls() {
+function useUpscaleControls(initialHistoryHandoff: HistoryHandoff | null = null) {
+  const initialResult = initialHistoryHandoff?.inspection.result;
   const [controls, updateControls] = useReducer(controlsReducer, {
     dragging: false,
     inputDimensions: null,
     outputDimensions: null,
-    outputFormat: "png",
-    outputRoot: null,
-    scale: 2,
+    outputFormat: initialResult?.outputFormat ?? "png",
+    outputRoot: initialHistoryHandoff?.inspection.outputRoot ?? null,
+    scale: initialResult?.scale ?? 2,
   });
   return {
     ...controls,
@@ -496,6 +539,7 @@ function useUpscaleImageSelection({
 }
 
 function UpscaleStatusStack({
+  historyNotice,
   onForgetStoredComparison,
   onRestore,
   restoreError,
@@ -508,6 +552,7 @@ function UpscaleStatusStack({
   tauri,
   workspaceMode,
 }: {
+  historyNotice: string | null;
   onForgetStoredComparison: () => void;
   onRestore: () => void;
   restoreError: string | null;
@@ -561,6 +606,13 @@ function UpscaleStatusStack({
         </output>
       ) : null}
 
+      {historyNotice ? (
+        <output {...stylex.props(styles.historyBar)} aria-live="polite">
+          <History aria-hidden="true" size={17} />
+          <span>{historyNotice}</span>
+        </output>
+      ) : null}
+
       {showStoredComparison && storedComparison ? (
         <StoredComparisonNotice
           comparison={storedComparison}
@@ -574,12 +626,19 @@ function UpscaleStatusStack({
   );
 }
 
-export function UpscaleScreen({ workspaceMode }: { workspaceMode: WorkspaceMode }) {
+export function UpscaleScreen({
+  initialHistoryHandoff = null,
+  workspaceMode,
+}: {
+  initialHistoryHandoff?: HistoryHandoff | null;
+  workspaceMode: WorkspaceMode;
+}) {
   const tauri = isTauriRuntime();
   const fileInput = useRef<HTMLInputElement>(null);
   const dialogPortal = useRef<HTMLDivElement>(null);
   const restoredComparisonTrigger = useRef<HTMLButtonElement>(null);
-  const [session, setSession] = useState<UpscaleSession>({ status: "empty" });
+  const historySurface = initialHistorySurface(initialHistoryHandoff);
+  const [session, setSession] = useState<UpscaleSession>(() => historySurface.session);
   const {
     closeComparison,
     comparisonRois,
@@ -592,9 +651,11 @@ export function UpscaleScreen({ workspaceMode }: { workspaceMode: WorkspaceMode 
     saveComparisonRois,
     storedComparison,
     variants,
-  } = useVariantComparison();
+  } = useVariantComparison(historySurface.variants);
   const { retryRuntime, runtime } = useRuntimeState(tauri);
-  const { engineId, preset, presetId, selectEngine, selectPreset } = useUpscalePresetSelection();
+  const { engineId, preset, presetId, selectEngine, selectPreset } = useUpscalePresetSelection(
+    historySurface.presetId,
+  );
   const {
     dragging,
     inputDimensions,
@@ -608,7 +669,7 @@ export function UpscaleScreen({ workspaceMode }: { workspaceMode: WorkspaceMode 
     setOutputFormat,
     setOutputRoot,
     setScale,
-  } = useUpscaleControls();
+  } = useUpscaleControls(initialHistoryHandoff);
   const applyRestoredComparison = useCallback(
     ({ outputRoot, result, source }: RestoredComparison) => {
       const restoredSource: ImageSource = {
@@ -763,6 +824,7 @@ export function UpscaleScreen({ workspaceMode }: { workspaceMode: WorkspaceMode 
         onChange={(event) => void loadBrowserFile(event.target.files?.item(0) ?? null)}
       />
       <UpscaleStatusStack
+        historyNotice={historySurface.notice}
         onForgetStoredComparison={forgetComparisonShortcut}
         onRestore={() => void restore()}
         restoreError={restoreError}
