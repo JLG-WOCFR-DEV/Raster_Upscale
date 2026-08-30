@@ -8,9 +8,10 @@ Laboratoire local **reproductible** pour comparer des moteurs de super-résoluti
 La CLI reste le contrat de référence ; l’interface macOS exécute maintenant l’upscale local,
 compare avant/après, conserve jusqu’à quatre versions d’une image sur une zone synchronisée et
 rouvre cette comparaison après redémarrage depuis les preuves hashées. Le zoom se complète d’un
-déplacement direct ou `Espace + glisser`, synchronisé entre versions. Le mode Lab expose les axes
-scalaires enregistrés sans score global. Une file d’attente multi-image reprenable s’appuie sur les
-mêmes preuves.
+déplacement direct ou `Espace + glisser`, synchronisé entre versions. Des zones nommées mémorisent
+un centre relatif et le zoom pour retrouver un détail après redémarrage. Le mode Lab expose les
+axes scalaires enregistrés sans score global. Une file d’attente multi-image reprenable s’appuie sur
+les mêmes preuves.
 
 Aucun moteur neural n’est déclaré « meilleur que Topaz » (ou équivalent) sans protocole partagé, corpus verrouillé et validation humaine.
 

@@ -1,5 +1,6 @@
-import { useCallback, useReducer, useState } from "react";
+import { useCallback, useReducer, useRef, useState } from "react";
 
+import { parseNamedComparisonRois, type NamedComparisonRoi } from "./comparisonRois";
 import type { PreparedImage, UpscaleVariant } from "./types";
 import { appendUpscaleVariant } from "./variantHistory";
 import {
@@ -45,6 +46,7 @@ export function useVariantComparison() {
       ? null
       : parseStoredVariantComparison(window.localStorage.getItem(LAST_UPSCALE_COMPARISON_KEY)),
   );
+  const storedComparisonRef = useRef(storedComparison);
   const [state, dispatch] = useReducer(variantComparisonReducer, {
     trigger: null,
     variants: [],
@@ -54,12 +56,24 @@ export function useVariantComparison() {
     (trigger: HTMLButtonElement) => dispatch({ type: "open", trigger }),
     [],
   );
-  const persist = useCallback((source: PreparedImage, variants: UpscaleVariant[]) => {
-    const next = storedVariantComparison(source, variants);
-    if (!next) return;
-    window.localStorage.setItem(LAST_UPSCALE_COMPARISON_KEY, JSON.stringify(next));
+  const updateStoredComparison = useCallback((next: StoredVariantComparison | null) => {
+    if (next) {
+      window.localStorage.setItem(LAST_UPSCALE_COMPARISON_KEY, JSON.stringify(next));
+    } else {
+      window.localStorage.removeItem(LAST_UPSCALE_COMPARISON_KEY);
+    }
+    storedComparisonRef.current = next;
     setStoredComparison(next);
   }, []);
+  const persist = useCallback(
+    (source: PreparedImage, variants: UpscaleVariant[]) => {
+      const previous = storedComparisonRef.current;
+      const rois = previous?.sourcePath === source.path ? previous.rois : [];
+      const next = storedVariantComparison(source, variants, rois);
+      if (next) updateStoredComparison(next);
+    },
+    [updateStoredComparison],
+  );
   const rememberVariant = useCallback(
     (source: PreparedImage, variant: UpscaleVariant) => {
       const nextVariants = appendUpscaleVariant(state.variants, variant);
@@ -78,19 +92,28 @@ export function useVariantComparison() {
   const resetVariants = useCallback(() => {
     dispatch({ type: "reset" });
   }, []);
+  const saveComparisonRois = useCallback(
+    (rois: readonly NamedComparisonRoi[]) => {
+      const current = storedComparisonRef.current;
+      if (!current) return;
+      updateStoredComparison({ ...current, rois: parseNamedComparisonRois(rois) });
+    },
+    [updateStoredComparison],
+  );
   const forgetStoredComparison = useCallback(() => {
-    window.localStorage.removeItem(LAST_UPSCALE_COMPARISON_KEY);
-    setStoredComparison(null);
-  }, []);
+    updateStoredComparison(null);
+  }, [updateStoredComparison]);
 
   return {
     closeComparison,
+    comparisonRois: storedComparison?.rois ?? [],
     comparisonTrigger: state.trigger,
     forgetStoredComparison,
     openComparison,
     rememberVariant,
     resetVariants,
     restoreVariants,
+    saveComparisonRois,
     storedComparison,
     variants: state.variants,
   };

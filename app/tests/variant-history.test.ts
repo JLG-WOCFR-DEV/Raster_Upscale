@@ -53,7 +53,49 @@ describe("durable variant comparison index", () => {
       sourcePath: "/images/source.png",
       sourceFileName: "source.png",
       runDirectories: ["/proofs/one", "/proofs/two"],
+      rois: [],
     });
+  });
+
+  it("restores bounded named ROIs without weakening the proof index", () => {
+    const stored = parseStoredVariantComparison(
+      JSON.stringify({
+        schemaVersion: 1,
+        sourcePath: "/images/source.png",
+        sourceFileName: "source.png",
+        runDirectories: ["/proofs/one", "/proofs/two"],
+        rois: [
+          {
+            id: "fine-text",
+            label: "Texte fin",
+            centerX: 0.62,
+            centerY: 0.41,
+            zoom: 200,
+          },
+        ],
+      }),
+    );
+
+    expect(stored?.rois).toEqual([
+      {
+        id: "fine-text",
+        label: "Texte fin",
+        centerX: 0.62,
+        centerY: 0.41,
+        zoom: 200,
+      },
+    ]);
+
+    const invalidRois = parseStoredVariantComparison(
+      JSON.stringify({
+        schemaVersion: 1,
+        sourcePath: "/images/source.png",
+        sourceFileName: "source.png",
+        runDirectories: ["/proofs/one"],
+        rois: [{ id: "outside", label: "Hors image", centerX: 2, centerY: 0, zoom: 999 }],
+      }),
+    );
+    expect(invalidRois?.rois).toEqual([]);
   });
 
   it("fails closed for malformed, duplicate or oversized proof indexes", () => {

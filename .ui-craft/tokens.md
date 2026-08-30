@@ -44,7 +44,7 @@ Dark mode remaps semantic values only. It uses warm near-black rather than pure 
 
 ## Component tokens
 
-Created only where multiple states justify them: navigation item, Simple/Lab depth switch, first-run guide, image drop target, content-profile selector, scale selector, resource preflight, runtime diagnostic disclosure, advanced engine disclosure, destination picker, run action, durable-comparison restore notice, evidence row, status marker, batch-result comparison overlay, multi-variant synchronized comparison overlay with raw Lab axes and before/after preview.
+Created only where multiple states justify them: navigation item, Simple/Lab depth switch, first-run guide, image drop target, content-profile selector, scale selector, resource preflight, runtime diagnostic disclosure, advanced engine disclosure, destination picker, run action, durable-comparison restore notice, evidence row, status marker, batch-result comparison overlay, multi-variant synchronized comparison overlay with raw Lab axes, named inspection zones and before/after preview.
 
 ## Accent budget
 

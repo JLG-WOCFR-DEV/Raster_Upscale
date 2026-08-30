@@ -12,10 +12,13 @@ import {
 } from "react";
 
 import type { WorkspaceMode } from "../workspaceMode";
+import { MAX_NAMED_COMPARISON_ROIS, type NamedComparisonRoi } from "./comparisonRois";
 import { fileName, formatDuration } from "./format";
+import { NamedRoiShelf, NamedRoiTrigger } from "./NamedComparisonRoiControls";
 import { presetLabelForRecipe } from "./presets";
 import type { UpscaleVariant } from "./types";
 import { useDragToPan } from "./useDragToPan";
+import { useNamedComparisonRois } from "./useNamedComparisonRois";
 import { variantComparisonStyles as styles } from "./variantComparisonStyles";
 
 function technicalLabel(variant: UpscaleVariant): string {
@@ -66,14 +69,18 @@ function VariantViewport({
 }
 
 export function VariantComparisonDialog({
+  namedRois,
   onClose,
+  onNamedRoisChange,
   portalContainer,
   sourceFileName,
   trigger,
   variants,
   workspaceMode,
 }: {
+  namedRois: readonly NamedComparisonRoi[];
   onClose: () => void;
+  onNamedRoisChange: (rois: readonly NamedComparisonRoi[]) => void;
   portalContainer: RefObject<HTMLDivElement | null>;
   sourceFileName: string;
   trigger: HTMLButtonElement | null;
@@ -86,24 +93,56 @@ export function VariantComparisonDialog({
   const [zoom, setZoom] = useState(100);
   const zoomId = useId();
   const panHintId = useId();
+  const {
+    activeRoiId,
+    applyNamedRoi,
+    attachNameInput,
+    attachNameTrigger,
+    attachRoiButton,
+    beginNaming,
+    cancelNaming,
+    cancelNamingIfOpen,
+    changeZoom,
+    markFreeNavigation,
+    namingRoi,
+    removeNamedRoi,
+    roiError,
+    roiErrorId,
+    roiHelpId,
+    roiLabel,
+    roiTitleId,
+    saveNamedRoi,
+    setRoiError,
+    setRoiLabel,
+  } = useNamedComparisonRois({
+    namedRois,
+    onNamedRoisChange,
+    setZoom,
+    viewports,
+    zoom,
+  });
 
-  const synchronizeScroll = useCallback((event: UIEvent<HTMLElement>, sourceIndex: number) => {
-    if (syncingScroll.current) return;
-    const source = event.currentTarget;
-    const sourceMaxX = source.scrollWidth - source.clientWidth;
-    const sourceMaxY = source.scrollHeight - source.clientHeight;
-    const ratioX = sourceMaxX > 0 ? source.scrollLeft / sourceMaxX : 0;
-    const ratioY = sourceMaxY > 0 ? source.scrollTop / sourceMaxY : 0;
-    syncingScroll.current = true;
-    for (const [index, target] of viewports.current.entries()) {
-      if (!target || index === sourceIndex) continue;
-      target.scrollLeft = ratioX * (target.scrollWidth - target.clientWidth);
-      target.scrollTop = ratioY * (target.scrollHeight - target.clientHeight);
-    }
-    window.requestAnimationFrame(() => {
-      syncingScroll.current = false;
-    });
-  }, []);
+  const synchronizeScroll = useCallback(
+    (event: UIEvent<HTMLElement>, sourceIndex: number) => {
+      markFreeNavigation();
+      if (syncingScroll.current) return;
+      const source = event.currentTarget;
+      const sourceMaxX = source.scrollWidth - source.clientWidth;
+      const sourceMaxY = source.scrollHeight - source.clientHeight;
+      const ratioX = sourceMaxX > 0 ? source.scrollLeft / sourceMaxX : 0;
+      const ratioY = sourceMaxY > 0 ? source.scrollTop / sourceMaxY : 0;
+      syncingScroll.current = true;
+      for (const [index, target] of viewports.current.entries()) {
+        if (!target || index === sourceIndex) continue;
+        target.scrollLeft = ratioX * (target.scrollWidth - target.clientWidth);
+        target.scrollTop = ratioY * (target.scrollHeight - target.clientHeight);
+      }
+      window.requestAnimationFrame(() => {
+        syncingScroll.current = false;
+      });
+    },
+    [markFreeNavigation],
+  );
 
   if (!trigger || variants.length < 2) return null;
   const comparisonVariants = variants.slice(0, 4);
@@ -115,7 +154,13 @@ export function VariantComparisonDialog({
         : styles.fourPaneGrid;
 
   return (
-    <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
+    <Dialog.Root
+      open
+      onOpenChange={(open) => {
+        if (open) return;
+        if (!cancelNamingIfOpen()) onClose();
+      }}
+    >
       <Dialog.Portal container={portalContainer}>
         <Dialog.Backdrop {...stylex.props(styles.backdrop)} />
         <Dialog.Viewport {...stylex.props(styles.dialogViewport)}>
@@ -152,21 +197,49 @@ export function VariantComparisonDialog({
                   Glisser l’image · Espace + glisser
                 </span>
               </div>
-              <div {...stylex.props(styles.zoomControl)}>
-                <label htmlFor={zoomId}>Zoom</label>
-                <input
-                  id={zoomId}
-                  {...stylex.props(styles.zoomInput)}
-                  type="range"
-                  min="100"
-                  max="300"
-                  step="25"
-                  value={zoom}
-                  onChange={(event) => setZoom(Number(event.currentTarget.value))}
+              <div {...stylex.props(styles.toolbarActions)}>
+                <NamedRoiTrigger
+                  disabled={namedRois.length >= MAX_NAMED_COMPARISON_ROIS}
+                  onBeginNaming={beginNaming}
+                  triggerRef={attachNameTrigger}
                 />
-                <output {...stylex.props(styles.zoomValue)}>{zoom} %</output>
+                <div {...stylex.props(styles.zoomControl)}>
+                  <label htmlFor={zoomId}>Zoom</label>
+                  <input
+                    id={zoomId}
+                    {...stylex.props(styles.zoomInput)}
+                    type="range"
+                    min="100"
+                    max="300"
+                    step="25"
+                    value={zoom}
+                    onChange={(event) => changeZoom(Number(event.currentTarget.value))}
+                  />
+                  <output {...stylex.props(styles.zoomValue)}>{zoom} %</output>
+                </div>
               </div>
             </div>
+
+            <NamedRoiShelf
+              activeRoiId={activeRoiId}
+              error={roiError}
+              errorId={roiErrorId}
+              helpId={roiHelpId}
+              inputRef={attachNameInput}
+              label={roiLabel}
+              namedRois={namedRois}
+              naming={namingRoi}
+              onApply={applyNamedRoi}
+              onAttachRoiButton={attachRoiButton}
+              onCancel={cancelNaming}
+              onLabelChange={(label) => {
+                setRoiLabel(label);
+                if (roiError) setRoiError(null);
+              }}
+              onRemove={removeNamedRoi}
+              onSave={saveNamedRoi}
+              titleId={roiTitleId}
+            />
 
             <div {...stylex.props(styles.body)}>
               <div {...stylex.props(styles.grid, gridStyle)}>

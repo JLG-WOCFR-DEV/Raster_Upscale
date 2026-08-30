@@ -319,6 +319,29 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
     .poll(() => secondViewport.evaluate((element) => element.scrollLeft))
     .toBeGreaterThan(40);
 
+  const namedZoneLeft = await firstViewport.evaluate((element) => element.scrollLeft);
+  await dialog.getByRole("button", { name: "Nommer la zone actuelle" }).click();
+  const zoneName = dialog.getByRole("textbox", { name: "Nom de la zone" });
+  await expect(zoneName).toBeFocused();
+  await zoneName.fill("Texte fin");
+  await dialog.getByRole("button", { name: "Enregistrer la zone" }).click();
+  const namedZone = dialog.getByRole("button", {
+    name: "Afficher la zone Texte fin, zoom 200 %",
+  });
+  await expect(namedZone).toBeVisible();
+  await firstViewport.evaluate((element) => {
+    element.scrollLeft = 0;
+    element.scrollTop = 0;
+  });
+  await expect.poll(() => firstViewport.evaluate((element) => element.scrollLeft)).toBe(0);
+  await namedZone.click();
+  await expect
+    .poll(() => firstViewport.evaluate((element) => element.scrollLeft))
+    .toBeGreaterThan(namedZoneLeft - 3);
+  await expect
+    .poll(() => secondViewport.evaluate((element) => element.scrollLeft))
+    .toBeGreaterThan(namedZoneLeft - 3);
+
   const scrollBeforeProtectedSpace = await firstViewport.evaluate((element) => element.scrollLeft);
   await zoom.focus();
   await page.keyboard.press("Space");
@@ -349,10 +372,15 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
   const reopen = page.getByRole("button", { name: "Rouvrir la comparaison" });
   await reopen.click();
   await expect(dialog).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "Afficher la zone Texte fin, zoom 200 %" }),
+  ).toBeVisible();
   await expect(dialog.getByText("Axes bruts enregistrés · 2")).toHaveCount(2);
   await dialog.getByText("Axes bruts enregistrés · 2").first().click();
   await expect(dialog.getByText("reference_psnr_db").first()).toBeVisible();
   await expect(dialog.getByText(/sans score global/)).toBeVisible();
+  await dialog.getByRole("button", { name: "Supprimer la zone Texte fin" }).click();
+  await expect(dialog.getByText("Texte fin", { exact: true })).toBeHidden();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(page.getByRole("button", { name: "Comparer les 2 versions" })).toBeFocused();

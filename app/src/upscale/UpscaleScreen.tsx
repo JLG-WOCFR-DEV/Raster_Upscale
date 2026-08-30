@@ -582,12 +582,14 @@ export function UpscaleScreen({ workspaceMode }: { workspaceMode: WorkspaceMode 
   const [session, setSession] = useState<UpscaleSession>({ status: "empty" });
   const {
     closeComparison,
+    comparisonRois,
     comparisonTrigger,
     forgetStoredComparison,
     openComparison,
     rememberVariant,
     resetVariants,
     restoreVariants,
+    saveComparisonRois,
     storedComparison,
     variants,
   } = useVariantComparison();
@@ -838,7 +840,9 @@ export function UpscaleScreen({ workspaceMode }: { workspaceMode: WorkspaceMode 
         key={
           comparisonTrigger ? variants.map(({ result: item }) => item.runId).join(":") : "closed"
         }
+        namedRois={comparisonRois}
         onClose={closeComparison}
+        onNamedRoisChange={saveComparisonRois}
         portalContainer={dialogPortal}
         sourceFileName={source?.image.fileName ?? "image"}
         trigger={comparisonTrigger}

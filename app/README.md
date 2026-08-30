@@ -11,7 +11,8 @@ annonce son nom et ses dimensions, livre en PNG/JPEG/WebP/TIFF, affiche l’avan
 le journal de preuve. Jusqu’à quatre versions successives de la source active restent disponibles
 dans un index local : une grille compare leurs sorties sur la même zone relative avec zoom et pan
 synchronisés, par glisser direct ou `Espace + glisser` comme dans les outils d’image de macOS,
-tout en gardant moteur, profil, dimensions et runtime visibles par version. Après
+avec jusqu’à huit zones nommées qui rappellent leur centre relatif et leur zoom, tout en gardant
+moteur, profil, dimensions et runtime visibles par version. Après
 redémarrage, l’écran relit chaque dossier de preuve, vérifie les empreintes de la source et du
 livrable, puis rouvre directement le comparateur. En mode `Lab`, chaque panneau peut déplier les
 axes qualité scalaires enregistrés ; ils restent séparés et ne deviennent jamais un score global. Trois
@@ -36,7 +37,8 @@ dimensions, le préflight compare un plancher de trois surfaces RGBA à la mémo
 précise que modèle MLX, caches Metal et autres apps restent hors calcul. Pour une file, cette
 projection porte sur la plus grande image puisque le traitement est séquentiel. Aucun service
 réseau n’est contacté. Les fichiers, preuves et le raccourci vers le dernier groupe de versions
-restent locaux. Oublier ce raccourci ne supprime aucun livrable ni aucune preuve.
+restent locaux. Les zones nommées sont des repères d’interface associés à ce raccourci ; elles ne
+modifient jamais les images ni les preuves. Oublier ce raccourci ne supprime aucun livrable ni aucune preuve.
 
 ## Prérequis macOS
 
