@@ -9,7 +9,7 @@ import { batchProjection } from "./batchProjection";
 import { moveBatchImage } from "./batchOrder";
 import { BatchQueuePane } from "./BatchQueuePane";
 import { BatchQueueSidebar } from "./BatchQueueSidebar";
-import { progressPercentage, progressPhase } from "./format";
+import { formatFrenchCount, progressPercentage, progressPhase } from "./format";
 import {
   cancelUpscale,
   chooseBatchDirectory,
@@ -89,10 +89,16 @@ function useBatchQueuePresentation({
   }, [result]);
   const summary = useMemo(() => {
     if (!result) return null;
-    if (result.status === "succeeded") return `${result.succeeded} image(s) terminée(s)`;
-    if (result.status === "paused") return `En pause · ${remaining} image(s) à reprendre`;
-    if (result.status === "interrupted") return `Interrompue · ${remaining} image(s) à reprendre`;
-    return `${result.succeeded} terminée(s) · ${result.failed} échec(s)`;
+    if (result.status === "succeeded") {
+      return formatFrenchCount(result.succeeded, "image terminée", "images terminées");
+    }
+    if (result.status === "paused") {
+      return `En pause · ${formatFrenchCount(remaining, "image", "images")} à reprendre`;
+    }
+    if (result.status === "interrupted") {
+      return `Interrompue · ${formatFrenchCount(remaining, "image", "images")} à reprendre`;
+    }
+    return `${formatFrenchCount(result.succeeded, "terminée", "terminées")} · ${formatFrenchCount(result.failed, "échec", "échecs")}`;
   }, [remaining, result]);
   return {
     activeItem: currentItemId(progress?.message ?? null),
@@ -160,6 +166,10 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
     rememberDimensions,
     addNativePaths,
     addBrowserFiles,
+    preparationProgress,
+    preparationReport,
+    clearPreparationReport,
+    retryPreparationIssues,
   } = useBatchImageSelection({
     tauri,
     busy,
@@ -350,6 +360,8 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
           percent={percent}
           phase={phase}
           activeItem={activeItem}
+          preparationProgress={preparationProgress}
+          preparationReport={preparationReport}
           onOpenBatch={() => void openBatch()}
           onChooseImages={() => void chooseImages()}
           onPause={() => void pause()}
@@ -357,6 +369,8 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
           onDraggingChange={setDragging}
           onBrowserFiles={addBrowserFiles}
           onRememberDimensions={rememberDimensions}
+          onDismissPreparationReport={clearPreparationReport}
+          onRetryPreparation={() => void retryPreparationIssues()}
           onRemoveImage={(path) =>
             setImages((current) => current.filter((entry) => entry.path !== path))
           }

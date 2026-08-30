@@ -5,6 +5,7 @@ import {
   fileName,
   formatBytes,
   formatDuration,
+  formatFrenchCount,
   formatProgressDuration,
   outputFileName,
   progressPercentage,
@@ -22,6 +23,8 @@ describe("upscale presentation helpers", () => {
     expect(formatBytes(1_572_864)).toBe("1.5 Mo");
     expect(formatBytes(2 * 1_024 ** 3)).toBe("2.0 Go");
     expect(formatDuration(1_240)).toBe("1.2 s");
+    expect(formatFrenchCount(1, "image", "images")).toBe("1 image");
+    expect(formatFrenchCount(5, "image", "images")).toBe("5 images");
     expect(fileName("/tmp/run/artifacts/output.png")).toBe("output.png");
   });
 

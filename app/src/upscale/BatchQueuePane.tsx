@@ -3,6 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import {
   ArrowDown,
   ArrowUp,
+  AlertTriangle,
   Check,
   CircleStop,
   Clock3,
@@ -21,8 +22,9 @@ import { useState, type RefObject } from "react";
 import { ActivitySpinner } from "../ActivitySpinner";
 import { BatchComparisonDialog, type BatchComparisonSelection } from "./BatchComparisonDialog";
 import { batchQueueStyles as styles } from "./batchQueueStyles";
-import { formatBytes } from "./format";
+import { formatBytes, formatFrenchCount } from "./format";
 import { localImageUrl } from "./io";
+import type { BatchPreparationProgress, BatchPreparationReport } from "./useBatchImageSelection";
 import type { QueueState } from "./useBatchRunRequest";
 import type {
   PreparedImage,
@@ -162,6 +164,70 @@ function QueueItemRow({
   );
 }
 
+function issueName(path: string): string {
+  return path.split(/[\\/]/).at(-1) ?? path;
+}
+
+function BatchPreparationNotice({
+  busy,
+  report,
+  onDismiss,
+  onRetry,
+}: {
+  busy: boolean;
+  report: BatchPreparationReport;
+  onDismiss: () => void;
+  onRetry: () => void;
+}) {
+  const retryable = report.issues.filter(({ kind }) => kind === "prepare").length;
+  const visibleIssues = report.issues.slice(0, 3);
+  return (
+    <section {...stylex.props(styles.partialNotice)} aria-live="polite">
+      <AlertTriangle {...stylex.props(styles.partialIcon)} aria-hidden="true" size={17} />
+      <div {...stylex.props(styles.partialCopy)}>
+        <strong {...stylex.props(styles.partialTitle)}>
+          {report.acceptedCount
+            ? `${formatFrenchCount(report.acceptedCount, "image ajoutée", "images ajoutées")} · ${formatFrenchCount(report.issues.length, "ignorée", "ignorées")}`
+            : formatFrenchCount(report.issues.length, "image non ajoutée", "images non ajoutées")}
+        </strong>
+        <span {...stylex.props(styles.partialDetail)}>
+          Les fichiers valides restent dans la file d’attente. Seuls les éléments ci-dessous
+          demandent une action.
+        </span>
+        <ul {...stylex.props(styles.partialList)}>
+          {visibleIssues.map((issue) => (
+            <li key={`${issue.kind}:${issue.path}`}>
+              <strong>{issueName(issue.path)}</strong> · {issue.message}
+            </li>
+          ))}
+        </ul>
+        {report.issues.length > visibleIssues.length ? (
+          <span {...stylex.props(styles.partialMore)}>
+            +{" "}
+            {formatFrenchCount(
+              report.issues.length - visibleIssues.length,
+              "autre fichier",
+              "autres fichiers",
+            )}
+          </span>
+        ) : null}
+      </div>
+      <span {...stylex.props(styles.partialActions)}>
+        {retryable ? (
+          <Button {...stylex.props(styles.noticeButton)} disabled={busy} onClick={onRetry}>
+            <RotateCcw aria-hidden="true" size={14} />
+            Réessayer {formatFrenchCount(retryable, "fichier", "fichiers")}
+          </Button>
+        ) : null}
+        <Button {...stylex.props(styles.noticeButton)} disabled={busy} onClick={onDismiss}>
+          <X aria-hidden="true" size={14} />
+          Masquer
+        </Button>
+      </span>
+    </section>
+  );
+}
+
 export function BatchQueuePane({
   state,
   busy,
@@ -175,6 +241,8 @@ export function BatchQueuePane({
   percent,
   phase,
   activeItem,
+  preparationProgress,
+  preparationReport,
   onOpenBatch,
   onChooseImages,
   onPause,
@@ -182,10 +250,12 @@ export function BatchQueuePane({
   onDraggingChange,
   onBrowserFiles,
   onRememberDimensions,
+  onDismissPreparationReport,
   onRemoveImage,
   onMoveImage,
   onReveal,
   onRetry,
+  onRetryPreparation,
   portalContainer,
 }: {
   state: QueueState;
@@ -200,6 +270,8 @@ export function BatchQueuePane({
   percent: number | null;
   phase: { label: string; detail: string };
   activeItem: string | null;
+  preparationProgress: BatchPreparationProgress | null;
+  preparationReport: BatchPreparationReport | null;
   onOpenBatch: () => void;
   onChooseImages: () => void;
   onPause: () => void;
@@ -207,10 +279,12 @@ export function BatchQueuePane({
   onDraggingChange: (dragging: boolean) => void;
   onBrowserFiles: (files: FileList | null) => void;
   onRememberDimensions: (path: string, width: number, height: number) => void;
+  onDismissPreparationReport: () => void;
   onRemoveImage: (path: string) => void;
   onMoveImage: (path: string, direction: "up" | "down") => void;
   onReveal: (path: string) => void;
   onRetry: (itemId: string) => void;
+  onRetryPreparation: () => void;
   portalContainer: RefObject<HTMLDivElement | null>;
 }) {
   const [comparison, setComparison] = useState<BatchComparisonSelection | null>(null);
@@ -224,7 +298,7 @@ export function BatchQueuePane({
             {result
               ? summary
               : images.length
-                ? `${images.length} image(s) dans la file d’attente`
+                ? `${formatFrenchCount(images.length, "image", "images")} dans la file d’attente`
                 : "Nouvelle file"}
           </h2>
         </div>
@@ -309,9 +383,20 @@ export function BatchQueuePane({
             Lecture locale en cours
           </span>
           <span {...stylex.props(styles.progressDetail)}>
-            Préparation des images ou ouverture de la file enregistrée.
+            {preparationProgress
+              ? `Préparation bornée · ${preparationProgress.completed}/${preparationProgress.total} fichiers lus · 4 lectures maximum en parallèle.`
+              : "Préparation des images ou ouverture de la file enregistrée."}
           </span>
         </output>
+      ) : null}
+
+      {state === "idle" && preparationReport ? (
+        <BatchPreparationNotice
+          busy={busy}
+          onDismiss={onDismissPreparationReport}
+          onRetry={onRetryPreparation}
+          report={preparationReport}
+        />
       ) : null}
 
       {!result && images.length === 0 ? (
@@ -336,7 +421,13 @@ export function BatchQueuePane({
           <span {...stylex.props(styles.dropGlyph)}>
             {state === "preparing" ? <ActivitySpinner size={26} /> : <FileImage size={26} />}
           </span>
-          <strong>{dragging ? "Relâche les images ici" : "Dépose plusieurs images"}</strong>
+          <strong>
+            {preparationProgress
+              ? `Préparation ${preparationProgress.completed}/${preparationProgress.total}`
+              : dragging
+                ? "Relâche les images ici"
+                : "Dépose plusieurs images"}
+          </strong>
           <span>Une seule session de moteur, des résultats enregistrés image par image.</span>
           <span {...stylex.props(styles.dropAction)}>Choisir des images</span>
         </button>

@@ -14,7 +14,9 @@ axes scalaires enregistrés sans score global. Un mode `Différences` affiche l�
 contre la version 1, sans le transformer en métrique, et exporte la zone visible en PNG légendé via
 le dialogue natif macOS. Les sorties dépassant 3 072 px de côté utilisent dans cette grille une
 copie PNG éphémère et bornée ; le cache local ne modifie ni le livrable ni ses preuves. Une file
-d’attente multi-image reprenable s’appuie sur les mêmes preuves. Le Lab peut aussi exporter, via
+d’attente multi-image reprenable s’appuie sur les mêmes preuves. Son admission est bornée à 200
+images et quatre lectures locales simultanées ; elle conserve les fichiers valides et détaille les
+rejets individuellement. Le Lab peut aussi exporter, via
 la feuille macOS, un diagnostic support `support-safe-v1` limité aux versions sûres, à la plateforme,
 à la mémoire unifiée et aux états codifiés des moteurs. Images, chemins, identité de la machine,
 variables d’environnement, secrets, poids et détails libres restent exclus ; aucun envoi n’a lieu.

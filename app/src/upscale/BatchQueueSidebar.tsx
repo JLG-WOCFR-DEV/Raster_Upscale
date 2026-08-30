@@ -7,7 +7,7 @@ import type { WorkspaceMode } from "../workspaceMode";
 import type { BatchProjection } from "./batchProjection";
 import { formatMegapixels } from "./batchProjection";
 import { batchQueueStyles as styles } from "./batchQueueStyles";
-import { fileName, formatBytes, formatDuration } from "./format";
+import { fileName, formatBytes, formatDuration, formatFrenchCount } from "./format";
 import { presetLabelForRecipe, type UpscalePresetId } from "./presets";
 import { RecipePortability } from "./RecipePortability";
 import { ResourcePreflight } from "./ResourcePreflight";
@@ -245,7 +245,7 @@ export function BatchQueueSidebar({
               {busy ? <ActivitySpinner size={16} /> : <Play aria-hidden="true" size={16} />}
               {busy
                 ? "Opération en cours…"
-                : `Lancer ${images.length ? `${images.length} image(s)` : "la file"}`}
+                : `Lancer ${images.length ? formatFrenchCount(images.length, "image", "images") : "la file"}`}
             </Button>
             {!canRun && disabledReason ? (
               <p {...stylex.props(styles.disabledReason)}>{disabledReason}</p>
@@ -298,7 +298,9 @@ export function BatchQueueSidebar({
             {remaining ? (
               <Button {...stylex.props(styles.primaryButton)} onClick={onResume} disabled={busy}>
                 {busy ? <ActivitySpinner size={16} /> : <RotateCcw aria-hidden="true" size={16} />}
-                {busy ? "Reprise en cours…" : `Reprendre ${remaining} image(s)`}
+                {busy
+                  ? "Reprise en cours…"
+                  : `Reprendre ${formatFrenchCount(remaining, "image", "images")}`}
               </Button>
             ) : null}
             <Button

@@ -21,7 +21,7 @@ Within 30 seconds, the user can drop or choose an image, select 2× or 4×, choo
 
 ## 5. Out of scope
 
-- Does not install models or accept licences.
+- Does not download models implicitly or accept a licence without explicit local confirmation.
 - Does not recommend an engine or collapse evidence into a global score.
 - Does not compare RTX and Mac performance.
 - Does not use network services or telemetry.
@@ -36,3 +36,4 @@ Within 30 seconds, the user can drop or choose an image, select 2× or 4×, choo
 - **2026-08-29** — Memory preflight states a measurable floor, never a guessed engine peak. *Why:* macOS unified memory, MLX model residency and Metal caches cannot be equated with NVIDIA VRAM; the UI may compare three RGBA surfaces with the current Mac capacity while naming everything excluded.
 - **2026-08-30** — Use « file d’attente » in all French-facing copy, never « queue ». *Why:* « file d’attente » is the neutral and idiomatic French term, while « queue » carries unwanted connotations.
 - **2026-08-30** — Every image comparator must expose direct drag-to-pan and Photoshop-style `Space + drag`, with a visible hint. *Why:* zoom without a discoverable spatial navigation gesture makes close inspection feel incomplete.
+- **2026-08-30** — Batch intake is capped at 200 images and four concurrent local inspections. *Why:* large drops must remain deterministic and responsive; valid images stay available when individual files fail, with exact per-file feedback and targeted retry.

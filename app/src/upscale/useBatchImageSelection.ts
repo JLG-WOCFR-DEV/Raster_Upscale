@@ -2,9 +2,31 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { useCallback, useEffect, useState } from "react";
 
 import { prepareImage } from "./io";
+import {
+  MAX_BATCH_IMAGES,
+  prepareBatchImagePaths,
+  uniqueBatchCandidates,
+  type BatchPreparationIssue,
+} from "./batchPreparation";
 import type { PreparedImage } from "./types";
 
-const MAX_BATCH_IMAGES = 200;
+export interface BatchPreparationProgress {
+  completed: number;
+  total: number;
+}
+
+export interface BatchPreparationReport {
+  acceptedCount: number;
+  issues: BatchPreparationIssue[];
+}
+
+function retryablePaths(report: BatchPreparationReport | null): string[] {
+  const paths: string[] = [];
+  for (const issue of report?.issues ?? []) {
+    if (issue.kind === "prepare") paths.push(issue.path);
+  }
+  return paths;
+}
 
 function selectionError(reason: unknown): string {
   if (reason instanceof Error) return reason.message;
@@ -27,6 +49,10 @@ export function useBatchImageSelection({
 }) {
   const [images, setImages] = useState<PreparedImage[]>([]);
   const [dragging, setDragging] = useState(false);
+  const [preparationProgress, setPreparationProgress] = useState<BatchPreparationProgress | null>(
+    null,
+  );
+  const [preparationReport, setPreparationReport] = useState<BatchPreparationReport | null>(null);
 
   const rememberDimensions = useCallback((path: string, width: number, height: number) => {
     if (!width || !height) return;
@@ -44,23 +70,41 @@ export function useBatchImageSelection({
       if (!paths.length) return;
       onPreparingChange(true);
       onError(null);
+      setPreparationReport(null);
       try {
         const existing = new Set(images.map((image) => image.path));
-        const candidates = paths.filter((path) => !existing.has(path));
-        if (images.length + candidates.length > MAX_BATCH_IMAGES) {
-          throw new Error(`La file d’attente accepte au maximum ${MAX_BATCH_IMAGES} images.`);
-        }
-        const prepared = await Promise.allSettled(candidates.map((path) => prepareImage(path)));
-        const accepted = prepared.flatMap((entry) =>
-          entry.status === "fulfilled" ? [entry.value] : [],
+        const { candidates, overflow } = uniqueBatchCandidates(
+          paths,
+          existing,
+          MAX_BATCH_IMAGES - images.length,
         );
-        const rejected = prepared.length - accepted.length;
-        setImages((current) => [...current, ...accepted]);
-        onResetResult();
-        if (rejected) onError(`${rejected} élément(s) ignoré(s) : format ou fichier non reconnu.`);
+        setPreparationProgress(
+          candidates.length ? { completed: 0, total: candidates.length } : null,
+        );
+        const prepared = await prepareBatchImagePaths(
+          candidates,
+          prepareImage,
+          (completed, total) => setPreparationProgress({ completed, total }),
+        );
+        const issues: BatchPreparationIssue[] = [
+          ...prepared.issues,
+          ...overflow.map((path) => ({
+            kind: "limit" as const,
+            message: `Limite de ${MAX_BATCH_IMAGES} images atteinte.`,
+            path,
+          })),
+        ];
+        if (prepared.accepted.length) {
+          setImages((current) => [...current, ...prepared.accepted]);
+          onResetResult();
+        }
+        setPreparationReport(
+          issues.length ? { acceptedCount: prepared.accepted.length, issues } : null,
+        );
       } catch (reason) {
         onError(selectionError(reason));
       } finally {
+        setPreparationProgress(null);
         onPreparingChange(false);
       }
     },
@@ -78,9 +122,20 @@ export function useBatchImageSelection({
       }));
       setImages(next);
       onResetResult();
-      onError(null);
+      setPreparationReport(null);
+      onError(
+        files.length > MAX_BATCH_IMAGES
+          ? `Seules les ${MAX_BATCH_IMAGES} premières images ont été ajoutées.`
+          : null,
+      );
     },
     [onError, onResetResult],
+  );
+
+  const clearPreparationReport = useCallback(() => setPreparationReport(null), []);
+  const retryPreparationIssues = useCallback(
+    () => addNativePaths(retryablePaths(preparationReport)),
+    [addNativePaths, preparationReport],
   );
 
   useEffect(() => {
@@ -115,5 +170,9 @@ export function useBatchImageSelection({
     rememberDimensions,
     addNativePaths,
     addBrowserFiles,
+    preparationProgress,
+    preparationReport,
+    clearPreparationReport,
+    retryPreparationIssues,
   };
 }

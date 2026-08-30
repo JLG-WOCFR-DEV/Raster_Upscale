@@ -1230,6 +1230,106 @@ test("persists the workspace depth across local processing screens", async ({ pa
   );
 });
 
+test("keeps valid images when a bounded local queue preparation is partial", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.localStorage.setItem("raster-upscale:first-run-guide:v1", "completed");
+    const paths = [
+      "/mock/01.png",
+      "/mock/02.png",
+      "/mock/03.png",
+      "/mock/broken.png",
+      "/mock/05.png",
+      "/mock/06.png",
+    ];
+    let activePreparations = 0;
+    let peakPreparations = 0;
+    let brokenAttempts = 0;
+    Object.defineProperty(window, "__TAURI_INTERNALS__", {
+      configurable: true,
+      value: {
+        metadata: {
+          currentWindow: { label: "main" },
+          currentWebview: { label: "main" },
+        },
+        convertFileSrc: (path: string) => path,
+        transformCallback: () => 1,
+        unregisterCallback: () => {},
+        invoke: async (command: string, args?: { path?: string }) => {
+          if (command === "discover_latest_upscale_run") return null;
+          if (command === "plugin:event|listen") return 1;
+          if (command === "plugin:event|unlisten") return null;
+          if (command === "probe_upscale_runtime") {
+            return {
+              available: true,
+              version: "0.1.0-test",
+              interpreter: "/mock/python",
+              source: "fixture Playwright",
+              totalMemoryBytes: 16 * 1024 ** 3,
+              detail: "Runtime local simulé.",
+              engines: [
+                {
+                  engineId: "lanczos",
+                  label: "Lanczos local",
+                  available: true,
+                  experimental: false,
+                  runtimeId: "pillow-cpu",
+                  provider: "Pillow",
+                  device: "CPU",
+                  dtype: "uint8",
+                  detail: "Disponible",
+                },
+              ],
+            };
+          }
+          if (command === "plugin:dialog|open") return paths;
+          if (command === "prepare_image") {
+            const path = args?.path ?? "";
+            activePreparations += 1;
+            peakPreparations = Math.max(peakPreparations, activePreparations);
+            window.localStorage.setItem("batch-preparation:peak", String(peakPreparations));
+            await new Promise((resolve) => window.setTimeout(resolve, 350));
+            activePreparations -= 1;
+            if (path.endsWith("broken.png")) {
+              brokenAttempts += 1;
+              if (brokenAttempts === 1) throw new Error("Décodage local refusé.");
+            }
+            const fileName = path.split("/").at(-1) ?? path;
+            return {
+              path,
+              fileName,
+              extension: "png",
+              sizeBytes: 1024,
+              width: 160,
+              height: 120,
+            };
+          }
+          throw new Error(`Commande Tauri inattendue : ${command}`);
+        },
+      },
+    });
+    Object.defineProperty(window, "__TAURI_EVENT_PLUGIN_INTERNALS__", {
+      configurable: true,
+      value: { unregisterListener: () => {} },
+    });
+  });
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "File d’attente" }).click();
+  await page.getByRole("button", { name: "Ajouter" }).click();
+  await expect(page.getByText(/Préparation \d\/6/)).toBeVisible();
+  await expect(page.locator("[data-activity-spinner='true']").first()).toBeVisible();
+  await expect(page.getByText("5 images ajoutées · 1 ignorée")).toBeVisible();
+  await expect(page.getByText(/broken.png.*Décodage local refusé/)).toBeVisible();
+  await expect(page.getByText("5 images dans la file d’attente")).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("batch-preparation:peak")))
+    .toBe("4");
+
+  await page.getByRole("button", { name: "Réessayer 1 fichier" }).click();
+  await expect(page.getByText("6 images dans la file d’attente")).toBeVisible();
+  await expect(page.getByText(/images? ignorées?/)).toBeHidden();
+});
+
 test("compares a durable batch result and restores focus to its row", async ({ page }) => {
   const fixtureUrl =
     "/fixtures/evidence-root/benchmarks/macos-fixture/runs/macos-text-01/artifacts/output-preview.png";
@@ -1333,7 +1433,7 @@ test("compares a durable batch result and restores focus to its row", async ({ p
 
   await page.goto("/");
   await page.getByRole("button", { name: "File d’attente" }).click();
-  await expect(page.getByText("1 image(s) terminée(s)").first()).toBeVisible();
+  await expect(page.getByText("1 image terminée").first()).toBeVisible();
 
   const compare = page.getByRole("button", { name: "Comparer" });
   await compare.click();
