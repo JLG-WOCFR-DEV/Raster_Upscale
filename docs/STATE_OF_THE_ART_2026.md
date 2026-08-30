@@ -28,6 +28,8 @@ leurs preuves hashées et les examiner sur une zone relative synchronisée. Le m
 axes scalaires enregistrés sans fabriquer de score global ; jusqu’à huit zones nommées rappellent
 un centre relatif et son zoom sans modifier les preuves. Une différence RVB écran contre la
 version 1 et l’export PNG légendé de la zone visible sont disponibles sans modifier les preuves.
+Les grandes sorties sont décodées dans la grille depuis des copies ImageIO de 3 072 px maximum,
+mises en cache hors preuves sous un plafond de 64 fichiers et 512 Mo.
 L'écart produit se concentre désormais
 sur la livraison professionnelle et la gestion graphique des modèles.
 
@@ -146,7 +148,7 @@ choix n'est donc pas de cacher ce compromis, mais de le rendre explicite et mesu
 | --- | --- | --- | --- |
 | Intention | Presets orientés usage | Profils Fidèle, Photo et Texte / illustration résolus en recettes explicites sans fallback silencieux | Conserver le moteur réel, le domaine et l'intention dans chaque preuve. |
 | Batch | Standard dans toutes les apps matures | File d’attente locale multi-image avec réordonnancement, vignettes, projection pixels, annulation, pause sûre, reprise et retry ciblé | Durcir les très gros lots et les erreurs partielles avant 1.0. |
-| Comparaison | Wipe, side-by-side, parfois quatre candidats | Résultat, wipe et côte à côte, plus grille durable de 2–4 variantes avec zoom/pan synchronisé, zones nommées, différence RVB écran, export PNG légendé, runtime et axes scalaires du Lab | Borner le cache des aperçus volumineux sans réduire les axes à un score global. |
+| Comparaison | Wipe, side-by-side, parfois quatre candidats | Résultat, wipe et côte à côte, plus grille durable de 2–4 variantes avec zoom/pan synchronisé, zones nommées, différence RVB écran, export PNG légendé, cache ImageIO borné, runtime et axes scalaires du Lab | Préserver ce contrat sans réduire les axes à un score global. |
 | Livraison | Dimensions, PPI, formats, ICC, metadata | PNG canonique solide, dérivé produit limité | J6/J9, P3 et S5. |
 | Automation | CLI ou API déclarative | CLI riche mais sortie machine partielle | A1–A6 puis contrôleur de jobs. |
 | Modèles | Cartes, compatibilité et téléchargement | Gestionnaire headless partiel | I9, A7/A9, J8 et U5. |
@@ -158,7 +160,6 @@ choix n'est donc pas de cacher ce compromis, mais de le rendre explicite et mesu
 
 - détails avancés séparés pour fidélité pixel et reconstruction sémantique ;
 - cibles scale, dimensions, mégapixels, taille physique + PPI et restauration `1x` ;
-- cache d’aperçu borné pour les images volumineuses dans la comparaison durable ;
 - cartes modèle/runtime séparées, avec valeurs demandées et réellement appliquées ;
 - profils de benchmark fidélité, perception, tâche, risque et coût ;
 - challenge commercial importable avant tout claim comparatif.

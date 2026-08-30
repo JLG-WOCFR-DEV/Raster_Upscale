@@ -60,13 +60,16 @@ export function useComparisonExport({
           throw new Error(`La version ${index + 1} n’est pas encore prête.`);
         }
         const result = variant.result;
+        const previewPath = variant.previewPath ?? result.outputPath;
         return {
           detail: `${presetLabelForRecipe(result.engineId, result.domain)} · ${result.outputWidth} × ${result.outputHeight} px · ${fileName(result.outputPath)}`,
           differenceReference: differenceReferences.current[index] ?? null,
           differenceReferencePath:
-            mode === "differences" && index > 0 ? (variants[0]?.result.outputPath ?? null) : null,
+            mode === "differences" && index > 0
+              ? (variants[0]?.previewPath ?? variants[0]?.result.outputPath ?? null)
+              : null,
           image,
-          imagePath: result.outputPath,
+          imagePath: previewPath,
           label: comparisonPaneLabel(index, mode),
           runId: result.runId,
           viewport,

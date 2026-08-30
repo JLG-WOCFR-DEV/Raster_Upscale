@@ -619,7 +619,7 @@ this file or `docs/ROADMAP_TERRA_LUNA.md`. Week-1 hygiene started in this sessio
 <!-- roadmap-state:start -->
 Source: `docs/roadmap-state.yaml` (updated 2026-08-30).
 This table is generated. Edit the YAML, then run `python scripts/generate_roadmap_state.py`.
-Counts: done 36, partial 18, open 6, deferred 0.
+Counts: done 37, partial 17, open 6, deferred 0.
 
 
 | ID | Status | Date | Note |
@@ -681,7 +681,7 @@ Counts: done 36, partial 18, open 6, deferred 0.
 | U1 | `open` | 2026-08-20 | U0 intentionally has no Python sidecar; the persistent controller, lifecycle and crash recovery remain open. |
 | U2 | `done` | 2026-08-29 | The macOS shell runs local 2x/4x Lanczos and optional experimental MLX with explicit content profiles, resolved engine/recipe visibility, durable recipe domain, explicit destination, progress, cancel and reduced-motion-aware activity feedback. Runtime probing is shared and bounded; the local diagnostic exposes Python, unified memory and per-engine status with retry. A skippable first-run guide and a keyboard-accessible, locally persisted Simple/Lab depth shared by upscale and queue complete the surface. |
 | U3 | `partial` | 2026-08-30 | The local multi-image queue adds accessible pre-run reorder, scoped previews, geometric workload projection and a Mac resource floor based on its largest sequential item; model and Metal-cache peak are explicitly excluded. It supports cancel, durable pause at the next item boundary, restart recovery, resume and targeted retry with one bounded model session. Large-batch and partial-error hardening remain open. |
-| U4 | `partial` | 2026-08-30 | The macOS app provides result, wipe and side-by-side views with synchronized zoom/pan for a single upscale and every durable successful batch item. Its durable two-to-four candidate grid restores hash-verified previews, raw Lab axes and up to eight local named regions storing relative center plus zoom. It displays screen RGB differences against version one and exports the visible crops as a provenance-labelled PNG through a bounded native save path without changing evidence. Bounded preview caching for large images remains open. |
+| U4 | `done` | 2026-08-30 | The macOS app provides result, wipe and side-by-side views with synchronized zoom/pan for a single upscale and every durable successful batch item. Its durable two-to-four candidate grid restores hash-verified previews, raw Lab axes and up to eight local named regions storing relative center plus zoom. It displays screen RGB differences against version one, exports the visible crops as a provenance-labelled PNG and prepares hash-keyed ImageIO previews capped at 3072 px. The ephemeral cache stays outside evidence, rejects silent full-size fallback, and is bounded to 64 files and 512 MiB. |
 | U5 | `open` | 2026-08-13 | Headless manager only. |
 | U6 | `partial` | 2026-08-20 | U0 provides read-only local history and evidence inspection; recipes, exports and diagnostics remain open. |
 <!-- roadmap-state:end -->

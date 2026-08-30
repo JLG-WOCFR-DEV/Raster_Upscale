@@ -75,7 +75,7 @@ Légende : **oui** = utilisable dans l’app ; **partiel** = fondation présente
 | Metadata/ICC/alpha | Adobe, ON1, Upscayl | **partiel** | P1 : politique visible alimentée par le contrat de delivery existant. |
 | Dimensions, long edge, MP, PPI | Topaz, ON1 | **partiel** | Dimensions et MP prévus sont visibles ; long edge et PPI restent P1 en divulgation progressive. |
 | Historique qui rouvre/rejoue un run | Krea, Lightroom | **partiel** | P1 : lier automatiquement résultat, journal et action « Rejouer ». |
-| Comparaison de 2–4 versions/moteurs | Topaz | **oui, durable** | Deux à quatre sorties gardent un ROI relatif, le zoom/pan synchronisé et leur runtime. Le déplacement se fait par glisser direct ou `Espace + glisser`, avec une aide visible. Jusqu’à huit zones nommées rappellent leur centre relatif et leur zoom après redémarrage. Le mode Différences montre l’écart RVB écran contre la version 1 et exporte les crops visibles en PNG légendé via la feuille macOS. Les preuves et empreintes sont revérifiées avant réouverture. Le Lab expose les axes scalaires séparés ; ce n’est jamais une comparaison de performances Mac/RTX. |
+| Comparaison de 2–4 versions/moteurs | Topaz | **oui, durable** | Deux à quatre sorties gardent un ROI relatif, le zoom/pan synchronisé et leur runtime. Le déplacement se fait par glisser direct ou `Espace + glisser`, avec une aide visible. Jusqu’à huit zones nommées rappellent leur centre relatif et leur zoom après redémarrage. Le mode Différences montre l’écart RVB écran contre la version 1 et exporte les crops visibles en PNG légendé via la feuille macOS. Au-delà de 3 072 px, la grille utilise une copie ImageIO éphémère ; attente, échec/retry, plafond de 64 fichiers et 512 Mo restent explicites, hors preuves. Les preuves et empreintes sont revérifiées avant réouverture. Le Lab expose les axes scalaires séparés ; ce n’est jamais une comparaison de performances Mac/RTX. |
 | Face recovery opt-in | Topaz, ON1 | **non** | P2 après métrique identité et avertissement d’invention. |
 | Fidèle vs créatif explicite | Magnific | **oui** | `Photo` annonce `creative-experimental` et reste indisponible tant que le moteur MLX vérifié manque ; les deux autres profils restent fidèles. |
 | Presets print/soft proof | ON1 | **non** | Après 1.0 ; ne pas transformer l’app en suite d’impression. |
@@ -174,7 +174,7 @@ recette ; le sélecteur supporte Tab, les flèches et Espace grâce au groupe de
    zone relative commune, avec zoom/pan synchronisé, profil, dimensions, runtime et axes scalaires
    par sortie. Les preuves et empreintes sont revérifiées avant réouverture. Jusqu’à huit zones
    nommées locales conservent un centre relatif et un zoom. La différence RVB écran contre la
-   version 1 et l’export PNG légendé de la vue visible sont acquis ; le cache d’aperçu borné reste P2.
+   version 1, l’export PNG légendé de la vue visible et le cache d’aperçus ImageIO borné sont acquis.
 2. Presets de destination enregistrables et raccourcis clavier macOS.
 3. Face recovery seulement après gate identité/hallucination.
 4. Cartes modèles/runtime avec provenance, licence, mémoire attendue et device réellement résolu.

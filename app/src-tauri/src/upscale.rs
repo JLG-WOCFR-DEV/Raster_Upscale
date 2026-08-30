@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::env;
 #[cfg(target_os = "macos")]
 use std::ffi::CString;
@@ -24,6 +24,10 @@ const MAX_BATCH_IMAGES: usize = 200;
 const RUNTIME_PROBE_TIMEOUT: Duration = Duration::from_secs(20);
 const MAX_COMPARISON_EXPORT_BYTES: usize = 48 * 1024 * 1024;
 const MAX_COMPARISON_IMAGE_BYTES: u64 = 64 * 1024 * 1024;
+const MAX_COMPARISON_PREVIEW_EDGE: u32 = 3_072;
+const MAX_COMPARISON_PREVIEW_BYTES: u64 = 96 * 1024 * 1024;
+const MAX_COMPARISON_PREVIEW_CACHE_BYTES: u64 = 512 * 1024 * 1024;
+const MAX_COMPARISON_PREVIEW_FILES: usize = 64;
 const PNG_SIGNATURE: &[u8; 8] = b"\x89PNG\r\n\x1a\n";
 
 #[derive(Debug, Default)]
@@ -277,6 +281,19 @@ pub struct UpscaleInspection {
     source: PreparedImage,
     output_root: String,
     result: UpscaleResponse,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ComparisonPreview {
+    source_path: String,
+    preview_path: String,
+    source_width: u32,
+    source_height: u32,
+    preview_width: u32,
+    preview_height: u32,
+    optimized: bool,
+    cache_hit: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -2389,6 +2406,343 @@ pub fn reveal_output(path: String) -> Result<(), String> {
     }
 }
 
+fn comparison_preview_cache_directory(root: &Path) -> Result<PathBuf, String> {
+    fs::create_dir_all(root)
+        .map_err(|error| format!("cache d’aperçus macOS inaccessible : {error}"))?;
+    let canonical_root = root
+        .canonicalize()
+        .map_err(|error| format!("cache macOS non résolu : {error}"))?;
+    let directory = canonical_root.join("comparison-previews-v1");
+    if let Ok(metadata) = fs::symlink_metadata(&directory) {
+        if metadata.file_type().is_symlink() {
+            return Err("le cache d’aperçus ne peut pas être un lien symbolique".into());
+        }
+        if !metadata.is_dir() {
+            return Err("le cache d’aperçus doit être un dossier".into());
+        }
+    } else {
+        fs::create_dir(&directory)
+            .map_err(|error| format!("impossible de créer le cache d’aperçus : {error}"))?;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&directory, fs::Permissions::from_mode(0o700))
+            .map_err(|error| format!("permissions du cache d’aperçus invalides : {error}"))?;
+    }
+    let canonical = directory
+        .canonicalize()
+        .map_err(|error| format!("cache d’aperçus non résolu : {error}"))?;
+    if !canonical.starts_with(&canonical_root) {
+        return Err("le cache d’aperçus sort du dossier local autorisé".into());
+    }
+    Ok(canonical)
+}
+
+#[cfg(target_os = "macos")]
+fn sips_image_dimensions(path: &Path) -> Result<(u32, u32), String> {
+    let output = Command::new("/usr/bin/sips")
+        .args(["-g", "pixelWidth", "-g", "pixelHeight"])
+        .arg(path)
+        .output()
+        .map_err(|error| format!("ImageIO macOS inaccessible : {error}"))?;
+    if !output.status.success() {
+        return Err(format!(
+            "dimensions de l’aperçu illisibles : {}",
+            bounded_text(&output.stderr)
+        ));
+    }
+    let text = String::from_utf8_lossy(&output.stdout);
+    let mut width = None;
+    let mut height = None;
+    for line in text.lines().map(str::trim) {
+        if let Some(value) = line.strip_prefix("pixelWidth:") {
+            width = value.trim().parse::<u32>().ok();
+        }
+        if let Some(value) = line.strip_prefix("pixelHeight:") {
+            height = value.trim().parse::<u32>().ok();
+        }
+    }
+    match (width, height) {
+        (Some(width), Some(height)) if width > 0 && height > 0 => Ok((width, height)),
+        _ => Err("ImageIO macOS n’a pas renvoyé de dimensions exploitables".into()),
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn sips_image_dimensions(_: &Path) -> Result<(u32, u32), String> {
+    Err("les aperçus bornés sont disponibles sur macOS".into())
+}
+
+fn comparison_preview_key(path: &Path, metadata: &fs::Metadata) -> Result<String, String> {
+    let modified = metadata
+        .modified()
+        .map_err(|error| format!("date de l’image comparative inaccessible : {error}"))?
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|_| "date de l’image comparative invalide".to_string())?;
+    let mut digest = Sha256::new();
+    digest.update(b"comparison-preview-v1\0");
+    digest.update(path.to_string_lossy().as_bytes());
+    digest.update(metadata.len().to_le_bytes());
+    digest.update(modified.as_nanos().to_le_bytes());
+    digest.update(MAX_COMPARISON_PREVIEW_EDGE.to_le_bytes());
+    Ok(hex::encode(digest.finalize()))
+}
+
+fn valid_cached_comparison_preview(path: &Path) -> Result<Option<(u32, u32)>, String> {
+    let metadata = match fs::symlink_metadata(path) {
+        Ok(metadata) => metadata,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(format!("cache d’aperçu inaccessible : {error}")),
+    };
+    if metadata.file_type().is_symlink() {
+        return Err("un aperçu en cache ne peut pas être un lien symbolique".into());
+    }
+    if !metadata.is_file() || metadata.len() > MAX_COMPARISON_PREVIEW_BYTES {
+        fs::remove_file(path).map_err(|error| {
+            format!("aperçu en cache invalide impossible à remplacer : {error}")
+        })?;
+        return Ok(None);
+    }
+    match sips_image_dimensions(path) {
+        Ok((width, height))
+            if width > 0
+                && height > 0
+                && width <= MAX_COMPARISON_PREVIEW_EDGE
+                && height <= MAX_COMPARISON_PREVIEW_EDGE =>
+        {
+            Ok(Some((width, height)))
+        }
+        _ => {
+            fs::remove_file(path).map_err(|error| {
+                format!("aperçu en cache illisible impossible à remplacer : {error}")
+            })?;
+            Ok(None)
+        }
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn generate_comparison_preview(source: &Path, destination: &Path) -> Result<(u32, u32), String> {
+    let nonce = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|_| "horloge locale invalide".to_string())?
+        .as_nanos();
+    let temporary = destination.with_file_name(format!(
+        ".raster-upscale-preview-{}-{nonce}.tmp.png",
+        std::process::id()
+    ));
+    let output = Command::new("/usr/bin/sips")
+        .args([
+            "--resampleHeightWidthMax",
+            &MAX_COMPARISON_PREVIEW_EDGE.to_string(),
+            "--setProperty",
+            "format",
+            "png",
+        ])
+        .arg(source)
+        .arg("--out")
+        .arg(&temporary)
+        .output()
+        .map_err(|error| format!("préparation ImageIO macOS impossible : {error}"))?;
+    if !output.status.success() {
+        let _ = fs::remove_file(&temporary);
+        return Err(format!(
+            "préparation de l’aperçu interrompue : {}",
+            bounded_text(&output.stderr)
+        ));
+    }
+    let metadata = fs::symlink_metadata(&temporary)
+        .map_err(|error| format!("aperçu macOS créé mais inaccessible : {error}"))?;
+    if !metadata.is_file()
+        || metadata.file_type().is_symlink()
+        || metadata.len() > MAX_COMPARISON_PREVIEW_BYTES
+    {
+        let _ = fs::remove_file(&temporary);
+        return Err("l’aperçu macOS créé est invalide ou dépasse 96 Mo".into());
+    }
+    let dimensions = match sips_image_dimensions(&temporary) {
+        Ok(dimensions) => dimensions,
+        Err(error) => {
+            let _ = fs::remove_file(&temporary);
+            return Err(error);
+        }
+    };
+    if dimensions.0 > MAX_COMPARISON_PREVIEW_EDGE || dimensions.1 > MAX_COMPARISON_PREVIEW_EDGE {
+        let _ = fs::remove_file(&temporary);
+        return Err("ImageIO macOS n’a pas respecté la limite d’aperçu".into());
+    }
+    if destination.exists() {
+        let _ = fs::remove_file(&temporary);
+        return valid_cached_comparison_preview(destination)?
+            .ok_or_else(|| "aperçu concurrent absent après sa création".to_string());
+    } else {
+        if let Err(error) = fs::rename(&temporary, destination) {
+            let _ = fs::remove_file(&temporary);
+            return Err(format!("impossible de finaliser l’aperçu local : {error}"));
+        }
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(destination, fs::Permissions::from_mode(0o600))
+            .map_err(|error| format!("permissions de l’aperçu local invalides : {error}"))?;
+    }
+    Ok(dimensions)
+}
+
+#[cfg(not(target_os = "macos"))]
+fn generate_comparison_preview(_: &Path, _: &Path) -> Result<(u32, u32), String> {
+    Err("les aperçus bornés sont disponibles sur macOS".into())
+}
+
+fn prepare_comparison_preview_at(
+    source: &Path,
+    cache_directory: &Path,
+) -> Result<ComparisonPreview, String> {
+    let metadata = fs::metadata(source)
+        .map_err(|error| format!("image comparative inaccessible : {error}"))?;
+    let (source_width, source_height) = sips_image_dimensions(source)?;
+    if source_width <= MAX_COMPARISON_PREVIEW_EDGE && source_height <= MAX_COMPARISON_PREVIEW_EDGE {
+        return Ok(ComparisonPreview {
+            source_path: source.display().to_string(),
+            preview_path: source.display().to_string(),
+            source_width,
+            source_height,
+            preview_width: source_width,
+            preview_height: source_height,
+            optimized: false,
+            cache_hit: false,
+        });
+    }
+    let key = comparison_preview_key(source, &metadata)?;
+    let destination = cache_directory.join(format!("{key}.png"));
+    let cached = valid_cached_comparison_preview(&destination)?;
+    let (preview_width, preview_height, cache_hit) = match cached {
+        Some((width, height)) => (width, height, true),
+        None => {
+            let (width, height) = generate_comparison_preview(source, &destination)?;
+            (width, height, false)
+        }
+    };
+    Ok(ComparisonPreview {
+        source_path: source.display().to_string(),
+        preview_path: destination.display().to_string(),
+        source_width,
+        source_height,
+        preview_width,
+        preview_height,
+        optimized: true,
+        cache_hit,
+    })
+}
+
+fn prune_comparison_preview_cache(
+    directory: &Path,
+    keep: &HashSet<PathBuf>,
+    max_bytes: u64,
+    max_files: usize,
+) -> Result<(), String> {
+    let mut files = Vec::new();
+    for entry in
+        fs::read_dir(directory).map_err(|error| format!("cache d’aperçus illisible : {error}"))?
+    {
+        let entry = entry.map_err(|error| format!("entrée de cache illisible : {error}"))?;
+        let metadata = fs::symlink_metadata(entry.path())
+            .map_err(|error| format!("métadonnées du cache illisibles : {error}"))?;
+        if metadata.file_type().is_symlink() {
+            return Err("le cache d’aperçus contient un lien symbolique inattendu".into());
+        }
+        if !metadata.is_file() {
+            continue;
+        }
+        files.push((
+            entry.path(),
+            metadata.len(),
+            metadata
+                .modified()
+                .unwrap_or(std::time::SystemTime::UNIX_EPOCH),
+        ));
+    }
+    files.sort_by(|left, right| left.2.cmp(&right.2).then_with(|| left.0.cmp(&right.0)));
+    let mut total_bytes = files.iter().map(|(_, size, _)| size).sum::<u64>();
+    let mut total_files = files.len();
+    for (path, size, _) in files {
+        if total_bytes <= max_bytes && total_files <= max_files {
+            break;
+        }
+        if keep.contains(&path) {
+            continue;
+        }
+        fs::remove_file(&path)
+            .map_err(|error| format!("ancien aperçu impossible à évincer : {error}"))?;
+        total_bytes = total_bytes.saturating_sub(size);
+        total_files = total_files.saturating_sub(1);
+    }
+    if total_bytes > max_bytes || total_files > max_files {
+        return Err("les aperçus actifs dépassent la capacité bornée du cache".into());
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn prepare_comparison_previews(
+    paths: Vec<String>,
+    app: tauri::AppHandle,
+) -> Result<Vec<ComparisonPreview>, String> {
+    if paths.len() < 2
+        || paths.len() > 4
+        || paths.iter().collect::<HashSet<_>>().len() != paths.len()
+    {
+        return Err("la préparation attend deux à quatre versions distinctes".into());
+    }
+    let mut sources = Vec::with_capacity(paths.len());
+    let mut canonical_sources = HashSet::with_capacity(paths.len());
+    for requested_path in paths {
+        let (canonical, _, _) = canonical_image(&requested_path)?;
+        if !app.asset_protocol_scope().is_allowed(&canonical) {
+            return Err("une version ne fait pas partie des aperçus autorisés".into());
+        }
+        if !canonical_sources.insert(canonical.clone()) {
+            return Err("deux versions pointent vers le même fichier local".into());
+        }
+        sources.push((requested_path, canonical));
+    }
+    let cache_root = app
+        .path()
+        .app_cache_dir()
+        .map_err(|error| format!("dossier de cache macOS introuvable : {error}"))?;
+    let previews = tauri::async_runtime::spawn_blocking(move || {
+        let cache_directory = comparison_preview_cache_directory(&cache_root)?;
+        let mut previews = Vec::with_capacity(sources.len());
+        for (requested_path, canonical) in sources {
+            let mut preview = prepare_comparison_preview_at(&canonical, &cache_directory)?;
+            preview.source_path = requested_path;
+            previews.push(preview);
+        }
+        let keep = previews
+            .iter()
+            .filter(|preview| preview.optimized)
+            .map(|preview| PathBuf::from(&preview.preview_path))
+            .collect::<HashSet<_>>();
+        prune_comparison_preview_cache(
+            &cache_directory,
+            &keep,
+            MAX_COMPARISON_PREVIEW_CACHE_BYTES,
+            MAX_COMPARISON_PREVIEW_FILES,
+        )?;
+        Ok::<_, String>(previews)
+    })
+    .await
+    .map_err(|error| format!("préparation des aperçus interrompue : {error}"))??;
+    for preview in &previews {
+        app.asset_protocol_scope()
+            .allow_file(&preview.preview_path)
+            .map_err(|error| format!("aperçu borné non autorisé : {error}"))?;
+    }
+    Ok(previews)
+}
+
 fn validated_comparison_export_name(value: &str) -> Result<String, String> {
     let candidate = Path::new(value);
     if value.is_empty()
@@ -2603,6 +2957,66 @@ mod tests {
         );
         assert_eq!(fs::read(&destination).unwrap(), bytes);
         assert!(write_comparison_png(&root.join("fausse.png"), b"not-png").is_err());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn evicts_old_comparison_previews_without_removing_active_files() {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = env::temp_dir().join(format!("raster-upscale-preview-prune-{nonce}"));
+        fs::create_dir_all(&root).unwrap();
+        let first = root.join("a.png");
+        let second = root.join("b.png");
+        let active = root.join("c.png");
+        fs::write(&first, [1_u8; 4]).unwrap();
+        fs::write(&second, [2_u8; 4]).unwrap();
+        fs::write(&active, [3_u8; 4]).unwrap();
+
+        prune_comparison_preview_cache(&root, &HashSet::from([active.clone()]), 8, 2).unwrap();
+
+        assert!(!first.exists());
+        assert!(second.exists());
+        assert!(active.exists());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    #[cfg(target_os = "macos")]
+    fn creates_and_reuses_a_real_bounded_macos_comparison_preview() {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = env::temp_dir().join(format!("raster-upscale-preview-real-{nonce}"));
+        fs::create_dir_all(&root).unwrap();
+        let source = root.join("large.png");
+        let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join(
+            "../public/fixtures/evidence-root/benchmarks/macos-fixture/runs/macos-text-01/artifacts/output-preview.png",
+        );
+        let output = Command::new("/usr/bin/sips")
+            .args(["--resampleHeightWidth", "3000", "4000"])
+            .arg(&fixture)
+            .arg("--out")
+            .arg(&source)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{}", bounded_text(&output.stderr));
+        let cache = comparison_preview_cache_directory(&root).unwrap();
+
+        let created = prepare_comparison_preview_at(&source, &cache).unwrap();
+        let reused = prepare_comparison_preview_at(&source, &cache).unwrap();
+
+        assert!(created.optimized);
+        assert!(!created.cache_hit);
+        assert_eq!(
+            (created.preview_width, created.preview_height),
+            (3072, 2304)
+        );
+        assert_eq!(created.preview_path, reused.preview_path);
+        assert!(reused.cache_hit);
         fs::remove_dir_all(root).unwrap();
     }
 

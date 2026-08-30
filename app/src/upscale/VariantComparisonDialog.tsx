@@ -7,6 +7,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -15,9 +16,15 @@ import type { WorkspaceMode } from "../workspaceMode";
 import { MAX_NAMED_COMPARISON_ROIS, type NamedComparisonRoi } from "./comparisonRois";
 import { ComparisonDisplayControls, ComparisonExportControl } from "./ComparisonDisplayControls";
 import type { ComparisonDisplayMode } from "./comparisonExport";
+import {
+  ComparisonPreviewFailure,
+  ComparisonPreviewNotice,
+  ComparisonPreviewPending,
+} from "./ComparisonPreviewGate";
 import { NamedRoiShelf, NamedRoiTrigger } from "./NamedComparisonRoiControls";
 import type { UpscaleVariant } from "./types";
 import { useComparisonExport } from "./useComparisonExport";
+import { useComparisonPreviews } from "./useComparisonPreviews";
 import { useNamedComparisonRois } from "./useNamedComparisonRois";
 import { VariantComparisonPane } from "./VariantComparisonPane";
 import { variantComparisonStyles as styles } from "./variantComparisonStyles";
@@ -48,7 +55,10 @@ export function VariantComparisonDialog({
   const [zoom, setZoom] = useState(100);
   const zoomId = useId();
   const panHintId = useId();
-  const comparisonVariants = variants.slice(0, 4);
+  const requestedVariants = useMemo(() => variants.slice(0, 4), [variants]);
+  const { retry: retryPreviews, state: previewState } = useComparisonPreviews(requestedVariants);
+  const previewsReady = previewState.status === "ready";
+  const comparisonVariants = previewsReady ? previewState.variants : requestedVariants;
   const {
     attachDifferenceReference,
     attachImage,
@@ -93,7 +103,7 @@ export function VariantComparisonDialog({
 
   useEffect(() => {
     resetExportState();
-  }, [displayMode, resetExportState, zoom]);
+  }, [displayMode, previewState.status, resetExportState, zoom]);
 
   const synchronizeScroll = useCallback(
     (event: UIEvent<HTMLElement>, sourceIndex: number) => {
@@ -175,11 +185,22 @@ export function VariantComparisonDialog({
               </div>
               <div {...stylex.props(styles.toolbarActions)}>
                 <NamedRoiTrigger
-                  disabled={namedRois.length >= MAX_NAMED_COMPARISON_ROIS}
+                  disabled={!previewsReady || namedRois.length >= MAX_NAMED_COMPARISON_ROIS}
                   onBeginNaming={beginNaming}
                   triggerRef={attachNameTrigger}
                 />
-                <ComparisonExportControl state={exportState} onExport={exportCurrentView} />
+                <ComparisonExportControl
+                  disabled={!previewsReady}
+                  disabledReason={
+                    previewState.status === "preparing"
+                      ? "Aperçus en préparation."
+                      : previewState.status === "failed"
+                        ? "Aperçus indisponibles."
+                        : undefined
+                  }
+                  state={exportState}
+                  onExport={exportCurrentView}
+                />
                 <div {...stylex.props(styles.zoomControl)}>
                   <label htmlFor={zoomId}>Zoom</label>
                   <input
@@ -190,6 +211,7 @@ export function VariantComparisonDialog({
                     max="300"
                     step="25"
                     value={zoom}
+                    disabled={!previewsReady}
                     onChange={(event) => changeZoom(Number(event.currentTarget.value))}
                   />
                   <output {...stylex.props(styles.zoomValue)}>{zoom} %</output>
@@ -197,48 +219,63 @@ export function VariantComparisonDialog({
               </div>
             </div>
 
-            <NamedRoiShelf
-              activeRoiId={activeRoiId}
-              error={roiError}
-              errorId={roiErrorId}
-              helpId={roiHelpId}
-              inputRef={attachNameInput}
-              label={roiLabel}
-              namedRois={namedRois}
-              naming={namingRoi}
-              onApply={applyNamedRoi}
-              onAttachRoiButton={attachRoiButton}
-              onCancel={cancelNaming}
-              onLabelChange={(label) => {
-                setRoiLabel(label);
-                if (roiError) setRoiError(null);
-              }}
-              onRemove={removeNamedRoi}
-              onSave={saveNamedRoi}
-              titleId={roiTitleId}
-            />
+            {previewsReady ? (
+              <NamedRoiShelf
+                activeRoiId={activeRoiId}
+                error={roiError}
+                errorId={roiErrorId}
+                helpId={roiHelpId}
+                inputRef={attachNameInput}
+                label={roiLabel}
+                namedRois={namedRois}
+                naming={namingRoi}
+                onApply={applyNamedRoi}
+                onAttachRoiButton={attachRoiButton}
+                onCancel={cancelNaming}
+                onLabelChange={(label) => {
+                  setRoiLabel(label);
+                  if (roiError) setRoiError(null);
+                }}
+                onRemove={removeNamedRoi}
+                onSave={saveNamedRoi}
+                titleId={roiTitleId}
+              />
+            ) : null}
+
+            {previewState.status === "ready" && previewState.notice ? (
+              <ComparisonPreviewNotice text={previewState.notice} />
+            ) : null}
 
             <div {...stylex.props(styles.body)}>
-              <div {...stylex.props(styles.grid, gridStyle)}>
-                {comparisonVariants.map((variant, index) => (
-                  <VariantComparisonPane
-                    key={variant.result.runId}
-                    attachDifferenceReference={attachDifferenceReference}
-                    attachImage={attachImage}
-                    hintId={panHintId}
-                    index={index}
-                    mode={displayMode}
-                    onScroll={(event) => synchronizeScroll(event, index)}
-                    referenceVariant={comparisonVariants[0]}
-                    variant={variant}
-                    viewportRef={(element) => {
-                      viewports.current[index] = element;
-                    }}
-                    workspaceMode={workspaceMode}
-                    zoom={zoom}
-                  />
-                ))}
-              </div>
+              {previewState.status === "preparing" ? (
+                <ComparisonPreviewPending
+                  count={comparisonVariants.length}
+                  showActivity={previewState.showActivity}
+                />
+              ) : previewState.status === "failed" ? (
+                <ComparisonPreviewFailure message={previewState.message} onRetry={retryPreviews} />
+              ) : (
+                <div {...stylex.props(styles.grid, gridStyle)}>
+                  {comparisonVariants.map((variant, index) => (
+                    <VariantComparisonPane
+                      key={variant.result.runId}
+                      attachDifferenceReference={attachDifferenceReference}
+                      attachImage={attachImage}
+                      hintId={panHintId}
+                      index={index}
+                      mode={displayMode}
+                      onScroll={(event) => synchronizeScroll(event, index)}
+                      referenceVariant={comparisonVariants[0]}
+                      variant={variant}
+                      viewportRef={(element) => {
+                        viewports.current[index] = element;
+                      }}
+                      workspaceMode={workspaceMode}
+                      zoom={zoom}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
 
             <footer {...stylex.props(styles.footer)}>

@@ -1,6 +1,7 @@
 import { Channel, convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 
+import type { ComparisonPreview } from "./comparisonPreviews";
 import type {
   PreparedImage,
   RuntimeProbe,
@@ -107,6 +108,10 @@ export async function inspectUpscaleBatch(path: string): Promise<UpscaleBatchRes
 
 export async function inspectUpscaleRun(path: string): Promise<UpscaleInspection> {
   return invoke<UpscaleInspection>("inspect_upscale_run", { path });
+}
+
+export async function prepareComparisonPreviews(paths: string[]): Promise<ComparisonPreview[]> {
+  return invoke<ComparisonPreview[]>("prepare_comparison_previews", { paths });
 }
 
 export async function cancelUpscale(operationId: string): Promise<boolean> {

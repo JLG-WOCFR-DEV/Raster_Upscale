@@ -71,6 +71,7 @@ export interface UpscaleResult {
 
 export interface UpscaleVariant {
   result: UpscaleResult;
+  previewPath?: string;
   previewUrl: string;
 }
 

@@ -106,6 +106,7 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
           args?: {
             options?: { directory?: boolean };
             path?: string;
+            paths?: string[];
             pngBytes?: number[];
             request?: { scale?: 2 | 4; outputFormat?: string };
             suggestedName?: string;
@@ -229,6 +230,19 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
               },
             };
           }
+          if (command === "prepare_comparison_previews") {
+            await new Promise((resolve) => window.setTimeout(resolve, 450));
+            return (args?.paths ?? []).map((path, index) => ({
+              cacheHit: index > 0,
+              optimized: true,
+              previewHeight: 2_304,
+              previewPath: `/mock/cache/comparison-${index + 1}.png`,
+              previewWidth: 3_072,
+              sourceHeight: 6_000,
+              sourcePath: path,
+              sourceWidth: 8_000,
+            }));
+          }
           if (command === "read_comparison_image") {
             return fetch(assetUrl).then((response) => response.arrayBuffer());
           }
@@ -298,6 +312,12 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
   await compare.click();
   const dialog = page.getByRole("dialog", { name: "Comparer 2 versions" });
   await expect(dialog).toBeVisible();
+  await expect(dialog.getByText("Préparation des aperçus locaux…", { exact: true })).toBeVisible();
+  await expect(dialog.locator("[data-activity-spinner='true']")).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Exporter la vue comparative" })).toBeDisabled();
+  await expect(dialog.getByRole("status", { name: "État des aperçus comparatifs" })).toContainText(
+    "Aperçus optimisés · 3 072 px max · originaux et preuves inchangés",
+  );
   await expect(dialog.getByText("Zone commune", { exact: true })).toBeVisible();
   await expect(
     dialog.getByText("Glisser l’image · Espace + glisser", { exact: true }),

@@ -12,7 +12,9 @@ déplacement direct ou `Espace + glisser`, synchronisé entre versions. Des zone
 un centre relatif et le zoom pour retrouver un détail après redémarrage. Le mode Lab expose les
 axes scalaires enregistrés sans score global. Un mode `Différences` affiche l’écart RVB à l’écran
 contre la version 1, sans le transformer en métrique, et exporte la zone visible en PNG légendé via
-le dialogue natif macOS. Une file d’attente multi-image reprenable s’appuie sur les mêmes preuves.
+le dialogue natif macOS. Les sorties dépassant 3 072 px de côté utilisent dans cette grille une
+copie PNG éphémère et bornée ; le cache local ne modifie ni le livrable ni ses preuves. Une file
+d’attente multi-image reprenable s’appuie sur les mêmes preuves.
 
 Aucun moteur neural n’est déclaré « meilleur que Topaz » (ou équivalent) sans protocole partagé, corpus verrouillé et validation humaine.
 

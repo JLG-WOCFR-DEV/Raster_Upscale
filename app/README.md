@@ -17,7 +17,10 @@ candidat contre la version 1 avec l’opération RVB `difference` du rendu écra
 un écart, pas à le classer. `Exporter la vue` capture les crops actuellement visibles, leur zoom,
 leurs légendes et identifiants de runs dans un PNG ; la destination est choisie dans la feuille
 Enregistrer de macOS et l’écriture est bornée à 48 Mo. L’export reste un aperçu d’interface séparé
-des preuves. Après
+des preuves. Avant d’ouvrir la grille, ImageIO prépare pour chaque sortie dépassant 3 072 px de
+côté une copie PNG éphémère limitée à cette dimension. L’écran conserve son squelette, affiche
+l’activité après 200 ms et propose un retry précis si la préparation échoue ; il ne retombe jamais
+silencieusement sur le livrable volumineux. Après
 redémarrage, l’écran relit chaque dossier de preuve, vérifie les empreintes de la source et du
 livrable, puis rouvre directement le comparateur. En mode `Lab`, chaque panneau peut déplier les
 axes qualité scalaires enregistrés ; ils restent séparés et ne deviennent jamais un score global. Trois
@@ -46,6 +49,10 @@ restent locaux. Les zones nommées sont des repères d’interface associés à 
 modifient jamais les images ni les preuves. Oublier ce raccourci ne supprime aucun livrable ni aucune preuve.
 Le PNG comparatif est créé uniquement à l’emplacement choisi par l’utilisateur et n’est jamais
 ajouté silencieusement aux preuves.
+Le cache d’aperçus vit dans le dossier de cache de l’app macOS, hors dossiers de preuve. Chaque
+copie est limitée à 96 Mo ; l’ensemble conserve au plus 64 fichiers et 512 Mo en évinçant les plus
+anciens fichiers non actifs. Sa clé dépend du chemin canonique, de la taille, de la date du
+livrable et du plan de réduction. Toute copie peut être régénérée depuis le livrable intact.
 
 ## Prérequis macOS
 

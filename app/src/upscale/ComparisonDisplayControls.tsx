@@ -39,7 +39,8 @@ export function ComparisonDisplayControls({
   );
 }
 
-function exportStatusText(state: ComparisonExportState): string {
+function exportStatusText(state: ComparisonExportState, disabledReason?: string): string {
+  if (disabledReason && state.status !== "exporting") return disabledReason;
   if (state.status === "exporting") return "Préparation locale du PNG…";
   if (state.status === "cancelled") return "Export annulé. Aucun fichier créé.";
   if (state.status === "succeeded") return `Vue PNG enregistrée : ${state.fileName}`;
@@ -48,9 +49,13 @@ function exportStatusText(state: ComparisonExportState): string {
 }
 
 export function ComparisonExportControl({
+  disabled = false,
+  disabledReason,
   onExport,
   state,
 }: {
+  disabled?: boolean;
+  disabledReason?: string;
   onExport: () => void;
   state: ComparisonExportState;
 }) {
@@ -58,11 +63,11 @@ export function ComparisonExportControl({
   return (
     <div {...stylex.props(styles.exportControl)}>
       <button
-        {...stylex.props(styles.exportButton)}
+        {...stylex.props(styles.exportButton, disabled && styles.exportButtonUnavailable)}
         type="button"
         aria-label="Exporter la vue comparative"
         aria-busy={exporting}
-        disabled={exporting}
+        disabled={exporting || disabled}
         onClick={onExport}
       >
         {exporting ? (
@@ -82,7 +87,7 @@ export function ComparisonExportControl({
         aria-label="État de l’export comparatif"
         aria-live="polite"
       >
-        {exportStatusText(state)}
+        {exportStatusText(state, disabledReason)}
       </output>
     </div>
   );
