@@ -13,6 +13,7 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
+  Trash2,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -29,6 +30,7 @@ import {
 } from "./catalog";
 import { modelStyles as styles } from "./modelStyles";
 import { ModelAssetInstallDialog, type ModelAssetInstallTarget } from "./ModelAssetInstallDialog";
+import { ModelRemovalDialog, type ModelRemovalTarget } from "./ModelRemovalDialog";
 import { ModelVerificationControl } from "./ModelVerificationControl";
 import type {
   ModelAssetSummary,
@@ -39,6 +41,7 @@ import type {
 } from "./types";
 import { useModelCatalog } from "./useModelCatalog";
 import { useModelAssetInstall } from "./useModelAssetInstall";
+import { useModelRemoval } from "./useModelRemoval";
 import { useModelVerification, type ModelVerificationState } from "./useModelVerification";
 
 function statusTone(tone: ReturnType<typeof modelStatus>["tone"]) {
@@ -203,9 +206,10 @@ function AssetList({
   return (
     <ul {...stylex.props(styles.assetList)}>
       {assets.map((asset) => {
+        const actionableState = asset.state === "missing" || asset.state === "corrupt";
         const installable =
           asset.required &&
-          asset.state === "missing" &&
+          actionableState &&
           asset.filename !== null &&
           asset.sha256 !== null &&
           asset.licenseStatus === "resolved";
@@ -237,21 +241,27 @@ function AssetList({
               </dd>
             </dl>
             {asset.reason ? <p {...stylex.props(styles.reason)}>{asset.reason}</p> : null}
-            {asset.state === "missing" ? (
+            {actionableState ? (
               <Button
                 {...stylex.props(styles.assetAction)}
                 disabled={!installable || actionsBusy}
                 onClick={(event) => onRequestInstall(asset, event.currentTarget)}
                 title={
                   installable && !actionsBusy
-                    ? "Choisir un fichier local puis vérifier sa taille et son SHA-256"
+                    ? asset.state === "corrupt"
+                      ? "Remplacer cet asset par un fichier local dont le SHA-256 est conforme"
+                      : "Choisir un fichier local puis vérifier sa taille et son SHA-256"
                     : actionsBusy
                       ? "Une autre opération locale est en cours"
                       : "Installation bloquée : empreinte, nom de fichier ou licence non résolus"
                 }
               >
                 <FolderInput aria-hidden="true" size={15} />
-                {installable ? "Installer depuis un fichier…" : "Installation bloquée"}
+                {installable
+                  ? asset.state === "corrupt"
+                    ? "Réparer depuis un fichier…"
+                    : "Installer depuis un fichier…"
+                  : "Installation bloquée"}
               </Button>
             ) : null}
           </li>
@@ -305,20 +315,24 @@ function ModelInspector({
   installBusy,
   modelActionsBusy,
   model,
+  removalBusy,
   verificationState,
   onRequestInstall,
+  onRequestRemove,
   onVerify,
 }: {
   catalogBusy: boolean;
   installBusy: boolean;
   modelActionsBusy: boolean;
   model: ModelCatalogItem | null;
+  removalBusy: boolean;
   verificationState: ModelVerificationState;
   onRequestInstall: (
     model: ModelCatalogItem,
     asset: ModelAssetSummary,
     trigger: HTMLButtonElement,
   ) => void;
+  onRequestRemove: (model: ModelCatalogItem, trigger: HTMLButtonElement) => void;
   onVerify: (modelId: string) => void;
 }) {
   if (!model) {
@@ -335,6 +349,9 @@ function ModelInspector({
     .map((provider) => `${provider.device} · ${provider.dtypes.join("/")}`)
     .join(", ");
   const licenseState = model.readiness.licenseResolved ? "Résolues" : "Revue requise";
+  const hasInstalledAssets = model.readiness.assets.some(
+    ({ installedSizeBytes }) => installedSizeBytes !== null,
+  );
   return (
     <article {...stylex.props(styles.inspector)} aria-labelledby="model-detail-title">
       <header {...stylex.props(styles.inspectorHeader)}>
@@ -444,6 +461,27 @@ function ModelInspector({
           assets={model.readiness.assets}
           onRequestInstall={(asset, trigger) => onRequestInstall(model, asset, trigger)}
         />
+        {hasInstalledAssets ? (
+          <div {...stylex.props(styles.cacheActions)}>
+            <Button
+              {...stylex.props(styles.removeAction)}
+              disabled={catalogBusy || modelActionsBusy}
+              onClick={(event) => onRequestRemove(model, event.currentTarget)}
+              title={
+                catalogBusy || modelActionsBusy
+                  ? "Une autre opération locale est en cours"
+                  : "Retirer tous les assets locaux de ce modèle après confirmation"
+              }
+            >
+              {removalBusy ? (
+                <ActivitySpinner size={15} />
+              ) : (
+                <Trash2 aria-hidden="true" size={15} />
+              )}
+              Retirer les assets locaux…
+            </Button>
+          </div>
+        ) : null}
       </section>
 
       <section {...stylex.props(styles.section)}>
@@ -458,7 +496,8 @@ function ModelInspector({
         <Info aria-hidden="true" size={16} />
         <span>
           Aucun téléchargement réseau ni suppression implicite. L’installation manuelle exige un
-          fichier local, l’acceptation de sa licence et une empreinte conforme.
+          fichier local, l’acceptation de sa licence et une empreinte conforme. Toute suppression
+          demande une confirmation distincte.
         </span>
       </p>
     </article>
@@ -482,15 +521,18 @@ export function ModelManagerScreen() {
   const { refresh, state } = useModelCatalog(tauri);
   const verification = useModelVerification(refresh);
   const installation = useModelAssetInstall(refresh);
+  const removal = useModelRemoval(refresh);
   const [scope, setScope] = useState<ModelCatalogScope>("app");
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [installTarget, setInstallTarget] = useState<ModelAssetInstallTarget | null>(null);
+  const [removalTarget, setRemovalTarget] = useState<ModelRemovalTarget | null>(null);
   const catalog = state.status === "ready" ? state.catalog : state.previous;
   const busy = state.status === "loading";
   const showActivity = state.status === "loading" && state.showActivity;
   const installBusy = installation.state.status === "working";
-  const modelActionsBusy = verification.state.status === "verifying" || installBusy;
+  const removalBusy = removal.state.status === "removing";
+  const modelActionsBusy = verification.state.status === "verifying" || installBusy || removalBusy;
   const models = useMemo(
     () => visibleModels(catalog?.models ?? [], scope, search),
     [catalog?.models, scope, search],
@@ -571,7 +613,9 @@ export function ModelManagerScreen() {
             onRequestInstall={(model, asset, trigger) =>
               setInstallTarget({ model, asset, trigger })
             }
+            onRequestRemove={(model, trigger) => setRemovalTarget({ model, trigger })}
             onVerify={(modelId) => void verification.verify(modelId)}
+            removalBusy={removalBusy}
             verificationState={verification.state}
           />
         </section>
@@ -583,6 +627,15 @@ export function ModelManagerScreen() {
           onInstall={(request) => void installation.install(request)}
           state={installation.state}
           target={installTarget}
+        />
+      ) : null}
+      {removalTarget ? (
+        <ModelRemovalDialog
+          key={removalTarget.model.id}
+          onClose={() => setRemovalTarget(null)}
+          onRemove={(modelId) => void removal.remove(modelId)}
+          state={removal.state}
+          target={removalTarget}
         />
       ) : null}
     </>

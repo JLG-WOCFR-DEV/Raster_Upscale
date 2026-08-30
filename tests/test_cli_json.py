@@ -23,7 +23,11 @@ from raster_upscale.planning.preflight import (
     PreflightPlan,
     build_benchmark_plan,
 )
-from raster_upscale.services.models import ManagedAssetStatus, ModelMutationResult
+from raster_upscale.services.models import (
+    ManagedAssetStatus,
+    ModelMutationResult,
+    ModelRemovalResult,
+)
 
 
 def _campaign_plan() -> PreflightPlan:
@@ -222,6 +226,40 @@ def test_version_and_models_have_stable_machine_envelopes(tmp_path: Path) -> Non
         )
     assert checkpoint_installation["command"] == "models.install"
     assert checkpoint_installation["result"]["asset_id"] == "checkpoint"
+
+    removed_path = tmp_path / "cache" / "realplksr-nomos-webphoto-4x"
+    with patch(
+        "raster_upscale.cli_commands.models.ModelAssetService.remove",
+        return_value=ModelRemovalResult(path=removed_path, removed=True),
+    ):
+        removal = _payload(
+            runner.invoke(
+                app,
+                [
+                    "models",
+                    "remove",
+                    "realplksr-nomos-webphoto-4x",
+                    "--yes",
+                    "--json",
+                ],
+            )
+        )
+    assert removal["command"] == "models.remove"
+    assert removal["result"] == {
+        "model_id": "realplksr-nomos-webphoto-4x",
+        "path": str(removed_path),
+        "removed": True,
+    }
+
+    refused_removal = _failure_payload(
+        runner.invoke(
+            app,
+            ["models", "remove", "realplksr-nomos-webphoto-4x", "--json"],
+        ),
+        exit_code=2,
+    )
+    assert refused_removal["command"] == "models.remove"
+    assert refused_removal["error"]["code"] == "models.remove-confirmation-required"
 
     backends = _payload(runner.invoke(app, ["models", "backends", "--json"]))
     assert backends["command"] == "models.backends"

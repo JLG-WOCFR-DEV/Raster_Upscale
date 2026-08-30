@@ -101,6 +101,8 @@ test("reads the macOS model catalog without starting a download", async ({ page 
     let pickerAttempt = 0;
     let installAttempt = 0;
     let installedLocal = false;
+    let removalAttempt = 0;
+    let repairedLocal = false;
     const emptyLicenses = {
       code: [],
       weights: [],
@@ -115,7 +117,7 @@ test("reads the macOS model catalog without starting a download", async ({ page 
       displayName: string,
       appSupported: boolean,
       runtimeReady: boolean,
-      assetState: "missing" | "installed-unverified" | "verified" = "missing",
+      assetState: "corrupt" | "missing" | "installed-unverified" | "verified" = "missing",
     ) => ({
       id,
       displayName,
@@ -217,7 +219,10 @@ test("reads the macOS model catalog without starting a download", async ({ page 
         convertFileSrc: (path: string) => path,
         transformCallback: () => 1,
         unregisterCallback: () => {},
-        invoke: async (command: string, args?: { modelId?: string }) => {
+        invoke: async (
+          command: string,
+          args?: { assetId?: string; modelId?: string; replaceExisting?: boolean },
+        ) => {
           if (command === "discover_latest_upscale_run") return null;
           if (command === "plugin:event|listen") return 1;
           if (command === "plugin:event|unlisten") return null;
@@ -254,6 +259,13 @@ test("reads the macOS model catalog without starting a download", async ({ page 
                 false,
                 verifiedLab ? "verified" : "installed-unverified",
               ),
+              model(
+                "repair-fixture",
+                "Repair fixture",
+                false,
+                false,
+                repairedLocal ? "verified" : "corrupt",
+              ),
             ];
             return {
               models,
@@ -274,16 +286,26 @@ test("reads the macOS model catalog without starting a download", async ({ page 
           if (command === "install_local_model_asset") {
             installAttempt += 1;
             await new Promise((resolve) => window.setTimeout(resolve, 700));
-            if (installAttempt === 1) {
+            if (args?.modelId === "realplksr-x4" && installAttempt === 1) {
               throw new Error("SHA-256 does not match the manifest");
             }
-            installedLocal = true;
+            if (args?.modelId === "repair-fixture") {
+              if (args.replaceExisting !== true) {
+                throw new Error("Le remplacement explicite est absent.");
+              }
+              repairedLocal = true;
+            } else {
+              if (args?.replaceExisting !== false) {
+                throw new Error("Une installation absente ne doit pas forcer le remplacement.");
+              }
+              installedLocal = true;
+            }
             return {
-              modelId: "realplksr-x4",
-              assetId: "weights",
+              modelId: args?.modelId,
+              assetId: args?.assetId,
               status: {
-                modelId: "realplksr-x4",
-                assetId: "weights",
+                modelId: args?.modelId,
+                assetId: args?.assetId,
                 state: "valid",
                 expectedSha256: "a".repeat(64),
                 actualSha256: "a".repeat(64),
@@ -292,6 +314,13 @@ test("reads the macOS model catalog without starting a download", async ({ page 
                 reason: null,
               },
             };
+          }
+          if (command === "remove_local_model") {
+            removalAttempt += 1;
+            await new Promise((resolve) => window.setTimeout(resolve, 700));
+            if (removalAttempt === 1) throw new Error("Cache momentanément verrouillé.");
+            installedLocal = false;
+            return { modelId: args?.modelId, removed: true };
           }
           if (command === "verify_model_assets") {
             await new Promise((resolve) => window.setTimeout(resolve, 2000));
@@ -395,6 +424,29 @@ test("reads the macOS model catalog without starting a download", async ({ page 
   await expect(installDialog.getByText(/Asset installé et SHA-256 vérifié/)).toBeVisible();
   await installDialog.getByRole("button", { name: "Terminer" }).click();
   await expect(installDialog).toBeHidden();
+
+  await page.getByRole("button", { name: "Retirer les assets locaux…" }).click();
+  const removalDialog = page.getByRole("dialog", {
+    name: "Retirer les assets de Real-PLKSR ×4 ?",
+  });
+  await expect(removalDialog).toContainText("Cette action n’est pas annulable");
+  await removalDialog.getByRole("button", { name: "Retirer définitivement" }).click();
+  await page.waitForTimeout(300);
+  await expect(removalDialog.locator("[data-activity-spinner='true']").first()).toBeVisible();
+  await expect(removalDialog.getByRole("alert")).toContainText("Cache momentanément verrouillé");
+  await removalDialog.getByRole("button", { name: "Réessayer la suppression" }).click();
+  await expect(removalDialog.getByText(/Assets retirés/)).toBeVisible();
+  await removalDialog.getByRole("button", { name: "Terminer" }).click();
+  await expect(removalDialog).toBeHidden();
+  await expect(page.getByRole("button", { name: "Installer depuis un fichier…" })).toBeVisible();
+
+  await page.getByRole("button", { name: /Repair fixture/ }).click();
+  await page.getByRole("button", { name: "Réparer depuis un fichier…" }).click();
+  const repairDialog = page.getByRole("dialog", { name: "Réparer model.safetensors" });
+  await repairDialog.getByRole("checkbox", { name: /J’accepte explicitement/ }).check();
+  await repairDialog.getByRole("button", { name: "Choisir le fichier…" }).click();
+  await expect(repairDialog.getByText(/Asset remplacé et SHA-256 vérifié/)).toBeVisible();
+  await repairDialog.getByRole("button", { name: "Terminer" }).click();
 
   await page.getByRole("button", { name: /Hash fixture/ }).click();
   verifyButton = verification.getByRole("button", { name: "Vérifier les assets" });

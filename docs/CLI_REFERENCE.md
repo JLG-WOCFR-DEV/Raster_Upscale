@@ -299,6 +299,7 @@ Usage: `raster-upscale models remove [OPTIONS] MODEL_ID`
 | `model_id` | str | required | Manifest model id. |
 | `--cache-dir` | path | optional | — |
 | `--yes` | boolean | default: `false` | Confirm checkpoint deletion. |
+| `--json` | boolean | default: `false` | Emit a machine-result envelope. |
 
 ## `raster-upscale corpus`
 

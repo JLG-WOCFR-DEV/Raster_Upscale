@@ -136,3 +136,8 @@ export interface ModelAssetInstallationSnapshot {
   assetId: string;
   status: ModelVerificationAssetStatus;
 }
+
+export interface ModelRemovalSnapshot {
+  modelId: string;
+  removed: boolean;
+}

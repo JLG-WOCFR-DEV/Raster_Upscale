@@ -361,14 +361,33 @@ def remove_model(
     model_id: str = typer.Argument(..., help="Manifest model id."),
     cache_dir: Path | None = typer.Option(None, "--cache-dir"),
     yes: bool = typer.Option(False, "--yes", help="Confirm checkpoint deletion."),
+    as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
 ) -> None:
     """Delete a managed checkpoint and its local receipt."""
     if not yes:
-        typer.echo("Refusing to delete without --yes.", err=True)
-        raise typer.Exit(2)
+        exit_with_error(
+            as_json=as_json,
+            command="models.remove",
+            code="models.remove-confirmation-required",
+            message="Refusing to delete without --yes.",
+            exit_code=2,
+        )
     try:
         result = ModelAssetService(cache_dir).remove(model_id)
     except (ManifestError, ModelAssetError) as exc:
-        typer.echo(f"Model removal failed: {exc}", err=True)
-        raise typer.Exit(2) from exc
-    typer.echo(f"Removed: {result.path}" if result.removed else f"Already absent: {result.path}")
+        exit_with_error(
+            as_json=as_json,
+            command="models.remove",
+            code="models.remove-failed",
+            message=str(exc),
+            exit_code=2,
+        )
+    payload = {
+        "model_id": model_id,
+        "path": str(result.path),
+        "removed": result.removed,
+    }
+    if as_json:
+        emit_machine_result("models.remove", payload)
+    else:
+        typer.echo(f"Removed: {result.path}" if result.removed else f"Already absent: {result.path}")

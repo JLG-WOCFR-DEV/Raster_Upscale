@@ -236,8 +236,10 @@ affiche séparément les états conforme, absent et corrompu, puis actualise seu
 local sans modifier les poids ni ouvrir le réseau. Un asset manquant, verrouillé et à licence résolue
 peut aussi être installé depuis un fichier `safetensors` choisi sur ce Mac : acceptation exacte de la
 licence, taille, format et SHA-256 sont contrôlés avant publication atomique ; annulation ou erreur
-laissent le cache intact. Téléchargement/reprise avec progression, réparation/remplacement et
-suppression restent nécessaires avant de terminer U5.
+laissent le cache intact. Le même flux répare désormais un asset corrompu par remplacement atomique
+explicite. Une confirmation destructive séparée permet de retirer tous les assets locaux d’un modèle,
+sans toucher aux sources, résultats ou preuves, avec activité différée, erreur réessayable et inventaire
+actualisé. Seul le téléchargement/reprise avec progression en octets reste nécessaire avant de terminer U5.
 
 U6 est terminé au 30 août 2026 : historique mono-image vérifié et reprise sans auto-run,
 recettes canoniques importables/exportables, diagnostic support `support-safe-v1` opt-in allowlisté,

@@ -30,6 +30,7 @@ export function ModelAssetInstallDialog({
   const checkbox = useRef<HTMLInputElement>(null);
   const [accepted, setAccepted] = useState(false);
   const { asset, model } = target;
+  const replacing = asset.state === "corrupt";
   const requestMatches =
     state.status !== "idle" &&
     state.status !== "succeeded" &&
@@ -48,6 +49,7 @@ export function ModelAssetInstallDialog({
     modelId: model.id,
     assetId: asset.id,
     acceptedLicense: asset.license,
+    replaceExisting: replacing,
   };
 
   return (
@@ -72,10 +74,12 @@ export function ModelAssetInstallDialog({
               </span>
               <div>
                 <Dialog.Title {...stylex.props(styles.installTitle)}>
-                  Installer {asset.filename ?? asset.id}
+                  {replacing ? "Réparer" : "Installer"} {asset.filename ?? asset.id}
                 </Dialog.Title>
                 <Dialog.Description {...stylex.props(styles.installDescription)}>
-                  Depuis un fichier déjà présent sur ce Mac · aucun téléchargement réseau
+                  {replacing
+                    ? "Remplacement atomique depuis un fichier présent sur ce Mac"
+                    : "Depuis un fichier déjà présent sur ce Mac · aucun téléchargement réseau"}
                 </Dialog.Description>
               </div>
               <Dialog.Close
@@ -145,7 +149,7 @@ export function ModelAssetInstallDialog({
             {cancelled ? (
               <p {...stylex.props(styles.installState)}>
                 <FolderOpen aria-hidden="true" size={17} />
-                <span>Aucun fichier choisi. Rien n’a été installé.</span>
+                <span>Aucun fichier choisi. Rien n’a été modifié.</span>
               </p>
             ) : null}
             {failure ? (
@@ -157,7 +161,10 @@ export function ModelAssetInstallDialog({
             {success ? (
               <p {...stylex.props(styles.installState, styles.installStateSuccess)}>
                 <CheckCircle2 aria-hidden="true" size={17} />
-                <span>Asset installé et SHA-256 vérifié. Le catalogue local a été actualisé.</span>
+                <span>
+                  Asset {replacing ? "remplacé" : "installé"} et SHA-256 vérifié. Le catalogue local
+                  a été actualisé.
+                </span>
               </p>
             ) : null}
 

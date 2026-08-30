@@ -24,6 +24,7 @@ const MFLUX_ENGINE_ID: &str = "mflux-seedvr2-3b";
 const MAX_BATCH_IMAGES: usize = 200;
 const RUNTIME_PROBE_TIMEOUT: Duration = Duration::from_secs(20);
 const MODEL_VERIFICATION_TIMEOUT: Duration = Duration::from_secs(10 * 60);
+const MODEL_REMOVAL_TIMEOUT: Duration = Duration::from_secs(60);
 const MAX_MODEL_INSTALL_SOURCE_BYTES: u64 = 32 * 1024 * 1024 * 1024;
 const MAX_COMPARISON_EXPORT_BYTES: usize = 48 * 1024 * 1024;
 const MAX_COMPARISON_IMAGE_BYTES: u64 = 64 * 1024 * 1024;
@@ -574,6 +575,13 @@ pub struct ModelAssetInstallationSnapshot {
     model_id: String,
     asset_id: String,
     status: ModelVerificationAssetStatus,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all(serialize = "camelCase", deserialize = "snake_case"))]
+pub struct ModelRemovalSnapshot {
+    model_id: String,
+    removed: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -2144,6 +2152,7 @@ fn install_local_model_asset_blocking(
     asset_id: &str,
     accepted_license: &str,
     source_path: &str,
+    replace_existing: bool,
 ) -> Result<ModelAssetInstallationSnapshot, String> {
     if !valid_catalog_id(model_id) || !valid_catalog_id(asset_id) {
         return Err("identifiant de modèle ou d’asset invalide".into());
@@ -2183,6 +2192,9 @@ fn install_local_model_asset_blocking(
         ])
         .current_dir(repo_root())
         .env("PYTHONUTF8", "1");
+    if replace_existing {
+        command.arg("--force");
+    }
     let output =
         run_command_with_timeout(&mut command, MODEL_VERIFICATION_TIMEOUT, &interpreter.label)?;
     let envelope: MachineEnvelope<ModelAssetInstallationSnapshot> =
@@ -2199,6 +2211,50 @@ fn install_local_model_asset_blocking(
             .ok_or_else(|| "résultat d’installation local absent".to_string())?,
         model_id,
         asset_id,
+    )
+}
+
+fn checked_model_removal(
+    result: ModelRemovalSnapshot,
+    expected_model_id: &str,
+) -> Result<ModelRemovalSnapshot, String> {
+    if result.model_id != expected_model_id {
+        return Err("résultat de suppression locale contradictoire".into());
+    }
+    Ok(result)
+}
+
+fn remove_local_model_blocking(model_id: &str) -> Result<ModelRemovalSnapshot, String> {
+    if !valid_catalog_id(model_id) {
+        return Err("identifiant de modèle invalide".into());
+    }
+    let (interpreter, _) = resolve_runtime()?;
+    let mut command = Command::new(&interpreter.program);
+    command
+        .args([
+            "-m",
+            "raster_upscale",
+            "models",
+            "remove",
+            model_id,
+            "--yes",
+            "--json",
+        ])
+        .current_dir(repo_root())
+        .env("PYTHONUTF8", "1");
+    let output = run_command_with_timeout(&mut command, MODEL_REMOVAL_TIMEOUT, &interpreter.label)?;
+    let envelope: MachineEnvelope<ModelRemovalSnapshot> = parse_machine_envelope(&output)?;
+    if envelope.status != "succeeded" || !output.status.success() {
+        if let Some(error) = envelope.error {
+            return Err(format!("{} : {}", error.code, error.message));
+        }
+        return Err("la suppression locale du modèle a échoué".into());
+    }
+    checked_model_removal(
+        envelope
+            .result
+            .ok_or_else(|| "résultat de suppression locale absent".to_string())?,
+        model_id,
     )
 }
 
@@ -4108,12 +4164,26 @@ pub async fn install_local_model_asset(
     asset_id: String,
     accepted_license: String,
     source_path: String,
+    replace_existing: bool,
 ) -> Result<ModelAssetInstallationSnapshot, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        install_local_model_asset_blocking(&model_id, &asset_id, &accepted_license, &source_path)
+        install_local_model_asset_blocking(
+            &model_id,
+            &asset_id,
+            &accepted_license,
+            &source_path,
+            replace_existing,
+        )
     })
     .await
     .map_err(|error| format!("installation locale interrompue : {error}"))?
+}
+
+#[tauri::command]
+pub async fn remove_local_model(model_id: String) -> Result<ModelRemovalSnapshot, String> {
+    tauri::async_runtime::spawn_blocking(move || remove_local_model_blocking(&model_id))
+        .await
+        .map_err(|error| format!("suppression locale interrompue : {error}"))?
 }
 
 fn commercial_challenge_corpus(app: &tauri::AppHandle) -> Result<PathBuf, String> {
@@ -4963,6 +5033,26 @@ mod tests {
         };
 
         assert!(checked_model_installation(result, MFLUX_ENGINE_ID, "seedvr2-transformer").is_ok());
+    }
+
+    #[test]
+    fn accepts_only_a_matching_local_model_removal() {
+        let removal = ModelRemovalSnapshot {
+            model_id: MFLUX_ENGINE_ID.into(),
+            removed: true,
+        };
+
+        assert!(checked_model_removal(removal, MFLUX_ENGINE_ID).is_ok());
+        assert!(
+            checked_model_removal(
+                ModelRemovalSnapshot {
+                    model_id: "another-model".into(),
+                    removed: false,
+                },
+                MFLUX_ENGINE_ID,
+            )
+            .is_err()
+        );
     }
 
     #[test]

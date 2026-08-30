@@ -7,6 +7,7 @@ export interface ModelAssetInstallRequest {
   modelId: string;
   assetId: string;
   acceptedLicense: string;
+  replaceExisting: boolean;
 }
 
 export type ModelAssetInstallState =

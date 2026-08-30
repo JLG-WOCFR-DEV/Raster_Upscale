@@ -4,6 +4,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import type {
   ModelAssetInstallationSnapshot,
   ModelCatalogSnapshot,
+  ModelRemovalSnapshot,
   ModelVerificationSnapshot,
 } from "./types";
 
@@ -30,6 +31,11 @@ export async function installLocalModelAsset(request: {
   assetId: string;
   acceptedLicense: string;
   sourcePath: string;
+  replaceExisting: boolean;
 }): Promise<ModelAssetInstallationSnapshot> {
   return invoke<ModelAssetInstallationSnapshot>("install_local_model_asset", request);
+}
+
+export async function removeLocalModel(modelId: string): Promise<ModelRemovalSnapshot> {
+  return invoke<ModelRemovalSnapshot>("remove_local_model", { modelId });
 }
