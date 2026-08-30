@@ -14,7 +14,17 @@ export interface RuntimeProbe {
   source: string | null;
   totalMemoryBytes: number | null;
   detail: string;
+  controller: DesktopControllerProbe;
   engines: UpscaleEngineProbe[];
+}
+
+export interface DesktopControllerProbe {
+  available: boolean;
+  protocolVersion: number;
+  coreVersion: string | null;
+  generation: number;
+  restartCount: number;
+  recovered: boolean;
 }
 
 export interface SupportDiagnosticExport {

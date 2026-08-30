@@ -495,6 +495,14 @@ test("exports a redacted local support diagnostic with retryable privacy states"
               source: "environnement du projet",
               totalMemoryBytes: 32 * 1024 ** 3,
               detail: "Runtime local simulé.",
+              controller: {
+                available: true,
+                protocolVersion: 1,
+                coreVersion: "0.5.0-test",
+                generation: 2,
+                restartCount: 1,
+                recovered: true,
+              },
               engines: [
                 {
                   engineId: "lanczos",
@@ -542,6 +550,9 @@ test("exports a redacted local support diagnostic with retryable privacy states"
   await page.goto("/");
   await page.getByRole("button", { name: "Lab", exact: true }).click();
   await page.getByText("Diagnostic local", { exact: true }).click();
+  await expect(
+    page.getByText("Relancé automatiquement · protocole v1 · génération 2", { exact: true }),
+  ).toBeVisible();
 
   const diagnostic = page.getByRole("region", { name: "Diagnostic support expurgé" });
   await expect(diagnostic.getByText("support-safe-v1", { exact: true })).toBeVisible();

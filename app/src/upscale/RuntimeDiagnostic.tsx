@@ -323,6 +323,22 @@ export function RuntimeDiagnostic({
                 <dt {...stylex.props(styles.term)}>Python</dt>
                 <dd {...stylex.props(styles.value)}>{runtime.probe.interpreter ?? "non résolu"}</dd>
               </div>
+              {runtime.probe.controller ? (
+                <div {...stylex.props(styles.fact)}>
+                  <dt {...stylex.props(styles.term)}>Contrôleur</dt>
+                  <dd
+                    {...stylex.props(
+                      styles.value,
+                      runtime.probe.controller.recovered ? styles.warning : styles.success,
+                    )}
+                    aria-live="polite"
+                  >
+                    {runtime.probe.controller.recovered
+                      ? `Relancé automatiquement · protocole v${runtime.probe.controller.protocolVersion} · génération ${runtime.probe.controller.generation}`
+                      : `Actif · protocole v${runtime.probe.controller.protocolVersion} · génération ${runtime.probe.controller.generation}`}
+                  </dd>
+                </div>
+              ) : null}
               <div {...stylex.props(styles.fact)}>
                 <dt {...stylex.props(styles.term)}>Mémoire unifiée</dt>
                 <dd {...stylex.props(styles.value)}>

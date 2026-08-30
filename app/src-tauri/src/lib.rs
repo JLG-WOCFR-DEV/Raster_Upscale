@@ -1,8 +1,10 @@
+mod controller;
 mod upscale;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .manage(controller::DesktopController::default())
         .manage(upscale::UpscaleTasks::default())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())

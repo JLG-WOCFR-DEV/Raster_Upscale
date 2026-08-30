@@ -59,7 +59,9 @@ traitements et annulations en cours partagent un indicateur d’activité animé
 que les mouvements décoratifs disparaissent. La sonde runtime est mutualisée entre les écrans et chaque
 sous-processus de vérification est arrêté après 20 secondes au lieu de laisser une roue tourner
 indéfiniment. Un diagnostic repliable expose Python, la source du runtime, la mémoire unifiée et
-l’état exact de chaque moteur, avec une action de nouvelle vérification en mode Lab ; une panne
+l’état exact de chaque moteur, avec une action de nouvelle vérification en mode Lab. Il expose aussi
+le contrôleur Python persistant comme `Actif` ou `Relancé automatiquement`, après un handshake
+JSONL v1 borné à 64 Kio ; les PID, chemins et variables d’environnement restent masqués. Une panne
 reste néanmoins visible et récupérable en mode Simple. Le même panneau peut créer, sur demande et
 via la feuille Enregistrer, un diagnostic support JSON conforme à
 `schemas/support-diagnostic-v1.schema.json`. Sa liste blanche conserve seulement les versions
@@ -111,6 +113,16 @@ charge le modèle une seule fois, diffuse son item actif, conserve chaque résul
 reconstruit les paramètres figés avant une reprise. Les fichiers nommés sont écrits directement
 dans le dossier choisi, tandis que les preuves restent associées dans
 `.raster-upscale-evidence`. Un conflit ajoute un suffixe numérique au lieu d’écraser.
+
+Le plan de contrôle U1 démarre désormais paresseusement
+`python -m raster_upscale.desktop.controller` avec un environnement vidé puis limité à `PATH` et
+aux trois drapeaux Python nécessaires. Le module annoncé, les commandes `ping`/`shutdown`, le
+schéma, les capacités et la taille maximale sont vérifiés avant tout état `Actif`. Si le processus
+meurt ou répond hors contrat, Tauri le ferme, recrée une nouvelle génération et vérifie un nouveau
+handshake avant d’annoncer la récupération. Les commandes de traitement restent, pour cette
+tranche, des processus CLI fixes ; leur raccordement au contrôleur et le sidecar Python portable
+restent nécessaires pour terminer U1. À la fermeture, Tauri demande d’abord l’arrêt typé, attend
+au plus 500 ms, puis termine et récolte le processus si celui-ci ne répond pas.
 
 ## Build macOS non signé
 

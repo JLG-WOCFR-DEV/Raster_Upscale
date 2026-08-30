@@ -226,6 +226,15 @@ Gate alpha : Lanczos et le worker fixture passent en E2E CLI/UI, une annulation 
 reprenable, les hashes sont identiques entre interfaces, aucune télémétrie n'existe et les
 workflows essentiels sont accessibles au clavier.
 
+U1 est partiel au 30 août 2026 : l’app possède maintenant un plan de contrôle Python persistant,
+lancé par module fixe avec un environnement réduit. Son handshake JSONL v1 vérifie schéma, PID,
+version, capacités et plafond de 64 Kio ; les réponses sont corrélées et bornées à trois secondes.
+Rust possède le processus, rejette toute réponse hors contrat et remplace automatiquement une
+génération morte avant un nouveau handshake et ping. Le diagnostic Lab n’affiche que `Actif` ou
+`Relancé automatiquement`, jamais les identifiants, chemins ou variables du processus. Les commandes
+d’upscale et de modèles utilisent encore leurs processus CLI fixes : leur routage typé par ce
+contrôleur et l’embarquement d’un sidecar Python portable restent requis pour terminer U1.
+
 U3 est terminé au 30 août 2026 : la file d’attente locale conserve son ordre déterministe,
 le réordonnancement accessible et un seul traitement borné, puis reste annulable, mise en pause
 à la frontière du prochain fichier, reprenable après redémarrage et réessayable par échec. Son

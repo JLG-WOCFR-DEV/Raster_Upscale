@@ -18,6 +18,10 @@ from raster_upscale.color.schema import (
 from raster_upscale.comparison.schema import ComparisonWorkspaceRecord
 from raster_upscale.contracts.machine import MACHINE_EVENT_ADAPTER, MachineResultEnvelope
 from raster_upscale.corpus.distribution import DegradationDistributionSpec
+from raster_upscale.desktop.protocol import (
+    DESKTOP_CONTROLLER_EVENT_ADAPTER,
+    DesktopControllerCommand,
+)
 from raster_upscale.export.transfer import MacTransferVerificationRecord, TransferManifestRecord
 from raster_upscale.hallucination.schema import (
     GlyphHallucinationEvaluation,
@@ -98,6 +102,16 @@ def exported_json_schemas() -> dict[str, dict[str, Any]]:
     result_schema["$schema"] = "https://json-schema.org/draft/2020-12/schema"
     result_schema["$id"] = f"{_SCHEMA_BASE}/{result_filename}"
     schemas[result_filename] = result_schema
+    controller_command_schema = DesktopControllerCommand.model_json_schema()
+    controller_command_filename = "desktop-controller-command-v1.schema.json"
+    controller_command_schema["$schema"] = "https://json-schema.org/draft/2020-12/schema"
+    controller_command_schema["$id"] = f"{_SCHEMA_BASE}/{controller_command_filename}"
+    schemas[controller_command_filename] = controller_command_schema
+    controller_event_schema = DESKTOP_CONTROLLER_EVENT_ADAPTER.json_schema()
+    controller_event_filename = "desktop-controller-event-v1.schema.json"
+    controller_event_schema["$schema"] = "https://json-schema.org/draft/2020-12/schema"
+    controller_event_schema["$id"] = f"{_SCHEMA_BASE}/{controller_event_filename}"
+    schemas[controller_event_filename] = controller_event_schema
     return schemas
 
 

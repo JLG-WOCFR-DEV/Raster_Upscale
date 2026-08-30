@@ -1,7 +1,7 @@
 # Architecture
 
 ```text
-CLI / future write-enabled Tauri controller
+CLI / Tauri controller (control plane active; execution bridge in progress)
           |
           +---------------- corpus generator / validator
           |                         |
@@ -56,11 +56,29 @@ CLI / future write-enabled Tauri controller
                     session.json + aggregate report
 ```
 
-The experimental macOS U0 viewer under `app/` is intentionally outside this execution graph. It
-selects one local evidence root through the system dialog and reads versioned records and declared
-image artifacts directly. It has no Python sidecar, execution command, network path or filesystem
-write capability; a later U1 controller must consume the application services below instead of
-extending the U0 parser into business logic.
+The macOS app under `app/` now spans the read-only evidence viewer and explicit local execution.
+Its U1 control plane launches one fixed Python module, validates a versioned bounded handshake,
+pings the live generation and recovers it after an unexpected exit. This controller currently owns
+lifecycle only: upscale, batch and model actions still use fixed one-shot CLI commands while their
+typed request routing is moved behind the same process boundary. The viewer parser remains outside
+business logic and no controller command accepts an arbitrary module, shell fragment or path.
+
+## Desktop controller
+
+`raster_upscale.desktop.controller` starts with no filesystem or network command. It emits a
+`hello` event before reading stdin and accepts only `ping` and `shutdown`; command and event JSON
+Schemas are checked into `schemas/`. Every UTF-8 JSONL line is capped at 64 Kio. The Tauri owner
+clears the inherited environment, restores only `PATH` plus fixed Python runtime flags, bounds the
+handshake and response wait to three seconds, and keeps at most eight unread lines buffered.
+
+The Rust registry serializes access to one process, correlates every pong, and records generation
+and restart counts. A dead process, broken pipe, malformed response or timeout is discarded before
+one recovery attempt; the replacement must pass a fresh handshake and ping before the frontend can
+display `Relancé automatiquement`. No process identifier, controller UUID, path or environment is
+serialized into the runtime surface or support diagnostic.
+When the last Tauri owner is released, Rust first requests the typed `shutdown` event, waits at most
+500 ms for the child to exit, then kills and reaps it if necessary; the app cannot leave an orphaned
+controller behind.
 
 ## Application services
 

@@ -1,0 +1,244 @@
+{
+  "$defs": {
+    "DesktopControllerError": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "enum": [
+            "controller.invalid-command",
+            "controller.request-too-large"
+          ],
+          "title": "Code",
+          "type": "string"
+        },
+        "controller_id": {
+          "maxLength": 32,
+          "minLength": 32,
+          "pattern": "^[0-9a-f]{32}$",
+          "title": "Controller Id",
+          "type": "string"
+        },
+        "event": {
+          "const": "error",
+          "default": "error",
+          "title": "Event",
+          "type": "string"
+        },
+        "protocol": {
+          "const": "raster-upscale-desktop-controller",
+          "default": "raster-upscale-desktop-controller",
+          "title": "Protocol",
+          "type": "string"
+        },
+        "request_id": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Request Id"
+        },
+        "retryable": {
+          "default": false,
+          "title": "Retryable",
+          "type": "boolean"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "controller_id",
+        "code"
+      ],
+      "title": "DesktopControllerError",
+      "type": "object"
+    },
+    "DesktopControllerHello": {
+      "additionalProperties": false,
+      "properties": {
+        "capabilities": {
+          "items": {
+            "enum": [
+              "ping",
+              "shutdown"
+            ],
+            "type": "string"
+          },
+          "title": "Capabilities",
+          "type": "array"
+        },
+        "controller_id": {
+          "maxLength": 32,
+          "minLength": 32,
+          "pattern": "^[0-9a-f]{32}$",
+          "title": "Controller Id",
+          "type": "string"
+        },
+        "core_version": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Core Version",
+          "type": "string"
+        },
+        "event": {
+          "const": "hello",
+          "default": "hello",
+          "title": "Event",
+          "type": "string"
+        },
+        "max_request_bytes": {
+          "exclusiveMinimum": 0,
+          "maximum": 65536,
+          "title": "Max Request Bytes",
+          "type": "integer"
+        },
+        "process_id": {
+          "exclusiveMinimum": 0,
+          "title": "Process Id",
+          "type": "integer"
+        },
+        "protocol": {
+          "const": "raster-upscale-desktop-controller",
+          "default": "raster-upscale-desktop-controller",
+          "title": "Protocol",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "controller_id",
+        "process_id",
+        "core_version",
+        "capabilities",
+        "max_request_bytes"
+      ],
+      "title": "DesktopControllerHello",
+      "type": "object"
+    },
+    "DesktopControllerPong": {
+      "additionalProperties": false,
+      "properties": {
+        "controller_id": {
+          "maxLength": 32,
+          "minLength": 32,
+          "pattern": "^[0-9a-f]{32}$",
+          "title": "Controller Id",
+          "type": "string"
+        },
+        "event": {
+          "const": "pong",
+          "default": "pong",
+          "title": "Event",
+          "type": "string"
+        },
+        "protocol": {
+          "const": "raster-upscale-desktop-controller",
+          "default": "raster-upscale-desktop-controller",
+          "title": "Protocol",
+          "type": "string"
+        },
+        "request_id": {
+          "maxLength": 80,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._-]+$",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "controller_id",
+        "request_id"
+      ],
+      "title": "DesktopControllerPong",
+      "type": "object"
+    },
+    "DesktopControllerStopped": {
+      "additionalProperties": false,
+      "properties": {
+        "controller_id": {
+          "maxLength": 32,
+          "minLength": 32,
+          "pattern": "^[0-9a-f]{32}$",
+          "title": "Controller Id",
+          "type": "string"
+        },
+        "event": {
+          "const": "stopped",
+          "default": "stopped",
+          "title": "Event",
+          "type": "string"
+        },
+        "protocol": {
+          "const": "raster-upscale-desktop-controller",
+          "default": "raster-upscale-desktop-controller",
+          "title": "Protocol",
+          "type": "string"
+        },
+        "request_id": {
+          "maxLength": 80,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._-]+$",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "controller_id",
+        "request_id"
+      ],
+      "title": "DesktopControllerStopped",
+      "type": "object"
+    }
+  },
+  "$id": "https://raster-upscale.local/schemas/desktop-controller-event-v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "discriminator": {
+    "mapping": {
+      "error": "#/$defs/DesktopControllerError",
+      "hello": "#/$defs/DesktopControllerHello",
+      "pong": "#/$defs/DesktopControllerPong",
+      "stopped": "#/$defs/DesktopControllerStopped"
+    },
+    "propertyName": "event"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/DesktopControllerHello"
+    },
+    {
+      "$ref": "#/$defs/DesktopControllerPong"
+    },
+    {
+      "$ref": "#/$defs/DesktopControllerStopped"
+    },
+    {
+      "$ref": "#/$defs/DesktopControllerError"
+    }
+  ]
+}

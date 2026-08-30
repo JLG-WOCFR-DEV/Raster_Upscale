@@ -1,3 +1,4 @@
+use crate::controller::{DesktopController, DesktopControllerProbe};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -256,6 +257,7 @@ pub struct RuntimeProbe {
     source: Option<String>,
     total_memory_bytes: Option<u64>,
     detail: String,
+    controller: DesktopControllerProbe,
     engines: Vec<UpscaleEngineProbe>,
 }
 
@@ -1950,6 +1952,7 @@ fn apply_app_runtime_probe(item: &mut ModelCatalogItem, probe: &UpscaleEnginePro
 
 fn checked_model_catalog(
     mut catalog: ModelCatalogSnapshot,
+    controller: &DesktopController,
 ) -> Result<ModelCatalogSnapshot, String> {
     if catalog.count != catalog.models.len() || catalog.models.len() > MAX_MODEL_CATALOG_ITEMS {
         return Err("le catalogue local annonce un nombre de modèles invalide".into());
@@ -1983,7 +1986,7 @@ fn checked_model_catalog(
         }
     }
 
-    let runtime_probe = build_runtime_probe();
+    let runtime_probe = build_runtime_probe(controller);
     for item in &mut catalog.models {
         item.app_supported = APP_SUPPORTED_MODEL_IDS.contains(&item.id.as_str());
         if item.app_supported {
@@ -2016,7 +2019,9 @@ fn checked_model_catalog(
     Ok(catalog)
 }
 
-fn list_model_catalog_blocking() -> Result<ModelCatalogSnapshot, String> {
+fn list_model_catalog_blocking(
+    controller: &DesktopController,
+) -> Result<ModelCatalogSnapshot, String> {
     let (interpreter, _) = resolve_runtime()?;
     let output = run_python(&interpreter, &["models", "list", "--json"])?;
     let envelope: MachineEnvelope<ModelCatalogSnapshot> = parse_machine_envelope(&output)?;
@@ -2030,6 +2035,7 @@ fn list_model_catalog_blocking() -> Result<ModelCatalogSnapshot, String> {
         envelope
             .result
             .ok_or_else(|| "catalogue de modèles absent de la réponse locale".to_string())?,
+        controller,
     )
 }
 
@@ -2642,14 +2648,18 @@ pub fn prepare_image(path: String, app: tauri::AppHandle) -> Result<PreparedImag
     })
 }
 
-fn build_runtime_probe() -> RuntimeProbe {
+fn build_runtime_probe(controller: &DesktopController) -> RuntimeProbe {
     let resolved = (|| {
         let (interpreter, version) = resolve_runtime()?;
+        let controller_probe = controller.probe(&interpreter.program, &repo_root())?;
+        if controller_probe.core_version() != Some(version.as_str()) {
+            return Err("le contrôleur local et le runtime n’annoncent pas la même version".into());
+        }
         let mflux = probe_mflux_runtime(&interpreter);
-        Ok::<_, String>((interpreter, version, mflux))
+        Ok::<_, String>((interpreter, version, controller_probe, mflux))
     })();
     match resolved {
-        Ok((interpreter, version, mflux)) => {
+        Ok((interpreter, version, controller, mflux)) => {
             let mut engines = vec![UpscaleEngineProbe {
                 engine_id: LANCZOS_ENGINE_ID.into(),
                 label: "Fidèle · Lanczos".into(),
@@ -2693,6 +2703,7 @@ fn build_runtime_probe() -> RuntimeProbe {
                 } else {
                     "Lanczos CPU prêt ; SeedVR2/MLX reste optionnel".into()
                 },
+                controller,
                 engines,
             }
         }
@@ -2703,14 +2714,18 @@ fn build_runtime_probe() -> RuntimeProbe {
             source: None,
             total_memory_bytes: host_total_memory_bytes(),
             detail: error,
+            controller: DesktopControllerProbe::unavailable(),
             engines: Vec::new(),
         },
     }
 }
 
 #[tauri::command]
-pub async fn probe_upscale_runtime() -> Result<RuntimeProbe, String> {
-    tauri::async_runtime::spawn_blocking(build_runtime_probe)
+pub async fn probe_upscale_runtime(
+    controller: State<'_, DesktopController>,
+) -> Result<RuntimeProbe, String> {
+    let controller = controller.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || build_runtime_probe(&controller))
         .await
         .map_err(|error| format!("vérification locale interrompue : {error}"))
 }
@@ -4121,6 +4136,7 @@ pub async fn export_upscale_recipe(
 #[tauri::command]
 pub async fn export_support_diagnostic(
     app: tauri::AppHandle,
+    controller: State<'_, DesktopController>,
 ) -> Result<Option<SupportDiagnosticExport>, String> {
     let selected = app
         .dialog()
@@ -4135,8 +4151,9 @@ pub async fn export_support_diagnostic(
     let path = selected
         .into_path()
         .map_err(|error| format!("destination de diagnostic invalide : {error}"))?;
+    let controller = controller.inner().clone();
     tauri::async_runtime::spawn_blocking(move || {
-        let probe = build_runtime_probe();
+        let probe = build_runtime_probe(&controller);
         write_support_diagnostic(&path, &probe)
     })
     .await
@@ -4145,8 +4162,11 @@ pub async fn export_support_diagnostic(
 }
 
 #[tauri::command]
-pub async fn list_model_catalog() -> Result<ModelCatalogSnapshot, String> {
-    tauri::async_runtime::spawn_blocking(list_model_catalog_blocking)
+pub async fn list_model_catalog(
+    controller: State<'_, DesktopController>,
+) -> Result<ModelCatalogSnapshot, String> {
+    let controller = controller.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || list_model_catalog_blocking(&controller))
         .await
         .map_err(|error| format!("lecture du catalogue interrompue : {error}"))?
 }
@@ -4807,6 +4827,26 @@ mod tests {
         assert!(host_total_memory_bytes().is_some_and(|bytes| bytes > 1_000_000_000));
     }
 
+    #[test]
+    fn exposes_the_typed_persistent_controller_in_the_runtime_probe() {
+        if !repo_root().join(".venv/bin/python").is_file() {
+            return;
+        }
+        let controller = DesktopController::default();
+        let probe = build_runtime_probe(&controller);
+        let payload = serde_json::to_value(&probe).unwrap();
+
+        assert!(probe.available, "{}", probe.detail);
+        assert_eq!(payload["controller"]["available"], true);
+        assert_eq!(payload["controller"]["protocolVersion"], 1);
+        assert_eq!(payload["controller"]["generation"], 1);
+        assert_eq!(payload["controller"]["restartCount"], 0);
+        assert_eq!(payload["controller"]["recovered"], false);
+        assert_eq!(payload["controller"]["coreVersion"], payload["version"]);
+        assert!(payload["controller"].get("processId").is_none());
+        assert!(payload["controller"].get("controllerId").is_none());
+    }
+
     fn support_test_probe() -> RuntimeProbe {
         RuntimeProbe {
             available: true,
@@ -4815,6 +4855,7 @@ mod tests {
             source: Some("RASTER_UPSCALE_PYTHON".into()),
             total_memory_bytes: Some(32 * 1024 * 1024 * 1024),
             detail: "token=top-secret /Users/alice/private".into(),
+            controller: DesktopControllerProbe::unavailable(),
             engines: vec![
                 UpscaleEngineProbe {
                     engine_id: LANCZOS_ENGINE_ID.into(),
@@ -4887,6 +4928,7 @@ mod tests {
             source: None,
             total_memory_bytes: Some(16 * 1024 * 1024 * 1024),
             detail: "interpréteur configuré introuvable : /Users/alice/private".into(),
+            controller: DesktopControllerProbe::unavailable(),
             engines: Vec::new(),
         };
 
@@ -4971,7 +5013,7 @@ mod tests {
             return;
         }
 
-        let catalog = list_model_catalog_blocking().unwrap();
+        let catalog = list_model_catalog_blocking(&DesktopController::default()).unwrap();
         let ids = catalog
             .models
             .iter()

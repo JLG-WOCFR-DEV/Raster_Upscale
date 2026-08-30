@@ -49,6 +49,8 @@ version qu'il accepte. Les schémas publics sont :
 - `schemas/machine-result-v1.schema.json` ;
 - `schemas/machine-event-v1.schema.json` (historique) ;
 - `schemas/machine-event-v2.schema.json` (courant) ;
+- `schemas/desktop-controller-command-v1.schema.json` ;
+- `schemas/desktop-controller-event-v1.schema.json` ;
 - `schemas/model-readiness-v1.schema.json` (objet `readiness` des commandes modèles) ;
 - `schemas/job-journal-v1.schema.json` ;
 - `schemas/user-batch-v1.schema.json` (historique) ;
@@ -60,6 +62,21 @@ version qu'il accepte. Les schémas publics sont :
 Ils sont régénérés avec `scripts/export_json_schemas.py` et contrôlés par
 `scripts/check-local.sh`. Le câblage des commandes CLI est progressif ; les codes de sortie
 uniformes relèvent d'A4.
+
+## Contrôleur desktop local
+
+L’app macOS ouvre un processus persistant avec l’argument fixe
+`-m raster_upscale.desktop.controller`, sans shell. Le premier message doit être un handshake
+`hello` v1 qui concorde avec le PID enfant, la version du cœur, les capacités `ping` et `shutdown`
+et une limite de 64 Kio par ligne. Tauri n’accepte l’état actif qu’après un `ping` corrélé par
+`request_id` ; tout champ supplémentaire, version inconnue, réponse trop longue, timeout ou arrêt
+empoisonne cette génération.
+
+Le contrôleur ne reçoit encore ni chemin ni contenu utilisateur. Son environnement est vidé puis
+reconstruit avec `PATH`, `PYTHONUTF8`, `PYTHONUNBUFFERED` et `PYTHONDONTWRITEBYTECODE`. Lorsqu’une
+génération disparaît, la prochaine sonde la remplace, refait le handshake et publie seulement un
+état codé de récupération. PID, identifiant de processus, chemins et environnement ne franchissent
+pas le contrat frontend.
 
 ## Commandes raccordées
 
