@@ -1009,9 +1009,7 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
   await expect(page.getByText("1 version conservée pour cette image.")).toBeVisible();
 
   const beforeAfter = page.getByRole("region", { name: "Comparateur avant et après" });
-  await expect(
-    beforeAfter.getByText("Zoomez, puis glissez l’image", { exact: true }),
-  ).toBeVisible();
+  await expect(beforeAfter.getByText("Maintenez Espace", { exact: true })).toBeVisible();
   await beforeAfter.getByRole("slider", { name: "Zoom" }).fill("200");
   const beforeAfterViewport = beforeAfter.getByRole("region", {
     name: "Déplacer la comparaison avant et après",
@@ -1085,13 +1083,15 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
     "Aperçus optimisés · 3 072 px max · originaux et preuves inchangés",
   );
   await expect(dialog.getByText("Zone commune", { exact: true })).toBeVisible();
-  await expect(dialog.getByText("Zoomez, puis glissez l’image", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("Maintenez Espace", { exact: true })).toBeVisible();
   await expect(
     dialog.getByText(/même zone relative, zoom et déplacement synchronisés/),
   ).toBeVisible();
-  await expect(
-    dialog.getByRole("button", { name: "Fermer la comparaison des versions" }),
-  ).toBeFocused();
+  await expect(dialog.getByRole("heading", { name: "Comparer 2 versions" })).toBeFocused();
+  await page.keyboard.down("Space");
+  await expect(dialog.getByText("Main active", { exact: true })).toBeVisible();
+  await page.keyboard.up("Space");
+  await expect(dialog.getByText("Maintenez Espace", { exact: true })).toBeVisible();
   const displayMode = dialog.getByRole("group", { name: "Affichage de la comparaison" });
   await expect(displayMode.getByRole("button", { name: "Versions" })).toHaveAttribute(
     "aria-pressed",
@@ -1128,6 +1128,7 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
   expect(viewportBox).not.toBeNull();
   await firstViewport.focus();
   await page.keyboard.down("Space");
+  await expect(dialog.getByText("Main active", { exact: true })).toBeVisible();
   await page.mouse.move(viewportBox!.x + viewportBox!.width / 2, viewportBox!.y + 110);
   await page.mouse.down();
   await page.mouse.move(viewportBox!.x + viewportBox!.width / 2 - 90, viewportBox!.y + 55, {
@@ -1452,9 +1453,11 @@ test("compares a durable batch result and restores focus to its row", async ({ p
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText(/Original 160 × 120 px/)).toBeVisible();
   await expect(dialog.getByRole("region", { name: "Comparateur avant et après" })).toBeVisible();
-  await expect(
-    dialog.getByRole("button", { name: "Fermer la comparaison de affiche.png" }),
-  ).toBeFocused();
+  await expect(dialog.getByRole("heading", { name: "Comparer affiche.png" })).toBeFocused();
+  await expect(dialog.getByText("Maintenez Espace", { exact: true })).toBeVisible();
+  await page.keyboard.down("Space");
+  await expect(dialog.getByText("Main active", { exact: true })).toBeVisible();
+  await page.keyboard.up("Space");
 
   const split = dialog.getByRole("button", { name: "Côte à côte" });
   await split.click();

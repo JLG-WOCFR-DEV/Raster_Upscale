@@ -137,12 +137,26 @@ export function ComparisonViewer({
             styles.comparisonPanHint,
             spacePressed && styles.comparisonPanHintActive,
           )}
-          aria-label="Pour déplacer : zoomez, puis glissez l’image. Maintenez Espace et glissez au-dessus du séparateur."
+          aria-label="Déplacer l’image : zoomez, puis glissez directement. Au-dessus du séparateur, maintenez Espace, puis glissez."
         >
           <Hand aria-hidden="true" size={14} />
-          <span>Zoomez, puis glissez l’image</span>
-          <kbd {...stylex.props(styles.comparisonPanKey)}>Espace</kbd>
-          <span>{spacePressed ? "Main active" : "+ glisser"}</span>
+          <strong {...stylex.props(styles.comparisonPanLabel)}>Déplacer</strong>
+          {spacePressed ? (
+            <span {...stylex.props(styles.comparisonPanInstruction)}>
+              <strong {...stylex.props(styles.comparisonPanStatus)}>Main active</strong>
+              <span aria-hidden="true">·</span>
+              <span>glissez l’image</span>
+            </span>
+          ) : (
+            <span {...stylex.props(styles.comparisonPanInstruction)}>
+              <span>Après le zoom, glissez l’image</span>
+              <span aria-hidden="true">·</span>
+              <span {...stylex.props(styles.comparisonPanShortcut)}>
+                Maintenez <kbd {...stylex.props(styles.comparisonPanKey)}>Espace</kbd>
+              </span>
+              <span>puis glissez</span>
+            </span>
+          )}
         </span>
 
         <div {...stylex.props(styles.comparisonActions)}>

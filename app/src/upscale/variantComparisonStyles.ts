@@ -186,6 +186,36 @@ export const variantComparisonStyles = stylex.create({
     fontFamily: tokens.fontData,
     fontSize: "9px",
   },
+  panHintActive: {
+    borderColor: tokens.accent,
+    backgroundColor: tokens.accentSoft,
+    color: tokens.accentText,
+  },
+  panHintLabel: {
+    flexShrink: 0,
+    color: tokens.textSecondary,
+    fontFamily: tokens.fontBody,
+    fontSize: "10px",
+    fontWeight: 680,
+  },
+  panHintInstruction: {
+    minWidth: 0,
+    display: "inline-flex",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: "4px",
+  },
+  panHintShortcut: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "4px",
+  },
+  panHintStatus: {
+    color: tokens.accentText,
+    fontFamily: tokens.fontBody,
+    fontSize: "10px",
+    fontWeight: 680,
+  },
   panHintKey: {
     minWidth: "48px",
     minHeight: "20px",

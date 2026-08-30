@@ -8,6 +8,7 @@ import { ComparisonViewer } from "./ComparisonViewer";
 import { localImageUrl } from "./io";
 import type { Dimensions } from "./UpscaleStage";
 import type { UpscaleBatchItem } from "./types";
+import { preventSpaceScroll } from "./useDragToPan";
 
 export interface BatchComparisonSelection {
   item: UpscaleBatchItem;
@@ -25,7 +26,7 @@ export function BatchComparisonDialog({
   scale: 2 | 4;
   selection: BatchComparisonSelection | null;
 }) {
-  const closeButton = useRef<HTMLButtonElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
   const item = selection?.item ?? null;
   const trigger = selection?.trigger ?? null;
   const [beforeDimensions, setBeforeDimensions] = useState<Dimensions | null>(() =>
@@ -47,11 +48,16 @@ export function BatchComparisonDialog({
           <Dialog.Popup
             {...stylex.props(styles.comparisonDialogPopup)}
             finalFocus={() => trigger}
-            initialFocus={closeButton}
+            initialFocus={() => title.current}
           >
             <header {...stylex.props(styles.comparisonDialogHeader)}>
               <div {...stylex.props(styles.comparisonDialogCopy)}>
-                <Dialog.Title {...stylex.props(styles.comparisonDialogTitle)}>
+                <Dialog.Title
+                  ref={title}
+                  {...stylex.props(styles.comparisonDialogTitle)}
+                  tabIndex={-1}
+                  onKeyDown={preventSpaceScroll}
+                >
                   Comparer {item.fileName}
                 </Dialog.Title>
                 <Dialog.Description {...stylex.props(styles.comparisonDialogDescription)}>
@@ -60,7 +66,6 @@ export function BatchComparisonDialog({
                 </Dialog.Description>
               </div>
               <Dialog.Close
-                ref={closeButton}
                 {...stylex.props(styles.comparisonDialogClose)}
                 aria-label={`Fermer la comparaison de ${item.fileName}`}
               >

@@ -42,6 +42,20 @@ function isProtectedShortcutContext(event: KeyboardEvent): boolean {
   return path.some(protectedShortcutElement);
 }
 
+export function preventSpaceScroll(event: ReactKeyboardEvent<HTMLElement>): void {
+  if (
+    !isSpaceKey(event.nativeEvent) ||
+    event.defaultPrevented ||
+    event.nativeEvent.isComposing ||
+    hasShortcutModifier(event) ||
+    protectedShortcutElement(event.target) ||
+    event.nativeEvent.composedPath().some(protectedShortcutElement)
+  ) {
+    return;
+  }
+  event.preventDefault();
+}
+
 export function useSpacePressed(): boolean {
   const [pressed, setPressed] = useState(false);
 
@@ -153,17 +167,7 @@ export function useDragToPan({ enabled }: { enabled: boolean }) {
         event.preventDefault();
         return;
       }
-      if (
-        event.key !== " " ||
-        event.defaultPrevented ||
-        event.nativeEvent.isComposing ||
-        hasShortcutModifier(event) ||
-        protectedShortcutElement(event.target) ||
-        event.nativeEvent.composedPath().some(protectedShortcutElement)
-      ) {
-        return;
-      }
-      event.preventDefault();
+      preventSpaceScroll(event);
     },
     [finishPan],
   );

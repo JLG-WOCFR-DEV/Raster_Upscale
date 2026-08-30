@@ -26,8 +26,40 @@ import type { UpscaleVariant } from "./types";
 import { useComparisonExport } from "./useComparisonExport";
 import { useComparisonPreviews } from "./useComparisonPreviews";
 import { useNamedComparisonRois } from "./useNamedComparisonRois";
+import { preventSpaceScroll, useSpacePressed } from "./useDragToPan";
 import { VariantComparisonPane } from "./VariantComparisonPane";
 import { variantComparisonStyles as styles } from "./variantComparisonStyles";
+
+function VariantPanHint({ id }: { id: string }) {
+  const spacePressed = useSpacePressed();
+
+  return (
+    <span
+      id={id}
+      {...stylex.props(styles.panHint, spacePressed && styles.panHintActive)}
+      aria-label="Déplacer les images : zoomez, puis glissez directement. Vous pouvez aussi maintenir Espace, puis glisser."
+    >
+      <Hand aria-hidden="true" size={14} />
+      <strong {...stylex.props(styles.panHintLabel)}>Déplacer</strong>
+      {spacePressed ? (
+        <span {...stylex.props(styles.panHintInstruction)}>
+          <strong {...stylex.props(styles.panHintStatus)}>Main active</strong>
+          <span aria-hidden="true">·</span>
+          <span>glissez l’image</span>
+        </span>
+      ) : (
+        <span {...stylex.props(styles.panHintInstruction)}>
+          <span>Après le zoom, glissez une image</span>
+          <span aria-hidden="true">·</span>
+          <span {...stylex.props(styles.panHintShortcut)}>
+            Maintenez <kbd {...stylex.props(styles.panHintKey)}>Espace</kbd>
+          </span>
+          <span>puis glissez</span>
+        </span>
+      )}
+    </span>
+  );
+}
 
 export function VariantComparisonDialog({
   namedRois,
@@ -48,7 +80,7 @@ export function VariantComparisonDialog({
   variants: UpscaleVariant[];
   workspaceMode: WorkspaceMode;
 }) {
-  const closeButton = useRef<HTMLButtonElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
   const viewports = useRef<Array<HTMLElement | null>>([]);
   const syncingScroll = useRef(false);
   const [displayMode, setDisplayMode] = useState<ComparisonDisplayMode>("versions");
@@ -150,14 +182,19 @@ export function VariantComparisonDialog({
           <Dialog.Popup
             {...stylex.props(styles.dialogPopup)}
             finalFocus={() => trigger}
-            initialFocus={closeButton}
+            initialFocus={() => title.current}
           >
             <header {...stylex.props(styles.header)}>
               <span {...stylex.props(styles.headerGlyph)} aria-hidden="true">
                 <GalleryHorizontal size={19} />
               </span>
               <div {...stylex.props(styles.headerCopy)}>
-                <Dialog.Title {...stylex.props(styles.title)}>
+                <Dialog.Title
+                  ref={title}
+                  {...stylex.props(styles.title)}
+                  tabIndex={-1}
+                  onKeyDown={preventSpaceScroll}
+                >
                   Comparer {comparisonVariants.length} versions
                 </Dialog.Title>
                 <Dialog.Description {...stylex.props(styles.description)}>
@@ -165,7 +202,6 @@ export function VariantComparisonDialog({
                 </Dialog.Description>
               </div>
               <Dialog.Close
-                ref={closeButton}
                 {...stylex.props(styles.closeButton)}
                 aria-label="Fermer la comparaison des versions"
               >
@@ -178,16 +214,7 @@ export function VariantComparisonDialog({
                 <ComparisonDisplayControls mode={displayMode} onModeChange={setDisplayMode} />
                 <div {...stylex.props(styles.panGuidance)}>
                   <span {...stylex.props(styles.syncNote)}>Zone commune</span>
-                  <span
-                    id={panHintId}
-                    {...stylex.props(styles.panHint)}
-                    aria-label="Pour déplacer : zoomez, puis glissez l’image. Vous pouvez aussi maintenir Espace et glisser."
-                  >
-                    <Hand aria-hidden="true" size={14} />
-                    <span>Zoomez, puis glissez l’image</span>
-                    <kbd {...stylex.props(styles.panHintKey)}>Espace</kbd>
-                    <span>+ glisser</span>
-                  </span>
+                  <VariantPanHint id={panHintId} />
                 </div>
               </div>
               <div {...stylex.props(styles.toolbarActions)}>
