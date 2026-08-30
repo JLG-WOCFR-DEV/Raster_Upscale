@@ -112,6 +112,16 @@ export async function inspectUpscaleRun(path: string): Promise<UpscaleInspection
   return invoke<UpscaleInspection>("inspect_upscale_run", { path });
 }
 
+export async function discoverLatestUpscaleRun(
+  candidatePath: string | null,
+): Promise<UpscaleInspection | null> {
+  return invoke<UpscaleInspection | null>("discover_latest_upscale_run", { candidatePath });
+}
+
+export async function forgetLatestUpscaleRun(): Promise<boolean> {
+  return invoke<boolean>("forget_latest_upscale_run");
+}
+
 export async function importUpscaleRecipe(): Promise<UpscaleRecipeSummary | null> {
   return invoke<UpscaleRecipeSummary | null>("import_upscale_recipe");
 }

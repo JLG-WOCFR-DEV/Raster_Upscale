@@ -18,6 +18,9 @@
 - the previous U0 shell remains available for sessions, jobs, comparison workspaces and history;
   a completed single-image batch or its nested run can now reopen the verified result or prepare
   the same source, destination, format, scale and recipe in Upscale without starting a process;
+- a private native macOS index remembers the last completed single-image result; the empty
+  Upscale surface discovers it without a root picker, rechecks source/output SHA-256 and proof
+  structure, then offers an explicit reopen. Forgetting the pointer never deletes the result;
 - Upscale and Queue can import a canonical local recipe after schema, hash, manifest and resolver
   validation, retain its exact domain, or export the current recipe through a macOS save sheet;
   scale, format and destination remain separate and import never starts a treatment;
@@ -688,7 +691,7 @@ Counts: done 37, partial 17, open 6, deferred 0.
 | U3 | `partial` | 2026-08-30 | The local multi-image queue adds accessible pre-run reorder, scoped previews, geometric workload projection and a Mac resource floor based on its largest sequential item; model and Metal-cache peak are explicitly excluded. It supports cancel, durable pause at the next item boundary, restart recovery, resume and targeted retry with one bounded model session. Large-batch and partial-error hardening remain open. |
 | U4 | `done` | 2026-08-30 | The macOS app provides result, wipe and side-by-side views with synchronized zoom/pan for a single upscale and every durable successful batch item. Its durable two-to-four candidate grid restores hash-verified previews, raw Lab axes and up to eight local named regions storing relative center plus zoom. It displays screen RGB differences against version one, exports the visible crops as a provenance-labelled PNG and prepares hash-keyed ImageIO previews capped at 3072 px. The ephemeral cache stays outside evidence, rejects silent full-size fallback, and is bounded to 64 files and 512 MiB. |
 | U5 | `open` | 2026-08-13 | Headless manager only. |
-| U6 | `partial` | 2026-08-30 | Local history can reopen a hash-verified single-image result or prepare its exact recipe without auto-running. Upscale and Queue import/export canonical recipes after schema, hash, manifest and local-resolver validation. Lab now exports an opt-in support-safe-v1 diagnostic through the macOS save sheet: its versioned allowlist omits images, paths, host/user identity, environment, credentials, model assets and free-form details, then scans fail-closed and publishes atomically with private permissions. External challenge exports and automatic last-result discovery remain open. |
+| U6 | `partial` | 2026-08-30 | Local history can reopen a hash-verified single-image result or prepare its exact recipe without auto-running. A private native macOS pointer now discovers the last single-image result without a root picker, revalidates source/output hashes and proof structure, and offers explicit reopen or pointer-only forget. Upscale and the batch screen import/export canonical recipes after schema, hash, manifest and local-resolver validation. Lab exports an opt-in support-safe-v1 diagnostic through the macOS save sheet with a fail-closed allowlist and private atomic publication. External challenge export remains open. |
 <!-- roadmap-state:end -->
 
 ## Deliberately pending

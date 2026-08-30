@@ -149,6 +149,7 @@ test("exports a redacted local support diagnostic with retryable privacy states"
               omittedFieldCount: 8,
             };
           }
+          if (command === "discover_latest_upscale_run") return null;
           if (command === "plugin:event|listen") return 1;
           if (command === "plugin:event|unlisten") return null;
           throw new Error(`Commande Tauri inattendue : ${command}`);
@@ -189,6 +190,127 @@ test("exports a redacted local support diagnostic with retryable privacy states"
     ),
   ).toBeVisible();
   await expect(diagnostic.getByText(/\/Users\/alice\/private/)).toBeHidden();
+});
+
+test("discovers and reopens the last verified macOS result without selecting a root", async ({
+  page,
+}) => {
+  const fixtureUrl =
+    "/fixtures/evidence-root/benchmarks/macos-fixture/runs/macos-text-01/artifacts/output-preview.png";
+  await page.addInitScript((assetUrl) => {
+    window.localStorage.setItem("raster-upscale:first-run-guide:v1", "completed");
+    let discoveryAttempt = 0;
+    Object.defineProperty(window, "__TAURI_INTERNALS__", {
+      configurable: true,
+      value: {
+        metadata: {
+          currentWindow: { label: "main" },
+          currentWebview: { label: "main" },
+        },
+        convertFileSrc: () => assetUrl,
+        transformCallback: () => 1,
+        unregisterCallback: () => {},
+        invoke: async (command: string) => {
+          if (command === "probe_upscale_runtime") {
+            return {
+              available: true,
+              version: "0.5.0-test",
+              interpreter: "/mock/python",
+              source: "fixture Playwright",
+              totalMemoryBytes: 24 * 1024 ** 3,
+              detail: "Runtime local simulé.",
+              engines: [
+                {
+                  engineId: "lanczos",
+                  label: "Lanczos local",
+                  available: true,
+                  experimental: false,
+                  runtimeId: "pillow-lanczos",
+                  provider: "pillow-cpu",
+                  device: "cpu",
+                  dtype: "uint8",
+                  detail: "Disponible",
+                },
+              ],
+            };
+          }
+          if (command === "discover_latest_upscale_run") {
+            discoveryAttempt += 1;
+            await new Promise((resolve) => window.setTimeout(resolve, 500));
+            // React Strict Mode remounts effects once in development.
+            if (discoveryAttempt <= 2) {
+              throw new Error(
+                "Dernier résultat non restauré : la sortie locale ne correspond plus à son empreinte de preuve",
+              );
+            }
+            return {
+              source: {
+                path: "/mock/source/poster.png",
+                fileName: "poster.png",
+                extension: "png",
+                sizeBytes: 12_345,
+                width: 160,
+                height: 120,
+              },
+              outputRoot: "/mock/output",
+              result: {
+                runId: "latest-verified",
+                runDirectory: "/mock/output/.raster-upscale-evidence/latest-verified",
+                outputPath: "/mock/output/poster-upscaled-4x.png",
+                jobJournal: "/mock/output/.raster-upscale-evidence/latest-verified/job.json",
+                status: "succeeded",
+                scale: 4,
+                durationMs: 1_250,
+                reproducibilityStatus: "verified",
+                qualityMetrics: {},
+                runtime: {
+                  status: "ready",
+                  runtimeId: "pillow-lanczos",
+                  framework: "Pillow",
+                  provider: "pillow-cpu",
+                  device: "cpu",
+                  dtype: "uint8",
+                },
+                outputFormat: "png",
+                outputWidth: 640,
+                outputHeight: 480,
+                outputSizeBytes: 49_380,
+                conflictAction: "use",
+                deliveryVerificationStatus: "verified",
+                engineId: "lanczos",
+                intent: "faithful",
+                domain: "illustration-screen",
+              },
+            };
+          }
+          if (command === "plugin:event|listen") return 1;
+          if (command === "plugin:event|unlisten") return null;
+          throw new Error(`Commande Tauri inattendue : ${command}`);
+        },
+      },
+    });
+    Object.defineProperty(window, "__TAURI_EVENT_PLUGIN_INTERNALS__", {
+      configurable: true,
+      value: { unregisterListener: () => {} },
+    });
+  }, fixtureUrl);
+
+  await page.goto("/");
+  const unavailable = page.getByRole("heading", { name: "Dernier résultat indisponible" });
+  await expect(page.locator("[data-activity-spinner='true']").last()).toBeVisible();
+  await expect(unavailable).toBeVisible();
+  await expect(page.getByText(/ne correspond plus à son empreinte de preuve/)).toBeVisible();
+
+  await page.getByRole("button", { name: "Réessayer" }).click();
+  await expect(page.getByRole("heading", { name: "Dernier résultat vérifié" })).toBeVisible();
+  await expect(
+    page.getByText(/poster-upscaled-4x\.png · 4× · 640 × 480 px · empreintes SHA-256 conformes/),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Rouvrir le résultat" }).click();
+  await expect(page.getByRole("heading", { name: "Upscale terminé" })).toBeVisible();
+  await expect(page.getByText("poster-upscaled-4x.png").first()).toBeVisible();
+  await expect(page.getByText("verified · verified")).toBeVisible();
 });
 
 test("keeps two local versions and compares the same relative zone", async ({ page }) => {
@@ -362,6 +484,7 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
             );
             return `/mock/output/${args?.suggestedName ?? "comparaison.png"}`;
           }
+          if (command === "discover_latest_upscale_run") return null;
           if (command === "plugin:event|listen") return 1;
           if (command === "plugin:event|unlisten") return null;
           throw new Error(`Commande Tauri inattendue : ${command}`);
@@ -701,6 +824,7 @@ test("compares a durable batch result and restores focus to its row", async ({ p
               ],
             };
           }
+          if (command === "discover_latest_upscale_run") return null;
           if (command === "plugin:event|listen") return 1;
           if (command === "plugin:event|unlisten") return null;
           throw new Error(`Commande Tauri inattendue : ${command}`);
@@ -836,6 +960,7 @@ test("imports and exports a canonical local recipe without starting a treatment"
             window.localStorage.setItem("raster-upscale:unexpected-run-test", "called");
             throw new Error("Le traitement ne devait pas démarrer.");
           }
+          if (command === "discover_latest_upscale_run") return null;
           if (command === "plugin:event|listen") return 1;
           if (command === "plugin:event|unlisten") return null;
           throw new Error(`Commande Tauri inattendue : ${command}`);
@@ -981,6 +1106,7 @@ test("reopens or prepares a verified local treatment from history without auto-r
           command: string,
           args?: { options?: { directory?: boolean }; path?: string; paths?: string[] },
         ) => {
+          if (command === "discover_latest_upscale_run") return null;
           if (command === "plugin:event|listen") return 1;
           if (command === "plugin:event|unlisten") return null;
           if (command === "plugin:dialog|open") return root;

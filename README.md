@@ -66,7 +66,9 @@ Le dépôt n’exécute plus de GitHub Actions et ne publie rien automatiquement
 Python se construisent explicitement avec `scripts/release-local.sh vX.Y.Z`.
 
 L’app macOS se lance avec `npm --prefix app run tauri dev`. Son périmètre, ses permissions
-et son build local sont documentés dans [app/README.md](app/README.md).
+et son build local sont documentés dans [app/README.md](app/README.md). Elle conserve un pointeur
+privé vers le dernier résultat mono-image et, au prochain lancement, revérifie automatiquement
+ses preuves et ses SHA-256 avant de proposer sa réouverture ; aucun traitement ne repart seul.
 
 Optionnels :
 

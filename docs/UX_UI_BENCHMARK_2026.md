@@ -76,7 +76,7 @@ Légende : **oui** = utilisable dans l’app ; **partiel** = fondation présente
 | Nom et format de sortie maîtrisés | Toutes les apps pro | **oui** | Nom source + suffixe 2×/4×, PNG/JPEG/WebP/TIFF, qualité 95 pour les formats avec perte et renommage anti-écrasement. |
 | Metadata/ICC/alpha | Adobe, ON1, Upscayl | **partiel** | P1 : politique visible alimentée par le contrat de delivery existant. |
 | Dimensions, long edge, MP, PPI | Topaz, ON1 | **partiel** | Dimensions et MP prévus sont visibles ; long edge et PPI restent P1 en divulgation progressive. |
-| Historique qui rouvre/rejoue un run | Krea, Lightroom | **partiel, sûr** | Un batch mono-image réussi ou son run imbriqué rouvre le résultat après vérification SHA-256, ou préremplit source, destination, format, échelle et recette. La relance reste toujours un clic séparé. La liaison au dernier résultat sans choix de racine reste ouverte. |
+| Historique qui rouvre/rejoue un run | Krea, Lightroom | **oui, sûr** | Un batch mono-image réussi ou son run imbriqué rouvre le résultat après vérification SHA-256, ou préremplit source, destination, format, échelle et recette. Un index natif privé relie aussi automatiquement la surface vide au dernier résultat sans choix de racine. Réouverture et relance restent toujours deux actions explicites. |
 | Comparaison de 2–4 versions/moteurs | Topaz | **oui, durable** | Deux à quatre sorties gardent un ROI relatif, le zoom/pan synchronisé et leur runtime. Le déplacement se fait par glisser direct ou `Espace + glisser`, avec une aide visible. Jusqu’à huit zones nommées rappellent leur centre relatif et leur zoom après redémarrage. Le mode Différences montre l’écart RVB écran contre la version 1 et exporte les crops visibles en PNG légendé via la feuille macOS. Au-delà de 3 072 px, la grille utilise une copie ImageIO éphémère ; attente, échec/retry, plafond de 64 fichiers et 512 Mo restent explicites, hors preuves. Les preuves et empreintes sont revérifiées avant réouverture. Le Lab expose les axes scalaires séparés ; ce n’est jamais une comparaison de performances Mac/RTX. |
 | Face recovery opt-in | Topaz, ON1 | **non** | P2 après métrique identité et avertissement d’invention. |
 | Fidèle vs créatif explicite | Magnific | **oui** | `Photo` annonce `creative-experimental` et reste indisponible tant que le moteur MLX vérifié manque ; les deux autres profils restent fidèles. |
@@ -129,8 +129,9 @@ produit ni un claim de qualité.
    moteur exact en divulgation avancée. Le prochain tiroir doit couvrir dimensions, PPI, ICC et
    metadata sans surcharger le parcours principal.
 4. **Acquis le 30 août :** depuis une racine locale, l’historique vérifie puis rouvre un résultat
-   mono-image, ou prépare ses réglages sans lancer le traitement. Reste la liaison automatique
-   au dernier résultat sans choisir manuellement une racine.
+   mono-image, ou prépare ses réglages sans lancer le traitement. Un pointeur natif privé complète
+   ce parcours : la surface Upscale vide découvre le dernier résultat sans racine, vérifie ses
+   preuves et SHA-256, puis laisse la réouverture au choix de l’utilisateur.
 5. **Acquis le 30 août :** Upscale et File d’attente importent une recette canonique vérifiée,
    conservent son domaine exact et exportent le profil courant via la feuille macOS, sans confondre
    recette, échelle, format ou destination et sans exécution implicite.
@@ -151,6 +152,11 @@ durables. Cette passe ajoute un index local du dernier groupe : au redémarrage,
 relit chaque batch mono-image, vérifie les empreintes SHA-256 de la source et du livrable, puis
 restaure la grille. Le navigateur rejoue aussi la réouverture directe, le retour de focus et les
 axes scalaires dépliables du mode Lab. Les axes restent bruts, sans score global.
+
+Validation du dernier résultat : le test d’intégration Rust exécute un Lanczos réel, publie le
+pointeur natif en `0600`, le relit, revérifie les deux empreintes puis refuse la sortie altérée.
+Le navigateur couvre l’activité différée, une preuve invalide avec retry et la réouverture du
+résultat valide sans sélecteur de racine ni appel à `run_upscale`.
 
 Validation native de la file : deux images ont produit deux livrables 2× en 1,3 s avec Lanczos,
 puis le résultat a été restauré après redémarrage. Une seconde passe de cinq PNG 3000 × 3000 a été

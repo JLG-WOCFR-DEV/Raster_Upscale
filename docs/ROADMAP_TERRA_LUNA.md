@@ -228,8 +228,9 @@ workflows essentiels sont accessibles au clavier.
 
 Progression U6 au 30 août 2026 : historique mono-image vérifié et reprise sans auto-run,
 recettes canoniques importables/exportables, puis diagnostic support `support-safe-v1` opt-in
-allowlisté, scanné fail-closed et écrit localement avec permissions privées. La découverte
-automatique du dernier résultat et l’export de challenge externe restent ouverts.
+allowlisté, scanné fail-closed et écrit localement avec permissions privées. Un index natif privé
+relie désormais la surface Upscale vide au dernier résultat mono-image, dont les preuves et SHA-256
+sont revérifiés avant une réouverture explicite. L’export de challenge externe reste ouvert.
 
 ## Version 1.0 — Critères de sortie
 

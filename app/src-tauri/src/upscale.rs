@@ -30,6 +30,8 @@ const MAX_COMPARISON_PREVIEW_CACHE_BYTES: u64 = 512 * 1024 * 1024;
 const MAX_COMPARISON_PREVIEW_FILES: usize = 64;
 const MAX_RECIPE_BYTES: u64 = 1024 * 1024;
 const MAX_SUPPORT_DIAGNOSTIC_BYTES: usize = 64 * 1024;
+const MAX_LATEST_UPSCALE_RUN_POINTER_BYTES: u64 = 16 * 1024;
+const LATEST_UPSCALE_RUN_POINTER_FILE: &str = "latest-upscale-run-v1.json";
 const SUPPORT_DIAGNOSTIC_EXCLUDED_FIELDS: &[&str] = &[
     "images",
     "local-paths",
@@ -362,6 +364,14 @@ pub struct UpscaleInspection {
     source: PreparedImage,
     output_root: String,
     result: UpscaleResponse,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+struct LatestUpscaleRunPointer {
+    schema_version: u8,
+    run_directory: String,
+    updated_at_unix_ms: u128,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -2622,6 +2632,230 @@ fn build_upscale_inspection(path: &str) -> Result<UpscaleInspection, String> {
     })
 }
 
+fn latest_upscale_run_registry_root(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    app.path()
+        .app_local_data_dir()
+        .map_err(|error| format!("index local du dernier résultat indisponible : {error}"))
+}
+
+fn prepare_latest_upscale_run_registry(root: &Path) -> Result<PathBuf, String> {
+    match fs::symlink_metadata(root) {
+        Ok(metadata) if metadata.file_type().is_symlink() => {
+            return Err("l’index du dernier résultat ne peut pas être un lien symbolique".into());
+        }
+        Ok(metadata) if !metadata.is_dir() => {
+            return Err("l’index du dernier résultat n’est pas un dossier".into());
+        }
+        Ok(_) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            fs::create_dir_all(root)
+                .map_err(|error| format!("création de l’index local impossible : {error}"))?;
+        }
+        Err(error) => return Err(format!("index local inaccessible : {error}")),
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(root, fs::Permissions::from_mode(0o700))
+            .map_err(|error| format!("permissions de l’index local invalides : {error}"))?;
+    }
+    root.canonicalize()
+        .map_err(|error| format!("index local inaccessible : {error}"))
+}
+
+fn write_latest_upscale_run_pointer(root: &Path, run_directory: &Path) -> Result<(), String> {
+    let (run_directory, _, _) = canonical_batch_directory(
+        run_directory
+            .to_str()
+            .ok_or_else(|| "chemin du dernier résultat non UTF-8".to_string())?,
+    )?;
+    let root = prepare_latest_upscale_run_registry(root)?;
+    let destination = root.join(LATEST_UPSCALE_RUN_POINTER_FILE);
+    if let Ok(metadata) = fs::symlink_metadata(&destination) {
+        if metadata.file_type().is_symlink() {
+            return Err("l’index du dernier résultat refuse un lien symbolique".into());
+        }
+        if !metadata.is_file() {
+            return Err("l’index du dernier résultat n’est pas un fichier".into());
+        }
+    }
+    let updated_at_unix_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|_| "horloge locale invalide pour l’index du dernier résultat".to_string())?
+        .as_millis();
+    let pointer = LatestUpscaleRunPointer {
+        schema_version: 1,
+        run_directory: run_directory.display().to_string(),
+        updated_at_unix_ms,
+    };
+    let mut bytes = serde_json::to_vec_pretty(&pointer)
+        .map_err(|error| format!("index du dernier résultat invalide : {error}"))?;
+    bytes.push(b'\n');
+    if bytes.len() as u64 > MAX_LATEST_UPSCALE_RUN_POINTER_BYTES {
+        return Err("l’index du dernier résultat dépasse 16 Ko".into());
+    }
+
+    let mut temporary = None;
+    let mut temporary_file = None;
+    for attempt in 0..100_u8 {
+        let path = root.join(format!(
+            ".latest-upscale-run-{}-{attempt}.tmp",
+            std::process::id()
+        ));
+        match OpenOptions::new().write(true).create_new(true).open(&path) {
+            Ok(file) => {
+                temporary = Some(path);
+                temporary_file = Some(file);
+                break;
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(error) => {
+                return Err(format!(
+                    "préparation de l’index du dernier résultat impossible : {error}"
+                ));
+            }
+        }
+    }
+    let temporary = temporary
+        .ok_or_else(|| "aucun nom temporaire d’index du dernier résultat disponible".to_string())?;
+    let mut file = temporary_file
+        .ok_or_else(|| "fichier temporaire de l’index du dernier résultat absent".to_string())?;
+    if let Err(error) = file.write_all(&bytes).and_then(|_| file.sync_all()) {
+        let _ = fs::remove_file(&temporary);
+        return Err(format!(
+            "écriture de l’index du dernier résultat interrompue : {error}"
+        ));
+    }
+    drop(file);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if let Err(error) = fs::set_permissions(&temporary, fs::Permissions::from_mode(0o600)) {
+            let _ = fs::remove_file(&temporary);
+            return Err(format!(
+                "permissions de l’index du dernier résultat invalides : {error}"
+            ));
+        }
+    }
+    if let Err(error) = fs::rename(&temporary, &destination) {
+        let _ = fs::remove_file(&temporary);
+        return Err(format!(
+            "publication de l’index du dernier résultat impossible : {error}"
+        ));
+    }
+    fs::File::open(&root)
+        .and_then(|directory| directory.sync_all())
+        .map_err(|error| format!("synchronisation de l’index local impossible : {error}"))?;
+    Ok(())
+}
+
+fn read_latest_upscale_run_pointer(root: &Path) -> Result<Option<LatestUpscaleRunPointer>, String> {
+    match fs::symlink_metadata(root) {
+        Ok(metadata) if metadata.file_type().is_symlink() => {
+            return Err("l’index du dernier résultat ne peut pas être un lien symbolique".into());
+        }
+        Ok(metadata) if !metadata.is_dir() => {
+            return Err("l’index du dernier résultat n’est pas un dossier".into());
+        }
+        Ok(_) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(format!("index local inaccessible : {error}")),
+    }
+    let path = root.join(LATEST_UPSCALE_RUN_POINTER_FILE);
+    let metadata = match fs::symlink_metadata(&path) {
+        Ok(metadata) => metadata,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => {
+            return Err(format!(
+                "raccourci du dernier résultat inaccessible : {error}"
+            ));
+        }
+    };
+    if metadata.file_type().is_symlink() {
+        return Err("le raccourci du dernier résultat ne peut pas être un lien symbolique".into());
+    }
+    if !metadata.is_file() || metadata.len() > MAX_LATEST_UPSCALE_RUN_POINTER_BYTES {
+        return Err("le raccourci du dernier résultat est invalide ou trop volumineux".into());
+    }
+    let bytes = fs::read(&path).map_err(|error| {
+        format!("lecture du raccourci du dernier résultat impossible : {error}")
+    })?;
+    let pointer: LatestUpscaleRunPointer = serde_json::from_slice(&bytes)
+        .map_err(|error| format!("raccourci du dernier résultat invalide : {error}"))?;
+    if pointer.schema_version != 1
+        || pointer.run_directory.trim().is_empty()
+        || !Path::new(&pointer.run_directory).is_absolute()
+    {
+        return Err(
+            "le raccourci du dernier résultat utilise un contrat non pris en charge".into(),
+        );
+    }
+    Ok(Some(pointer))
+}
+
+fn discover_latest_upscale_run_at(
+    root: &Path,
+    legacy_candidate: Option<&str>,
+) -> Result<Option<UpscaleInspection>, String> {
+    let mut pointer_error = None;
+    let pointer = match read_latest_upscale_run_pointer(root) {
+        Ok(pointer) => pointer,
+        Err(error) => {
+            pointer_error = Some(error);
+            None
+        }
+    };
+    let mut candidates = Vec::with_capacity(2);
+    if let Some(candidate) = legacy_candidate.filter(|value| !value.trim().is_empty()) {
+        candidates.push(candidate.to_string());
+    }
+    if let Some(pointer) = pointer
+        && !candidates.contains(&pointer.run_directory)
+    {
+        candidates.push(pointer.run_directory);
+    }
+    if candidates.is_empty() {
+        return pointer_error.map_or(Ok(None), Err);
+    }
+
+    let mut last_error = pointer_error;
+    for candidate in candidates {
+        match build_upscale_inspection(&candidate) {
+            Ok(inspection) => {
+                let _ = write_latest_upscale_run_pointer(
+                    root,
+                    Path::new(&inspection.result.run_directory),
+                );
+                return Ok(Some(inspection));
+            }
+            Err(error) => last_error = Some(error),
+        }
+    }
+    Err(format!(
+        "Dernier résultat non restauré : {}",
+        last_error.unwrap_or_else(|| "aucune preuve locale vérifiable".into())
+    ))
+}
+
+fn forget_latest_upscale_run_at(root: &Path) -> Result<bool, String> {
+    let path = root.join(LATEST_UPSCALE_RUN_POINTER_FILE);
+    let metadata = match fs::symlink_metadata(&path) {
+        Ok(metadata) => metadata,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+        Err(error) => {
+            return Err(format!(
+                "raccourci du dernier résultat inaccessible : {error}"
+            ));
+        }
+    };
+    if metadata.file_type().is_symlink() || !metadata.is_file() {
+        return Err("le raccourci du dernier résultat refuse une cible non régulière".into());
+    }
+    fs::remove_file(&path)
+        .map_err(|error| format!("oubli du raccourci du dernier résultat impossible : {error}"))?;
+    Ok(true)
+}
+
 fn build_batch_response(
     batch_directory: &Path,
     status_override: Option<&str>,
@@ -2920,12 +3154,42 @@ pub async fn inspect_upscale_run(
     let inspection = tauri::async_runtime::spawn_blocking(move || build_upscale_inspection(&path))
         .await
         .map_err(|error| format!("vérification du run interrompue : {error}"))??;
+    if let Ok(root) = latest_upscale_run_registry_root(&app) {
+        let _ =
+            write_latest_upscale_run_pointer(&root, Path::new(&inspection.result.run_directory));
+    }
     for asset in [&inspection.source.path, &inspection.result.output_path] {
         app.asset_protocol_scope()
             .allow_file(asset)
             .map_err(|error| format!("aperçu du run non autorisé : {error}"))?;
     }
     Ok(inspection)
+}
+
+#[tauri::command]
+pub async fn discover_latest_upscale_run(
+    candidate_path: Option<String>,
+    app: tauri::AppHandle,
+) -> Result<Option<UpscaleInspection>, String> {
+    let root = latest_upscale_run_registry_root(&app)?;
+    let inspection = tauri::async_runtime::spawn_blocking(move || {
+        discover_latest_upscale_run_at(&root, candidate_path.as_deref())
+    })
+    .await
+    .map_err(|error| format!("découverte du dernier résultat interrompue : {error}"))??;
+    if let Some(inspection) = inspection.as_ref() {
+        for asset in [&inspection.source.path, &inspection.result.output_path] {
+            app.asset_protocol_scope()
+                .allow_file(asset)
+                .map_err(|error| format!("aperçu du dernier résultat non autorisé : {error}"))?;
+        }
+    }
+    Ok(inspection)
+}
+
+#[tauri::command]
+pub fn forget_latest_upscale_run(app: tauri::AppHandle) -> Result<bool, String> {
+    forget_latest_upscale_run_at(&latest_upscale_run_registry_root(&app)?)
 }
 
 fn batch_preview_paths<'a>(
@@ -2968,6 +3232,9 @@ pub async fn run_upscale(
     })
     .await
     .map_err(|error| format!("traitement local interrompu : {error}"))??;
+    if let Ok(root) = latest_upscale_run_registry_root(&app) {
+        let _ = write_latest_upscale_run_pointer(&root, Path::new(&response.run_directory));
+    }
     app.asset_protocol_scope()
         .allow_file(&response.output_path)
         .map_err(|error| format!("sortie créée mais aperçu non autorisé : {error}"))?;
@@ -4134,9 +4401,59 @@ mod tests {
         );
         assert!(inspected.result.duration_ms > 0);
 
+        let registry_root = canonical_output_root.join("app-local-data");
+        write_latest_upscale_run_pointer(&registry_root, Path::new(&response.run_directory))
+            .unwrap();
+        let pointer = read_latest_upscale_run_pointer(&registry_root)
+            .unwrap()
+            .unwrap();
+        assert_eq!(pointer.schema_version, 1);
+        assert_eq!(pointer.run_directory, response.run_directory);
+        let discovered = discover_latest_upscale_run_at(&registry_root, None)
+            .unwrap()
+            .unwrap();
+        assert_eq!(discovered.result.run_id, response.run_id);
+        assert_eq!(discovered.result.output_path, response.output_path);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(
+                fs::metadata(registry_root.join(LATEST_UPSCALE_RUN_POINTER_FILE))
+                    .unwrap()
+                    .permissions()
+                    .mode()
+                    & 0o777,
+                0o600
+            );
+        }
+        assert!(fs::read_dir(&registry_root).unwrap().all(|entry| {
+            !entry
+                .unwrap()
+                .file_name()
+                .to_string_lossy()
+                .ends_with(".tmp")
+        }));
+        assert!(forget_latest_upscale_run_at(&registry_root).unwrap());
+        assert!(!forget_latest_upscale_run_at(&registry_root).unwrap());
+        let migrated =
+            discover_latest_upscale_run_at(&registry_root, Some(&response.run_directory))
+                .unwrap()
+                .unwrap();
+        assert_eq!(migrated.result.run_id, response.run_id);
+        assert!(
+            registry_root
+                .join(LATEST_UPSCALE_RUN_POINTER_FILE)
+                .is_file()
+        );
+
         fs::write(&response.output_path, b"sortie modifiee").unwrap();
         assert!(
             build_upscale_inspection(&response.run_directory)
+                .unwrap_err()
+                .contains("empreinte de preuve")
+        );
+        assert!(
+            discover_latest_upscale_run_at(&registry_root, None)
                 .unwrap_err()
                 .contains("empreinte de preuve")
         );

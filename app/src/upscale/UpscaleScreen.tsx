@@ -44,6 +44,7 @@ import type {
   UpscaleSession,
   UpscaleVariant,
 } from "./types";
+import { LatestResultNotice } from "./LatestResultNotice";
 import { VariantComparisonDialog } from "./VariantComparisonDialog";
 import { UpscaleSettings } from "./UpscaleSettings";
 import { type Dimensions, UpscaleStage } from "./UpscaleStage";
@@ -52,10 +53,10 @@ import { upscaleResourceProjection } from "./resourceProjection";
 import { RuntimeDiagnostic } from "./RuntimeDiagnostic";
 import { StoredComparisonNotice } from "./StoredComparisonNotice";
 import { useRuntimeState } from "./useRuntimeState";
-import {
-  type RestoredComparison,
-  useStoredComparisonRestoration,
-} from "./useStoredComparisonRestoration";
+import type { LatestResultDiscoveryState } from "./useLatestResultDiscovery";
+import { useLatestResultRestoration } from "./useLatestResultRestoration";
+import { useApplyRestoredComparison } from "./useApplyRestoredComparison";
+import { useStoredComparisonRestoration } from "./useStoredComparisonRestoration";
 import { useUpscaleRecipeControls } from "./useUpscaleRecipeControls";
 import { useVariantComparison } from "./useVariantComparison";
 import type { StoredVariantComparison } from "./variantPersistence";
@@ -540,8 +541,12 @@ function useUpscaleImageSelection({
 
 function UpscaleStatusStack({
   historyNotice,
+  latestResultState,
+  onForgetLatestResult,
   onForgetStoredComparison,
+  onOpenLatestResult,
   onRestore,
+  onRetryLatestResult,
   restoreError,
   restoring,
   retryRuntime,
@@ -553,8 +558,12 @@ function UpscaleStatusStack({
   workspaceMode,
 }: {
   historyNotice: string | null;
+  latestResultState: LatestResultDiscoveryState;
+  onForgetLatestResult: () => void;
   onForgetStoredComparison: () => void;
+  onOpenLatestResult: () => void;
   onRestore: () => void;
+  onRetryLatestResult: () => void;
   restoreError: string | null;
   restoring: boolean;
   retryRuntime: () => void;
@@ -617,6 +626,13 @@ function UpscaleStatusStack({
           <span>{historyNotice}</span>
         </output>
       ) : null}
+
+      <LatestResultNotice
+        onForget={onForgetLatestResult}
+        onOpen={onOpenLatestResult}
+        onRetry={onRetryLatestResult}
+        state={latestResultState}
+      />
 
       {showStoredComparison && storedComparison ? (
         <StoredComparisonNotice
@@ -757,42 +773,32 @@ export function UpscaleScreen({
     setOutputRoot,
     setScale,
   } = useUpscaleControls(initialHistoryHandoff);
-  const applyRestoredComparison = useCallback(
-    ({ outputRoot, result, source }: RestoredComparison) => {
-      const restoredSource: ImageSource = {
-        kind: "tauri",
-        image: source,
-        previewUrl: localImageUrl(source.path),
-      };
-      setScale(result.scale);
-      setOutputFormat(result.outputFormat);
-      selectRecipe(result.engineId, result.domain ?? "photo");
-      setOutputRoot(outputRoot);
-      setInputDimensions(null);
-      setOutputDimensions(null);
-      setSession({
-        status: "succeeded",
-        source: restoredSource,
-        outputRoot,
-        result,
-        outputPreviewUrl: localImageUrl(result.outputPath),
-      });
-    },
-    [
-      selectRecipe,
-      setInputDimensions,
-      setOutputDimensions,
-      setOutputFormat,
-      setOutputRoot,
-      setScale,
-    ],
-  );
+  const applyRestoredComparison = useApplyRestoredComparison({
+    selectRecipe,
+    setInputDimensions,
+    setOutputDimensions,
+    setOutputFormat,
+    setOutputRoot,
+    setScale,
+    setSession,
+  });
   const { clearRestoreState, restore, restoreError, restoring } = useStoredComparisonRestoration({
     comparisonButtonRef: restoredComparisonTrigger,
     onOpenComparison: openComparison,
     onRestored: applyRestoredComparison,
     restoreVariants,
     storedComparison,
+  });
+  const latestResult = useLatestResultRestoration({
+    applyRestoredComparison,
+    candidatePath: storedComparison?.runDirectories.at(-1) ?? null,
+    enabled:
+      tauri &&
+      initialHistoryHandoff === null &&
+      sourceFromSession(session) === null &&
+      (storedComparison?.runDirectories.length ?? 0) <= 1,
+    onForgotten: forgetStoredComparison,
+    restoreVariants,
   });
   const isRunning = session.status === "running";
   const { chooseSource, loadBrowserFile } = useUpscaleImageSelection({
@@ -899,14 +905,20 @@ export function UpscaleScreen({
       />
       <UpscaleStatusStack
         historyNotice={historySurface.notice}
+        latestResultState={latestResult.state}
+        onForgetLatestResult={() => void latestResult.forget()}
         onForgetStoredComparison={forgetComparisonShortcut}
+        onOpenLatestResult={latestResult.open}
         onRestore={() => void restore()}
+        onRetryLatestResult={() => void latestResult.discover()}
         restoreError={restoreError}
         restoring={restoring}
         retryRuntime={retryRuntime}
         runtime={runtime}
         session={session}
-        showStoredComparison={!source && tauri}
+        showStoredComparison={
+          !source && tauri && (storedComparison?.runDirectories.length ?? 0) >= 2
+        }
         storedComparison={storedComparison}
         tauri={tauri}
         workspaceMode={workspaceMode}

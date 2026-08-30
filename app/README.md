@@ -38,7 +38,12 @@ mono-image réussi ou son run associé peut être rouvert dans `Upscale`, ou seu
 sa source, sa destination, son format, son échelle et sa recette. Le backend revérifie auparavant
 la structure de preuve ainsi que les SHA-256 de la source et du livrable ; aucun traitement ne
 démarre au clic depuis l’historique et une preuve ancienne ou incompatible échoue avec sa raison
-exacte. Dans `Upscale` comme dans la `File d’attente`, la divulgation `Recette locale` importe un
+exacte. Le dernier résultat mono-image dispose aussi d’un pointeur natif privé dans les données
+locales de l’app. Sur la surface vide, macOS le découvre sans sélecteur de racine, revérifie les
+mêmes preuves et empreintes, puis propose `Rouvrir le résultat`. La recherche reste invisible
+sous 200 ms ; au-delà, son activité, son erreur précise, sa relance et l’oubli du seul raccourci
+restent explicites. Cette découverte ne relance jamais un traitement et l’oubli ne supprime ni
+livrable ni preuve. Dans `Upscale` comme dans la `File d’attente`, la divulgation `Recette locale` importe un
 JSON uniquement après validation canonique du schéma, de son SHA-256, du manifeste et du resolver
 installé ; elle conserve le domaine exact, même s’il n’a pas de profil simplifié dédié. Elle peut
 aussi exporter la recette courante via la feuille Enregistrer de macOS. Le facteur, le format et
@@ -97,7 +102,8 @@ Le navigateur Vite valide le premier lancement, les modes Simple/Lab, leur persi
 vide, la préparation d’une fixture, deux rendus successifs, leur comparaison synchronisée puis sa
 réouverture après rechargement avec les axes du mode Lab, la
 comparaison d’une sortie batch persistée, ainsi que les deux reprises depuis l’historique sans
-exécution implicite et le round-trip d’une recette locale sans lancement implicite. La fenêtre Tauri utilise
+exécution implicite, la découverte/reprise du dernier résultat sans racine et le round-trip d’une
+recette locale sans lancement implicite. La fenêtre Tauri utilise
 les dialogues système pour choisir une ou plusieurs images
 et la destination. Le backend Rust appelle `python -m raster_upscale batch run` avec des arguments
 fixes et parse uniquement l’enveloppe JSON machine ; il ne passe jamais par un shell. Une file
