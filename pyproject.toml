@@ -78,6 +78,9 @@ where = ["src"]
 [tool.pytest.ini_options]
 addopts = "-q"
 testpaths = ["tests"]
+# Console-script pytest does not put the repository root on sys.path (sys.path[0]
+# is .venv/bin). Tests import generator helpers as `scripts.*`.
+pythonpath = ["."]
 
 [tool.ruff]
 target-version = "py311"

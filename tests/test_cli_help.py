@@ -125,6 +125,26 @@ def test_judge_help_matches_public_snapshot() -> None:
     assert canonicalize_help(result.stdout) == expected
 
 
+def test_help_canonicalization_is_independent_of_box_style_and_width() -> None:
+    rounded = (
+        "╭─ Options ────────────────────────────────────────────────────────────────────╮\n"
+        "│ --help          Show this message and exit.                                  │\n"
+        "╰──────────────────────────────────────────────────────────────────────────────╯\n"
+    )
+    square = (
+        "┌─ Options ───────────────────────────────────────────────────────────────────┐\n"
+        "│ --help          Show this message and exit.                                 │\n"
+        "└─────────────────────────────────────────────────────────────────────────────┘\n"
+    )
+
+    assert canonicalize_help(rounded) == canonicalize_help(square)
+    assert canonicalize_help(rounded) == (
+        "┌─ Options ─┐\n"
+        "│ --help          Show this message and exit. │\n"
+        "└─┘\n"
+    )
+
+
 @pytest.mark.parametrize("no_color", [None, "1"])
 def test_help_snapshot_is_independent_of_terminal_color_policy(
     monkeypatch: pytest.MonkeyPatch,

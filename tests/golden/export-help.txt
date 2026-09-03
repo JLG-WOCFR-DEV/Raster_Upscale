@@ -1,15 +1,15 @@
 
  Usage: raster-upscale export [OPTIONS] COMMAND [ARGS]...
 
-┌─ Options ───────────────────────────────────────────────────────────────────┐
-│ --help          Show this message and exit.                                 │
-└─────────────────────────────────────────────────────────────────────────────┘
-┌─ Commands ──────────────────────────────────────────────────────────────────┐
-│ commercial-challenge  Export corpus inputs for Topaz/Adobe/Upscayl;         │
-│                       re-import with import-session.                        │
-│ nvidia                Build a portable NVIDIA RTX pack (RUN_ME.ps1 +        │
-│                       START.html button).                                   │
+┌─ Options ─┐
+│ --help          Show this message and exit. │
+└─┘
+┌─ Commands ─┐
+│ commercial-challenge  Export corpus inputs for Topaz/Adobe/Upscayl; │
+│                       re-import with import-session. │
+│ nvidia                Build a portable NVIDIA RTX pack (RUN_ME.ps1 + │
+│                       START.html button). │
 │ rtx-transfer          Build the Mac-bound RTX evidence pack. No answer key, │
-│                       no winner.                                            │
-└─────────────────────────────────────────────────────────────────────────────┘
+│                       no winner. │
+└─┘
 
