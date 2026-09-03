@@ -1,12 +1,12 @@
 
  Usage: raster-upscale judge [OPTIONS] COMMAND [ARGS]...
 
-┌─ Options ───────────────────────────────────────────────────────────────────┐
-│ --help          Show this message and exit.                                 │
-└─────────────────────────────────────────────────────────────────────────────┘
-┌─ Commands ──────────────────────────────────────────────────────────────────┐
-│ evaluators  List versioned evaluator protocols, pins, and qualification     │
-│             status.                                                         │
-│ run         Unified automatic judge runner over completed sessions.         │
-└─────────────────────────────────────────────────────────────────────────────┘
+┌─ Options ─┐
+│ --help          Show this message and exit. │
+└─┘
+┌─ Commands ─┐
+│ evaluators  List versioned evaluator protocols, pins, and qualification │
+│             status. │
+│ run         Unified automatic judge runner over completed sessions. │
+└─┘
 

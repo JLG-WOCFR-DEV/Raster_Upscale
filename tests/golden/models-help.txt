@@ -1,28 +1,28 @@
 
  Usage: raster-upscale models [OPTIONS] COMMAND [ARGS]...
 
-┌─ Options ───────────────────────────────────────────────────────────────────┐
-│ --help          Show this message and exit.                                 │
-└─────────────────────────────────────────────────────────────────────────────┘
-┌─ Commands ──────────────────────────────────────────────────────────────────┐
+┌─ Options ─┐
+│ --help          Show this message and exit. │
+└─┘
+┌─ Commands ─┐
 │ list           List built-in model slots, runtime availability, and managed │
-│                assets.                                                      │
-│ backends       Probe declared inference backends without treating           │
-│                availability as qualification.                               │
-│ admission      Evaluate evidence required before a model may enter product  │
-│                review.                                                      │
-│ validate       Validate every built-in model manifest.                      │
-│ show           Print a model manifest as JSON.                              │
+│                assets. │
+│ backends       Probe declared inference backends without treating │
+│                availability as qualification. │
+│ admission      Evaluate evidence required before a model may enter product │
+│                review. │
+│ validate       Validate every built-in model manifest. │
+│ show           Print a model manifest as JSON. │
 │ fetch          Download one pinned checkpoint and verify its SHA-256 before │
-│                installation.                                                │
-│ fetch-asset    Download one pinned multi-asset file and verify it before    │
-│                publication.                                                 │
-│ install        Install a local checkpoint only after size and SHA-256       │
-│                verification.                                                │
-│ install-asset  Install one declared multi-asset file after integrity        │
-│                verification.                                                │
-│ verify         Verify the installed checkpoint size and SHA-256.            │
-│ path           Print the verified path of an installed managed checkpoint.  │
-│ remove         Delete a managed checkpoint and its local receipt.           │
-└─────────────────────────────────────────────────────────────────────────────┘
+│                installation. │
+│ fetch-asset    Download one pinned multi-asset file and verify it before │
+│                publication. │
+│ install        Install a local checkpoint only after size and SHA-256 │
+│                verification. │
+│ install-asset  Install one declared multi-asset file after integrity │
+│                verification. │
+│ verify         Verify the installed checkpoint size and SHA-256. │
+│ path           Print the verified path of an installed managed checkpoint. │
+│ remove         Delete a managed checkpoint and its local receipt. │
+└─┘
 

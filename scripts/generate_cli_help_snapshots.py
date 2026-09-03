@@ -30,7 +30,10 @@ COMMANDS = (
     "judge",
 )
 ANSI_STYLE = re.compile(r"\x1b\[[0-9;]*m")
-BOX_STYLE = str.maketrans({"╭": "┌", "╮": "┐", "╰": "└", "╯": "┘"})
+# Windows Rich substitutes ROUNDED panels with SQUARE and may shrink width by 1.
+BOX_CORNERS = str.maketrans({"╭": "┌", "╮": "┐", "╰": "└", "╯": "┘"})
+HORIZONTAL_FILL = re.compile(r"─{2,}")
+TRAILING_BEFORE_RIGHT_BORDER = re.compile(r"[ \t]+(?=[│┐┘]$)")
 SNAPSHOT_WIDTH = 79
 
 
@@ -46,9 +49,14 @@ def deterministic_help_layout() -> Iterator[None]:
 
 
 def canonicalize_help(content: str) -> str:
-    """Remove terminal-only style and platform-specific Rich box corners."""
-    plain = ANSI_STYLE.sub("", content).translate(BOX_STYLE)
-    return "\n".join(line.rstrip() for line in plain.splitlines()) + "\n"
+    """Remove terminal-only styles, box variants, and width padding."""
+    plain = ANSI_STYLE.sub("", content).translate(BOX_CORNERS)
+    lines: list[str] = []
+    for raw in plain.splitlines():
+        line = HORIZONTAL_FILL.sub("─", raw)
+        line = TRAILING_BEFORE_RIGHT_BORDER.sub(" ", line)
+        lines.append(line.rstrip())
+    return "\n".join(lines) + "\n"
 
 
 def render_help(command: str):

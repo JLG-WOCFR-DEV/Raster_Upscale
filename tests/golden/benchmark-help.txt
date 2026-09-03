@@ -1,13 +1,13 @@
 
  Usage: raster-upscale benchmark [OPTIONS] COMMAND [ARGS]...
 
-┌─ Options ───────────────────────────────────────────────────────────────────┐
-│ --help          Show this message and exit.                                 │
-└─────────────────────────────────────────────────────────────────────────────┘
-┌─ Commands ──────────────────────────────────────────────────────────────────┐
-│ run      Run one model over a validated corpus and create an aggregate      │
-│          report.                                                            │
-│ measure  Time first/warmup/measured inferences. Does not publish a quality  │
-│          floor or Pareto.                                                   │
-└─────────────────────────────────────────────────────────────────────────────┘
+┌─ Options ─┐
+│ --help          Show this message and exit. │
+└─┘
+┌─ Commands ─┐
+│ run      Run one model over a validated corpus and create an aggregate │
+│          report. │
+│ measure  Time first/warmup/measured inferences. Does not publish a quality │
+│          floor or Pareto. │
+└─┘
 

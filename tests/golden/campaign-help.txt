@@ -1,12 +1,12 @@
 
  Usage: raster-upscale campaign [OPTIONS] COMMAND [ARGS]...
 
-┌─ Options ───────────────────────────────────────────────────────────────────┐
-│ --help          Show this message and exit.                                 │
-└─────────────────────────────────────────────────────────────────────────────┘
-┌─ Commands ──────────────────────────────────────────────────────────────────┐
-│ validate  Validate a campaign YAML/JSON manifest and corpus path.           │
-│ run       Run campaign benchmarks (and judges unless --skip-judges).        │
-│ judge     Run automatic judges on latest sessions for a campaign.           │
-└─────────────────────────────────────────────────────────────────────────────┘
+┌─ Options ─┐
+│ --help          Show this message and exit. │
+└─┘
+┌─ Commands ─┐
+│ validate  Validate a campaign YAML/JSON manifest and corpus path. │
+│ run       Run campaign benchmarks (and judges unless --skip-judges). │
+│ judge     Run automatic judges on latest sessions for a campaign. │
+└─┘
 
