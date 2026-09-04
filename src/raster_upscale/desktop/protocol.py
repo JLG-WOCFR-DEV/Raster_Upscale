@@ -13,6 +13,7 @@ from raster_upscale.audition.schema import (
     PixelRect,
 )
 from raster_upscale.contracts.machine import ProgressEvent, StartedEvent
+from raster_upscale.desktop.geometry import validate_desktop_geometry
 
 DESKTOP_CONTROLLER_PROTOCOL: Final = "raster-upscale-desktop-controller"
 DESKTOP_CONTROLLER_SCHEMA_VERSION: Final = 1
@@ -48,6 +49,15 @@ _VALUE_OPTIONS: Final = frozenset(
         "--output-root",
         "--output-dir",
         "--scale",
+        "--width",
+        "--height",
+        "--long-edge",
+        "--megapixels",
+        "--physical-width",
+        "--physical-height",
+        "--physical-unit",
+        "--ppi",
+        "--expected-plan-hash",
         "--device",
         "--dtype",
         "--seed",
@@ -61,7 +71,9 @@ _VALUE_OPTIONS: Final = frozenset(
         "--progress",
     }
 )
-_BOOLEAN_OPTIONS: Final = frozenset({"--preserve-tree", "--flatten", "--json"})
+_BOOLEAN_OPTIONS: Final = frozenset(
+    {"--preserve-tree", "--flatten", "--json", "--dry-run", "--restore-1x"}
+)
 _REPEATABLE_OPTIONS: Final = frozenset({"--param", "--rerun-item"})
 _REQUIRED_OPTIONS: Final = frozenset(
     {
@@ -70,7 +82,6 @@ _REQUIRED_OPTIONS: Final = frozenset(
         "--domain",
         "--output-root",
         "--output-dir",
-        "--scale",
         "--device",
         "--dtype",
         "--name-suffix",
@@ -206,8 +217,17 @@ class DesktopExecutionRequest(StrictModel):
             raise ValueError("desktop execution tree options are mutually exclusive")
         if values["--progress"] != ["jsonl"]:
             raise ValueError("desktop execution progress must use JSONL")
-        if values["--scale"] not in (["2"], ["4"], ["2.0"], ["4.0"]):
-            raise ValueError("desktop execution scale must be 2 or 4")
+        geometry = validate_desktop_geometry(values, flags)
+        if (
+            geometry.mode != "scale"
+            and "--dry-run" not in flags
+            and "--expected-plan-hash" not in values
+        ):
+            raise ValueError("desktop custom geometry execution requires a preview plan hash")
+        if "--expected-plan-hash" in values:
+            expected_hash = values["--expected-plan-hash"][0]
+            if len(expected_hash) != 64 or any(c not in "0123456789abcdef" for c in expected_hash):
+                raise ValueError("desktop execution expected plan hash must be lowercase SHA-256")
         if values["--model"] not in (["lanczos"], ["mflux-seedvr2-3b"]):
             raise ValueError("desktop execution model is not allowlisted")
         if values["--intent"] not in (

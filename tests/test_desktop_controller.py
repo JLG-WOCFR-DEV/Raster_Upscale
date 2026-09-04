@@ -235,6 +235,8 @@ def test_execution_request_accepts_only_the_bounded_batch_contract() -> None:
     invalid = valid_execution_request()
     invalid["arguments"] = list(invalid["arguments"])
     invalid["arguments"][-3:-3] = ["--dry-run"]
+    assert DesktopExecutionRequest.model_validate(invalid).arguments == invalid["arguments"]
+    invalid["arguments"][-3:-3] = ["--model-path", "/tmp/unapproved-model"]
     with pytest.raises(ValidationError, match="not allowlisted"):
         DesktopExecutionRequest.model_validate(invalid)
 

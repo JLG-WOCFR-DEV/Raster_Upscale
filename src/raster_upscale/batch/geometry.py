@@ -27,6 +27,8 @@ class PhysicalUnit(StrEnum):
 
 
 class BatchGeometryRequest(StrictModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
     mode: GeometryMode
     scale: float | None = Field(default=None, gt=0)
     width: int | None = Field(default=None, ge=1)

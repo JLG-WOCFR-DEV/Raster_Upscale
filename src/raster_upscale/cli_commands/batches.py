@@ -157,6 +157,11 @@ def run_batch(
     retry: int = typer.Option(0, "--retry", min=0),
     as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
     dry_run: bool = typer.Option(False, "--dry-run", help="Resolve and hash without mutation."),
+    expected_plan_hash: str | None = typer.Option(
+        None,
+        "--expected-plan-hash",
+        help="Require the exact SHA-256 from a previous dry-run before any execution mutation.",
+    ),
     progress_mode: ProgressMode = typer.Option(
         ProgressMode.AUTO,
         "--progress",
@@ -166,6 +171,11 @@ def run_batch(
 ) -> None:
     """Upscale files, directories, or globs with one bounded model session."""
     try:
+        if expected_plan_hash is not None and (
+            len(expected_plan_hash) != 64
+            or any(character not in "0123456789abcdef" for character in expected_plan_hash)
+        ):
+            raise ValueError("--expected-plan-hash must be a lowercase SHA-256")
         parameters = parse_parameters(param or [])
         geometry_request = build_geometry_request(
             scale=scale,
@@ -231,6 +241,11 @@ def run_batch(
             frozen_items=frozen_items,
         )
         fingerprint = build_job_fingerprint(plan)
+        if expected_plan_hash is not None and expected_plan_hash != plan.plan_hash:
+            raise ValueError(
+                "The batch plan changed since preview; generate a new dry-run and confirm it "
+                "before execution"
+            )
         if resume is not None:
             if resume.expanduser().resolve().parent != output_root.expanduser().resolve():
                 raise ValueError("resume batch parent does not match --output-root")

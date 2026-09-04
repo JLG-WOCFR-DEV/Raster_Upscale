@@ -578,6 +578,7 @@ Usage: `raster-upscale batch run [OPTIONS] INPUT_SPECIFICATIONS`
 | `--retry` | int range (>= 0) | default: `0` | — |
 | `--json` | boolean | default: `false` | Emit a machine-result envelope. |
 | `--dry-run` | boolean | default: `false` | Resolve and hash without mutation. |
+| `--expected-plan-hash` | str | optional | Require the exact SHA-256 from a previous dry-run before any execution mutation. |
 | `--progress` | choice: auto \| plain \| jsonl \| off | default: `auto` | Progress display: auto, plain, jsonl, or off. |
 
 ## `raster-upscale recipe`

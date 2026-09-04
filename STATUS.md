@@ -793,6 +793,14 @@ Use `docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md` for the next product goals:
 6. AE5 is in progress: strict macOS import and replay receipts are implemented; real Topaz outputs,
    preregistered blind evaluation and three independent evaluators remain mandatory before any
    comparative claim.
+7. AE9.0 freezes the [desktop output geometry contract](docs/desktop-output-geometry.md):
+   the local Python controller can preview all six existing core sizing modes and execute custom
+   geometry only with the confirmed plan hash. CLI and desktop plans, actual Lanczos outputs,
+   orientation/alpha, PPI and stale-preview refusals are covered by real controller tests.
+   The macOS Tauri/React connection, history geometry and progressive controls are still open;
+   the shipped app remains 2×/4×. No UI, browser or installed-bundle validation is claimed here.
+   The 5 September 2026 full local gate passes with 654 Python tests (2 allowed skips, 82.91%
+   coverage), 42 Rust tests and 65 frontend tests; 43 new tests cover the sizing contract.
 
 The Windows/RTX transfer history remains in `docs/NEXT_GOAL_LUNA_SOL.md`; Mac and RTX performance
 profiles are never merged.

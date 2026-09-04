@@ -62,7 +62,7 @@ critères de sortie ; LUNA implémente ensuite sans élargir le périmètre.
 | AE6 | Bakeoff moteur Mac fidèle/restauration | `open` | très fort | P0 | ASTRA | `xhigh` | XL + Mac | AE4, AE5 |
 | AE7 | Advisor explicable et trois intentions | `open` | très fort | P1 | ASTRA → LUNA | `xhigh` → `high` | L | AE5, AE6, P4/G4 |
 | AE8 | Bouclier de fidélité | `open` | très fort | P1 | ASTRA → LUNA + HUMAIN | `xhigh` → `high` | XL | AE4, AE5 |
-| AE9 | Dimensions et livraison professionnelles | `open` | fort | P1 | LUNA | `high` | L | AE2, P3 |
+| AE9 | Dimensions et livraison professionnelles | `in_progress` | fort | P1 | LUNA | `high` | L | AE2, P3 |
 | AE10 | File d'attente par image | `open` | fort | P1 | ASTRA → LUNA | `high` → `high` | L | AE7, AE9 |
 | AE11 | Release macOS, accessibilité et intégrations | `open` | fort | P1 | LUNA + HUMAIN | `high` | L | AE1–AE4, AE9 |
 | AE12 | Application Linux locale | `open` | stratégique | P2 | ASTRA → LUNA | `xhigh` → `high` | XL + Linux | AE1, AE6, AE9, AE11 |
@@ -260,6 +260,17 @@ correctifs d'expérience. AE8 et AE9 peuvent avancer en parallèle après stabil
   et faux positifs documentés.
 
 ### AE9 — Dimensions et livraison professionnelles
+
+- **AE9.0 le 5 septembre 2026 :** le [contrat desktop de dimensions](desktop-output-geometry.md)
+  expose les six modes existants du cœur au contrôleur local, avec prévisualisation sans rendu,
+  validation exclusive et valeurs finies. L’exécution desktop d’une taille personnalisée exige
+  le hash du plan prévisualisé ; la CLI reconstruit ce plan et refuse un écart avant mutation.
+  Les tests passent par le contrôleur réel, comparent les intentions/hashes CLI et desktop puis
+  vérifient les pixels Lanczos, PPI, orientation/alpha et refus de plans périmés. Les commandes
+  Tauri et contrôles React restent à brancher ; l’app demeure à ×2/×4. AE9 reste `in_progress`.
+  Le gate local complet passe : 654 tests Python (2 skips autorisés, couverture 82,91 %),
+  42 tests Rust et 65 tests interface. Les 43 nouveaux tests concernent le contrat desktop/CLI ;
+  aucun nouveau parcours navigateur ou test du bundle installé n’est revendiqué.
 
 - Exposer progressivement les capacités CLI existantes : largeur/hauteur, côté long, MP,
   taille physique/PPI, réparation 1×, qualité et politique de conflit.
