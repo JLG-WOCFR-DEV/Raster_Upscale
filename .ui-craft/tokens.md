@@ -54,6 +54,10 @@ It also names the bounded Python controller as active or automatically recovered
 The empty Upscale surface owns the native last-result discovery states: silence below 200 ms, bounded verification activity, precise retryable failure, hash-verified reopen and pointer-only forget.
 The queue intake owns a 200-image ceiling, four concurrent local inspections, deterministic ordering and deduplication, delayed progress, partial-success preservation, exact per-file rejection and targeted retry or dismissal.
 Upscale and Queue settings share the outer page scroll; only the bounded image list may keep its own scroll. The primary action stays at the top of the settings surface below the application toolbar.
+Single-image sizing keeps direct 2×/4× choices and discloses custom geometry on demand. Its
+labelled 44 px fields use 6 px corners and semantic borders; French decimal input, contextual
+errors, cancellation and the exact verified pixel target share the existing controls and tokens.
+The sticky primary action stays below the 58 px toolbar at narrow widths as well as desktop.
 
 ## Accent budget
 

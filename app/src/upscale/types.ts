@@ -110,7 +110,8 @@ export interface UpscaleResult {
   outputPath: string;
   jobJournal: string;
   status: string;
-  scale: 2 | 4;
+  scale: 2 | 4 | null;
+  geometry?: OutputGeometry;
   durationMs: number;
   reproducibilityStatus: string;
   qualityMetrics: Record<string, number>;
@@ -157,10 +158,45 @@ export interface UpscaleRecipeSummary {
 
 export type OutputFormat = "png" | "jpeg" | "webp" | "tiff";
 
+export type OutputGeometry =
+  | { mode: "scale"; scale: 2 | 4 }
+  | { mode: "dimensions"; width?: number | null; height?: number | null }
+  | { mode: "long-edge"; long_edge: number }
+  | { mode: "megapixels"; megapixels: number }
+  | {
+      mode: "physical";
+      physical_width?: number | null;
+      physical_height?: number | null;
+      physical_unit: "cm" | "mm" | "in";
+      ppi: number;
+    }
+  | { mode: "restore-1x" };
+
+export interface UpscaleOutputPlan {
+  planHash: string;
+  canExecute: boolean;
+  outputPath: string;
+  conflictAction: string;
+  geometry: {
+    source_width: number;
+    source_height: number;
+    target_width: number;
+    target_height: number;
+    effective_scale_x: number;
+    effective_scale_y: number;
+    actual_megapixels: number;
+    aspect_ratio_changed: boolean;
+    requested: OutputGeometry;
+  };
+  checks: Array<{ code: string; status: string; detail: string }>;
+}
+
 export interface UpscaleRequest {
   inputPath: string;
   outputRoot: string;
-  scale: 2 | 4;
+  scale?: 2 | 4;
+  geometry?: OutputGeometry;
+  expectedPlanHash?: string;
   outputFormat: OutputFormat;
   engineId: UpscaleEngineId;
   domain: UpscaleDomain;
@@ -347,7 +383,7 @@ export type UpscaleSession =
       status: "running";
       source: ImageSource;
       outputRoot: string;
-      scale: 2 | 4;
+      scale: 2 | 4 | null;
       operationId: string;
       startedAtMs: number;
       progress: UpscaleProgressEvent;
@@ -361,7 +397,7 @@ export type UpscaleSession =
       result: UpscaleResult;
       outputPreviewUrl: string;
     }
-  | { status: "cancelled"; source: ImageSource; outputRoot: string; scale: 2 | 4 }
+  | { status: "cancelled"; source: ImageSource; outputRoot: string; scale: 2 | 4 | null }
   | { status: "failed"; source: ImageSource | null; message: string };
 
 export type RuntimeState =

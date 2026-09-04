@@ -34,7 +34,7 @@ interface UpscaleStageProps {
   outputSource: PreviewSource | null;
   progress: UpscaleProgressEvent | null;
   resultScale: 2 | 4 | null;
-  scale: 2 | 4;
+  scale: 2 | 4 | null;
   source: ImageSource;
   startedAtMs: number | null;
 }

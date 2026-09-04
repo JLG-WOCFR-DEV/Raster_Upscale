@@ -33,7 +33,7 @@ export function LatestResultNotice({
         ? "Oubli du raccourci local…"
         : "Recherche du dernier résultat…";
   const detail = ready
-    ? `${fileName(state.inspection.result.outputPath)} · ${state.inspection.result.scale}× · ${state.inspection.result.outputWidth} × ${state.inspection.result.outputHeight} px · empreintes SHA-256 conformes`
+    ? `${fileName(state.inspection.result.outputPath)}${state.inspection.result.scale ? ` · ${state.inspection.result.scale}×` : ""} · ${state.inspection.result.outputWidth} × ${state.inspection.result.outputHeight} px · empreintes SHA-256 conformes`
     : failed
       ? state.message
       : state.status === "forgetting"

@@ -15,6 +15,7 @@ import type {
   UpscaleBatchRequest,
   UpscaleBatchResult,
   UpscaleInspection,
+  UpscaleOutputPlan,
   UpscaleRecipeSummary,
   UpscaleProgressEvent,
   UpscaleRequest,
@@ -113,6 +114,17 @@ export function repairRuntime(): Promise<RuntimeProbe> {
     invoke<RuntimeProbe>("repair_upscale_runtime"),
     RUNTIME_DEADLINE_MS,
     "La réparation du runtime local n’a pas répondu après 40 secondes. Exportez le diagnostic si le problème persiste.",
+  );
+}
+
+export async function previewUpscale(
+  request: UpscaleRequest,
+  operationId: string,
+): Promise<UpscaleOutputPlan> {
+  return withOperationDeadline(
+    invoke<UpscaleOutputPlan>("preview_upscale", { request, operationId }),
+    90_000,
+    "La vérification de sortie n’a pas répondu. Vérifie le runtime local puis réessaie.",
   );
 }
 

@@ -20,6 +20,8 @@ import { fileName, formatBytes, formatDuration } from "./format";
 import { presetLabelForRecipe, type UpscalePresetId } from "./presets";
 import { ResourcePreflight } from "./ResourcePreflight";
 import { RecipePortability } from "./RecipePortability";
+import { OutputGeometryControls } from "./OutputGeometryControls";
+import type { GeometryDraft } from "./outputGeometry";
 import type { UpscaleResourceProjection } from "./resourceProjection";
 import type {
   OutputFormat,
@@ -28,6 +30,7 @@ import type {
   UpscaleEngineProbe,
   UpscaleResult,
   UpscaleTreatmentProfile,
+  UpscaleOutputPlan,
 } from "./types";
 import { UpscalePresetPicker } from "./UpscalePresetPicker";
 import { upscaleStyles as styles } from "./upscaleStyles";
@@ -64,10 +67,14 @@ interface UpscaleSettingsProps {
   recipeBusy: boolean;
   recipeState: RecipePortabilityState;
   result: UpscaleResult | null;
-  scale: 2 | 4;
+  geometryDraft: GeometryDraft;
+  outputPlan: UpscaleOutputPlan | null;
+  checkingOutput: boolean;
+  cancellingOutput: boolean;
+  onCancelOutput: () => void;
   setOutputFormat: (format: OutputFormat) => void;
   setEngineId: (engineId: UpscaleEngineId) => void;
-  setScale: (scale: 2 | 4) => void;
+  setGeometryDraft: (draft: GeometryDraft) => void;
   tauri: boolean;
   treatmentProfile: UpscaleTreatmentProfile;
   variantCount: number;
@@ -188,10 +195,14 @@ export function UpscaleSettings({
   recipeBusy,
   recipeState,
   result,
-  scale,
+  geometryDraft,
+  outputPlan,
+  checkingOutput,
+  cancellingOutput,
+  onCancelOutput,
   setOutputFormat,
   setEngineId,
-  setScale,
+  setGeometryDraft,
   tauri,
   treatmentProfile,
   variantCount,
@@ -220,13 +231,34 @@ export function UpscaleSettings({
             disabled={actionDisabled}
             aria-describedby={actionExplanation ? "upscale-disabled-reason" : undefined}
           >
-            {isRunning ? <ActivitySpinner size={18} /> : <ImageUp aria-hidden="true" size={18} />}
+            {isRunning || checkingOutput ? (
+              <ActivitySpinner size={18} />
+            ) : (
+              <ImageUp aria-hidden="true" size={18} />
+            )}
             {isRunning
               ? "Upscale en cours…"
-              : outputRoot
-                ? `Créer la version ${scale}×`
-                : "Choisir le dossier et créer"}
+              : checkingOutput
+                ? "Vérification de la sortie…"
+                : geometryDraft.mode !== "scale"
+                  ? outputPlan?.canExecute
+                    ? `Créer la version ${outputPlan.geometry.target_width} × ${outputPlan.geometry.target_height}`
+                    : outputRoot
+                      ? "Vérifier la sortie"
+                      : "Choisir le dossier et vérifier"
+                  : outputRoot
+                    ? `Créer la version ${geometryDraft.scale}×`
+                    : "Choisir le dossier et créer"}
           </Button>
+          {checkingOutput ? (
+            <Button
+              {...stylex.props(styles.secondaryAction)}
+              onClick={onCancelOutput}
+              disabled={cancellingOutput}
+            >
+              {cancellingOutput ? "Annulation…" : "Annuler la vérification"}
+            </Button>
+          ) : null}
           {actionExplanation ? (
             <p {...stylex.props(styles.disabledExplanation)} id="upscale-disabled-reason">
               {actionExplanation}
@@ -265,26 +297,28 @@ export function UpscaleSettings({
         tauri={tauri}
       />
 
-      <fieldset {...stylex.props(styles.settingSection, styles.settingFieldset)} disabled={locked}>
-        <legend {...stylex.props(styles.settingLabel)}>Facteur d’agrandissement</legend>
-        <div {...stylex.props(styles.segment)}>
-          {([2, 4] as const).map((factor) => (
-            <Button
-              key={factor}
-              {...stylex.props(styles.segmentButton, scale === factor && styles.segmentActive)}
-              aria-pressed={scale === factor}
-              onClick={() => setScale(factor)}
-            >
-              {factor}×
-            </Button>
-          ))}
-        </div>
-        <p {...stylex.props(styles.settingHint)}>
-          {scale === 2
-            ? "Rapide, idéal pour doubler la définition."
-            : "Quatre fois plus large et plus haut."}
-        </p>
-      </fieldset>
+      <OutputGeometryControls
+        draft={geometryDraft}
+        disabled={locked}
+        onChange={setGeometryDraft}
+        onSubmit={onRun}
+      />
+      {outputPlan?.canExecute ? (
+        <output {...stylex.props(styles.settingHint)}>
+          Sortie vérifiée : {outputPlan.geometry.target_width} × {outputPlan.geometry.target_height}{" "}
+          px.
+          {outputPlan.geometry.effective_scale_x < 1 || outputPlan.geometry.effective_scale_y < 1
+            ? " Cette cible réduit l’image."
+            : ""}
+          {outputPlan.geometry.aspect_ratio_changed &&
+          ((geometryDraft.mode === "dimensions" && geometryDraft.width && geometryDraft.height) ||
+            (geometryDraft.mode === "physical" &&
+              geometryDraft.physicalWidth &&
+              geometryDraft.physicalHeight))
+            ? " Les proportions seront modifiées."
+            : ""}
+        </output>
+      ) : null}
 
       {resourceProjection ? (
         <div {...stylex.props(styles.settingSection)}>

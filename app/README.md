@@ -6,7 +6,7 @@ comparaison en moins d’une minute ; il est mémorisé sur ce Mac, reste skippa
 rouvert depuis la barre d’outils. Le mode `Simple`, actif par défaut, conserve les décisions
 produit ; le mode `Lab` ajoute le diagnostic local, le détail mémoire et le contrôle direct du
 moteur. Cette profondeur est mémorisée localement et partagée par l’upscale et la file d’attente.
-L’écran principal accepte ensuite un glisser-déposer, prépare une sortie 2× ou 4× avec Lanczos CPU,
+L’écran principal accepte ensuite un glisser-déposer, prépare une sortie 2×, 4× ou personnalisée avec Lanczos CPU,
 annonce son nom et ses dimensions, livre en PNG/JPEG/WebP/TIFF, affiche l’avant/après et conserve
 le journal de preuve. Jusqu’à quatre versions successives de la source active restent disponibles
 dans un index local : une grille compare leurs sorties sur la même zone relative avec un mode
@@ -49,6 +49,16 @@ JSON uniquement après validation canonique du schéma, de son SHA-256, du manif
 installé ; elle conserve le domaine exact, même s’il n’a pas de profil simplifié dédié. Elle peut
 aussi exporter la recette courante via la feuille Enregistrer de macOS. Le facteur, le format et
 la destination restent explicitement hors recette, et aucun traitement ne démarre à l’import.
+
+`Dimensions personnalisées` ouvre les cibles largeur/hauteur, bord long, mégapixels, taille
+d’impression (cm/mm/pouces et PPI) et dimensions d’origine (1×). Un seul côté conserve les
+proportions ; deux côtés imposent le rectangle exact. Le bouton `Vérifier la sortie` calcule le
+plan local sans produire d’image, puis `Créer la version W × H` confirme ce même plan. Modifier
+un réglage invalide la confirmation ; la vérification est annulable et peut être relancée.
+Les réductions sont signalées, les décimales françaises sont acceptées et les dimensions
+personnalisées sont conservées lors d’une réouverture. La taille physique reste réservée à
+PNG/JPEG/TIFF ; WebP est refusé. La file d’attente et l’audition ROI restent à 2×/4× dans ce lot.
+Voir le [contrat et les validations AE9.1](../docs/desktop-output-geometry.md).
 
 Dans le Wipe, un glisser hors de la poignée déplace l’image. La touche `Espace` transforme
 temporairement toute la vue, séparateur compris, en main ; l’aide affiche alors `Main active`.

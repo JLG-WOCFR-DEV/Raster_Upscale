@@ -93,6 +93,27 @@ test("prepares an image through the practical upscale surface", async ({ page })
   await page.getByRole("button", { name: "JPEG", exact: true }).click();
   await expect(page.getByText("output-preview-upscaled-4x.jpg")).toBeVisible();
   await expect(page.getByText("Le traitement réel est disponible dans l’app macOS.")).toBeVisible();
+
+  await page.setViewportSize({ width: 760, height: 900 });
+  await page.getByRole("button", { name: "Dimensions personnalisées", exact: true }).click();
+  const width = page.getByRole("textbox", { name: "Largeur en pixels (facultative)", exact: true });
+  await width.fill("600");
+  await width.scrollIntoViewIfNeeded();
+  const run = page.getByRole("button", { name: "Choisir le dossier et vérifier", exact: true });
+  await expect(run).toBeDisabled();
+  await expect
+    .poll(() =>
+      run.evaluate((element) => {
+        const bounds = element.getBoundingClientRect();
+        return element.contains(
+          document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2),
+        );
+      }),
+    )
+    .toBe(true);
+  await width.press("Enter");
+  await expect(run).toBeDisabled();
+  await expect(page.getByRole("heading", { name: "Préparer l’upscale" })).toBeVisible();
 });
 
 test("manages verified macOS model downloads and local files", async ({ page }) => {
@@ -516,9 +537,10 @@ test("manages verified macOS model downloads and local files", async ({ page }) 
   await expect(page.getByText("model.safetensors")).toBeVisible();
   const verification = page.getByRole("region", { name: "Vérification d’intégrité locale" });
   let verifyButton = verification.getByRole("button", { name: "Vérifier les assets" });
+  await expect(verifyButton).toBeEnabled();
   await verifyButton.focus();
+  await expect(verifyButton).toBeFocused();
   await page.keyboard.press("Enter");
-  await page.waitForTimeout(600);
   await expect(verification.getByText(/Calcul des empreintes locales/)).toBeVisible();
   await expect(verification.locator("[data-activity-spinner='true']").first()).toBeVisible();
   await expect(verification.getByText(/assets signalés restent inutilisables/)).toBeVisible();

@@ -5,7 +5,8 @@
 ### Practical macOS upscale alpha and evidence viewer
 
 - Tauri 2, React, Vite, Base UI and StyleX provide an offline U1 shell whose default surface
-  accepts one image, prepares a 2×/4× Lanczos CPU run and displays a local before/after result;
+  accepts one image, offers direct 2×/4× or progressively disclosed custom dimensions, prepares
+  a confirmed local Lanczos CPU run and displays a local before/after result;
 - a typed Rust bridge validates the source and destination, invokes the Python machine contract
   without a shell, reports the resolved runtime and opens the resulting file through a scoped
   local asset protocol;
@@ -17,7 +18,7 @@
   project `.venv` exists;
 - the previous U0 shell remains available for sessions, jobs, comparison workspaces and history;
   a completed single-image batch or its nested run can now reopen the verified result or prepare
-  the same source, destination, format, scale and recipe in Upscale without starting a process;
+  the same source, destination, format, geometry and recipe in Upscale without starting a process;
 - a private native macOS index remembers the last completed single-image result; the empty
   Upscale surface discovers it without a root picker, rechecks source/output SHA-256 and proof
   structure, then offers an explicit reopen. Forgetting the pointer never deletes the result;
@@ -797,10 +798,21 @@ Use `docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md` for the next product goals:
    the local Python controller can preview all six existing core sizing modes and execute custom
    geometry only with the confirmed plan hash. CLI and desktop plans, actual Lanczos outputs,
    orientation/alpha, PPI and stale-preview refusals are covered by real controller tests.
-   The macOS Tauri/React connection, history geometry and progressive controls are still open;
-   the shipped app remains 2×/4×. No UI, browser or installed-bundle validation is claimed here.
+   At that contract-only stage, Tauri/React and history geometry remained open and the app stayed
+   at 2×/4×; that stage did not claim UI, browser or installed-bundle validation.
    The 5 September 2026 full local gate passes with 654 Python tests (2 allowed skips, 82.91%
    coverage), 42 Rust tests and 65 frontend tests; 43 new tests cover the sizing contract.
+8. AE9.1 connects all six sizing modes to the macOS single-image flow with labelled inputs,
+   French decimals, cancel/retry, explicit preview confirmation and stale-response invalidation.
+   Native execution and history preserve custom geometry without inventing a scale alias.
+   A packaged-sidecar UI smoke selects a 160×120 fixture, previews width 600 without writing,
+   renders the actual 600×450 PNG, and reopens its verified result and comparator at that size.
+   Local checks pass: 654 Python tests (2 allowed skips, 82.93% coverage), 47 Rust, 86 Vitest
+   and 16 Playwright flows. The existing model test now waits for its disabled refresh state to
+   finish before keyboard activation; a new narrow-window check prevents the run action from
+   sitting beneath the toolbar. React Doctor remains 75/100 and the scoped design detector
+   reports no findings. The app bundle is ad-hoc signed, not notarized. Queue/ROI custom sizes,
+   destination presets, naming tokens, multiple deliveries and colour qualification remain open.
 
 The Windows/RTX transfer history remains in `docs/NEXT_GOAL_LUNA_SOL.md`; Mac and RTX performance
 profiles are never merged.

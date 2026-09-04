@@ -1,9 +1,11 @@
 import { type Dispatch, type SetStateAction, useCallback } from "react";
 
 import { localImageUrl } from "./io";
+import { geometryFromResult } from "./outputGeometry";
 import type {
   ImageSource,
   OutputFormat,
+  OutputGeometry,
   UpscaleDomain,
   UpscaleEngineId,
   UpscaleIntent,
@@ -18,7 +20,7 @@ export function useApplyRestoredComparison({
   setOutputDimensions,
   setOutputFormat,
   setOutputRoot,
-  setScale,
+  setGeometry,
   setSession,
 }: {
   selectRecipe: (
@@ -30,7 +32,7 @@ export function useApplyRestoredComparison({
   setOutputDimensions: (dimensions: Dimensions | null) => void;
   setOutputFormat: (format: OutputFormat) => void;
   setOutputRoot: (root: string | null) => void;
-  setScale: (scale: 2 | 4) => void;
+  setGeometry: (geometry: OutputGeometry) => void;
   setSession: Dispatch<SetStateAction<UpscaleSession>>;
 }) {
   return useCallback(
@@ -40,7 +42,7 @@ export function useApplyRestoredComparison({
         image: source,
         previewUrl: localImageUrl(source.path),
       };
-      setScale(result.scale);
+      setGeometry(geometryFromResult(result));
       setOutputFormat(result.outputFormat);
       selectRecipe(result.engineId, result.domain ?? "photo", result.intent);
       setOutputRoot(outputRoot);
@@ -60,7 +62,7 @@ export function useApplyRestoredComparison({
       setOutputDimensions,
       setOutputFormat,
       setOutputRoot,
-      setScale,
+      setGeometry,
       setSession,
     ],
   );

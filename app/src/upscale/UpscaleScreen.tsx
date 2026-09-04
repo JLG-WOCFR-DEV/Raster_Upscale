@@ -62,6 +62,14 @@ import { useApplyRestoredComparison } from "./useApplyRestoredComparison";
 import { useStoredComparisonRestoration } from "./useStoredComparisonRestoration";
 import { useUpscaleRecipeControls } from "./useUpscaleRecipeControls";
 import { useVariantComparison } from "./useVariantComparison";
+import {
+  geometryDraft,
+  geometryFromResult,
+  parseGeometryDraft,
+  type GeometryDraft,
+} from "./outputGeometry";
+import { useOutputPlan } from "./useOutputPlan";
+import type { OutputGeometry, UpscaleOutputPlan, UpscaleRequest } from "./types";
 import type { StoredVariantComparison } from "./variantPersistence";
 
 function readBrowserPreview(file: File): Promise<string> {
@@ -260,7 +268,8 @@ function useUpscaleExecution({
   outputFormat,
   outputRoot,
   runtime,
-  scale,
+  geometry,
+  expectedPlanHash,
   session,
   onSucceeded,
   setOutputDimensions,
@@ -274,7 +283,8 @@ function useUpscaleExecution({
   outputFormat: OutputFormat;
   outputRoot: string | null;
   runtime: RuntimeState;
-  scale: 2 | 4;
+  geometry: OutputGeometry | null;
+  expectedPlanHash: string | null;
   session: UpscaleSession;
   onSucceeded: (variant: UpscaleVariant) => void;
   setOutputDimensions: (dimensions: Dimensions | null) => void;
@@ -285,7 +295,8 @@ function useUpscaleExecution({
 
   const run = useCallback(async () => {
     const source = sourceFromSession(session);
-    if (!source) return;
+    if (!source || !geometry) return;
+    const scale = geometry.mode === "scale" ? geometry.scale : null;
     if (!tauri) {
       setSession({
         status: "failed",
@@ -334,7 +345,8 @@ function useUpscaleExecution({
         {
           inputPath: source.image.path,
           outputRoot: destination,
-          scale,
+          ...(geometry.mode === "scale" ? { scale: geometry.scale } : { geometry }),
+          ...(expectedPlanHash ? { expectedPlanHash } : {}),
           outputFormat,
           engineId,
           domain,
@@ -382,7 +394,8 @@ function useUpscaleExecution({
     outputRoot,
     onSucceeded,
     runtime,
-    scale,
+    geometry,
+    expectedPlanHash,
     session,
     setOutputDimensions,
     setSession,
@@ -428,7 +441,7 @@ interface UpscaleControls {
   outputDimensions: Dimensions | null;
   outputFormat: OutputFormat;
   outputRoot: string | null;
-  scale: 2 | 4;
+  sizing: GeometryDraft;
 }
 
 function controlsReducer(
@@ -446,7 +459,7 @@ function useUpscaleControls(initialHistoryHandoff: HistoryHandoff | null = null)
     outputDimensions: null,
     outputFormat: initialResult?.outputFormat ?? "png",
     outputRoot: initialHistoryHandoff?.inspection.outputRoot ?? null,
-    scale: initialResult?.scale ?? 2,
+    sizing: geometryDraft(initialResult ? geometryFromResult(initialResult) : undefined),
   });
   return {
     ...controls,
@@ -464,7 +477,11 @@ function useUpscaleControls(initialHistoryHandoff: HistoryHandoff | null = null)
       [],
     ),
     setOutputRoot: useCallback((outputRoot: string | null) => updateControls({ outputRoot }), []),
-    setScale: useCallback((scale: 2 | 4) => updateControls({ scale }), []),
+    setSizing: useCallback((sizing: GeometryDraft) => updateControls({ sizing }), []),
+    setGeometry: useCallback(
+      (geometry: OutputGeometry) => updateControls({ sizing: geometryDraft(geometry) }),
+      [],
+    ),
   };
 }
 
@@ -706,6 +723,7 @@ function useUpscalePresentation({
   recipeBusy,
   runtime,
   scale,
+  outputPlan,
   session,
   tauri,
 }: {
@@ -715,7 +733,8 @@ function useUpscalePresentation({
   outputFormat: OutputFormat;
   recipeBusy: boolean;
   runtime: RuntimeState;
-  scale: 2 | 4;
+  scale: 2 | 4 | null;
+  outputPlan: UpscaleOutputPlan | null;
   session: UpscaleSession;
   tauri: boolean;
 }) {
@@ -731,10 +750,24 @@ function useUpscalePresentation({
           previewUrl: session.outputPreviewUrl,
         }
       : null;
-  const expectedOutputName = source
-    ? outputFileName(source.image.fileName, scale, outputFormat)
-    : null;
-  const expectedDimensions = scaledDimensions(inputDimensions, scale);
+  const expectedOutputName = outputPlan
+    ? fileName(outputPlan.outputPath)
+    : source && scale
+      ? outputFileName(source.image.fileName, scale, outputFormat)
+      : null;
+  const expectedDimensions = useMemo(
+    () =>
+      outputPlan
+        ? {
+            width: outputPlan.geometry.target_width,
+            height: outputPlan.geometry.target_height,
+            megapixels: outputPlan.geometry.actual_megapixels,
+          }
+        : scale
+          ? scaledDimensions(inputDimensions, scale)
+          : null,
+    [outputPlan, scale, inputDimensions],
+  );
   const resourceProjection = useMemo(
     () =>
       upscaleResourceProjection(
@@ -823,21 +856,40 @@ export function UpscaleScreen({
     outputDimensions,
     outputFormat,
     outputRoot,
-    scale,
+    sizing,
     setDragging,
     setInputDimensions,
     setOutputDimensions,
     setOutputFormat,
     setOutputRoot,
-    setScale,
+    setSizing,
+    setGeometry,
   } = useUpscaleControls(initialHistoryHandoff);
+  const parsedSizing = parseGeometryDraft(sizing);
+  const scale = sizing.mode === "scale" ? sizing.scale : null;
+  const activeSource = sourceFromSession(session);
+  const outputRequest: UpscaleRequest | null =
+    activeSource && parsedSizing.geometry
+      ? {
+          inputPath: activeSource.image.path,
+          outputRoot: outputRoot ?? "",
+          outputFormat,
+          engineId,
+          domain,
+          treatmentProfile,
+          ...(parsedSizing.geometry.mode === "scale"
+            ? { scale: parsedSizing.geometry.scale }
+            : { geometry: parsedSizing.geometry }),
+        }
+      : null;
+  const outputPlanning = useOutputPlan(outputRequest, session.status);
   const applyRestoredComparison = useApplyRestoredComparison({
     selectRecipe,
     setInputDimensions,
     setOutputDimensions,
     setOutputFormat,
     setOutputRoot,
-    setScale,
+    setGeometry,
     setSession,
   });
   const { clearRestoreState, relocalize, relocalizing, restore, restoreError, restoring } =
@@ -902,13 +954,24 @@ export function UpscaleScreen({
     outputFormat,
     outputRoot,
     runtime,
-    scale,
+    geometry: parsedSizing.geometry,
+    expectedPlanHash: outputPlanning.plan?.canExecute ? outputPlanning.plan.planHash : null,
     session,
     onSucceeded: rememberCompletedVariant,
     setOutputDimensions,
     setSession,
     tauri,
   });
+
+  const runOrPreview = async () => {
+    if (isRunning || outputPlanning.checking || !outputRequest || actionDisabled) return;
+    if (scale || outputPlanning.plan?.canExecute) {
+      await run();
+      return;
+    }
+    const destination = outputRoot ?? (await chooseDestination());
+    if (destination) await outputPlanning.verify({ ...outputRequest, outputRoot: destination });
+  };
 
   const reset = useCallback(() => {
     if (fileInput.current) fileInput.current.value = "";
@@ -974,6 +1037,7 @@ export function UpscaleScreen({
     recipeBusy,
     runtime,
     scale,
+    outputPlan: outputPlanning.plan,
     session,
     tauri,
   });
@@ -1027,6 +1091,7 @@ export function UpscaleScreen({
               tauri &&
               runtime.status === "ready" &&
               !isRunning &&
+              scale !== null &&
               inputDimensions !== null &&
               Math.min(inputDimensions.width, inputDimensions.height) >= 32
             }
@@ -1039,7 +1104,10 @@ export function UpscaleScreen({
             onOpenAudition={setAuditionTrigger}
             onOutputDimensions={setOutputDimensions}
             onReset={reset}
-            outputDimensions={outputDimensions}
+            outputDimensions={
+              outputDimensions ??
+              (result ? { width: result.outputWidth, height: result.outputHeight } : null)
+            }
             outputSource={outputSource}
             progress={session.status === "running" ? session.progress : null}
             startedAtMs={session.status === "running" ? session.startedAtMs : null}
@@ -1049,8 +1117,22 @@ export function UpscaleScreen({
           />
 
           <UpscaleSettings
-            actionDisabled={actionDisabled}
-            actionExplanation={actionExplanation}
+            actionDisabled={
+              actionDisabled || outputPlanning.checking || parsedSizing.geometry === null
+            }
+            actionExplanation={
+              actionExplanation ??
+              (outputPlanning.checking
+                ? "Vérification locale des dimensions et du fichier de sortie…"
+                : null) ??
+              Object.values(parsedSizing.errors)[0] ??
+              outputPlanning.error ??
+              outputPlanning.plan?.checks
+                .filter((check) => check.status === "failed")
+                .map((check) => check.detail)
+                .join(" ") ??
+              null
+            }
             comparisonButtonRef={restoredComparisonTrigger}
             domain={domain}
             engineId={engineId}
@@ -1067,7 +1149,7 @@ export function UpscaleScreen({
             onReveal={() => {
               if (result) void revealOutput(result.outputPath);
             }}
-            onRun={() => void run()}
+            onRun={() => void runOrPreview()}
             outputFormat={outputFormat}
             outputRoot={outputRoot}
             presetId={presetId}
@@ -1075,10 +1157,14 @@ export function UpscaleScreen({
             recipeBusy={recipeBusy}
             recipeState={recipeState}
             result={result}
-            scale={scale}
+            geometryDraft={sizing}
+            outputPlan={outputPlanning.plan}
+            checkingOutput={outputPlanning.checking}
+            cancellingOutput={outputPlanning.cancelling}
+            onCancelOutput={() => void outputPlanning.cancel()}
             setOutputFormat={setOutputFormat}
             setEngineId={selectEngine}
-            setScale={setScale}
+            setGeometryDraft={setSizing}
             tauri={tauri}
             treatmentProfile={treatmentProfile}
             variantCount={variants.length}
@@ -1099,7 +1185,7 @@ export function UpscaleScreen({
         variants={variants}
         workspaceMode={workspaceMode}
       />
-      {auditionTrigger && inputDimensions && source ? (
+      {auditionTrigger && inputDimensions && source && scale ? (
         <AuditionDialog
           key={`${source.image.path}:${scale}`}
           dimensions={inputDimensions}

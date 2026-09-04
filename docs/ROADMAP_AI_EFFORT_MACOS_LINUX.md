@@ -267,10 +267,21 @@ correctifs d'expérience. AE8 et AE9 peuvent avancer en parallèle après stabil
   le hash du plan prévisualisé ; la CLI reconstruit ce plan et refuse un écart avant mutation.
   Les tests passent par le contrôleur réel, comparent les intentions/hashes CLI et desktop puis
   vérifient les pixels Lanczos, PPI, orientation/alpha et refus de plans périmés. Les commandes
-  Tauri et contrôles React restent à brancher ; l’app demeure à ×2/×4. AE9 reste `in_progress`.
+  Tauri et contrôles React restaient à brancher à ce stade ; l’app demeurait à ×2/×4.
   Le gate local complet passe : 654 tests Python (2 skips autorisés, couverture 82,91 %),
   42 tests Rust et 65 tests interface. Les 43 nouveaux tests concernent le contrat desktop/CLI ;
   aucun nouveau parcours navigateur ou test du bundle installé n’est revendiqué.
+
+- **AE9.1 le 5 septembre 2026 :** les six cibles sont raccordées au parcours mono-image macOS,
+  avec divulgation progressive, saisie française, annulation et confirmation du plan exact.
+  Toute modification invalide l’approbation, sans réactivation par une réponse périmée.
+  Historique et comparateur conservent la géométrie et les anciens facteurs. La file d’attente
+  et l’audition ROI restent ×2/×4. Le gate passe avec 654 tests Python (2 skips autorisés,
+  couverture 82,93 %), 47 Rust, 86 Vitest et 16 parcours navigateur. Le bundle à sidecar intégré
+  crée réellement une sortie 600×450 depuis une demande de largeur 600 puis la rouvre avec sa
+  géométrie et ses preuves vérifiées. Aucun rendu MLX ni benchmark comparatif n’est revendiqué.
+  AE9 reste `in_progress` : presets de destination, nommage, livraisons multiples et couleur
+  professionnelle restent ouverts.
 
 - Exposer progressivement les capacités CLI existantes : largeur/hauteur, côté long, MP,
   taille physique/PPI, réparation 1×, qualité et politique de conflit.

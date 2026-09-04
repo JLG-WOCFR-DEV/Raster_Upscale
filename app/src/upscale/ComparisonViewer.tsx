@@ -26,7 +26,7 @@ interface ComparisonViewerProps {
   beforeDimensions: Dimensions | null;
   onAfterDimensions: (dimensions: Dimensions) => void;
   onBeforeDimensions: (dimensions: Dimensions) => void;
-  scale: 2 | 4;
+  scale: 2 | 4 | null;
 }
 
 const comparisonModes: Array<{ id: ComparisonMode; label: string }> = [
@@ -258,8 +258,8 @@ export function ComparisonViewer({
   const afterClip = showOriginal ? 100 : mode === "single" ? 0 : 100 - position;
   const originalDimensions = beforeDimensions ?? { width: 1, height: 1 };
   const resultDimensions = afterDimensions ?? {
-    width: Math.max(1, originalDimensions.width * scale),
-    height: Math.max(1, originalDimensions.height * scale),
+    width: Math.max(1, originalDimensions.width * (scale ?? 1)),
+    height: Math.max(1, originalDimensions.height * (scale ?? 1)),
   };
 
   const selectMode = (nextMode: ComparisonMode) => {
@@ -341,14 +341,14 @@ export function ComparisonViewer({
             >
               <ComparisonImage
                 source={after}
-                alt={`Après ${scale}× : ${after.image.fileName}`}
+                alt={`Après${scale ? ` ${scale}×` : ""} : ${after.image.fileName}`}
                 dimensions={afterDimensions}
                 onDimensions={onAfterDimensions}
                 probe
               />
             </ImageInspectorViewport>
             <span {...stylex.props(styles.comparisonLabel, styles.comparisonLabelLeft)}>
-              Après · {scale}×
+              Après{scale ? ` · ${scale}×` : ""}
             </span>
             <span {...stylex.props(styles.comparisonDimensions)}>
               {dimensionsLabel(afterDimensions)}
@@ -386,7 +386,7 @@ export function ComparisonViewer({
             >
               <ComparisonImage
                 source={after}
-                alt={`Après ${scale}× : ${after.image.fileName}`}
+                alt={`Après${scale ? ` ${scale}×` : ""} : ${after.image.fileName}`}
                 dimensions={afterDimensions}
                 onDimensions={onAfterDimensions}
                 probe
@@ -417,7 +417,11 @@ export function ComparisonViewer({
             ) : null}
           </ImageInspectorViewport>
           <span {...stylex.props(styles.comparisonLabel, styles.comparisonLabelLeft)}>
-            {mode === "single" ? (showOriginal ? "Original" : `Résultat · ${scale}×`) : "Après"}
+            {mode === "single"
+              ? showOriginal
+                ? "Original"
+                : `Résultat${scale ? ` · ${scale}×` : ""}`
+              : "Après"}
           </span>
           {mode === "wipe" ? (
             <span {...stylex.props(styles.comparisonLabel, styles.comparisonLabelRight)}>

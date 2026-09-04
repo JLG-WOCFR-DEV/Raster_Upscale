@@ -1,8 +1,10 @@
-# Dimensions desktop — contrat AE9.0
+# Dimensions desktop — contrat AE9.0 et intégration macOS AE9.1
 
-Le lot AE9.0 prépare les dimensions personnalisées pour macOS puis Linux. Il étend le
-contrôleur Python local et la CLI, **pas encore les commandes Tauri ni les contrôles React**.
-L’app livrée conserve donc ses boutons ×2/×4. Aucun modèle n’est installé ou téléchargé.
+AE9.0 expose les dimensions personnalisées dans le contrôleur Python local et la CLI.
+AE9.1 les raccorde au parcours mono-image macOS : réglages, vérification, rendu, historique et
+comparateur. Les boutons ×2/×4 restent directs ; les autres modes se trouvent sous
+`Dimensions personnalisées`. La file d’attente et l’audition ROI restent limitées à ×2/×4.
+Aucun modèle n’est installé ou téléchargé par cette extension.
 
 ## Un seul calcul de géométrie
 
@@ -47,8 +49,8 @@ toujours par `--json --progress jsonl`.
    des cibles autres que `scale`**. Les anciens clients ×2/×4 restent compatibles ; la CLI
    conserve l’option facultative pour ses usages directs.
 4. Le cœur reconstruit le plan. Un hash différent renvoie `batch.configuration`, code 2, avant
-   création d’une session ou d’une sortie. L’app devra proposer une nouvelle prévisualisation
-   et une nouvelle confirmation ; elle ne doit pas remplacer le hash puis relancer en silence.
+   création d’une session ou d’une sortie. L’app demande une nouvelle vérification et une
+   nouvelle confirmation ; elle ne remplace pas le hash pour relancer en silence.
 
 L’empreinte lie notamment source et métadonnées, dimensions, recette, manifeste, destination,
 format, qualité et politique de conflit. Elle exclut le caractère « dry-run » et les sondes
@@ -67,27 +69,30 @@ explicitement autorisée à être écrasée. Le parcours simple doit conserver `
   physique. Les autres règles existantes restent applicables, notamment refus de l’alpha en
   JPEG et livraison vérifiée 8 bits uniquement. Voir [métadonnées](delivery-metadata.md).
 
-## Prochain lot : branchement macOS, toujours ouvert
+## Intégration macOS AE9.1
 
-Le pont Tauri doit partager un constructeur d’arguments entre prévisualisation et exécution,
-vérifier les réponses et restituer le plan exact. React doit garder ×2/×4 accessibles et ranger
-les autres cibles sous une divulgation progressive, avec labels, validation et dimensions finales
-lisibles. Toute saisie, nouvelle source ou nouveau dossier invalide le plan précédent ; les
-réponses asynchrones périmées ne peuvent réactiver le lancement.
+`preview_upscale` reçoit la requête et un `operationId`. Le pont partage son constructeur
+d’arguments avec `run_upscale` et valide la source, la destination, la géométrie et le hash
+renvoyés. La vérification appelle la CLI du runtime sélectionné dans un sous-processus en
+lecture seule limité à 20 secondes ; les sondes préalables ont leurs propres délais bornés.
+`cancel_upscale` peut interrompre cette vérification sans exposer de PID. Le rendu utilise
+ensuite le contrôleur persistant et le hash confirmé. Aucun calcul de pixels n’est dupliqué.
 
-Avant de rendre les contrôles disponibles :
+Le bouton principal passe de `Vérifier la sortie` à `Créer la version W × H`. Choisir le dossier
+ne lance que la vérification. Une modification de source, cible, recette, format ou destination
+invalide immédiatement l’approbation ; un aller-retour A → B → A ne ressuscite pas une réponse
+asynchrone. Un rendu échoué ou annulé exige également une nouvelle vérification.
 
-- vérifier que le sidecar livré comprend cette extension du protocole ; un ancien binaire doit
-  donner une erreur bornée et une action de mise à jour/réparation, pas un calcul ×2 par défaut ;
-- remplacer l’hypothèse `scale: 2 | 4` dans résultat, reprise, historique et comparaisons, sans
-  perdre la géométrie ni casser les anciens runs ; les recettes restent des traitements séparés
-  de la livraison, comme aujourd’hui ;
-- expliciter la déformation si largeur **et** hauteur sont imposées, ainsi que les réductions ;
-- garder l’audition ROI limitée à ses ×2/×4 qualifiés et expliquer son indisponibilité pour les
-  autres cibles, sans tester un facteur différent en silence ;
-- dériver l’estimation de ressources des pixels réellement planifiés, sans promesse de mémoire
-  ou de vitesse équivalente aux RTX ;
-- tester gestes, clavier, fenêtre étroite, erreurs, annulation et vrai rendu depuis le bundle.
+Les champs ont des labels, une validation après interaction et une soumission par Entrée.
+La virgule décimale française est acceptée. La demande d’un rectangle exact et les réductions
+sont signalées ; le plancher de ressources utilise les pixels réellement planifiés. La roue,
+l’annulation et le nouvel essai accompagnent la vérification. Le bouton principal reste
+accessible sous la barre d’outils, y compris en fenêtre étroite.
+
+Les résultats et reprises conservent la demande de géométrie. L’alias `scale` devient nullable,
+sans substitution ×2 dans les légendes ou le comparateur. Les anciens runs ×2/×4 restent lisibles.
+Les recettes importées/exportées restent des traitements, séparés de la taille de livraison.
+Une réponse d’un ancien sidecar incompatible échoue explicitement, sans rendu de secours.
 
 Les livraisons multiples, presets de destination, noms à tokens et qualification couleur/16 bits
 restent dans AE9. Ce contrat ne ferme ni AE9 ni le challenge Topaz AE5.
@@ -100,3 +105,24 @@ la preuve livrés. Elle couvre les six modes, les arrondis demi-entiers, l’ori
 le PPI, les requêtes invalides et les plans périmés (source, taille, recette, qualité, collision).
 Toutes les images sont de petites fixtures synthétiques locales ; ce sont des tests de contrat,
 pas des mesures de qualité, de performance Apple Silicon ou de supériorité sur Topaz.
+
+Le 5 septembre 2026, la validation AE9.1 comprend :
+
+- gate local complet : 654 tests Python, 2 skips autorisés, couverture 82,93 % ; 47 tests Rust
+  et 86 tests Vitest ;
+- 16 parcours Playwright existants, avec contrôle de la cible personnalisée et du bouton
+  sticky en fenêtre étroite ; l’attente de disponibilité du bouton de vérification des modèles
+  remplace une frappe prématurée sur un bouton désactivé pendant le rafraîchissement ;
+- contrôles navigateur à pont simulé : modes de saisie, Entrée, annulation, réponses périmées,
+  changement de format, échec/reconfirmation, géométrie/hash transmis et nouvelle version ;
+- tests Rust avec vrais rendus et réouvertures pour les six modes, les arrondis, les collisions
+  après prévisualisation et l’annulation du sous-processus ;
+- bundle reconstruit avec sidecar intégré, signature ad hoc vérifiée et parcours natif réel :
+  fixture 160×120, largeur demandée 600, plan 600×450 sans création de fichier, rendu PNG
+  600×450 vérifié par ImageIO/sips, puis `Rouvrir le résultat` avec la largeur 600 restaurée,
+  aucun facteur inventé et le comparateur à 600×450 ;
+- revue visuelle large/étroite, thèmes clair/sombre, détecteur Impeccable sans signalement sur
+  les composants modifiés ; React Doctor reste à 75/100, avec dette structurelle préexistante.
+
+Ces validations ne qualifient ni les dimensions arbitraires de SeedVR2/MLX, ni le 16 bits, ni
+la couleur de bout en bout. Une signature ad hoc locale n’est pas une notarisation Apple.

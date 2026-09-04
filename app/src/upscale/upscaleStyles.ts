@@ -1054,7 +1054,6 @@ export const upscaleStyles = stylex.create({
     borderBottomStyle: "solid",
     borderBottomColor: tokens.lineSubtle,
     backgroundColor: tokens.raised,
-    [narrow]: { top: 0 },
   },
   dockedPrimaryAction: { marginTop: 0 },
   disabledExplanation: {

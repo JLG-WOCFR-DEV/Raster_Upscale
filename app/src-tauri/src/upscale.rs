@@ -114,6 +114,14 @@ enum ReadyControl {
 }
 
 impl UpscaleTasks {
+    fn is_cancel_requested(&self, operation_id: &str) -> bool {
+        self.active.lock().map_or(true, |active| {
+            active
+                .get(operation_id)
+                .is_none_or(|task| task.cancel_requested)
+        })
+    }
+
     fn reserve(&self, operation_id: &str) -> Result<UpscaleTaskGuard, String> {
         if operation_id.trim().is_empty() {
             return Err("identifiant d’opération manquant".into());
@@ -226,7 +234,9 @@ struct MfluxRuntime {
 pub struct UpscaleRequest {
     input_path: String,
     output_root: String,
-    scale: u8,
+    scale: Option<u8>,
+    geometry: Option<crate::output_geometry::OutputGeometry>,
+    expected_plan_hash: Option<String>,
     output_format: String,
     engine_id: String,
     domain: String,
@@ -818,7 +828,8 @@ pub struct UpscaleResponse {
     output_path: String,
     job_journal: String,
     status: String,
-    scale: u8,
+    scale: Option<u8>,
+    geometry: crate::output_geometry::OutputGeometry,
     duration_ms: u128,
     reproducibility_status: String,
     quality_metrics: BTreeMap<String, f64>,
@@ -1040,6 +1051,8 @@ struct MfluxProbeReport {
 
 #[derive(Debug, Deserialize)]
 struct BatchRunResult {
+    #[serde(default)]
+    plan_hash: Option<String>,
     batch_id: String,
     batch_directory: String,
     job_journal: String,
@@ -1064,6 +1077,10 @@ struct BatchDeliverySpec {
 
 #[derive(Debug, Deserialize)]
 struct BatchRecord {
+    #[serde(default)]
+    plan_hash: Option<String>,
+    #[serde(default)]
+    geometry_request: Option<serde_json::Value>,
     batch_id: String,
     model_id: String,
     device: String,
@@ -1318,6 +1335,19 @@ fn run_command_with_timeout(
     timeout: Duration,
     label: &str,
 ) -> Result<Output, String> {
+    run_command_with_timeout_and_cancel(command, timeout, label, None)
+}
+
+fn run_command_with_timeout_and_cancel(
+    command: &mut Command,
+    timeout: Duration,
+    label: &str,
+    cancellation: Option<(&UpscaleTasks, &str)>,
+) -> Result<Output, String> {
+    let cancelled = || cancellation.is_some_and(|(tasks, id)| tasks.is_cancel_requested(id));
+    if cancelled() {
+        return Err("vérification de sortie annulée".into());
+    }
     let mut child = command
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -1343,6 +1373,13 @@ fn run_command_with_timeout(
     });
     let started = Instant::now();
     let status = loop {
+        if cancelled() {
+            let _ = child.kill();
+            let _ = child.wait();
+            let _ = stdout_thread.join();
+            let _ = stderr_thread.join();
+            return Err("vérification de sortie annulée".into());
+        }
         match child.try_wait() {
             Ok(Some(status)) => break status,
             Ok(None) if started.elapsed() >= timeout => {
@@ -4209,16 +4246,205 @@ fn run_audition_blocking(
     validate_audition_result(result, &request, &source, &cache_root)
 }
 
-fn run_upscale_blocking(
+struct SingleUpscaleExecution {
+    arguments: Vec<String>,
+    interpreter: Interpreter,
+    environment: Vec<(OsString, OsString)>,
+    input_path: PathBuf,
+    output_root: PathBuf,
+    evidence_root: PathBuf,
+    output_format: String,
+    geometry: crate::output_geometry::OutputGeometry,
+}
+
+fn batch_geometry(batch: &BatchRecord) -> Result<crate::output_geometry::OutputGeometry, String> {
+    use crate::output_geometry::OutputGeometry;
+    let geometry = match &batch.geometry_request {
+        Some(value) => OutputGeometry::from_core(value.clone())?,
+        None => {
+            OutputGeometry::from_core(serde_json::json!({"mode": "scale", "scale": batch.scale}))?
+        }
+    };
+    if geometry.scale().map(f64::from) != batch.scale {
+        return Err("le facteur historique contredit la géométrie de la preuve".into());
+    }
+    Ok(geometry)
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+pub struct OutputPlanCheck {
+    code: String,
+    status: String,
+    detail: String,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+pub struct PlannedOutputGeometry {
+    source_width: u32,
+    source_height: u32,
+    target_width: u32,
+    target_height: u32,
+    effective_scale_x: f64,
+    effective_scale_y: f64,
+    aspect_ratio_changed: bool,
+    actual_megapixels: f64,
+    requested: serde_json::Value,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpscaleOutputPlan {
+    plan_hash: String,
+    can_execute: bool,
+    output_path: String,
+    conflict_action: String,
+    geometry: PlannedOutputGeometry,
+    checks: Vec<OutputPlanCheck>,
+}
+
+#[derive(Deserialize)]
+struct OutputPreflight {
+    dry_run: bool,
+    plan: OutputPreflightPlan,
+}
+
+#[derive(Deserialize)]
+struct OutputPreflightPlan {
+    command: String,
+    plan_hash: String,
+    can_execute: bool,
+    intent: OutputPreflightIntent,
+    checks: Vec<OutputPlanCheck>,
+}
+
+#[derive(Deserialize)]
+struct OutputPreflightIntent {
+    geometry_request: serde_json::Value,
+    inputs: Vec<OutputPreflightInput>,
+    output_directory: String,
+}
+
+#[derive(Deserialize)]
+struct OutputPreflightInput {
+    source_path: String,
+    source_sha256: String,
+    destination: String,
+    conflict_action: String,
+    geometry: PlannedOutputGeometry,
+}
+
+fn preview_upscale_blocking(
+    request: UpscaleRequest,
+    cancellation: Option<(&UpscaleTasks, &str)>,
+) -> Result<UpscaleOutputPlan, String> {
+    use crate::output_geometry::OutputGeometry;
+    let execution = build_single_upscale_execution(&request)?;
+    let mut arguments = execution.arguments;
+    arguments.insert(arguments.len() - 3, "--dry-run".into());
+    // The read-only preflight has no worker to interrupt. Keep its child bounded and
+    // poll the operation flag; never signal a PID after the child has been reaped.
+    let mut command = Command::new(&execution.interpreter.program);
+    command
+        .args(["-m", "raster_upscale"])
+        .args(&arguments)
+        .current_dir(interpreter_working_directory(&execution.interpreter))
+        .env("PYTHONUTF8", "1")
+        .envs(execution.environment.iter().cloned());
+    let output = run_command_with_timeout_and_cancel(
+        &mut command,
+        RUNTIME_PROBE_TIMEOUT,
+        "du plan de sortie",
+        cancellation,
+    )?;
+    let envelope: MachineEnvelope<OutputPreflight> = parse_machine_envelope(&output)?;
+    let preflight = envelope.result.ok_or_else(|| {
+        envelope.error.map_or_else(
+            || "prévisualisation locale absente ; vérifie le runtime installé".into(),
+            |error| format!("{} : {}", error.code, error.message),
+        )
+    })?;
+    let plan = preflight.plan;
+    if !preflight.dry_run
+        || plan.command != "batch.run"
+        || !is_sha256(&plan.plan_hash)
+        || plan.intent.inputs.len() != 1
+        || Path::new(&plan.intent.output_directory) != execution.output_root
+        || OutputGeometry::from_core(plan.intent.geometry_request)? != execution.geometry
+        || plan.can_execute != output.status.success()
+    {
+        return Err("le plan local contredit la demande de sortie".into());
+    }
+    let input = plan
+        .intent
+        .inputs
+        .into_iter()
+        .next()
+        .ok_or("image absente du plan")?;
+    let geometry = &input.geometry;
+    if Path::new(&input.source_path) != execution.input_path
+        || input.source_sha256 != sha256_file(&execution.input_path, "source du plan")?
+        || Path::new(&input.destination).parent() != Some(execution.output_root.as_path())
+        || !matches!(input.conflict_action.as_str(), "use" | "rename")
+        || [
+            geometry.source_width,
+            geometry.source_height,
+            geometry.target_width,
+            geometry.target_height,
+        ]
+        .contains(&0)
+        || [
+            geometry.effective_scale_x,
+            geometry.effective_scale_y,
+            geometry.actual_megapixels,
+        ]
+        .iter()
+        .any(|value| !value.is_finite() || *value <= 0.0)
+        || OutputGeometry::from_core(geometry.requested.clone())? != execution.geometry
+    {
+        return Err("dimensions ou source incohérentes dans la prévisualisation".into());
+    }
+    Ok(UpscaleOutputPlan {
+        plan_hash: plan.plan_hash,
+        can_execute: plan.can_execute,
+        output_path: input.destination,
+        conflict_action: input.conflict_action,
+        geometry: input.geometry,
+        checks: plan.checks,
+    })
+}
+
+#[tauri::command]
+pub async fn preview_upscale(
     request: UpscaleRequest,
     operation_id: String,
-    on_event: Channel<UpscaleProgressEvent>,
-    tasks: UpscaleTasks,
-    controller: DesktopController,
-    _task_guard: UpscaleTaskGuard,
-) -> Result<UpscaleResponse, String> {
-    if !matches!(request.scale, 2 | 4) {
-        return Err("le facteur d’agrandissement doit être 2× ou 4×".into());
+    tasks: State<'_, UpscaleTasks>,
+) -> Result<UpscaleOutputPlan, String> {
+    let tasks = tasks.inner().clone();
+    let guard = tasks.reserve(&operation_id)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let _guard = guard;
+        preview_upscale_blocking(request, Some((&tasks, &operation_id)))
+    })
+    .await
+    .map_err(|error| format!("vérification de sortie interrompue : {error}"))?
+}
+
+fn build_single_upscale_execution(
+    request: &UpscaleRequest,
+) -> Result<SingleUpscaleExecution, String> {
+    use crate::output_geometry::OutputGeometry;
+    let geometry = match (&request.geometry, request.scale) {
+        (Some(geometry), None) => geometry.clone(),
+        (None, Some(scale)) => OutputGeometry::Scale { scale },
+        _ => return Err("choisis une seule cible de dimensions".into()),
+    };
+    geometry.validate()?;
+    if request
+        .expected_plan_hash
+        .as_ref()
+        .is_some_and(|value| !is_sha256(value))
+    {
+        return Err("empreinte du plan de sortie invalide".into());
     }
     let (input_path, _, _) = canonical_image(&request.input_path)?;
     let output_root = canonical_output_root(&request.output_root)?;
@@ -4242,8 +4468,10 @@ fn run_upscale_blocking(
     let evidence = evidence_root
         .to_str()
         .ok_or_else(|| "chemin de preuve non UTF-8".to_string())?;
-    let scale = request.scale.to_string();
-    let name_suffix = format!("--name-suffix=-upscaled-{}x", request.scale);
+    let name_suffix = geometry.scale().map_or_else(
+        || "--name-suffix=-upscaled".into(),
+        |scale| format!("--name-suffix=-upscaled-{scale}x"),
+    );
     let domain = validated_recipe_domain(&request.engine_id, &request.domain)?;
     let (model, intent, profile_parameters) =
         recipe_execution_contract(&request.treatment_profile, &domain)?;
@@ -4283,13 +4511,15 @@ fn run_upscale_blocking(
         evidence.to_string(),
         "--output-dir".to_string(),
         destination.to_string(),
-        "--scale".to_string(),
-        scale,
         "--device".to_string(),
         device.to_string(),
         "--dtype".to_string(),
         dtype.to_string(),
     ];
+    arguments.extend(geometry.arguments()?);
+    if let Some(hash) = &request.expected_plan_hash {
+        arguments.extend(["--expected-plan-hash".into(), hash.clone()]);
+    }
     for parameter in parameters {
         arguments.push("--param".into());
         arguments.push(parameter);
@@ -4304,6 +4534,39 @@ fn run_upscale_blocking(
         "--progress".into(),
         "jsonl".into(),
     ]);
+    Ok(SingleUpscaleExecution {
+        arguments,
+        interpreter,
+        environment,
+        input_path,
+        output_root,
+        evidence_root,
+        output_format,
+        geometry,
+    })
+}
+
+fn run_upscale_blocking(
+    request: UpscaleRequest,
+    operation_id: String,
+    on_event: Channel<UpscaleProgressEvent>,
+    tasks: UpscaleTasks,
+    controller: DesktopController,
+    _task_guard: UpscaleTaskGuard,
+) -> Result<UpscaleResponse, String> {
+    let SingleUpscaleExecution {
+        arguments,
+        interpreter,
+        environment,
+        input_path: _,
+        output_root,
+        evidence_root,
+        output_format,
+        geometry,
+    } = build_single_upscale_execution(&request)?;
+    if geometry.scale().is_none() && request.expected_plan_hash.is_none() {
+        return Err("vérifie les dimensions de sortie avant de lancer le traitement".into());
+    }
     let started = Instant::now();
     let output = run_python_streaming(
         &controller,
@@ -4357,6 +4620,13 @@ fn run_upscale_blocking(
         "la session de preuve",
     )?;
     let batch: BatchRecord = read_json_file(&batch_directory.join("batch.json"), "preuve batch")?;
+    if batch_geometry(&batch)? != geometry
+        || request.expected_plan_hash.as_ref().is_some_and(|hash| {
+            result.plan_hash.as_ref() != Some(hash) || batch.plan_hash.as_ref() != Some(hash)
+        })
+    {
+        return Err("la géométrie ou l’empreinte livrée contredit le plan confirmé".into());
+    }
     if batch.items.len() != 1 {
         return Err("la preuve batch ne contient pas exactement une image".into());
     }
@@ -4370,6 +4640,9 @@ fn run_upscale_blocking(
         .ok_or_else(|| "contrat de livraison absent de la preuve".to_string())?;
     if delivery.format != output_format {
         return Err("la preuve de livraison contredit le format demandé".into());
+    }
+    if (delivery.width, delivery.height) != (item.input.target_width, item.input.target_height) {
+        return Err("la livraison contredit les dimensions planifiées".into());
     }
 
     let announced_output = result
@@ -4446,7 +4719,8 @@ fn run_upscale_blocking(
         output_path: output_path.display().to_string(),
         job_journal: job_journal.display().to_string(),
         status: "succeeded".into(),
-        scale: request.scale,
+        scale: geometry.scale(),
+        geometry,
         duration_ms: started.elapsed().as_millis(),
         reproducibility_status: batch
             .model_session
@@ -4478,11 +4752,7 @@ fn build_upscale_inspection(path: &str) -> Result<UpscaleInspection, String> {
     let output_root = Path::new(&batch.output_directory)
         .canonicalize()
         .map_err(|error| format!("destination du run inaccessible : {error}"))?;
-    let scale = batch
-        .scale
-        .filter(|value| *value == 2.0 || *value == 4.0)
-        .map(|value| value as u8)
-        .ok_or_else(|| "facteur du run non pris en charge dans l’app".to_string())?;
+    let geometry = batch_geometry(&batch)?;
     let output_format = validated_output_format(&batch.delivery_spec.format)?;
     let recipe = batch
         .model_session
@@ -4597,7 +4867,8 @@ fn build_upscale_inspection(path: &str) -> Result<UpscaleInspection, String> {
             output_path: output_path.display().to_string(),
             job_journal: job_journal.display().to_string(),
             status: "succeeded".into(),
-            scale,
+            scale: geometry.scale(),
+            geometry,
             duration_ms: duration_ms_from_run(&run_evidence),
             reproducibility_status,
             quality_metrics: scalar_quality_metrics(&run_evidence.quality_metrics),
@@ -6161,6 +6432,41 @@ mod tests {
     }
 
     #[test]
+    #[cfg(unix)]
+    fn cancels_a_read_only_preview_before_spawn_and_while_running() {
+        let tasks = UpscaleTasks::default();
+        let _guard = tasks.reserve("cancel-preview").unwrap();
+        let cancellation = tasks.clone();
+        let cancel_thread = thread::spawn(move || {
+            thread::sleep(Duration::from_millis(75));
+            assert!(matches!(
+                cancellation.request_cancel("cancel-preview").unwrap(),
+                CancelRequest::PendingSpawn
+            ));
+        });
+        let started = Instant::now();
+        let error = run_command_with_timeout_and_cancel(
+            Command::new("/bin/sleep").arg("5"),
+            Duration::from_secs(10),
+            "test",
+            Some((&tasks, "cancel-preview")),
+        )
+        .unwrap_err();
+        cancel_thread.join().unwrap();
+        assert!(error.contains("annulée"));
+        assert!(started.elapsed() < Duration::from_secs(2));
+        // An already cancelled request must never spawn even an invalid program.
+        let error = run_command_with_timeout_and_cancel(
+            &mut Command::new("/nonexistent-preview-test"),
+            Duration::from_secs(10),
+            "test",
+            Some((&tasks, "cancel-preview")),
+        )
+        .unwrap_err();
+        assert!(error.contains("annulée"));
+    }
+
+    #[test]
     #[cfg(target_os = "macos")]
     fn reads_the_mac_unified_memory_capacity() {
         assert!(host_total_memory_bytes().is_some_and(|bytes| bytes > 1_000_000_000));
@@ -6815,7 +7121,9 @@ mod tests {
             UpscaleRequest {
                 input_path: input_path.display().to_string(),
                 output_root: output_root.display().to_string(),
-                scale: 2,
+                scale: Some(2),
+                geometry: None,
+                expected_plan_hash: None,
                 output_format: "png".into(),
                 engine_id: LANCZOS_ENGINE_ID.into(),
                 domain: "illustration-screen".into(),
@@ -6830,7 +7138,7 @@ mod tests {
         .unwrap();
 
         assert_eq!(response.status, "succeeded");
-        assert_eq!(response.scale, 2);
+        assert_eq!(response.scale, Some(2));
         assert!(Path::new(&response.output_path).is_file());
         assert!(Path::new(&response.job_journal).is_file());
         assert_eq!(response.runtime.device.as_deref(), Some("cpu"));
@@ -6917,7 +7225,9 @@ mod tests {
             UpscaleRequest {
                 input_path: input_path.display().to_string(),
                 output_root: output_root.display().to_string(),
-                scale: 2,
+                scale: Some(2),
+                geometry: None,
+                expected_plan_hash: None,
                 output_format: "png".into(),
                 engine_id: LANCZOS_ENGINE_ID.into(),
                 domain: "illustration-screen".into(),
@@ -6949,6 +7259,146 @@ mod tests {
         );
 
         fs::remove_dir_all(output_root).unwrap();
+    }
+
+    #[test]
+    fn previews_renders_and_restores_custom_geometry_on_the_real_macos_bridge() {
+        use crate::output_geometry::OutputGeometry;
+        if !repo_root().join(".venv/bin/python").is_file() {
+            return;
+        }
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = env::temp_dir().join(format!("raster-upscale-sizing-{nonce}"));
+        fs::create_dir_all(&root).unwrap();
+        let source = repo_root().join("app/public/fixtures/evidence-root/benchmarks/macos-fixture/runs/macos-text-01/artifacts/output-preview.png");
+        let cases = [
+            (
+                OutputGeometry::Dimensions {
+                    width: Some(6),
+                    height: None,
+                },
+                (6, 4),
+            ),
+            (
+                OutputGeometry::Dimensions {
+                    width: None,
+                    height: Some(9),
+                },
+                (12, 9),
+            ),
+            (
+                OutputGeometry::Dimensions {
+                    width: Some(11),
+                    height: Some(11),
+                },
+                (11, 11),
+            ),
+            (OutputGeometry::LongEdge { long_edge: 10 }, (10, 8)),
+            (
+                OutputGeometry::Megapixels {
+                    megapixels: 0.000192,
+                },
+                (16, 12),
+            ),
+            (
+                OutputGeometry::Physical {
+                    physical_width: Some(2.54),
+                    physical_height: None,
+                    physical_unit: "cm".into(),
+                    ppi: 10.0,
+                },
+                (10, 8),
+            ),
+            (OutputGeometry::Restore1x, (160, 120)),
+            (OutputGeometry::Scale { scale: 4 }, (640, 480)),
+        ];
+        for (index, (geometry, expected)) in cases.into_iter().enumerate() {
+            let destination = root.join(index.to_string());
+            fs::create_dir(&destination).unwrap();
+            let request = |hash| UpscaleRequest {
+                input_path: source.display().to_string(),
+                output_root: destination.display().to_string(),
+                scale: None,
+                geometry: Some(geometry.clone()),
+                expected_plan_hash: hash,
+                output_format: "png".into(),
+                engine_id: LANCZOS_ENGINE_ID.into(),
+                domain: "illustration-screen".into(),
+                treatment_profile: "lanczos-faithful".into(),
+            };
+            let plan = preview_upscale_blocking(request(None), None).unwrap();
+            assert!(plan.can_execute);
+            assert_eq!(
+                (plan.geometry.target_width, plan.geometry.target_height),
+                expected
+            );
+            assert_eq!(fs::read_dir(&destination).unwrap().count(), 0);
+            let tasks = UpscaleTasks::default();
+            let guard = tasks.reserve("sizing-test").unwrap();
+            let result = run_upscale_blocking(
+                request(Some(plan.plan_hash)),
+                "sizing-test".into(),
+                Channel::new(|_| Ok(())),
+                tasks,
+                DesktopController::default(),
+                guard,
+            )
+            .unwrap();
+            assert_eq!(result.geometry, geometry);
+            assert_eq!(result.scale, geometry.scale());
+            assert_eq!((result.output_width, result.output_height), expected);
+            assert_eq!(
+                sips_image_dimensions(Path::new(&result.output_path)).unwrap(),
+                expected
+            );
+            let restored = build_upscale_inspection(&result.run_directory).unwrap();
+            assert_eq!(restored.result.geometry, geometry);
+            assert_eq!(restored.result.scale, geometry.scale());
+        }
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn refuses_a_custom_render_if_the_preview_destination_became_occupied() {
+        use crate::output_geometry::OutputGeometry;
+        if !repo_root().join(".venv/bin/python").is_file() {
+            return;
+        }
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = env::temp_dir().join(format!("raster-upscale-stale-sizing-{nonce}"));
+        fs::create_dir_all(&root).unwrap();
+        let request = |hash| {
+            UpscaleRequest {
+            input_path: repo_root().join("app/public/fixtures/evidence-root/benchmarks/macos-fixture/runs/macos-text-01/artifacts/output-preview.png").display().to_string(),
+            output_root: root.display().to_string(), scale: None,
+            geometry: Some(OutputGeometry::LongEdge { long_edge: 200 }), expected_plan_hash: hash,
+            output_format: "png".into(), engine_id: LANCZOS_ENGINE_ID.into(),
+            domain: "photo".into(), treatment_profile: "lanczos-faithful".into(),
+        }
+        };
+        let plan = preview_upscale_blocking(request(None), None).unwrap();
+        fs::write(&plan.output_path, b"user-owned file").unwrap();
+        let tasks = UpscaleTasks::default();
+        let guard = tasks.reserve("stale-sizing").unwrap();
+        let error = run_upscale_blocking(
+            request(Some(plan.plan_hash)),
+            "stale-sizing".into(),
+            Channel::new(|_| Ok(())),
+            tasks,
+            DesktopController::default(),
+            guard,
+        )
+        .unwrap_err();
+        assert!(error.contains("changed since preview"));
+        assert_eq!(fs::read(&plan.output_path).unwrap(), b"user-owned file");
+        assert!(!root.join(".raster-upscale-evidence").exists());
+        fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]
