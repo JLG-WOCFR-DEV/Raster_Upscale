@@ -1,0 +1,156 @@
+{
+  "$defs": {
+    "AuditionCandidate": {
+      "additionalProperties": false,
+      "properties": {
+        "candidate_id": {
+          "pattern": "^candidate-[1-4]$",
+          "title": "Candidate Id",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 40,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "model_id": {
+          "pattern": "^[a-z0-9][a-z0-9-]{0,79}$",
+          "title": "Model Id",
+          "type": "string"
+        },
+        "recipe_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Recipe Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "candidate_id",
+        "label",
+        "model_id",
+        "recipe_sha256"
+      ],
+      "title": "AuditionCandidate",
+      "type": "object"
+    },
+    "PixelRect": {
+      "additionalProperties": false,
+      "properties": {
+        "height": {
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "integer"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "integer"
+        },
+        "x": {
+          "minimum": 0,
+          "title": "X",
+          "type": "integer"
+        },
+        "y": {
+          "minimum": 0,
+          "title": "Y",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "title": "PixelRect",
+      "type": "object"
+    }
+  },
+  "$id": "https://raster-upscale.local/schemas/audition-roi-plan-v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "candidates": {
+      "items": {
+        "$ref": "#/$defs/AuditionCandidate"
+      },
+      "maxItems": 4,
+      "minItems": 2,
+      "title": "Candidates",
+      "type": "array"
+    },
+    "context_pixels": {
+      "maximum": 128,
+      "minimum": 16,
+      "title": "Context Pixels",
+      "type": "integer"
+    },
+    "crop": {
+      "$ref": "#/$defs/PixelRect"
+    },
+    "document_type": {
+      "const": "audition-roi-plan",
+      "default": "audition-roi-plan",
+      "title": "Document Type",
+      "type": "string"
+    },
+    "output_roi": {
+      "$ref": "#/$defs/PixelRect"
+    },
+    "plan_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Plan Sha256",
+      "type": "string"
+    },
+    "roi": {
+      "$ref": "#/$defs/PixelRect"
+    },
+    "scale": {
+      "enum": [
+        2,
+        4
+      ],
+      "title": "Scale",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "source_height": {
+      "exclusiveMinimum": 0,
+      "maximum": 100000,
+      "title": "Source Height",
+      "type": "integer"
+    },
+    "source_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Source Sha256",
+      "type": "string"
+    },
+    "source_width": {
+      "exclusiveMinimum": 0,
+      "maximum": 100000,
+      "title": "Source Width",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "source_sha256",
+    "source_width",
+    "source_height",
+    "scale",
+    "roi",
+    "context_pixels",
+    "crop",
+    "output_roi",
+    "candidates",
+    "plan_sha256"
+  ],
+  "title": "AuditionRoiPlan",
+  "type": "object"
+}

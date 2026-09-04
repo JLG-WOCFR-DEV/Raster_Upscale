@@ -56,7 +56,7 @@ critères de sortie ; LUNA implémente ensuite sans élargir le périmètre.
 | AE1 | Runtime auto-réparable et états bornés | `done` | très fort | P0 | SOL → LUNA | `high` → `high` | M | AE0 |
 | AE2 | Parcours macOS direct et navigation simplifiée | `done` | très fort | P0 | LUNA | `high` | M | AE1 |
 | AE3 | Inspecteur vrai 1:1 | `done` | fort | P0 | SOL → LUNA | `high` → `high` | L | AE2 |
-| AE4 | Audition ROI de 2–4 traitements | `open` | très fort | P0 | SOL → LUNA | `xhigh` → `high` | XL | AE1, AE3 |
+| AE4 | Audition ROI de 2–4 traitements | `in_progress` | très fort | P0 | SOL → LUNA | `xhigh` → `high` | XL | AE1, AE3 |
 | AE5 | Challenge Topaz reproductible | `open` | stratégique | P0 | SOL + HUMAIN | `xhigh` | L + apps | AE0 |
 | AE6 | Bakeoff moteur Mac fidèle/restauration | `open` | très fort | P0 | SOL | `xhigh` | XL + Mac | AE4, AE5 |
 | AE7 | Advisor explicable et trois intentions | `open` | très fort | P1 | SOL → LUNA | `xhigh` → `high` | L | AE5, AE6, P4/G4 |
@@ -139,7 +139,7 @@ correctifs d'expérience. AE8 et AE9 peuvent avancer en parallèle après stabil
   clavier/trackpad, le pan synchronisé ou indépendant et la conservation du centre relatif sont
   couverts dans les vues simple et multiversion. Mini-navigateur, checkerboard alpha et sonde
   locale x/y, RGBA et luminance complètent l'inspection ; dans le bundle natif, la sonde lit
-  l'image par la commande locale bornée existante plutôt que de contourner la politique WebKit.
+  l’image par la commande locale bornée existante plutôt que de contourner la politique WebKit.
   Six tests géométriques couvrent DPR 1/2, portrait/paysage, ROI, paliers et coordonnées. Le gate
   local passe avec 547 tests Python (2 skips autorisés, couverture 82,51 %), 40 tests Rust et
   61 tests interface ; les 15 parcours Playwright passent, dont cinq répétitions séquentielles du
@@ -156,6 +156,13 @@ correctifs d'expérience. AE8 et AE9 peuvent avancer en parallèle après stabil
 - Cache borné et déductible du hash source + ROI + recette + moteur + runtime.
 - **Done :** annulation/reprise, grande image, alpha et échec partiel testés ; provenance du crop
   visible ; aucune métrique ou préférence présentée comme vérité globale.
+- **AE4.0 le 4 septembre 2026 :** le contrat [`audition-roi-plan-v1`](audition-roi.md) fige la
+  zone en pixels source orientés, sa marge de contexte, le crop réellement calculé et la zone de
+  sortie exacte. Il refuse les doublons moteur-recette et produit une clé de cache seulement avec
+  l’identité du runtime résolu. Le service local normalise l’orientation, conserve alpha et ICC,
+  retire EXIF/GPS et écrit un crop PNG privé. L’orchestration, l’interface et la préparation du
+  gagnant restent ouvertes ; AE4 n’est donc pas `done`. Le gate local passe avec 557 tests Python
+  (2 skips autorisés, couverture 82,58 %), 40 tests Rust et 61 tests interface.
 
 ### AE5 — Challenge Topaz reproductible
 

@@ -54,6 +54,14 @@
   September local gate passed with 547 Python tests (2 allowed skips, 82.51% coverage), 40 Rust
   tests, 61 frontend tests and all 15 Playwright paths; React Doctor remains at 90/100 with no
   design errors.
+- AE4.0 freezes a portable source-pixel ROI contract before exposing an audition button. The plan
+  records the oriented ROI, its bounded context crop, the exact output extraction and two to four
+  distinct engine recipes. Candidate cache identity additionally requires the resolved runtime;
+  paths and display labels do not affect it. The local crop service normalizes EXIF orientation,
+  preserves alpha and ICC, strips EXIF/GPS, and writes a private PNG. The full local gate passes
+  with 557 Python tests (2 allowed skips, 82.58% coverage), 40 Rust tests and 61 frontend tests.
+  Desktop orchestration, the direct-manipulation surface and winner preparation remain open, so
+  AE4 is still in progress.
 
 ### Application service boundary
 
@@ -742,8 +750,8 @@ Use `docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md` for the next product goals:
 3. AE2 is done: the Simple macOS path has four destinations and groups evidence in a Library;
 4. AE3 is done: the shared comparator provides true 1:1 geometry, native pixel inspection and
    synchronized or independent navigation;
-5. AE4 is next: audition two to four treatments on a bounded ROI without silently starting the
-   selected full render;
+5. AE4 is in progress: its v1 source-pixel geometry, context crop and resolved-runtime cache
+   identity are frozen; desktop orchestration and the selection surface remain next;
 6. AE5 may prepare the reproducible Topaz challenge in parallel, but no comparative claim is
    allowed before imported outputs and blind evaluation.
 
