@@ -28,6 +28,7 @@ class RecipeValidationResult(StrictModel):
     intent: UpscaleIntent
     domain: RecipeDomain
     model_id: str
+    parameters: dict[str, Any]
     qualification_status: str
     recommendation_status: str
 
@@ -80,6 +81,7 @@ class RecipeService:
             intent=recipe.intent,
             domain=recipe.domain,
             model_id=recipe.model_id,
+            parameters=recipe.parameters,
             qualification_status=recipe.qualification_status,
             recommendation_status=recipe.recommendation_status,
         )

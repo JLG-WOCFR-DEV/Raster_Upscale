@@ -1766,6 +1766,7 @@ test("imports and exports a canonical local recipe without starting a treatment"
       intent: "faithful",
       domain: "archive",
       modelId: "lanczos",
+      treatmentProfile: "lanczos-faithful",
       qualificationStatus: "unqualified",
       recommendationStatus: "not-evaluated",
     };
@@ -1868,9 +1869,205 @@ test("imports and exports a canonical local recipe without starting a treatment"
     await page.evaluate(() =>
       JSON.parse(window.localStorage.getItem("raster-upscale:last-recipe-export-test") ?? "null"),
     ),
-  ).toEqual({ domain: "archive", engineId: "lanczos" });
+  ).toEqual({
+    domain: "archive",
+    engineId: "lanczos",
+    treatmentProfile: "lanczos-faithful",
+  });
   expect(
     await page.evaluate(() => window.localStorage.getItem("raster-upscale:unexpected-run-test")),
+  ).toBeNull();
+});
+
+test("compares a local ROI blindly and only prepares the chosen full treatment", async ({
+  page,
+}) => {
+  const fixtureUrl =
+    "/fixtures/evidence-root/benchmarks/macos-fixture/runs/macos-text-01/artifacts/output-preview.png";
+  await page.addInitScript((assetUrl) => {
+    window.localStorage.setItem("raster-upscale:first-run-guide:v1", "completed");
+    Object.defineProperty(window, "__TAURI_INTERNALS__", {
+      configurable: true,
+      value: {
+        metadata: {
+          currentWindow: { label: "main" },
+          currentWebview: { label: "main" },
+        },
+        convertFileSrc: () => assetUrl,
+        transformCallback: () => 1,
+        unregisterCallback: () => {},
+        invoke: async (command: string) => {
+          if (command === "probe_upscale_runtime") {
+            return {
+              available: true,
+              version: "0.1.0-test",
+              interpreter: "/mock/python",
+              source: "fixture Playwright",
+              totalMemoryBytes: 16 * 1024 ** 3,
+              detail: "Runtime local simulé pour le test navigateur.",
+              engines: [
+                {
+                  engineId: "lanczos",
+                  label: "Lanczos local",
+                  available: true,
+                  experimental: false,
+                  runtimeId: "pillow-cpu",
+                  provider: "Pillow",
+                  device: "CPU",
+                  dtype: "uint8",
+                  detail: "Disponible",
+                },
+              ],
+            };
+          }
+          if (command === "prepare_image") {
+            return {
+              path: "/mock/source/affiche.png",
+              fileName: "affiche.png",
+              extension: "png",
+              sizeBytes: 12_345,
+              width: 160,
+              height: 120,
+            };
+          }
+          if (command === "run_audition") {
+            return {
+              schemaVersion: 1,
+              documentType: "audition-roi-result",
+              auditionId: "audition-0123456789abcdef",
+              auditionDirectory: "/mock/cache/audition",
+              status: "succeeded",
+              plan: {
+                scale: 2,
+                roi: { x: 48, y: 28, width: 64, height: 64 },
+                outputRoi: { x: 0, y: 0, width: 128, height: 128 },
+                contextPixels: 64,
+                planSha256: "a".repeat(64),
+              },
+              crop: {
+                path: "/mock/cache/audition/crop.png",
+                sourceRoiPath: "/mock/cache/audition/source-roi.png",
+                sourceSha256: "b".repeat(64),
+                planSha256: "a".repeat(64),
+                cropSha256: "c".repeat(64),
+                sourceRoiSha256: "d".repeat(64),
+                width: 160,
+                height: 120,
+                hasAlpha: false,
+                iccProfileSha256: null,
+                orientationApplied: false,
+                metadataPolicy: "icc-only-exif-stripped",
+              },
+              cropCacheHit: false,
+              candidates: [
+                {
+                  candidateId: "candidate-1",
+                  label: "Fidèle",
+                  modelId: "lanczos",
+                  recipeSha256: "e".repeat(64),
+                  treatmentSha256: "f".repeat(64),
+                  planSha256: "a".repeat(64),
+                  status: "succeeded",
+                  cacheHit: false,
+                  cacheKey: "1".repeat(64),
+                  outputPath: "/mock/cache/audition/faithful.png",
+                  outputSha256: "2".repeat(64),
+                  outputWidth: 128,
+                  outputHeight: 128,
+                  runDirectory: "/mock/cache/audition/faithful-run",
+                  runtime: {
+                    runtimeId: "pillow-cpu",
+                    provider: "Pillow",
+                    device: "cpu",
+                    dtype: "uint8",
+                    fingerprintSha256: "3".repeat(64),
+                  },
+                  reproducibilityStatus: "unqualified",
+                  durationMs: 120,
+                  error: null,
+                },
+                {
+                  candidateId: "candidate-2",
+                  label: "Net",
+                  modelId: "lanczos",
+                  recipeSha256: "4".repeat(64),
+                  treatmentSha256: "5".repeat(64),
+                  planSha256: "a".repeat(64),
+                  status: "succeeded",
+                  cacheHit: false,
+                  cacheKey: "6".repeat(64),
+                  outputPath: "/mock/cache/audition/crisp.png",
+                  outputSha256: "7".repeat(64),
+                  outputWidth: 128,
+                  outputHeight: 128,
+                  runDirectory: "/mock/cache/audition/crisp-run",
+                  runtime: {
+                    runtimeId: "pillow-cpu",
+                    provider: "Pillow",
+                    device: "cpu",
+                    dtype: "uint8",
+                    fingerprintSha256: "8".repeat(64),
+                  },
+                  reproducibilityStatus: "unqualified",
+                  durationMs: 140,
+                  error: null,
+                },
+              ],
+              durationMs: 260,
+              warnings: [],
+            };
+          }
+          if (command === "run_upscale") {
+            window.localStorage.setItem("raster-upscale:unexpected-audition-run", "called");
+            throw new Error("Le rendu complet ne devait pas démarrer.");
+          }
+          if (command === "discover_latest_upscale_run") return null;
+          if (command === "plugin:event|listen") return 1;
+          if (command === "plugin:event|unlisten") return null;
+          throw new Error(`Commande Tauri inattendue : ${command}`);
+        },
+      },
+    });
+    Object.defineProperty(window, "__TAURI_EVENT_PLUGIN_INTERNALS__", {
+      configurable: true,
+      value: { unregisterListener: () => {} },
+    });
+  }, fixtureUrl);
+
+  await page.goto("/");
+  await page
+    .locator("#upscale-file-input")
+    .setInputFiles(
+      path.resolve(
+        "public/fixtures/evidence-root/benchmarks/macos-fixture/runs/macos-text-01/artifacts/output-preview.png",
+      ),
+    );
+  await page.getByRole("button", { name: "Tester une zone" }).click();
+  const dialog = page.getByRole("dialog", { name: "Tester une zone" });
+  await dialog.getByRole("button", { name: "Lancer 2 traitements locaux" }).click();
+  await expect(dialog.getByRole("button", { name: "Révéler les noms" })).toBeVisible();
+  await expect(dialog.getByText("Fidèle", { exact: true })).toBeHidden();
+  await expect(dialog.getByRole("radio", { name: /Version A|Version B/ })).toHaveCount(2);
+
+  await dialog.getByRole("button", { name: "Wipe" }).click();
+  await expect(dialog.getByText(/Séparateur 50 %/)).toBeVisible();
+  await dialog.getByRole("button", { name: "Différences" }).click();
+  await expect(dialog.getByText("RVB écran · noir = identique")).toBeVisible();
+  await dialog.getByRole("button", { name: "Révéler les noms" }).click();
+  await dialog.getByRole("button", { name: "Côte à côte" }).click();
+  await dialog.getByRole("radio", { name: "Net" }).check();
+  await dialog.getByRole("button", { name: "Préparer ce traitement" }).click();
+
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText(/Traitement « Net » préparé depuis la zone testée/)).toBeVisible();
+  await expect(page.getByRole("button", { name: /Restauration/ })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  expect(
+    await page.evaluate(() =>
+      window.localStorage.getItem("raster-upscale:unexpected-audition-run"),
+    ),
   ).toBeNull();
 });
 

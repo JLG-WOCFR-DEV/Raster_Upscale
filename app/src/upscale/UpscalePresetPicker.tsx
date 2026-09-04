@@ -1,6 +1,6 @@
 import { Button } from "@base-ui/react/button";
 import * as stylex from "@stylexjs/stylex";
-import { Camera, Check, ScanText, ShieldCheck } from "lucide-react";
+import { Camera, Check, ScanText, ShieldCheck, WandSparkles } from "lucide-react";
 
 import { tokens } from "../tokens.stylex";
 import { UPSCALE_PRESETS, presetEngineProbe, type UpscalePresetId } from "./presets";
@@ -73,6 +73,7 @@ const styles = stylex.create({
 
 const presetIcons = {
   faithful: ShieldCheck,
+  restore: WandSparkles,
   photo: Camera,
   "text-illustration": ScanText,
 } as const;

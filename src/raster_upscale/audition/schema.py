@@ -138,9 +138,11 @@ class AuditionRoiPlan(StrictModel):
 
 class AuditionCropArtifact(StrictModel):
     path: str = Field(min_length=1)
+    source_roi_path: str = Field(min_length=1)
     source_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     plan_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     crop_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    source_roi_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     width: int = Field(gt=0)
     height: int = Field(gt=0)
     has_alpha: bool

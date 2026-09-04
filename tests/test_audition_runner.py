@@ -163,6 +163,27 @@ def test_invalidates_a_tampered_cached_output_and_recalculates(tmp_path: Path) -
     assert second.candidates[1].cache_hit is True
 
 
+def test_invalidates_a_tampered_source_roi_preview(tmp_path: Path) -> None:
+    first = _run(tmp_path)
+    source_roi = Path(first.crop.source_roi_path)
+    source_roi.write_bytes(source_roi.read_bytes() + b"tampered")
+
+    second = AuditionRunner().run(
+        source=tmp_path / "source.png",
+        cache_root=tmp_path / "cache",
+        scale=2,
+        roi=PixelRect(x=16, y=12, width=48, height=40),
+        candidates=_lanczos_candidates(),
+        context_pixels=16,
+    )
+
+    assert second.crop_cache_hit is False
+    assert second.crop.source_roi_sha256 == sha256_file(Path(second.crop.source_roi_path))
+    with Image.open(second.crop.source_roi_path) as image:
+        assert image.size == (48, 40)
+        assert image.info["icc_profile"] == b"audition-test-icc"
+
+
 def test_cancellation_before_planning_does_not_create_a_cache(tmp_path: Path) -> None:
     token = CancellationToken()
     token.cancel("user cancelled audition")

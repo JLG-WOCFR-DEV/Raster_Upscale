@@ -196,6 +196,10 @@ def test_prepares_an_oriented_alpha_crop_with_icc_only(tmp_path: Path) -> None:
     assert artifact.orientation_applied is True
     assert artifact.metadata_policy == "icc-only-exif-stripped"
     assert artifact.crop_sha256 == sha256_file(destination)
+    assert Path(artifact.source_roi_path).name == "source-roi.png"
+    assert artifact.source_roi_sha256 == sha256_file(Path(artifact.source_roi_path))
+    assert inspect_image(Path(artifact.source_roi_path)).width == 32
+    assert inspect_image(Path(artifact.source_roi_path)).height == 32
     crop_metadata = inspect_image(destination)
     assert crop_metadata.exif_present is False
     assert crop_metadata.icc_profile_sha256 == metadata.icc_profile_sha256

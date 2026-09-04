@@ -145,6 +145,7 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
     recipeState,
     selectEngine,
     selectPreset,
+    treatmentProfile,
   } = useUpscaleRecipeControls({ tauri });
   const [outputFormat, setOutputFormat] = useState<OutputFormat>("png");
   const [outputRoot, setOutputRoot] = useState<string | null>(null);
@@ -226,6 +227,7 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
     chooseDestination,
     domain,
     engineId,
+    treatmentProfile,
     images,
     setOperationId,
     outputFormat,
@@ -394,6 +396,7 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
           images={images}
           runtime={runtime}
           engineId={engineId}
+          treatmentProfile={treatmentProfile}
           onEngineChange={selectEngine}
           presetId={presetId}
           onPresetSelect={selectPreset}

@@ -17,12 +17,14 @@ export function useUpscaleRecipeControls({
   const selection = useUpscalePresetSelection(initialPresetId, initialDomain);
   const { selectRecipe } = selection;
   const applyImportedRecipe = useCallback(
-    (recipe: UpscaleRecipeSummary) => selectRecipe(recipe.modelId, recipe.domain),
+    (recipe: UpscaleRecipeSummary) =>
+      selectRecipe(recipe.modelId, recipe.domain, recipe.intent, recipe.treatmentProfile),
     [selectRecipe],
   );
   const portability = useRecipePortability({
     domain: selection.domain,
     engineId: selection.engineId,
+    treatmentProfile: selection.treatmentProfile,
     onImported: applyImportedRecipe,
     tauri,
   });

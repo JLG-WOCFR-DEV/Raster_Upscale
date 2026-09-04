@@ -1,6 +1,12 @@
-import type { UpscaleDomain, UpscaleEngineId, UpscaleEngineProbe, UpscaleIntent } from "./types";
+import type {
+  UpscaleDomain,
+  UpscaleEngineId,
+  UpscaleEngineProbe,
+  UpscaleIntent,
+  UpscaleTreatmentProfile,
+} from "./types";
 
-export type UpscalePresetId = "faithful" | "photo" | "text-illustration";
+export type UpscalePresetId = "faithful" | "restore" | "photo" | "text-illustration";
 
 export interface UpscalePreset {
   id: UpscalePresetId;
@@ -10,6 +16,7 @@ export interface UpscalePreset {
   engineId: UpscaleEngineId;
   intent: UpscaleIntent;
   domain: UpscaleDomain;
+  treatmentProfile: UpscaleTreatmentProfile;
   experimental: boolean;
 }
 
@@ -22,6 +29,18 @@ export const UPSCALE_PRESETS: readonly UpscalePreset[] = [
     engineId: "lanczos",
     intent: "faithful",
     domain: "photo",
+    treatmentProfile: "lanczos-faithful",
+    experimental: false,
+  },
+  {
+    id: "restore",
+    label: "Restauration",
+    description: "Accentue modérément les détails sans génération IA.",
+    technicalLabel: "Lanczos · netteté mesurée",
+    engineId: "lanczos",
+    intent: "restore",
+    domain: "photo",
+    treatmentProfile: "lanczos-crisp",
     experimental: false,
   },
   {
@@ -32,6 +51,7 @@ export const UPSCALE_PRESETS: readonly UpscalePreset[] = [
     engineId: "mflux-seedvr2-3b",
     intent: "creative-experimental",
     domain: "photo",
+    treatmentProfile: "seedvr2-balanced",
     experimental: true,
   },
   {
@@ -42,6 +62,7 @@ export const UPSCALE_PRESETS: readonly UpscalePreset[] = [
     engineId: "lanczos",
     intent: "faithful",
     domain: "illustration-screen",
+    treatmentProfile: "lanczos-faithful",
     experimental: false,
   },
 ] as const;
@@ -62,8 +83,10 @@ export function presetEngineProbe(
 export function presetIdForRecipe(
   engineId: UpscaleEngineId,
   domain: UpscaleDomain | null,
+  intent?: UpscaleIntent | null,
 ): UpscalePresetId {
   if (engineId === "mflux-seedvr2-3b") return "photo";
+  if (intent === "restore") return "restore";
   if (domain === "document-text" || domain === "illustration-screen") {
     return "text-illustration";
   }
@@ -73,6 +96,7 @@ export function presetIdForRecipe(
 export function presetLabelForRecipe(
   engineId: UpscaleEngineId,
   domain: UpscaleDomain | null,
+  intent?: UpscaleIntent | null,
 ): string {
-  return upscalePreset(presetIdForRecipe(engineId, domain)).label;
+  return upscalePreset(presetIdForRecipe(engineId, domain, intent)).label;
 }

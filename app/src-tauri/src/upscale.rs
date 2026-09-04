@@ -229,6 +229,7 @@ pub struct UpscaleRequest {
     output_format: String,
     engine_id: String,
     domain: String,
+    treatment_profile: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -290,9 +291,11 @@ struct AuditionPlanRecord {
 #[serde(rename_all(serialize = "camelCase", deserialize = "snake_case"))]
 struct AuditionCropRecord {
     path: String,
+    source_roi_path: String,
     source_sha256: String,
     plan_sha256: String,
     crop_sha256: String,
+    source_roi_sha256: String,
     width: u32,
     height: u32,
     has_alpha: bool,
@@ -360,6 +363,7 @@ pub struct UpscaleBatchRequest {
     output_format: Option<String>,
     engine_id: Option<String>,
     domain: Option<String>,
+    treatment_profile: Option<String>,
     resume_batch: Option<String>,
     #[serde(default)]
     rerun_item_ids: Vec<String>,
@@ -786,6 +790,7 @@ pub struct UpscaleRecipeSummary {
     intent: String,
     domain: String,
     model_id: String,
+    treatment_profile: String,
     qualification_status: String,
     recommendation_status: String,
 }
@@ -913,6 +918,7 @@ struct RecipeValidationResult {
     intent: String,
     domain: String,
     model_id: String,
+    parameters: BTreeMap<String, serde_json::Value>,
     qualification_status: String,
     recommendation_status: String,
 }
@@ -930,6 +936,7 @@ struct RecipeDocument {
     intent: String,
     domain: String,
     model_id: String,
+    parameters: BTreeMap<String, serde_json::Value>,
     qualification_status: String,
     recommendation_status: String,
 }
@@ -1710,18 +1717,83 @@ fn validated_recipe_domain(engine_id: &str, domain: &str) -> Result<String, Stri
 }
 
 fn recipe_execution_contract(
-    engine_id: &str,
+    treatment_profile: &str,
     domain: &str,
-) -> Result<(&'static str, Vec<&'static str>), String> {
-    validated_recipe_domain(engine_id, domain)?;
-    match engine_id {
-        LANCZOS_ENGINE_ID => Ok(("faithful", Vec::new())),
-        MFLUX_ENGINE_ID => Ok((
-            "creative-experimental",
-            vec!["quantize_bits=8", "softness=0.0", "mlx_cache_limit_gb=0"],
-        )),
-        _ => Err("le moteur de la recette n’est pas pris en charge dans l’app macOS".into()),
+) -> Result<(&'static str, &'static str, Vec<&'static str>), String> {
+    match treatment_profile {
+        "lanczos-faithful" => {
+            validated_recipe_domain(LANCZOS_ENGINE_ID, domain)?;
+            Ok((
+                LANCZOS_ENGINE_ID,
+                "faithful",
+                vec!["reducing_gap=3.0", "sharpening=0.0"],
+            ))
+        }
+        "lanczos-crisp" => {
+            validated_recipe_domain(LANCZOS_ENGINE_ID, domain)?;
+            Ok((
+                LANCZOS_ENGINE_ID,
+                "restore",
+                vec!["reducing_gap=3.0", "sharpening=0.65"],
+            ))
+        }
+        "seedvr2-balanced" => {
+            validated_recipe_domain(MFLUX_ENGINE_ID, domain)?;
+            Ok((
+                MFLUX_ENGINE_ID,
+                "creative-experimental",
+                vec!["quantize_bits=8", "softness=0.0", "mlx_cache_limit_gb=0"],
+            ))
+        }
+        _ => Err("le profil de traitement n’est pas pris en charge dans l’app macOS".into()),
     }
+}
+
+fn treatment_profile_from_recipe(
+    model_id: &str,
+    intent: &str,
+    parameters: &BTreeMap<String, serde_json::Value>,
+) -> Result<&'static str, String> {
+    let profile = match (model_id, intent) {
+        (LANCZOS_ENGINE_ID, "faithful")
+            if parameters
+                == &serde_json::from_value(serde_json::json!({
+                    "reducing_gap": 3.0,
+                    "sharpening": 0.0
+                }))
+                .expect("static faithful parameter map") =>
+        {
+            "lanczos-faithful"
+        }
+        (LANCZOS_ENGINE_ID, "restore")
+            if parameters
+                == &serde_json::from_value(serde_json::json!({
+                    "reducing_gap": 3.0,
+                    "sharpening": 0.65
+                }))
+                .expect("static crisp parameter map") =>
+        {
+            "lanczos-crisp"
+        }
+        (MFLUX_ENGINE_ID, "creative-experimental")
+            if parameters
+                == &serde_json::from_value(serde_json::json!({
+                    "quantize_bits": 8,
+                    "softness": 0.0,
+                    "mlx_cache_limit_gb": 0.0
+                }))
+                .expect("static SeedVR2 parameter map") =>
+        {
+            "seedvr2-balanced"
+        }
+        _ => {
+            return Err(
+                "la recette ne correspond pas à un traitement exact autorisé par l’app macOS"
+                    .into(),
+            );
+        }
+    };
+    Ok(profile)
 }
 
 fn validated_recipe_path(path: &Path, must_exist: bool) -> Result<PathBuf, String> {
@@ -1770,35 +1842,47 @@ fn validated_recipe_path(path: &Path, must_exist: bool) -> Result<PathBuf, Strin
     Ok(parent.join(file_name))
 }
 
-fn recipe_summary_from_validation(result: RecipeValidationResult) -> UpscaleRecipeSummary {
-    UpscaleRecipeSummary {
+fn recipe_summary_from_validation(
+    result: RecipeValidationResult,
+) -> Result<UpscaleRecipeSummary, String> {
+    let treatment_profile =
+        treatment_profile_from_recipe(&result.model_id, &result.intent, &result.parameters)?;
+    Ok(UpscaleRecipeSummary {
         path: result.path.display().to_string(),
         recipe_id: result.recipe_id,
         recipe_hash: result.recipe_hash,
         intent: result.intent,
         domain: result.domain,
         model_id: result.model_id,
+        treatment_profile: treatment_profile.into(),
         qualification_status: result.qualification_status,
         recommendation_status: result.recommendation_status,
-    }
+    })
 }
 
-fn recipe_summary_from_export(result: RecipeExportResult) -> UpscaleRecipeSummary {
-    UpscaleRecipeSummary {
+fn recipe_summary_from_export(result: RecipeExportResult) -> Result<UpscaleRecipeSummary, String> {
+    let treatment_profile = treatment_profile_from_recipe(
+        &result.recipe.model_id,
+        &result.recipe.intent,
+        &result.recipe.parameters,
+    )?;
+    Ok(UpscaleRecipeSummary {
         path: result.path.display().to_string(),
         recipe_id: result.recipe.recipe_id,
         recipe_hash: result.recipe.recipe_hash,
         intent: result.recipe.intent,
         domain: result.recipe.domain,
         model_id: result.recipe.model_id,
+        treatment_profile: treatment_profile.into(),
         qualification_status: result.recipe.qualification_status,
         recommendation_status: result.recipe.recommendation_status,
-    }
+    })
 }
 
 fn checked_recipe_summary(summary: UpscaleRecipeSummary) -> Result<UpscaleRecipeSummary, String> {
-    let (expected_intent, _) = recipe_execution_contract(&summary.model_id, &summary.domain)?;
-    if summary.intent != expected_intent {
+    let (expected_model, expected_intent, _) =
+        recipe_execution_contract(&summary.treatment_profile, &summary.domain)?;
+    if summary.model_id != expected_model || summary.intent != expected_intent {
         return Err("l’intention de la recette ne correspond pas au moteur local".into());
     }
     if summary.recipe_id.trim().is_empty()
@@ -1831,7 +1915,7 @@ fn import_recipe_from_path(path: &Path) -> Result<UpscaleRecipeSummary, String> 
         envelope
             .result
             .ok_or_else(|| "résultat de validation de recette absent".to_string())?,
-    );
+    )?;
     summary.path = path.display().to_string();
     checked_recipe_summary(summary)
 }
@@ -1840,9 +1924,14 @@ fn export_recipe_to_path(
     path: &Path,
     engine_id: &str,
     domain: &str,
+    treatment_profile: &str,
 ) -> Result<UpscaleRecipeSummary, String> {
     let path = validated_recipe_path(path, false)?;
-    let (intent, parameters) = recipe_execution_contract(engine_id, domain)?;
+    let (expected_engine, intent, parameters) =
+        recipe_execution_contract(treatment_profile, domain)?;
+    if engine_id != expected_engine {
+        return Err("le moteur et le profil de traitement ne concordent pas".into());
+    }
     let (interpreter, _) = resolve_runtime()?;
     let path_text = path
         .to_str()
@@ -1879,15 +1968,17 @@ fn export_recipe_to_path(
         envelope
             .result
             .ok_or_else(|| "résultat d’export de recette absent".to_string())?,
-    );
+    )?;
     let canonical = validated_recipe_path(&path, true)?;
     summary.path = canonical.display().to_string();
     checked_recipe_summary(summary)
 }
 
-fn suggested_recipe_name(engine_id: &str, domain: &str) -> Result<String, String> {
-    recipe_execution_contract(engine_id, domain)?;
-    Ok(format!("raster-upscale-{domain}-{engine_id}.recipe.json"))
+fn suggested_recipe_name(treatment_profile: &str, domain: &str) -> Result<String, String> {
+    recipe_execution_contract(treatment_profile, domain)?;
+    Ok(format!(
+        "raster-upscale-{domain}-{treatment_profile}.recipe.json"
+    ))
 }
 
 fn checked_commercial_challenge_export(
@@ -2560,6 +2651,8 @@ fn validate_evidence_root(output_root: &Path) -> Result<PathBuf, String> {
 fn batch_engine_environment(
     core: &Interpreter,
     engine_id: &str,
+    domain: &str,
+    treatment_profile: &str,
 ) -> Result<
     (
         &'static str,
@@ -2569,11 +2662,17 @@ fn batch_engine_environment(
     ),
     String,
 > {
+    let (expected_engine, intent, parameters) =
+        recipe_execution_contract(treatment_profile, domain)?;
+    if engine_id != expected_engine {
+        return Err("le moteur et le profil de traitement ne concordent pas".into());
+    }
+    let parameters = parameters.into_iter().map(str::to_string).collect();
     match engine_id {
         LANCZOS_ENGINE_ID => Ok((
-            "faithful",
+            intent,
             "cpu",
-            Vec::new(),
+            parameters,
             Vec::<(OsString, OsString)>::new(),
         )),
         MFLUX_ENGINE_ID => {
@@ -2583,16 +2682,7 @@ fn batch_engine_environment(
                 OsString::from("RASTER_UPSCALE_MFLUX_MODEL_PATH"),
                 runtime.model_root.as_os_str().to_owned(),
             ));
-            Ok((
-                "creative-experimental",
-                "mlx",
-                vec![
-                    "quantize_bits=8".into(),
-                    "softness=0.0".into(),
-                    "mlx_cache_limit_gb=0".into(),
-                ],
-                environment,
-            ))
+            Ok((intent, "mlx", parameters, environment))
         }
         _ => Err("le moteur doit être Lanczos fidèle ou SeedVR2/MLX expérimental".into()),
     }
@@ -2677,9 +2767,13 @@ fn build_new_batch_execution(request: &UpscaleBatchRequest) -> Result<BatchExecu
             .as_deref()
             .ok_or_else(|| "domaine du profil manquant".to_string())?,
     )?;
+    let treatment_profile = request
+        .treatment_profile
+        .as_deref()
+        .ok_or_else(|| "profil de traitement manquant".to_string())?;
     let (interpreter, _) = resolve_runtime()?;
     let (intent, device, parameters, environment) =
-        batch_engine_environment(&interpreter, engine_id)?;
+        batch_engine_environment(&interpreter, engine_id, &domain, treatment_profile)?;
 
     let mut inputs = Vec::with_capacity(request.input_paths.len());
     for path in &request.input_paths {
@@ -2759,6 +2853,7 @@ fn build_resume_batch_execution(request: &UpscaleBatchRequest) -> Result<BatchEx
         || request.output_format.is_some()
         || request.engine_id.is_some()
         || request.domain.is_some()
+        || request.treatment_profile.is_some()
     {
         return Err("la reprise utilise exclusivement les réglages figés de la file".into());
     }
@@ -2782,6 +2877,8 @@ fn build_resume_batch_execution(request: &UpscaleBatchRequest) -> Result<BatchEx
         .recipe
         .as_ref()
         .ok_or_else(|| "recette figée absente de la file".to_string())?;
+    let treatment_profile =
+        treatment_profile_from_recipe(&batch.model_id, &recipe.intent, &batch.parameters)?;
     let output_directory = Path::new(&batch.output_directory)
         .canonicalize()
         .map_err(|error| format!("destination de file inaccessible : {error}"))?;
@@ -2791,7 +2888,12 @@ fn build_resume_batch_execution(request: &UpscaleBatchRequest) -> Result<BatchEx
     require_path_below(&batch_directory, &evidence_root, "la file")?;
 
     let (interpreter, _) = resolve_runtime()?;
-    let (_, _, _, environment) = batch_engine_environment(&interpreter, &batch.model_id)?;
+    let (_, _, _, environment) = batch_engine_environment(
+        &interpreter,
+        &batch.model_id,
+        &recipe.domain,
+        treatment_profile,
+    )?;
     let mut arguments = vec!["batch".into(), "run".into()];
     for item in &batch.items {
         let (source, _, _) = canonical_image(&item.input.source_path)?;
@@ -3488,6 +3590,17 @@ fn validate_audition_result(
     {
         return Err("le crop d’audition ne correspond pas à sa preuve".into());
     }
+    let source_roi = Path::new(&result.crop.source_roi_path)
+        .canonicalize()
+        .map_err(|error| format!("zone source d’audition inaccessible : {error}"))?;
+    if source_roi.parent() != Some(workspace.as_path())
+        || source_roi.file_name().and_then(|value| value.to_str()) != Some("source-roi.png")
+        || !is_sha256(&result.crop.source_roi_sha256)
+        || result.crop.source_roi_sha256 != sha256_file(&source_roi, "zone source d’audition")?
+        || sips_image_dimensions(&source_roi)? != (result.plan.roi.width, result.plan.roi.height)
+    {
+        return Err("la zone source d’audition ne correspond pas à sa preuve".into());
+    }
 
     if !(2..=4).contains(&result.candidates.len())
         || result.candidates.len() != request.candidates.len()
@@ -3780,15 +3893,17 @@ fn run_upscale_blocking(
     let scale = request.scale.to_string();
     let name_suffix = format!("--name-suffix=-upscaled-{}x", request.scale);
     let domain = validated_recipe_domain(&request.engine_id, &request.domain)?;
-    let (model, intent, device, dtype, parameters, environment) = match request.engine_id.as_str() {
-        LANCZOS_ENGINE_ID => (
-            LANCZOS_ENGINE_ID,
-            "faithful",
-            "cpu",
-            "uint8",
-            Vec::<String>::new(),
-            Vec::<(OsString, OsString)>::new(),
-        ),
+    let (model, intent, profile_parameters) =
+        recipe_execution_contract(&request.treatment_profile, &domain)?;
+    if request.engine_id != model {
+        return Err("le moteur et le profil de traitement ne concordent pas".into());
+    }
+    let parameters = profile_parameters
+        .into_iter()
+        .map(str::to_string)
+        .collect::<Vec<_>>();
+    let (device, dtype, environment) = match request.engine_id.as_str() {
+        LANCZOS_ENGINE_ID => ("cpu", "uint8", Vec::<(OsString, OsString)>::new()),
         MFLUX_ENGINE_ID => {
             let runtime = probe_mflux_runtime(&interpreter)?;
             let mut environment = mflux_parent_environment(&runtime.interpreter);
@@ -3796,18 +3911,7 @@ fn run_upscale_blocking(
                 OsString::from("RASTER_UPSCALE_MFLUX_MODEL_PATH"),
                 runtime.model_root.as_os_str().to_owned(),
             ));
-            (
-                MFLUX_ENGINE_ID,
-                "creative-experimental",
-                "mlx",
-                "fp16",
-                vec![
-                    "quantize_bits=8".into(),
-                    "softness=0.0".into(),
-                    "mlx_cache_limit_gb=0".into(),
-                ],
-                environment,
-            )
+            ("mlx", "fp16", environment)
         }
         _ => {
             return Err("le moteur doit être Lanczos fidèle ou SeedVR2/MLX expérimental".into());
@@ -4781,6 +4885,9 @@ pub async fn run_audition(
     })
     .await
     .map_err(|error| format!("audition locale interrompue : {error}"))??;
+    app.asset_protocol_scope()
+        .allow_file(&response.crop.source_roi_path)
+        .map_err(|error| format!("zone source d’audition non autorisée : {error}"))?;
     for candidate in &response.candidates {
         if let Some(path) = candidate.output_path.as_ref() {
             app.asset_protocol_scope()
@@ -4877,9 +4984,10 @@ pub async fn import_upscale_recipe(
 pub async fn export_upscale_recipe(
     engine_id: String,
     domain: String,
+    treatment_profile: String,
     app: tauri::AppHandle,
 ) -> Result<Option<UpscaleRecipeSummary>, String> {
-    let suggested_name = suggested_recipe_name(&engine_id, &domain)?;
+    let suggested_name = suggested_recipe_name(&treatment_profile, &domain)?;
     let selected = app
         .dialog()
         .file()
@@ -4893,10 +5001,12 @@ pub async fn export_upscale_recipe(
     let path = selected
         .into_path()
         .map_err(|error| format!("destination de recette invalide : {error}"))?;
-    tauri::async_runtime::spawn_blocking(move || export_recipe_to_path(&path, &engine_id, &domain))
-        .await
-        .map_err(|error| format!("export de recette interrompu : {error}"))?
-        .map(Some)
+    tauri::async_runtime::spawn_blocking(move || {
+        export_recipe_to_path(&path, &engine_id, &domain, &treatment_profile)
+    })
+    .await
+    .map_err(|error| format!("export de recette interrompu : {error}"))?
+    .map(Some)
 }
 
 #[tauri::command]
@@ -5824,11 +5934,37 @@ mod tests {
     #[test]
     fn names_only_recipe_contracts_supported_by_the_macos_app() {
         assert_eq!(
-            suggested_recipe_name(LANCZOS_ENGINE_ID, "archive").unwrap(),
-            "raster-upscale-archive-lanczos.recipe.json"
+            suggested_recipe_name("lanczos-faithful", "archive").unwrap(),
+            "raster-upscale-archive-lanczos-faithful.recipe.json"
         );
-        assert!(suggested_recipe_name(MFLUX_ENGINE_ID, "archive").is_err());
+        assert!(suggested_recipe_name("seedvr2-balanced", "archive").is_err());
         assert!(suggested_recipe_name("unknown", "photo").is_err());
+    }
+
+    #[test]
+    fn accepts_only_exact_macos_treatment_profiles() {
+        let (model, intent, parameters) =
+            recipe_execution_contract("lanczos-crisp", "archive").unwrap();
+        assert_eq!(model, LANCZOS_ENGINE_ID);
+        assert_eq!(intent, "restore");
+        assert_eq!(parameters, ["reducing_gap=3.0", "sharpening=0.65"]);
+        assert!(recipe_execution_contract("seedvr2-balanced", "archive").is_err());
+
+        let exact = serde_json::from_value(serde_json::json!({
+            "reducing_gap": 3.0,
+            "sharpening": 0.65
+        }))
+        .unwrap();
+        assert_eq!(
+            treatment_profile_from_recipe(LANCZOS_ENGINE_ID, "restore", &exact).unwrap(),
+            "lanczos-crisp"
+        );
+        let altered = serde_json::from_value(serde_json::json!({
+            "reducing_gap": 3.0,
+            "sharpening": 0.5
+        }))
+        .unwrap();
+        assert!(treatment_profile_from_recipe(LANCZOS_ENGINE_ID, "restore", &altered).is_err());
     }
 
     #[test]
@@ -6278,6 +6414,7 @@ mod tests {
                 output_format: "png".into(),
                 engine_id: LANCZOS_ENGINE_ID.into(),
                 domain: "illustration-screen".into(),
+                treatment_profile: "lanczos-faithful".into(),
             },
             "test-operation".into(),
             Channel::new(|_| Ok(())),
@@ -6367,6 +6504,33 @@ mod tests {
                 .is_file()
         );
 
+        let faithful_sha256 =
+            sha256_file(Path::new(&response.output_path), "sortie fidèle").unwrap();
+        let tasks = UpscaleTasks::default();
+        let task_guard = tasks.reserve("test-restore-operation").unwrap();
+        let restored = run_upscale_blocking(
+            UpscaleRequest {
+                input_path: input_path.display().to_string(),
+                output_root: output_root.display().to_string(),
+                scale: 2,
+                output_format: "png".into(),
+                engine_id: LANCZOS_ENGINE_ID.into(),
+                domain: "illustration-screen".into(),
+                treatment_profile: "lanczos-crisp".into(),
+            },
+            "test-restore-operation".into(),
+            Channel::new(|_| Ok(())),
+            tasks,
+            DesktopController::default(),
+            task_guard,
+        )
+        .unwrap();
+        assert_eq!(restored.intent.as_deref(), Some("restore"));
+        assert_ne!(
+            sha256_file(Path::new(&restored.output_path), "sortie restaurée").unwrap(),
+            faithful_sha256
+        );
+
         fs::write(&response.output_path, b"sortie modifiee").unwrap();
         assert!(
             build_upscale_inspection(&response.run_directory)
@@ -6395,7 +6559,13 @@ mod tests {
         fs::create_dir_all(&root).unwrap();
         let recipe_path = root.join("archive.recipe.json");
 
-        let exported = export_recipe_to_path(&recipe_path, LANCZOS_ENGINE_ID, "archive").unwrap();
+        let exported = export_recipe_to_path(
+            &recipe_path,
+            LANCZOS_ENGINE_ID,
+            "archive",
+            "lanczos-faithful",
+        )
+        .unwrap();
         let imported = import_recipe_from_path(&recipe_path).unwrap();
 
         assert_eq!(exported, imported);
@@ -6480,6 +6650,7 @@ mod tests {
                 output_format: Some("png".into()),
                 engine_id: Some(LANCZOS_ENGINE_ID.into()),
                 domain: Some("document-text".into()),
+                treatment_profile: Some("lanczos-faithful".into()),
                 resume_batch: None,
                 rerun_item_ids: Vec::new(),
             },
@@ -6692,6 +6863,7 @@ mod tests {
                 output_format: Some("png".into()),
                 engine_id: Some(LANCZOS_ENGINE_ID.into()),
                 domain: Some("document-text".into()),
+                treatment_profile: Some("lanczos-faithful".into()),
                 resume_batch: None,
                 rerun_item_ids: Vec::new(),
             },
@@ -6719,6 +6891,7 @@ mod tests {
                 output_format: None,
                 engine_id: None,
                 domain: None,
+                treatment_profile: None,
                 resume_batch: Some(paused.batch_directory),
                 rerun_item_ids: Vec::new(),
             },

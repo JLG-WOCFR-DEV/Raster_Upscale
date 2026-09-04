@@ -9,6 +9,7 @@ import type {
   UpscaleDomain,
   UpscaleEngineId,
   UpscaleProgressEvent,
+  UpscaleTreatmentProfile,
 } from "./types";
 
 export const LAST_BATCH_KEY = "raster-upscale:last-batch";
@@ -25,6 +26,7 @@ export function useBatchRunRequest({
   chooseDestination,
   domain,
   engineId,
+  treatmentProfile,
   images,
   outputFormat,
   outputRoot,
@@ -41,6 +43,7 @@ export function useBatchRunRequest({
   chooseDestination: () => Promise<string | null>;
   domain: UpscaleDomain;
   engineId: UpscaleEngineId;
+  treatmentProfile: UpscaleTreatmentProfile;
   images: PreparedImage[];
   outputFormat: OutputFormat;
   outputRoot: string | null;
@@ -70,6 +73,7 @@ export function useBatchRunRequest({
           outputFormat,
           engineId,
           domain,
+          treatmentProfile,
         } as const;
       }
       const nextOperationId = crypto.randomUUID();
@@ -138,6 +142,7 @@ export function useBatchRunRequest({
       setResult,
       setState,
       tauri,
+      treatmentProfile,
     ],
   );
 }

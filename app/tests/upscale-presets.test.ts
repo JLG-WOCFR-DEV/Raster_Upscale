@@ -21,17 +21,26 @@ describe("upscale presets", () => {
       engineId: "lanczos",
       intent: "faithful",
       domain: "photo",
+      treatmentProfile: "lanczos-faithful",
+    });
+    expect(upscalePreset("restore")).toMatchObject({
+      engineId: "lanczos",
+      intent: "restore",
+      domain: "photo",
+      treatmentProfile: "lanczos-crisp",
     });
     expect(upscalePreset("photo")).toMatchObject({
       engineId: "mflux-seedvr2-3b",
       intent: "creative-experimental",
       domain: "photo",
+      treatmentProfile: "seedvr2-balanced",
       experimental: true,
     });
     expect(upscalePreset("text-illustration")).toMatchObject({
       engineId: "lanczos",
       intent: "faithful",
       domain: "illustration-screen",
+      treatmentProfile: "lanczos-faithful",
     });
   });
 
@@ -42,6 +51,7 @@ describe("upscale presets", () => {
   it("restores the visible choice from durable recipe facts", () => {
     expect(presetIdForRecipe("lanczos", "document-text")).toBe("text-illustration");
     expect(presetIdForRecipe("lanczos", "photo")).toBe("faithful");
+    expect(presetIdForRecipe("lanczos", "photo", "restore")).toBe("restore");
     expect(presetIdForRecipe("mflux-seedvr2-3b", "photo")).toBe("photo");
   });
 });

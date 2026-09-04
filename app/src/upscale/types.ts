@@ -48,6 +48,7 @@ export interface CommercialChallengeExport {
 
 export type UpscaleEngineId = "lanczos" | "mflux-seedvr2-3b";
 export type UpscaleIntent = "faithful" | "restore" | "creative-experimental";
+export type UpscaleTreatmentProfile = "lanczos-faithful" | "lanczos-crisp" | "seedvr2-balanced";
 export type UpscaleDomain =
   | "photo"
   | "portrait"
@@ -122,6 +123,7 @@ export interface UpscaleRecipeSummary {
   intent: UpscaleIntent;
   domain: UpscaleDomain;
   modelId: UpscaleEngineId;
+  treatmentProfile: UpscaleTreatmentProfile;
   qualificationStatus: "unqualified" | "experimental";
   recommendationStatus: "not-evaluated";
 }
@@ -135,6 +137,7 @@ export interface UpscaleRequest {
   outputFormat: OutputFormat;
   engineId: UpscaleEngineId;
   domain: UpscaleDomain;
+  treatmentProfile: UpscaleTreatmentProfile;
 }
 
 export type UpscaleBatchStatus = "succeeded" | "partial" | "paused" | "interrupted" | "failed";
@@ -186,6 +189,7 @@ export interface NewUpscaleBatchRequest {
   outputFormat: OutputFormat;
   engineId: UpscaleEngineId;
   domain: UpscaleDomain;
+  treatmentProfile: UpscaleTreatmentProfile;
   resumeBatch?: never;
   rerunItemIds?: never;
 }
@@ -217,7 +221,7 @@ export interface UpscaleProgressEvent {
   message: string | null;
 }
 
-export type AuditionProfile = "lanczos-faithful" | "lanczos-crisp" | "seedvr2-balanced";
+export type AuditionProfile = UpscaleTreatmentProfile;
 
 export interface AuditionPixelRect {
   x: number;
@@ -282,7 +286,20 @@ export interface AuditionResult {
     contextPixels: number;
     planSha256: string;
   };
-  crop: { cropSha256: string };
+  crop: {
+    path: string;
+    sourceRoiPath: string;
+    sourceSha256: string;
+    planSha256: string;
+    cropSha256: string;
+    sourceRoiSha256: string;
+    width: number;
+    height: number;
+    hasAlpha: boolean;
+    iccProfileSha256: string | null;
+    orientationApplied: boolean;
+    metadataPolicy: "icc-only-exif-stripped";
+  };
   cropCacheHit: boolean;
   candidates: AuditionCandidateResult[];
   durationMs: number;

@@ -42,6 +42,7 @@ import type {
   UpscaleEngineId,
   UpscaleProgressEvent,
   UpscaleSession,
+  UpscaleTreatmentProfile,
   UpscaleVariant,
 } from "./types";
 import { LatestResultNotice } from "./LatestResultNotice";
@@ -109,7 +110,11 @@ function initialHistorySurface(handoff: HistoryHandoff | null): {
     image: inspection.source,
     previewUrl: localImageUrl(inspection.source.path),
   };
-  const presetId = presetIdForRecipe(inspection.result.engineId, inspection.result.domain);
+  const presetId = presetIdForRecipe(
+    inspection.result.engineId,
+    inspection.result.domain,
+    inspection.result.intent,
+  );
   if (handoff.action === "prepare-again") {
     return {
       notice:
@@ -251,6 +256,7 @@ function useUpscaleExecution({
   chooseDestination,
   domain,
   engineId,
+  treatmentProfile,
   outputFormat,
   outputRoot,
   runtime,
@@ -264,6 +270,7 @@ function useUpscaleExecution({
   chooseDestination: () => Promise<string | null>;
   domain: UpscaleDomain;
   engineId: UpscaleEngineId;
+  treatmentProfile: UpscaleTreatmentProfile;
   outputFormat: OutputFormat;
   outputRoot: string | null;
   runtime: RuntimeState;
@@ -331,6 +338,7 @@ function useUpscaleExecution({
           outputFormat,
           engineId,
           domain,
+          treatmentProfile,
         },
         operationId,
         (nextProgress) => {
@@ -379,6 +387,7 @@ function useUpscaleExecution({
     setOutputDimensions,
     setSession,
     tauri,
+    treatmentProfile,
   ]);
 
   const cancel = useCallback(async () => {
@@ -774,6 +783,7 @@ export function UpscaleScreen({
   const restoredComparisonTrigger = useRef<HTMLButtonElement>(null);
   const [auditionTrigger, setAuditionTrigger] = useState<HTMLButtonElement | null>(null);
   const historySurface = initialHistorySurface(initialHistoryHandoff);
+  const [workspaceNotice, setWorkspaceNotice] = useState<string | null>(historySurface.notice);
   const [session, setSession] = useState<UpscaleSession>(() => historySurface.session);
   const {
     closeComparison,
@@ -801,6 +811,7 @@ export function UpscaleScreen({
     selectEngine,
     selectPreset,
     selectRecipe,
+    treatmentProfile,
   } = useUpscaleRecipeControls({
     initialDomain: initialHistoryHandoff?.inspection.result.domain,
     initialPresetId: historySurface.presetId,
@@ -887,6 +898,7 @@ export function UpscaleScreen({
     chooseDestination,
     domain,
     engineId,
+    treatmentProfile,
     outputFormat,
     outputRoot,
     runtime,
@@ -905,6 +917,7 @@ export function UpscaleScreen({
     resetVariants();
     clearRestoreState();
     setAuditionTrigger(null);
+    setWorkspaceNotice(null);
     setSession({ status: "empty" });
   }, [clearRestoreState, resetVariants, setInputDimensions, setOutputDimensions]);
 
@@ -919,6 +932,29 @@ export function UpscaleScreen({
     setOutputDimensions(null);
     setSession({ status: "ready", source });
   }, [session, setOutputDimensions]);
+
+  const prepareAuditionTreatment = useCallback(
+    (profile: UpscaleTreatmentProfile, label: string) => {
+      const currentSource = sourceFromSession(session);
+      if (!currentSource) return;
+      const nextEngine = profile === "seedvr2-balanced" ? "mflux-seedvr2-3b" : "lanczos";
+      const nextIntent =
+        profile === "lanczos-crisp"
+          ? "restore"
+          : profile === "seedvr2-balanced"
+            ? "creative-experimental"
+            : "faithful";
+      selectRecipe(nextEngine, domain, nextIntent, profile);
+      setOutputDimensions(null);
+      setSession({ status: "ready", source: currentSource });
+      setAuditionTrigger(null);
+      setWorkspaceNotice(
+        `Traitement « ${label} » préparé depuis la zone testée. Vérifie les réglages puis lance l’image complète manuellement.`,
+      );
+      focusPreparedWorkspace();
+    },
+    [domain, selectRecipe, session, setOutputDimensions],
+  );
 
   const {
     actionDisabled,
@@ -954,7 +990,7 @@ export function UpscaleScreen({
         onChange={(event) => void loadBrowserFile(event.target.files?.item(0) ?? null, true)}
       />
       <UpscaleStatusStack
-        historyNotice={historySurface.notice}
+        historyNotice={workspaceNotice}
         latestResultState={latestResult.state}
         onForgetLatestResult={() => void latestResult.forget()}
         onForgetStoredComparison={forgetComparisonShortcut}
@@ -1044,6 +1080,7 @@ export function UpscaleScreen({
             setEngineId={selectEngine}
             setScale={setScale}
             tauri={tauri}
+            treatmentProfile={treatmentProfile}
             variantCount={variants.length}
             workspaceMode={workspaceMode}
           />
@@ -1068,6 +1105,7 @@ export function UpscaleScreen({
           dimensions={inputDimensions}
           domain={domain}
           onClose={() => setAuditionTrigger(null)}
+          onPrepareTreatment={prepareAuditionTreatment}
           portalContainer={dialogPortal}
           runtime={runtime}
           scale={scale}

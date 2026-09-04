@@ -38,6 +38,10 @@ export const AUDITION_PROFILE_DETAILS: readonly AuditionProfileDetail[] = [
   },
 ];
 
+export function auditionProfileForLabel(label: string): AuditionProfile | null {
+  return AUDITION_PROFILE_DETAILS.find((item) => item.label === label)?.profile ?? null;
+}
+
 export type AuditionState =
   | { status: "idle" }
   | {

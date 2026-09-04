@@ -82,7 +82,7 @@ export function VariantComparisonPane({
       <figcaption {...stylex.props(styles.caption)}>
         <span {...stylex.props(styles.variantName)}>{comparisonPaneLabel(index, mode)}</span>
         <span {...stylex.props(styles.variantMeta)}>
-          {presetLabelForRecipe(result.engineId, result.domain)} · {result.scale}× ·{" "}
+          {presetLabelForRecipe(result.engineId, result.domain, result.intent)} · {result.scale}× ·{" "}
           {result.outputWidth} × {result.outputHeight} px · {formatDuration(result.durationMs)}
         </span>
         <span {...stylex.props(styles.variantRuntime)}>{technicalLabel(variant)}</span>

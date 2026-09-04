@@ -6,6 +6,7 @@ import type {
   OutputFormat,
   UpscaleDomain,
   UpscaleEngineId,
+  UpscaleIntent,
   UpscaleSession,
 } from "./types";
 import type { Dimensions } from "./UpscaleStage";
@@ -20,7 +21,11 @@ export function useApplyRestoredComparison({
   setScale,
   setSession,
 }: {
-  selectRecipe: (engineId: UpscaleEngineId, domain: UpscaleDomain) => void;
+  selectRecipe: (
+    engineId: UpscaleEngineId,
+    domain: UpscaleDomain,
+    intent?: UpscaleIntent | null,
+  ) => void;
   setInputDimensions: (dimensions: Dimensions | null) => void;
   setOutputDimensions: (dimensions: Dimensions | null) => void;
   setOutputFormat: (format: OutputFormat) => void;
@@ -37,7 +42,7 @@ export function useApplyRestoredComparison({
       };
       setScale(result.scale);
       setOutputFormat(result.outputFormat);
-      selectRecipe(result.engineId, result.domain ?? "photo");
+      selectRecipe(result.engineId, result.domain ?? "photo", result.intent);
       setOutputRoot(outputRoot);
       setInputDimensions(null);
       setOutputDimensions(null);

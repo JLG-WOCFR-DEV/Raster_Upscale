@@ -11,6 +11,25 @@ from raster_upscale.audition.schema import AuditionCropArtifact, AuditionRoiPlan
 from raster_upscale.image.io import assert_execution_bit_depth, inspect_image, sha256_file
 
 
+def _save_private_png(image: Image.Image, destination: Path, *, icc: bytes | None) -> None:
+    temporary = destination.with_name(
+        f".{destination.name}.{os.getpid()}-{uuid.uuid4().hex}.tmp"
+    )
+    try:
+        save_kwargs: dict[str, Any] = {}
+        if icc:
+            save_kwargs["icc_profile"] = icc
+        image.save(temporary, format="PNG", **save_kwargs)
+        with temporary.open("rb") as stream:
+            os.fsync(stream.fileno())
+        if os.name != "nt":
+            temporary.chmod(0o600)
+        os.replace(temporary, destination)
+    except Exception:
+        temporary.unlink(missing_ok=True)
+        raise
+
+
 def prepare_audition_crop(
     source: Path,
     destination: Path,
@@ -38,7 +57,9 @@ def prepare_audition_crop(
         raise ValueError("audition crop directory must be a regular directory")
     if destination.exists() or destination.is_symlink():
         raise FileExistsError(destination)
-    temporary = destination.with_name(f".{destination.name}.{os.getpid()}-{uuid.uuid4().hex}.tmp")
+    source_roi_path = destination.with_name("source-roi.png")
+    if source_roi_path.exists() or source_roi_path.is_symlink():
+        raise FileExistsError(source_roi_path)
     try:
         with Image.open(source) as raw:
             original_orientation = raw.getexif().get(274, 1)
@@ -49,18 +70,17 @@ def prepare_audition_crop(
             crop = image.crop((plan.crop.x, plan.crop.y, plan.crop.right, plan.crop.bottom))
             if crop.mode not in {"L", "LA", "RGB", "RGBA", "I;16", "I"}:
                 crop = crop.convert("RGBA" if "A" in crop.getbands() else "RGB")
-            save_kwargs: dict[str, Any] = {}
+            source_roi = image.crop((plan.roi.x, plan.roi.y, plan.roi.right, plan.roi.bottom))
+            if source_roi.mode not in {"L", "LA", "RGB", "RGBA", "I;16", "I"}:
+                source_roi = source_roi.convert(
+                    "RGBA" if "A" in source_roi.getbands() else "RGB"
+                )
             icc = raw.info.get("icc_profile")
-            if icc:
-                save_kwargs["icc_profile"] = icc
-            crop.save(temporary, format="PNG", **save_kwargs)
-        with temporary.open("rb") as stream:
-            os.fsync(stream.fileno())
-        if os.name != "nt":
-            temporary.chmod(0o600)
-        os.replace(temporary, destination)
+            _save_private_png(crop, destination, icc=icc)
+            _save_private_png(source_roi, source_roi_path, icc=icc)
     except Exception:
-        temporary.unlink(missing_ok=True)
+        destination.unlink(missing_ok=True)
+        source_roi_path.unlink(missing_ok=True)
         raise
 
     crop_metadata = inspect_image(
@@ -68,12 +88,23 @@ def prepare_audition_crop(
     )
     if (crop_metadata.width, crop_metadata.height) != (plan.crop.width, plan.crop.height):
         destination.unlink(missing_ok=True)
+        source_roi_path.unlink(missing_ok=True)
         raise RuntimeError("audition crop dimensions differ from the frozen plan")
+    source_roi_metadata = inspect_image(source_roi_path)
+    if (source_roi_metadata.width, source_roi_metadata.height) != (
+        plan.roi.width,
+        plan.roi.height,
+    ):
+        destination.unlink(missing_ok=True)
+        source_roi_path.unlink(missing_ok=True)
+        raise RuntimeError("audition source ROI differs from the frozen plan")
     return AuditionCropArtifact(
         path=str(destination.resolve(strict=True)),
+        source_roi_path=str(source_roi_path.resolve(strict=True)),
         source_sha256=plan.source_sha256,
         plan_sha256=plan.plan_sha256,
         crop_sha256=sha256_file(destination),
+        source_roi_sha256=sha256_file(source_roi_path),
         width=crop_metadata.width,
         height=crop_metadata.height,
         has_alpha=crop_metadata.has_alpha,

@@ -181,8 +181,13 @@ export async function importUpscaleRecipe(): Promise<UpscaleRecipeSummary | null
 export async function exportUpscaleRecipe(
   engineId: UpscaleRecipeSummary["modelId"],
   domain: UpscaleRecipeSummary["domain"],
+  treatmentProfile: UpscaleRecipeSummary["treatmentProfile"],
 ): Promise<UpscaleRecipeSummary | null> {
-  return invoke<UpscaleRecipeSummary | null>("export_upscale_recipe", { engineId, domain });
+  return invoke<UpscaleRecipeSummary | null>("export_upscale_recipe", {
+    engineId,
+    domain,
+    treatmentProfile,
+  });
 }
 
 export async function exportSupportDiagnostic(): Promise<SupportDiagnosticExport | null> {

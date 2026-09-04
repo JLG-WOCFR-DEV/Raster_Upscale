@@ -355,8 +355,9 @@ def _load_or_prepare_crop(
     plan: AuditionRoiPlan,
 ) -> tuple[AuditionCropArtifact, bool]:
     crop_path = workspace / "crop.png"
+    source_roi_path = workspace / "source-roi.png"
     receipt_path = workspace / "crop.json"
-    if crop_path.is_symlink() or receipt_path.is_symlink():
+    if crop_path.is_symlink() or source_roi_path.is_symlink() or receipt_path.is_symlink():
         raise ValueError("audition crop cache cannot contain symbolic links")
     if crop_path.is_file() and receipt_path.is_file():
         try:
@@ -366,16 +367,22 @@ def _load_or_prepare_crop(
             metadata = inspect_image(crop_path)
             if (
                 Path(artifact.path).resolve(strict=True) == crop_path.resolve(strict=True)
+                and Path(artifact.source_roi_path).resolve(strict=True)
+                == source_roi_path.resolve(strict=True)
                 and artifact.source_sha256 == plan.source_sha256
                 and artifact.plan_sha256 == plan.plan_sha256
                 and artifact.crop_sha256 == sha256_file(crop_path)
+                and artifact.source_roi_sha256 == sha256_file(source_roi_path)
                 and (artifact.width, artifact.height) == (plan.crop.width, plan.crop.height)
                 and (metadata.width, metadata.height) == (artifact.width, artifact.height)
+                and (inspect_image(source_roi_path).width, inspect_image(source_roi_path).height)
+                == (plan.roi.width, plan.roi.height)
             ):
                 return artifact, True
         except (OSError, UnicodeError, ValidationError, ValueError):
             pass
     crop_path.unlink(missing_ok=True)
+    source_roi_path.unlink(missing_ok=True)
     receipt_path.unlink(missing_ok=True)
     artifact = prepare_audition_crop(source, crop_path, plan)
     write_json_atomic(receipt_path, artifact.model_dump(mode="json"))

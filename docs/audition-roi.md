@@ -55,14 +55,17 @@ La zone carrée se déplace au pointeur, au clic ou au clavier, par pas de 1 pix
 10 pixels avec `Maj`. L’utilisateur choisit au moins deux traitements distincts : `Fidèle`, `Net`
 et, si SeedVR2 est réellement disponible, `Photo IA`. Cette dernière reste explicitement
 expérimentale et générative. Le calcul affiche une activité, une progression bornée et une action
-d’annulation. Les sorties réussies sont présentées côte à côte avec `Ajuster` et vrai `1:1` ; à
-1:1, le glisser direct et `Espace + glisser` déplacent chaque image.
+d’annulation. Les sorties réussies sont présentées avec l’original exact, `Côte à côte`, `Wipe`
+et `Différences RVB écran`, en `Ajuster` ou vrai `1:1`. À 1:1, le glisser direct et
+`Espace + glisser` déplacent les images et le pan reste synchronisé dans la grille.
 
-Cette comparaison ne désigne aucun gagnant, n’extrapole aucune métrique à l’image complète et ne
-lance jamais un rendu complet.
+Le mode aveugle mélange les candidats sous les lettres A/B/C/D et masque leur durée ainsi que
+l’état du cache. Il ne choisit aucun gagnant automatiquement et n’extrapole aucune métrique à
+l’image complète. L’utilisateur peut désigner un résultat réussi ; l’app prépare alors le profil
+exact et rend les réglages complets visibles, mais ne lance jamais le rendu complet.
 
 AE4.0 couvre le contrat, la géométrie, l’identité de cache et le crop local. AE4.1 ajoute
 l’orchestration, le cache vérifié, la commande machine, le pont Tauri et l’interface macOS de
-sélection/comparaison. La comparaison aveugle A/B/C/D, les vues original/wipe/différence et la
-préparation explicite du traitement choisi pour un rendu complet restent nécessaires avant de
-marquer AE4 terminé.
+sélection/comparaison. AE4.2 ajoute la zone source exacte hashée, l’aveugle A/B/C/D, les vues
+original/wipe/différence, le pan synchronisé et la préparation explicite du traitement choisi.
+AE4 est terminé ; aucun claim de supériorité sur Topaz n’en découle.

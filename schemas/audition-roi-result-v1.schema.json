@@ -284,6 +284,16 @@
           "title": "Plan Sha256",
           "type": "string"
         },
+        "source_roi_path": {
+          "minLength": 1,
+          "title": "Source Roi Path",
+          "type": "string"
+        },
+        "source_roi_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Source Roi Sha256",
+          "type": "string"
+        },
         "source_sha256": {
           "pattern": "^[0-9a-f]{64}$",
           "title": "Source Sha256",
@@ -297,9 +307,11 @@
       },
       "required": [
         "path",
+        "source_roi_path",
         "source_sha256",
         "plan_sha256",
         "crop_sha256",
+        "source_roi_sha256",
         "width",
         "height",
         "has_alpha",

@@ -26,14 +26,15 @@ reste interdite avant le challenge S11 sur un corpus commun et une évaluation a
 | Profil | Modèle | Usage | Effort de raisonnement |
 | --- | --- | --- | --- |
 | `LUNA` | `gpt-5.6-luna` | UI bornée, tests, intégration, documentation, packaging | `medium` ou `high` |
-| `SOL` | `gpt-5.6-sol` | Architecture, contrats, sécurité, benchmarks, choix moteur | `high` ou `xhigh` |
+| `SOL` (historique) | `gpt-5.6-sol` | Lots d’architecture AE1–AE4 déjà exécutés | `high` ou `xhigh` |
+| `ASTRA` | `gpt-6-astra` | Architecture, contrats, sécurité, benchmarks, choix moteur | `high` ou `xhigh` |
 | `HUMAIN` | propriétaire/testeurs | gestes natifs, choix visuels, licences, votes aveugles, signature | non applicable |
 
 Charge de réalisation : `S` < 1 session agent ; `M` = 1–2 ; `L` = 3–5 ; `XL` = plus de
 5 sessions ou dépendance à du matériel, une licence ou des évaluateurs. Cette charge inclut
 tests et documentation, pas le temps d'inférence ni l'attente humaine.
 
-Règle d'exécution : quand un lot associe `SOL → LUNA`, SOL fige d'abord le contrat et les
+À partir d’AE5, Astra remplace Sol. Quand un lot associe `ASTRA → LUNA`, Astra fige d'abord le contrat et les
 critères de sortie ; LUNA implémente ensuite sans élargir le périmètre.
 
 ## 3. Invariants
@@ -56,15 +57,15 @@ critères de sortie ; LUNA implémente ensuite sans élargir le périmètre.
 | AE1 | Runtime auto-réparable et états bornés | `done` | très fort | P0 | SOL → LUNA | `high` → `high` | M | AE0 |
 | AE2 | Parcours macOS direct et navigation simplifiée | `done` | très fort | P0 | LUNA | `high` | M | AE1 |
 | AE3 | Inspecteur vrai 1:1 | `done` | fort | P0 | SOL → LUNA | `high` → `high` | L | AE2 |
-| AE4 | Audition ROI de 2–4 traitements | `in_progress` | très fort | P0 | SOL → LUNA | `xhigh` → `high` | XL | AE1, AE3 |
-| AE5 | Challenge Topaz reproductible | `open` | stratégique | P0 | SOL + HUMAIN | `xhigh` | L + apps | AE0 |
-| AE6 | Bakeoff moteur Mac fidèle/restauration | `open` | très fort | P0 | SOL | `xhigh` | XL + Mac | AE4, AE5 |
-| AE7 | Advisor explicable et trois intentions | `open` | très fort | P1 | SOL → LUNA | `xhigh` → `high` | L | AE5, AE6, P4/G4 |
-| AE8 | Bouclier de fidélité | `open` | très fort | P1 | SOL → LUNA + HUMAIN | `xhigh` → `high` | XL | AE4, AE5 |
+| AE4 | Audition ROI de 2–4 traitements | `done` | très fort | P0 | SOL → LUNA | `xhigh` → `high` | XL | AE1, AE3 |
+| AE5 | Challenge Topaz reproductible | `open` | stratégique | P0 | ASTRA + HUMAIN | `xhigh` | L + apps | AE0 |
+| AE6 | Bakeoff moteur Mac fidèle/restauration | `open` | très fort | P0 | ASTRA | `xhigh` | XL + Mac | AE4, AE5 |
+| AE7 | Advisor explicable et trois intentions | `open` | très fort | P1 | ASTRA → LUNA | `xhigh` → `high` | L | AE5, AE6, P4/G4 |
+| AE8 | Bouclier de fidélité | `open` | très fort | P1 | ASTRA → LUNA + HUMAIN | `xhigh` → `high` | XL | AE4, AE5 |
 | AE9 | Dimensions et livraison professionnelles | `open` | fort | P1 | LUNA | `high` | L | AE2, P3 |
-| AE10 | File d'attente par image | `open` | fort | P1 | SOL → LUNA | `high` → `high` | L | AE7, AE9 |
+| AE10 | File d'attente par image | `open` | fort | P1 | ASTRA → LUNA | `high` → `high` | L | AE7, AE9 |
 | AE11 | Release macOS, accessibilité et intégrations | `open` | fort | P1 | LUNA + HUMAIN | `high` | L | AE1–AE4, AE9 |
-| AE12 | Application Linux locale | `open` | stratégique | P2 | SOL → LUNA | `xhigh` → `high` | XL + Linux | AE1, AE6, AE9, AE11 |
+| AE12 | Application Linux locale | `open` | stratégique | P2 | ASTRA → LUNA | `xhigh` → `high` | XL + Linux | AE1, AE6, AE9, AE11 |
 
 Chemin critique produit : `AE0 → AE1 → AE2 → AE3 → AE4 → AE6 → AE7 → AE10 → AE11 → AE12`.
 AE5 démarre après AE0 en parallèle du travail UI ; il bloque les recommandations, pas les
@@ -169,10 +170,18 @@ correctifs d'expérience. AE8 et AE9 peuvent avancer en parallèle après stabil
   si SeedVR2 est prêt, puis une comparaison `Ajuster`/vrai `1:1` avec glisser direct et
   `Espace + glisser`. La roue d’activité, la progression et l’annulation sont bornées. Une vraie
   intégration Rust a produit et réutilisé les deux sorties Lanczos distinctes. La préparation du
-  traitement choisi, l’anonymisation A/B/C/D et les vues original/wipe/différence restent ouvertes ;
-  AE4 n’est donc pas `done`. Le gate local passe avec 569 tests Python (2 skips autorisés,
-  couverture 82,60 %), 41 tests Rust et 65 tests interface. React Doctor ne relève aucun nouvel
-  avertissement dans les fichiers AE4.1 ; sa base globale courante est de 75/100.
+  traitement choisi, l’anonymisation A/B/C/D et les vues original/wipe/différence restent alors
+  ouvertes.
+- **AE4.2 le 4 septembre 2026 :** le crop contient désormais une zone source exacte, privée et
+  hashée. L’interface mélange réellement l’ordre en mode aveugle, masque durée et cache, conserve
+  l’original, offre `Côte à côte`, `Wipe` et `Différences RVB écran`, puis synchronise le pan en
+  vrai `1:1`. Un choix humain explicite prépare le profil exact (`Fidèle`, `Restauration` ou
+  `Photo IA`) pour l’image complète sans lancer le calcul. Le profil est conservé dans les requêtes
+  unitaires et batch ainsi que dans l’import/export de recette ; toute combinaison moteur/profil
+  non autorisée est rejetée. Le gate local passe avec 570 tests Python (2 skips autorisés,
+  couverture 82,55 %), 42 tests Rust et 65 tests interface ; les 16 parcours Playwright passent.
+  React Doctor ne relève aucun avertissement dans les fichiers d’audition modifiés ; sa base
+  globale reste à 75/100. AE4 est `done`.
 
 ### AE5 — Challenge Topaz reproductible
 
@@ -271,7 +280,8 @@ correctifs d'expérience. AE8 et AE9 peuvent avancer en parallèle après stabil
 2. ~~AE1 : contrat des états runtime par SOL, puis implémentation et tests par LUNA.~~ **done**
 3. ~~AE2 : simplification du parcours macOS sur le contrat stabilisé.~~ **done**
 4. ~~AE3 : vrai 1:1 avant toute nouvelle fonction IA visible.~~ **done**
-5. AE5 peut avancer en parallèle, sans bloquer AE1–AE3.
+5. ~~AE4 : audition ROI, aveugle, vues d’inspection et préparation explicite.~~ **done**
+6. AE5 : importer et rejouer le challenge Topaz ; AE6 attend ce corpus commun.
 
 Après chaque lot : gate local, mise à jour honnête de `STATUS.md`, commit atomique et push sur
 la branche courante. Aucun lot ne ferme un gate matériel, humain ou commercial par inférence.

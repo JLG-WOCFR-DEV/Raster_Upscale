@@ -19,6 +19,7 @@ import type {
   UpscaleBatchResult,
   UpscaleDomain,
   UpscaleEngineId,
+  UpscaleTreatmentProfile,
 } from "./types";
 import { UpscalePresetPicker } from "./UpscalePresetPicker";
 import type { RecipePortabilityState } from "./useRecipePortability";
@@ -29,6 +30,7 @@ export function BatchQueueSidebar({
   images,
   runtime,
   engineId,
+  treatmentProfile,
   onEngineChange,
   presetId,
   onPresetSelect,
@@ -59,6 +61,7 @@ export function BatchQueueSidebar({
   images: PreparedImage[];
   runtime: RuntimeState;
   engineId: UpscaleEngineId;
+  treatmentProfile: UpscaleTreatmentProfile;
   onEngineChange: (engine: UpscaleEngineId) => void;
   presetId: UpscalePresetId;
   onPresetSelect: (presetId: UpscalePresetId) => void;
@@ -112,6 +115,7 @@ export function BatchQueueSidebar({
             disabled={busy}
             domain={domain}
             engineId={engineId}
+            treatmentProfile={treatmentProfile}
             onExport={onExportRecipe}
             onImport={onImportRecipe}
             state={recipeState}
@@ -273,7 +277,7 @@ export function BatchQueueSidebar({
               <div {...stylex.props(styles.factRow)}>
                 <dt {...stylex.props(styles.factLabel)}>Profil</dt>
                 <dd {...stylex.props(styles.factValue)}>
-                  {presetLabelForRecipe(result.engineId, result.domain)}
+                  {presetLabelForRecipe(result.engineId, result.domain, result.intent)}
                 </dd>
               </div>
               <div {...stylex.props(styles.factRow)}>

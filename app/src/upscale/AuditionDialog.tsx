@@ -1,11 +1,12 @@
 import { Button } from "@base-ui/react/button";
 import { Dialog } from "@base-ui/react/dialog";
 import * as stylex from "@stylexjs/stylex";
-import { AlertTriangle, CircleStop, ScanSearch, X } from "lucide-react";
+import { AlertTriangle, Check, CircleStop, ScanSearch, X } from "lucide-react";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
   type RefObject,
+  type UIEvent,
   useCallback,
   useEffect,
   useMemo,
@@ -34,59 +35,150 @@ import type {
   RuntimeState,
   UpscaleDomain,
 } from "./types";
-import { AUDITION_PROFILE_DETAILS, type AuditionState, useAudition } from "./useAudition";
+import {
+  AUDITION_PROFILE_DETAILS,
+  auditionProfileForLabel,
+  type AuditionState,
+  useAudition,
+} from "./useAudition";
 import { useDragToPan } from "./useDragToPan";
 import type { Dimensions } from "./UpscaleStage";
 
-function AuditionResultPane({
+function auditionCandidateMeta(candidate: AuditionCandidateResult, blind: boolean): string {
+  if (candidate.status !== "succeeded") return "Traitement indisponible";
+  const dimensions = `${candidate.outputWidth ?? 0} × ${candidate.outputHeight ?? 0} px`;
+  return blind
+    ? dimensions
+    : `${dimensions} · ${formatProgressDuration(candidate.durationMs / 1_000)}`;
+}
+
+function AuditionCandidateHeader({
+  blind,
   candidate,
-  mode,
+  displayLabel,
+  onSelect,
+  selected,
 }: {
+  blind: boolean;
   candidate: AuditionCandidateResult;
-  mode: "fit" | "one-to-one";
+  displayLabel: string;
+  onSelect: () => void;
+  selected: boolean;
 }) {
-  const { dragging, panProps } = useDragToPan({ enabled: mode === "one-to-one" });
-  const outputWidth = candidate.outputWidth ?? 0;
-  const outputHeight = candidate.outputHeight ?? 0;
+  const meta = auditionCandidateMeta(candidate, blind);
+  let indicator = null;
+  if (!blind && candidate.cacheHit) {
+    indicator = <span {...stylex.props(styles.cacheBadge)}>cache local</span>;
+  } else if (selected) {
+    indicator = <Check aria-hidden="true" size={16} />;
+  }
+  return (
+    <header {...stylex.props(styles.resultPaneHeader)}>
+      <div>
+        <label {...stylex.props(styles.resultPaneTitle, styles.resultChoice)}>
+          <input
+            {...stylex.props(styles.resultRadio)}
+            type="radio"
+            name="audition-winner"
+            checked={selected}
+            disabled={candidate.status !== "succeeded"}
+            onChange={onSelect}
+          />
+          <span>{displayLabel}</span>
+        </label>
+        <div {...stylex.props(styles.resultPaneMeta)}>{meta}</div>
+      </div>
+      {indicator}
+    </header>
+  );
+}
+
+function AuditionCandidateViewport({
+  displayLabel,
+  height,
+  mode,
+  onScroll,
+  outputPath,
+  viewportRef,
+  width,
+}: {
+  displayLabel: string;
+  height: number;
+  mode: "fit" | "one-to-one";
+  onScroll: (event: UIEvent<HTMLElement>) => void;
+  outputPath: string;
+  viewportRef: (element: HTMLElement | null) => void;
+  width: number;
+}) {
+  const oneToOne = mode === "one-to-one";
+  const { dragging, panProps } = useDragToPan({ enabled: oneToOne });
+  return (
+    <div
+      ref={viewportRef}
+      {...stylex.props(
+        styles.resultViewport,
+        oneToOne && styles.resultViewportPan,
+        dragging && styles.resultViewportDragging,
+      )}
+      {...panProps}
+      onScroll={onScroll}
+      aria-label={`${displayLabel}, ${oneToOne ? "taille 1:1, faire glisser pour se déplacer" : "ajusté à la fenêtre"}`}
+      data-space-pan-control="true"
+    >
+      <img
+        {...stylex.props(oneToOne ? styles.resultImageOneToOne : styles.resultImageFit)}
+        src={localImageUrl(outputPath)}
+        alt={`Zone agrandie, résultat ${displayLabel}`}
+        draggable={false}
+        style={oneToOne ? { width: `${width}px`, height: `${height}px` } : undefined}
+      />
+    </div>
+  );
+}
+
+function AuditionResultPane({
+  blind,
+  candidate,
+  displayLabel,
+  mode,
+  onSelect,
+  onScroll,
+  selected,
+  viewportRef,
+}: {
+  blind: boolean;
+  candidate: AuditionCandidateResult;
+  displayLabel: string;
+  mode: "fit" | "one-to-one";
+  onSelect: () => void;
+  onScroll: (event: UIEvent<HTMLElement>) => void;
+  selected: boolean;
+  viewportRef: (element: HTMLElement | null) => void;
+}) {
+  const available = candidate.status === "succeeded" && candidate.outputPath;
 
   return (
-    <section {...stylex.props(styles.resultPane)} aria-label={`Résultat ${candidate.label}`}>
-      <header {...stylex.props(styles.resultPaneHeader)}>
-        <div>
-          <div {...stylex.props(styles.resultPaneTitle)}>{candidate.label}</div>
-          <div {...stylex.props(styles.resultPaneMeta)}>
-            {candidate.status === "succeeded"
-              ? `${outputWidth} × ${outputHeight} px · ${formatProgressDuration(candidate.durationMs / 1_000)}`
-              : "Traitement indisponible"}
-          </div>
-        </div>
-        {candidate.cacheHit ? <span {...stylex.props(styles.cacheBadge)}>cache local</span> : null}
-      </header>
-      {candidate.status === "succeeded" && candidate.outputPath ? (
-        <div
-          {...stylex.props(
-            styles.resultViewport,
-            mode === "one-to-one" && styles.resultViewportPan,
-            dragging && styles.resultViewportDragging,
-          )}
-          {...panProps}
-          aria-label={`${candidate.label}, ${mode === "one-to-one" ? "taille 1:1, faire glisser pour se déplacer" : "ajusté à la fenêtre"}`}
-          data-space-pan-control="true"
-        >
-          <img
-            {...stylex.props(
-              mode === "one-to-one" ? styles.resultImageOneToOne : styles.resultImageFit,
-            )}
-            src={localImageUrl(candidate.outputPath)}
-            alt={`Zone agrandie avec le traitement ${candidate.label}`}
-            draggable={false}
-            style={
-              mode === "one-to-one"
-                ? { width: `${outputWidth}px`, height: `${outputHeight}px` }
-                : undefined
-            }
-          />
-        </div>
+    <section
+      {...stylex.props(styles.resultPane, selected && styles.resultPaneSelected)}
+      aria-label={`Résultat ${displayLabel}`}
+    >
+      <AuditionCandidateHeader
+        blind={blind}
+        candidate={candidate}
+        displayLabel={displayLabel}
+        onSelect={onSelect}
+        selected={selected}
+      />
+      {available ? (
+        <AuditionCandidateViewport
+          displayLabel={displayLabel}
+          height={candidate.outputHeight ?? 0}
+          mode={mode}
+          onScroll={onScroll}
+          outputPath={available}
+          viewportRef={viewportRef}
+          width={candidate.outputWidth ?? 0}
+        />
       ) : (
         <output {...stylex.props(styles.resultFailure)}>
           {candidate.error ?? "Ce traitement n’a pas produit de résultat vérifiable."}
@@ -96,11 +188,204 @@ function AuditionResultPane({
   );
 }
 
-function AuditionResults({ result, onRestart }: { result: AuditionResult; onRestart: () => void }) {
+function AuditionOriginalPane({
+  mode,
+  onScroll,
+  result,
+  viewportRef,
+}: {
+  mode: "fit" | "one-to-one";
+  onScroll: (event: UIEvent<HTMLElement>) => void;
+  result: AuditionResult;
+  viewportRef: (element: HTMLElement | null) => void;
+}) {
+  const { dragging, panProps } = useDragToPan({ enabled: mode === "one-to-one" });
+  const width = result.plan.outputRoi.width;
+  const height = result.plan.outputRoi.height;
+  return (
+    <section {...stylex.props(styles.resultPane)} aria-label="Zone source originale">
+      <header {...stylex.props(styles.resultPaneHeader)}>
+        <div>
+          <div {...stylex.props(styles.resultPaneTitle)}>Original</div>
+          <div {...stylex.props(styles.resultPaneMeta)}>
+            {result.plan.roi.width} × {result.plan.roi.height} px source
+          </div>
+        </div>
+      </header>
+      <div
+        ref={viewportRef}
+        {...stylex.props(
+          styles.resultViewport,
+          mode === "one-to-one" && styles.resultViewportPan,
+          dragging && styles.resultViewportDragging,
+        )}
+        {...panProps}
+        aria-label={`Original, ${mode === "one-to-one" ? "taille de comparaison 1:1, faire glisser pour se déplacer" : "ajusté à la fenêtre"}`}
+        data-space-pan-control="true"
+        onScroll={onScroll}
+      >
+        <img
+          {...stylex.props(
+            mode === "one-to-one" ? styles.resultImageOneToOne : styles.resultImageFit,
+            styles.originalImage,
+          )}
+          src={localImageUrl(result.crop.sourceRoiPath)}
+          alt="Zone source originale agrandie à la taille de comparaison"
+          draggable={false}
+          style={mode === "one-to-one" ? { width: `${width}px`, height: `${height}px` } : undefined}
+        />
+      </div>
+    </section>
+  );
+}
+
+function AuditionOverlayPane({
+  candidate,
+  difference,
+  displayLabel,
+  mode,
+  position,
+  result,
+}: {
+  candidate: AuditionCandidateResult;
+  difference: boolean;
+  displayLabel: string;
+  mode: "fit" | "one-to-one";
+  position: number;
+  result: AuditionResult;
+}) {
+  const { dragging, panProps } = useDragToPan({ enabled: mode === "one-to-one" });
+  const width = candidate.outputWidth ?? result.plan.outputRoi.width;
+  const height = candidate.outputHeight ?? result.plan.outputRoi.height;
+  const imageStyle =
+    mode === "one-to-one" ? { width: `${width}px`, height: `${height}px` } : undefined;
+  const sharedImageStyle =
+    mode === "one-to-one" ? styles.resultImageOneToOne : styles.resultImageFit;
+  return (
+    <section
+      {...stylex.props(styles.overlayPane)}
+      aria-label={difference ? `Différence ${displayLabel}` : `Wipe ${displayLabel}`}
+    >
+      <div
+        {...stylex.props(
+          styles.resultViewport,
+          styles.overlayViewport,
+          difference && styles.differenceViewport,
+          mode === "one-to-one" && styles.resultViewportPan,
+          dragging && styles.resultViewportDragging,
+        )}
+        {...panProps}
+        aria-label={`${difference ? "Différence RVB écran" : "Comparaison Wipe"}, ${displayLabel}`}
+        data-space-pan-control="true"
+      >
+        <div
+          {...stylex.props(styles.overlayPlane)}
+          style={mode === "one-to-one" ? { width: `${width}px`, height: `${height}px` } : undefined}
+        >
+          <img
+            {...stylex.props(sharedImageStyle, styles.overlayImage, styles.originalImage)}
+            src={localImageUrl(result.crop.sourceRoiPath)}
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            style={imageStyle}
+          />
+          <img
+            {...stylex.props(
+              sharedImageStyle,
+              styles.overlayImage,
+              difference ? styles.differenceImage : styles.wipeImage,
+            )}
+            src={localImageUrl(candidate.outputPath!)}
+            alt={difference ? `Différence visuelle de ${displayLabel}` : `Résultat ${displayLabel}`}
+            draggable={false}
+            style={
+              difference
+                ? imageStyle
+                : { ...imageStyle, clipPath: `inset(0 ${100 - position}% 0 0)` }
+            }
+          />
+          {!difference ? (
+            <span
+              {...stylex.props(styles.wipeDivider)}
+              aria-hidden="true"
+              style={{ left: `${position}%` }}
+            />
+          ) : null}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function shuffledCandidates(candidates: AuditionCandidateResult[]): AuditionCandidateResult[] {
+  const shuffled = [...candidates];
+  const random = new Uint32Array(Math.max(1, shuffled.length));
+  crypto.getRandomValues(random);
+  for (let index = shuffled.length - 1; index > 0; index -= 1) {
+    const target = random[index] % (index + 1);
+    [shuffled[index], shuffled[target]] = [shuffled[target], shuffled[index]];
+  }
+  return shuffled;
+}
+
+function AuditionResults({
+  onPrepare,
+  result,
+  onRestart,
+}: {
+  onPrepare: (profile: AuditionProfile, label: string) => void;
+  result: AuditionResult;
+  onRestart: () => void;
+}) {
   const [mode, setMode] = useState<"fit" | "one-to-one">("fit");
+  const [view, setView] = useState<"versions" | "wipe" | "differences">("versions");
+  const [wipePosition, setWipePosition] = useState(50);
+  const [blind, setBlind] = useState(true);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [blindOrder] = useState(() => shuffledCandidates(result.candidates));
+  const [focusedId, setFocusedId] = useState(
+    () => blindOrder.find((candidate) => candidate.status === "succeeded")?.candidateId ?? null,
+  );
+  const viewports = useRef(new Map<string, HTMLElement>());
+  const synchronizing = useRef(false);
   const succeeded = result.candidates.filter(
     (candidate) => candidate.status === "succeeded",
   ).length;
+  const candidates = blind ? blindOrder : result.candidates;
+  const selected = result.candidates.find((candidate) => candidate.candidateId === selectedId);
+  const selectedProfile = selected ? auditionProfileForLabel(selected.label) : null;
+  const focused =
+    result.candidates.find(
+      (candidate) => candidate.candidateId === focusedId && candidate.status === "succeeded",
+    ) ?? result.candidates.find((candidate) => candidate.status === "succeeded");
+  const successfulCandidates = candidates.filter((candidate) => candidate.status === "succeeded");
+  const displayLabel = (candidate: AuditionCandidateResult) => {
+    if (!blind) return candidate.label;
+    const index = blindOrder.findIndex((item) => item.candidateId === candidate.candidateId);
+    return `Version ${String.fromCharCode(65 + Math.max(0, index))}`;
+  };
+  const synchronizeScroll = (event: UIEvent<HTMLElement>) => {
+    if (mode !== "one-to-one" || synchronizing.current) return;
+    const source = event.currentTarget;
+    const maxX = source.scrollWidth - source.clientWidth;
+    const maxY = source.scrollHeight - source.clientHeight;
+    synchronizing.current = true;
+    for (const viewport of viewports.current.values()) {
+      if (viewport === source) continue;
+      const targetMaxX = viewport.scrollWidth - viewport.clientWidth;
+      const targetMaxY = viewport.scrollHeight - viewport.clientHeight;
+      viewport.scrollLeft = maxX > 0 ? (source.scrollLeft / maxX) * targetMaxX : 0;
+      viewport.scrollTop = maxY > 0 ? (source.scrollTop / maxY) * targetMaxY : 0;
+    }
+    window.requestAnimationFrame(() => {
+      synchronizing.current = false;
+    });
+  };
+  const attachViewport = (id: string) => (element: HTMLElement | null) => {
+    if (element) viewports.current.set(id, element);
+    else viewports.current.delete(id);
+  };
 
   return (
     <div {...stylex.props(styles.results)}>
@@ -115,42 +400,148 @@ function AuditionResults({ result, onRestart }: { result: AuditionResult; onRest
             zone {result.plan.roi.width} × {result.plan.roi.height} px · sortie{" "}
             {result.plan.outputRoi.width} × {result.plan.outputRoi.height} px
           </span>
+          <span {...stylex.props(styles.resultMeta)}>
+            crop privé {result.crop.cropSha256.slice(0, 12)}… ·{" "}
+            {result.cropCacheHit ? "cache vérifié" : "créé pour cet essai"}
+          </span>
         </div>
-        <div {...stylex.props(styles.resultModes)} aria-label="Taille d’affichage">
+        <div {...stylex.props(styles.resultToolbarControls)}>
+          <div {...stylex.props(styles.resultModes)} aria-label="Mode de comparaison">
+            {(
+              [
+                ["versions", "Côte à côte"],
+                ["wipe", "Wipe"],
+                ["differences", "Différences"],
+              ] as const
+            ).map(([value, label]) => (
+              <Button
+                key={value}
+                {...stylex.props(styles.resultMode, view === value && styles.resultModeActive)}
+                aria-pressed={view === value}
+                onClick={() => setView(value)}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+          <div {...stylex.props(styles.resultModes)} aria-label="Taille d’affichage">
+            <Button
+              {...stylex.props(styles.resultMode, mode === "fit" && styles.resultModeActive)}
+              aria-pressed={mode === "fit"}
+              onClick={() => setMode("fit")}
+            >
+              Ajuster
+            </Button>
+            <Button
+              {...stylex.props(styles.resultMode, mode === "one-to-one" && styles.resultModeActive)}
+              aria-pressed={mode === "one-to-one"}
+              onClick={() => setMode("one-to-one")}
+            >
+              1:1
+            </Button>
+          </div>
           <Button
-            {...stylex.props(styles.resultMode, mode === "fit" && styles.resultModeActive)}
-            aria-pressed={mode === "fit"}
-            onClick={() => setMode("fit")}
+            {...stylex.props(styles.blindToggle, blind && styles.blindToggleActive)}
+            aria-pressed={blind}
+            onClick={() => setBlind((current) => !current)}
           >
-            Ajuster
-          </Button>
-          <Button
-            {...stylex.props(styles.resultMode, mode === "one-to-one" && styles.resultModeActive)}
-            aria-pressed={mode === "one-to-one"}
-            onClick={() => setMode("one-to-one")}
-          >
-            1:1
+            {blind ? "Révéler les noms" : "Comparer à l’aveugle"}
           </Button>
         </div>
       </div>
-      <div
-        {...stylex.props(
-          styles.resultGrid,
-          result.candidates.length === 3 && styles.resultGridThree,
-        )}
-      >
-        {result.candidates.map((candidate) => (
-          <AuditionResultPane key={candidate.candidateId} candidate={candidate} mode={mode} />
-        ))}
-      </div>
+      {view === "versions" ? (
+        <div {...stylex.props(styles.resultGrid)}>
+          <AuditionOriginalPane
+            mode={mode}
+            onScroll={synchronizeScroll}
+            result={result}
+            viewportRef={attachViewport("original")}
+          />
+          {candidates.map((candidate) => (
+            <AuditionResultPane
+              key={candidate.candidateId}
+              blind={blind}
+              candidate={candidate}
+              displayLabel={displayLabel(candidate)}
+              mode={mode}
+              onScroll={synchronizeScroll}
+              onSelect={() => {
+                setSelectedId(candidate.candidateId);
+                setFocusedId(candidate.candidateId);
+              }}
+              selected={candidate.candidateId === selectedId}
+              viewportRef={attachViewport(candidate.candidateId)}
+            />
+          ))}
+        </div>
+      ) : focused ? (
+        <div {...stylex.props(styles.overlayWorkspace)}>
+          <div {...stylex.props(styles.overlayToolbar)}>
+            <span {...stylex.props(styles.overlayLabel)}>
+              Comparer avec {displayLabel(focused)}
+            </span>
+            <div {...stylex.props(styles.focusChoices)} aria-label="Version à inspecter">
+              {successfulCandidates.map((candidate) => (
+                <Button
+                  key={candidate.candidateId}
+                  {...stylex.props(
+                    styles.focusChoice,
+                    candidate.candidateId === focused.candidateId && styles.focusChoiceActive,
+                  )}
+                  aria-pressed={candidate.candidateId === focused.candidateId}
+                  onClick={() => setFocusedId(candidate.candidateId)}
+                >
+                  {displayLabel(candidate)}
+                </Button>
+              ))}
+            </div>
+            {view === "wipe" ? (
+              <label {...stylex.props(styles.wipeControl)}>
+                <span>Séparateur {wipePosition} %</span>
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  value={wipePosition}
+                  onChange={(event) => setWipePosition(Number(event.currentTarget.value))}
+                />
+              </label>
+            ) : (
+              <span {...stylex.props(styles.differenceLegend)}>RVB écran · noir = identique</span>
+            )}
+          </div>
+          <AuditionOverlayPane
+            candidate={focused}
+            difference={view === "differences"}
+            displayLabel={displayLabel(focused)}
+            mode={mode}
+            position={wipePosition}
+            result={result}
+          />
+        </div>
+      ) : (
+        <output {...stylex.props(styles.resultFailure)}>Aucun résultat comparable.</output>
+      )}
       <footer {...stylex.props(styles.resultFooter)}>
         <p {...stylex.props(styles.resultHint)}>
-          À 1:1, glissez directement dans chaque image — ou maintenez Espace puis glissez. Cette
-          audition ne lance pas encore le rendu complet et ne désigne aucun gagnant.
+          À 1:1, glissez directement dans chaque image — ou maintenez Espace puis glissez. Ton choix
+          prépare les réglages ; il ne lance jamais le rendu complet.
         </p>
-        <Button {...stylex.props(styles.secondary)} onClick={onRestart}>
-          Tester une autre zone
-        </Button>
+        <div {...stylex.props(styles.resultActions)}>
+          <Button {...stylex.props(styles.secondary)} onClick={onRestart}>
+            Tester une autre zone
+          </Button>
+          <Button
+            {...stylex.props(styles.prepareTreatment)}
+            disabled={!selected || !selectedProfile}
+            onClick={() => {
+              if (selected && selectedProfile) onPrepare(selectedProfile, selected.label);
+            }}
+          >
+            <Check aria-hidden="true" size={16} />
+            Préparer ce traitement
+          </Button>
+        </div>
       </footer>
     </div>
   );
@@ -342,6 +733,7 @@ function AuditionProgress({
 function AuditionConfiguration({
   dimensions,
   mfluxAvailable,
+  mfluxUnavailableReason,
   onProfileToggle,
   onRoiChange,
   onRun,
@@ -355,6 +747,7 @@ function AuditionConfiguration({
 }: {
   dimensions: Dimensions;
   mfluxAvailable: boolean;
+  mfluxUnavailableReason: string;
   onProfileToggle: (profile: AuditionProfile) => void;
   onRoiChange: (roi: AuditionPixelRect) => void;
   onRun: () => void;
@@ -426,7 +819,7 @@ function AuditionConfiguration({
                   <span {...stylex.props(styles.candidateCopy)}>
                     <span {...stylex.props(styles.candidateName)}>{item.label}</span>
                     <span {...stylex.props(styles.candidateDetail)}>
-                      {unavailable ? "Moteur IA local indisponible sur ce Mac." : item.detail}
+                      {unavailable ? mfluxUnavailableReason : item.detail}
                     </span>
                   </span>
                 </label>
@@ -472,6 +865,7 @@ export function AuditionDialog({
   dimensions,
   domain,
   onClose,
+  onPrepareTreatment,
   portalContainer,
   runtime,
   scale,
@@ -481,6 +875,7 @@ export function AuditionDialog({
   dimensions: Dimensions;
   domain: UpscaleDomain;
   onClose: () => void;
+  onPrepareTreatment: (profile: AuditionProfile, label: string) => void;
   portalContainer: RefObject<HTMLDivElement | null>;
   runtime: RuntimeState;
   scale: 2 | 4;
@@ -508,9 +903,14 @@ export function AuditionDialog({
   });
   const mfluxAvailable =
     runtimeReady &&
+    domain === "photo" &&
     runtime.probe.engines.some(
       (engine) => engine.engineId === "mflux-seedvr2-3b" && engine.available,
     );
+  const mfluxUnavailableReason =
+    domain !== "photo"
+      ? "Photo IA est réservé au domaine photo pour éviter un traitement incohérent."
+      : "Moteur IA local indisponible sur ce Mac.";
   const updateRoi = useCallback(
     (next: AuditionPixelRect) => {
       setRoi(next);
@@ -556,13 +956,18 @@ export function AuditionDialog({
             </header>
 
             {audition.state.status === "ready" ? (
-              <AuditionResults result={audition.state.result} onRestart={audition.restart} />
+              <AuditionResults
+                result={audition.state.result}
+                onPrepare={onPrepareTreatment}
+                onRestart={audition.restart}
+              />
             ) : audition.state.status === "running" ? (
               <AuditionProgress state={audition.state} onCancel={() => void audition.cancel()} />
             ) : (
               <AuditionConfiguration
                 dimensions={dimensions}
                 mfluxAvailable={mfluxAvailable}
+                mfluxUnavailableReason={mfluxUnavailableReason}
                 onProfileToggle={audition.toggleProfile}
                 onRoiChange={updateRoi}
                 onRun={() => void audition.run()}

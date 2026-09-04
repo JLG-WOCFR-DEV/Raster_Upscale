@@ -62,7 +62,7 @@ export function useComparisonExport({
         const result = variant.result;
         const previewPath = variant.previewPath ?? result.outputPath;
         return {
-          detail: `${presetLabelForRecipe(result.engineId, result.domain)} · ${result.outputWidth} × ${result.outputHeight} px · ${fileName(result.outputPath)}`,
+          detail: `${presetLabelForRecipe(result.engineId, result.domain, result.intent)} · ${result.outputWidth} × ${result.outputHeight} px · ${fileName(result.outputPath)}`,
           differenceReference: differenceReferences.current[index] ?? null,
           differenceReferencePath:
             mode === "differences" && index > 0

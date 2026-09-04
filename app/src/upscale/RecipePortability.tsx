@@ -6,7 +6,7 @@ import { ActivitySpinner } from "../ActivitySpinner";
 import { tokens } from "../tokens.stylex";
 import { fileName } from "./format";
 import { presetLabelForRecipe } from "./presets";
-import type { UpscaleDomain, UpscaleEngineId } from "./types";
+import type { UpscaleDomain, UpscaleEngineId, UpscaleTreatmentProfile } from "./types";
 import type { RecipePortabilityState } from "./useRecipePortability";
 
 const hoverFine = "@media (hover: hover) and (pointer: fine)";
@@ -130,6 +130,7 @@ export function RecipePortability({
   disabled,
   domain,
   engineId,
+  treatmentProfile,
   onExport,
   onImport,
   state,
@@ -138,6 +139,7 @@ export function RecipePortability({
   disabled: boolean;
   domain: UpscaleDomain;
   engineId: UpscaleEngineId;
+  treatmentProfile: UpscaleTreatmentProfile;
   onExport: () => void;
   onImport: () => void;
   state: RecipePortabilityState;
@@ -161,7 +163,17 @@ export function RecipePortability({
         </p>
         <dl {...stylex.props(styles.facts)}>
           <dt {...stylex.props(styles.term)}>Profil</dt>
-          <dd {...stylex.props(styles.value)}>{presetLabelForRecipe(engineId, domain)}</dd>
+          <dd {...stylex.props(styles.value)}>
+            {presetLabelForRecipe(
+              engineId,
+              domain,
+              treatmentProfile === "lanczos-crisp"
+                ? "restore"
+                : treatmentProfile === "seedvr2-balanced"
+                  ? "creative-experimental"
+                  : "faithful",
+            )}
+          </dd>
           <dt {...stylex.props(styles.term)}>Domaine exact</dt>
           <dd {...stylex.props(styles.value)}>{DOMAIN_LABELS[domain]}</dd>
           <dt {...stylex.props(styles.term)}>Moteur</dt>

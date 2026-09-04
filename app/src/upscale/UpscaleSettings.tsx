@@ -27,6 +27,7 @@ import type {
   UpscaleEngineId,
   UpscaleEngineProbe,
   UpscaleResult,
+  UpscaleTreatmentProfile,
 } from "./types";
 import { UpscalePresetPicker } from "./UpscalePresetPicker";
 import { upscaleStyles as styles } from "./upscaleStyles";
@@ -68,6 +69,7 @@ interface UpscaleSettingsProps {
   setEngineId: (engineId: UpscaleEngineId) => void;
   setScale: (scale: 2 | 4) => void;
   tauri: boolean;
+  treatmentProfile: UpscaleTreatmentProfile;
   variantCount: number;
   workspaceMode: WorkspaceMode;
 }
@@ -108,7 +110,8 @@ function UpscaleResultBlock({
         <dd {...stylex.props(styles.resultValue)}>{formatDuration(result.durationMs)}</dd>
         <dt {...stylex.props(styles.resultTerm)}>Profil</dt>
         <dd {...stylex.props(styles.resultValue)}>
-          {presetLabelForRecipe(result.engineId, result.domain)} · {result.intent ?? "inconnu"}
+          {presetLabelForRecipe(result.engineId, result.domain, result.intent)} ·{" "}
+          {result.intent ?? "inconnu"}
         </dd>
         <dt {...stylex.props(styles.resultTerm)}>Runtime</dt>
         <dd {...stylex.props(styles.resultValue)}>
@@ -190,6 +193,7 @@ export function UpscaleSettings({
   setEngineId,
   setScale,
   tauri,
+  treatmentProfile,
   variantCount,
   workspaceMode,
 }: UpscaleSettingsProps) {
@@ -254,6 +258,7 @@ export function UpscaleSettings({
         disabled={locked}
         domain={domain}
         engineId={engineId}
+        treatmentProfile={treatmentProfile}
         onExport={onExportRecipe}
         onImport={onImportRecipe}
         state={recipeState}

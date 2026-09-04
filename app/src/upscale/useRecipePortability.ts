@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { exportUpscaleRecipe, importUpscaleRecipe } from "./io";
-import type { UpscaleDomain, UpscaleEngineId, UpscaleRecipeSummary } from "./types";
+import type {
+  UpscaleDomain,
+  UpscaleEngineId,
+  UpscaleRecipeSummary,
+  UpscaleTreatmentProfile,
+} from "./types";
 
 export type RecipePortabilityAction = "import" | "export";
 
@@ -25,11 +30,13 @@ function recipeErrorMessage(reason: unknown): string {
 export function useRecipePortability({
   domain,
   engineId,
+  treatmentProfile,
   onImported,
   tauri,
 }: {
   domain: UpscaleDomain;
   engineId: UpscaleEngineId;
+  treatmentProfile: UpscaleTreatmentProfile;
   onImported: (recipe: UpscaleRecipeSummary) => void;
   tauri: boolean;
 }) {
@@ -70,7 +77,7 @@ export function useRecipePortability({
         const recipe =
           action === "import"
             ? await importUpscaleRecipe()
-            : await exportUpscaleRecipe(engineId, domain);
+            : await exportUpscaleRecipe(engineId, domain, treatmentProfile);
         if (requestId.current !== currentRequest) return;
         clearActivityTimer();
         active.current = false;
@@ -87,7 +94,7 @@ export function useRecipePortability({
         setState({ status: "failed", action, message: recipeErrorMessage(reason) });
       }
     },
-    [clearActivityTimer, domain, engineId, onImported, tauri],
+    [clearActivityTimer, domain, engineId, onImported, tauri, treatmentProfile],
   );
 
   return {
