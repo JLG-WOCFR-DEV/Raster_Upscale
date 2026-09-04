@@ -27,6 +27,7 @@ pub fn run() {
             upscale::probe_upscale_runtime,
             upscale::repair_upscale_runtime,
             upscale::run_upscale,
+            upscale::run_audition,
             upscale::run_upscale_batch,
             upscale::inspect_upscale_batch,
             upscale::inspect_upscale_run,

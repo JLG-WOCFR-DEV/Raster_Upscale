@@ -23,13 +23,31 @@
           "pattern": "^[0-9a-f]{64}$",
           "title": "Recipe Sha256",
           "type": "string"
+        },
+        "seed": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": 42,
+          "title": "Seed"
+        },
+        "treatment_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Treatment Sha256",
+          "type": "string"
         }
       },
       "required": [
         "candidate_id",
         "label",
         "model_id",
-        "recipe_sha256"
+        "recipe_sha256",
+        "treatment_sha256"
       ],
       "title": "AuditionCandidate",
       "type": "object"

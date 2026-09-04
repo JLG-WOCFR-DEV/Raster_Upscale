@@ -45,6 +45,10 @@ Dark mode remaps semantic values only. It uses warm near-black rather than pure 
 ## Component tokens
 
 Created only where multiple states justify them: four-destination Simple navigation, seven-destination Lab navigation, Simple/Lab depth switch, first-run guide, image drop target, content-profile selector, canonical recipe import/export disclosure, scale selector, resource preflight, runtime diagnostic disclosure, advanced engine disclosure, destination picker, sticky run action, durable-comparison restore notice, evidence row, status marker, verified-history reopen/prepare actions, bounded batch intake, batch-result comparison overlay, multi-variant synchronized comparison overlay with raw Lab axes, named inspection zones, bounded-preview loading/error/notice states, comparison difference/export controls and before/after preview.
+The ROI audition overlay adds one direct-manipulation source canvas, a 2–3 treatment selector,
+bounded progress/cancellation and paired Fit/1:1 results. The selected source region uses the same
+copper accent and focus token; surrounding pixels are dimmed, not blurred. Dragging tracks the
+pointer without easing, while results reuse direct drag and Space-drag at 1:1.
 The runtime disclosure also owns the support-safe diagnostic export states: exact include/exclude copy, 200 ms delayed activity, fail-closed error with retry, cancellation and durable local success receipt.
 It also names the bounded Python controller as active or automatically recovered, using text plus the existing success/warning status colours; process identifiers, environment and paths never enter the surface.
 The empty Upscale surface owns the native last-result discovery states: silence below 200 ms, bounded verification activity, precise retryable failure, hash-verified reopen and pointer-only forget.

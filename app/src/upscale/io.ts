@@ -4,6 +4,8 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { withOperationDeadline } from "../operationDeadline";
 import type { ComparisonPreview } from "./comparisonPreviews";
 import type {
+  AuditionRequest,
+  AuditionResult,
   CommercialChallengeExport,
   PreparedImage,
   RuntimeProbe,
@@ -130,6 +132,16 @@ export async function executeUpscaleBatch(
   const onEvent = new Channel<UpscaleProgressEvent>();
   onEvent.onmessage = onProgress;
   return invoke<UpscaleBatchResult>("run_upscale_batch", { request, operationId, onEvent });
+}
+
+export async function executeAudition(
+  request: AuditionRequest,
+  operationId: string,
+  onProgress: (event: UpscaleProgressEvent) => void,
+): Promise<AuditionResult> {
+  const onEvent = new Channel<UpscaleProgressEvent>();
+  onEvent.onmessage = onProgress;
+  return invoke<AuditionResult>("run_audition", { request, operationId, onEvent });
 }
 
 export async function inspectUpscaleBatch(path: string): Promise<UpscaleBatchResult> {

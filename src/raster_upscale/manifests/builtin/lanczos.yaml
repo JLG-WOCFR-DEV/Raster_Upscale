@@ -24,6 +24,12 @@ model:
       minimum: 1.0
       maximum: 8.0
       description: Pillow two-stage resize optimisation threshold.
+    sharpening:
+      type: number
+      default: 0.0
+      minimum: 0.0
+      maximum: 1.0
+      description: Deterministic bounded post-resize unsharp amount; zero preserves the baseline.
   implementation:
     repository: null
     revision: "raster-upscale-0.5.0"

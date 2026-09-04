@@ -47,6 +47,7 @@ import type {
 import { LatestResultNotice } from "./LatestResultNotice";
 import { CommercialChallengeExport } from "./CommercialChallengeExport";
 import { VariantComparisonDialog } from "./VariantComparisonDialog";
+import { AuditionDialog } from "./AuditionDialog";
 import { UpscaleSettings } from "./UpscaleSettings";
 import { type Dimensions, UpscaleStage } from "./UpscaleStage";
 import { upscaleStyles as styles } from "./upscaleStyles";
@@ -771,6 +772,7 @@ export function UpscaleScreen({
   const fileInput = useRef<HTMLInputElement>(null);
   const dialogPortal = useRef<HTMLDivElement>(null);
   const restoredComparisonTrigger = useRef<HTMLButtonElement>(null);
+  const [auditionTrigger, setAuditionTrigger] = useState<HTMLButtonElement | null>(null);
   const historySurface = initialHistorySurface(initialHistoryHandoff);
   const [session, setSession] = useState<UpscaleSession>(() => historySurface.session);
   const {
@@ -902,6 +904,7 @@ export function UpscaleScreen({
     setOutputDimensions(null);
     resetVariants();
     clearRestoreState();
+    setAuditionTrigger(null);
     setSession({ status: "empty" });
   }, [clearRestoreState, resetVariants, setInputDimensions, setOutputDimensions]);
 
@@ -984,12 +987,20 @@ export function UpscaleScreen({
       ) : (
         <section {...stylex.props(styles.workspace)} aria-busy={isRunning}>
           <UpscaleStage
+            canAudition={
+              tauri &&
+              runtime.status === "ready" &&
+              !isRunning &&
+              inputDimensions !== null &&
+              Math.min(inputDimensions.width, inputDimensions.height) >= 32
+            }
             inputDimensions={inputDimensions}
             isRunning={isRunning}
             cancelError={session.status === "running" ? session.cancelError : undefined}
             cancelRequested={session.status === "running" && session.cancelRequested}
             onCancel={() => void cancel()}
             onInputDimensions={setInputDimensions}
+            onOpenAudition={setAuditionTrigger}
             onOutputDimensions={setOutputDimensions}
             onReset={reset}
             outputDimensions={outputDimensions}
@@ -1051,6 +1062,19 @@ export function UpscaleScreen({
         variants={variants}
         workspaceMode={workspaceMode}
       />
+      {auditionTrigger && inputDimensions && source ? (
+        <AuditionDialog
+          key={`${source.image.path}:${scale}`}
+          dimensions={inputDimensions}
+          domain={domain}
+          onClose={() => setAuditionTrigger(null)}
+          portalContainer={dialogPortal}
+          runtime={runtime}
+          scale={scale}
+          source={source}
+          trigger={auditionTrigger}
+        />
+      ) : null}
       <div ref={dialogPortal} />
     </div>
   );

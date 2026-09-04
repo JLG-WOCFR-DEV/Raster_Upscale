@@ -31,20 +31,38 @@ canonique comprend :
 1. le SHA-256 et les dimensions orientées de la source ;
 2. l’échelle, la zone, le crop de contexte et la zone de sortie ;
 3. le modèle et le SHA-256 de la recette candidate ;
-4. l’identifiant, le provider, le device, le dtype et l’empreinte du runtime résolu.
+4. l’identité du traitement qui ne retient que la graine et les opérations pouvant changer les
+   pixels ;
+5. l’identifiant, le provider, le device, le dtype et l’empreinte du runtime résolu.
 
-Le label `A/B/C/D`, le nom de fichier et le chemin absolu n’entrent pas dans la clé. Deux candidats
-ayant la même identité moteur-recette sont refusés : leur présenter deux lettres différentes
-fabriquerait une comparaison sans différence de traitement.
+Le label `A/B/C/D`, le nom de fichier et le chemin absolu n’entrent pas dans la clé. Le SHA-256 de
+recette reste enregistré pour la provenance, mais une différence purement descriptive de domaine
+ne suffit pas à fabriquer un candidat. Deux recettes qui exécutent le même modèle, les mêmes
+opérations et les mêmes paramètres ont la même identité de traitement et sont refusées : leur
+présenter deux lettres différentes fabriquerait une comparaison sans différence de pixels.
 
-## États attendus
+## Orchestration et interface macOS
 
-Le futur propriétaire desktop expose `préparation`, `calcul`, `partiel`, `terminé`, `annulé` et
-`échec récupérable`. Chaque candidat garde son propre résultat ou erreur. Une annulation conserve
-les sorties de cache déjà vérifiées ; un nouvel essai ne recalcule que les candidats absents ou
-invalides. Le choix d’un gagnant ne lance jamais le rendu complet : il prépare seulement la même
-recette dans l’écran Upscale.
+La commande locale `audition run` exécute séquentiellement deux à quatre candidats via le même
+orchestrateur que les rendus complets. Chaque candidat garde son résultat ou son erreur ; une
+réponse partielle reste donc inspectable. Une annulation coopérative conserve les sorties de cache
+déjà vérifiées et un nouvel essai ne recalcule que les candidats absents, altérés ou produits par
+un autre runtime. Le cache est borné en nombre d’auditions et en octets, et sa purge refuse les
+arbres symboliques ou sans plan vérifiable.
 
-AE4.0 couvre le contrat, la géométrie, l’identité de cache et le crop local. L’orchestration des
-deux à quatre moteurs, l’interface de sélection et la préparation du gagnant restent nécessaires
-avant de marquer AE4 terminé.
+Dans l’application macOS, `Tester une zone` ouvre un dialogue local après chargement de l’image.
+La zone carrée se déplace au pointeur, au clic ou au clavier, par pas de 1 pixel source et de
+10 pixels avec `Maj`. L’utilisateur choisit au moins deux traitements distincts : `Fidèle`, `Net`
+et, si SeedVR2 est réellement disponible, `Photo IA`. Cette dernière reste explicitement
+expérimentale et générative. Le calcul affiche une activité, une progression bornée et une action
+d’annulation. Les sorties réussies sont présentées côte à côte avec `Ajuster` et vrai `1:1` ; à
+1:1, le glisser direct et `Espace + glisser` déplacent chaque image.
+
+Cette comparaison ne désigne aucun gagnant, n’extrapole aucune métrique à l’image complète et ne
+lance jamais un rendu complet.
+
+AE4.0 couvre le contrat, la géométrie, l’identité de cache et le crop local. AE4.1 ajoute
+l’orchestration, le cache vérifié, la commande machine, le pont Tauri et l’interface macOS de
+sélection/comparaison. La comparaison aveugle A/B/C/D, les vues original/wipe/différence et la
+préparation explicite du traitement choisi pour un rendu complet restent nécessaires avant de
+marquer AE4 terminé.

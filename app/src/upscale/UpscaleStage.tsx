@@ -1,6 +1,6 @@
 import { Button } from "@base-ui/react/button";
 import * as stylex from "@stylexjs/stylex";
-import { CircleStop, X } from "lucide-react";
+import { CircleStop, ScanSearch, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { ActivitySpinner } from "../ActivitySpinner";
@@ -20,12 +20,14 @@ interface PreviewSource {
 }
 
 interface UpscaleStageProps {
+  canAudition: boolean;
   cancelError?: string;
   cancelRequested: boolean;
   inputDimensions: Dimensions | null;
   isRunning: boolean;
   onCancel: () => void;
   onInputDimensions: (dimensions: Dimensions) => void;
+  onOpenAudition: (trigger: HTMLButtonElement) => void;
   onOutputDimensions: (dimensions: Dimensions) => void;
   onReset: () => void;
   outputDimensions: Dimensions | null;
@@ -72,12 +74,14 @@ function ImagePreview({
 }
 
 export function UpscaleStage({
+  canAudition,
   cancelError,
   cancelRequested,
   inputDimensions,
   isRunning,
   onCancel,
   onInputDimensions,
+  onOpenAudition,
   onOutputDimensions,
   onReset,
   outputDimensions,
@@ -110,14 +114,25 @@ export function UpscaleStage({
             {source.image.extension.toUpperCase()} · {formatBytes(source.image.sizeBytes)}
           </span>
         </div>
-        <Button
-          {...stylex.props(styles.iconButton)}
-          aria-label="Retirer l’image et recommencer"
-          onClick={onReset}
-          disabled={isRunning}
-        >
-          <X aria-hidden="true" size={17} />
-        </Button>
+        <div {...stylex.props(styles.stageHeaderActions)}>
+          {canAudition ? (
+            <Button
+              {...stylex.props(styles.auditionAction)}
+              onClick={(event) => onOpenAudition(event.currentTarget)}
+            >
+              <ScanSearch aria-hidden="true" size={16} />
+              Tester une zone
+            </Button>
+          ) : null}
+          <Button
+            {...stylex.props(styles.iconButton)}
+            aria-label="Retirer l’image et recommencer"
+            onClick={onReset}
+            disabled={isRunning}
+          >
+            <X aria-hidden="true" size={17} />
+          </Button>
+        </div>
       </div>
       <div
         {...stylex.props(styles.previewGrid)}

@@ -56,12 +56,20 @@
   design errors.
 - AE4.0 freezes a portable source-pixel ROI contract before exposing an audition button. The plan
   records the oriented ROI, its bounded context crop, the exact output extraction and two to four
-  distinct engine recipes. Candidate cache identity additionally requires the resolved runtime;
+  distinct pixel treatments, so descriptive domain changes cannot fabricate A/B variants.
+  Candidate cache identity additionally requires the resolved runtime;
   paths and display labels do not affect it. The local crop service normalizes EXIF orientation,
   preserves alpha and ICC, strips EXIF/GPS, and writes a private PNG. The full local gate passes
   with 557 Python tests (2 allowed skips, 82.58% coverage), 40 Rust tests and 61 frontend tests.
-  Desktop orchestration, the direct-manipulation surface and winner preparation remain open, so
-  AE4 is still in progress.
+  AE4.1 now adds the local `audition run` orchestration, verified bounded cache, strict desktop
+  controller request, native Tauri bridge and a direct-manipulation macOS surface. `Tester une zone`
+  moves a source-pixel ROI by pointer or keyboard, compares distinct `Fidèle`, `Net` and optional
+  experimental `Photo IA` treatments, exposes bounded progress/cancellation and renders successful
+  candidates in Fit or true 1:1 with direct drag and Space-drag. A real Rust integration executes
+  and reuses two pixel-distinct Lanczos treatments. Winner preparation, blind A/B/C/D labels and
+  original/wipe/difference views remain open, so AE4 is still in progress. The full local gate
+  passes with 569 Python tests (2 allowed skips, 82.60% coverage), 41 Rust tests and 65 frontend
+  tests. React Doctor reports no new AE4.1 warning; its current whole-app baseline is 75/100.
 
 ### Application service boundary
 

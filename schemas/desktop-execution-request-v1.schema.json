@@ -17,6 +17,7 @@
     "command": {
       "default": "batch.run",
       "enum": [
+        "audition.run",
         "batch.run",
         "models.fetch-asset"
       ],

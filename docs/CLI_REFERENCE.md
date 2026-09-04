@@ -26,6 +26,8 @@ This file is generated from the Typer command tree. Do not edit it manually; run
 | `raster-upscale models verify` | Verify the installed checkpoint size and SHA-256. |
 | `raster-upscale models path` | Print the verified path of an installed managed checkpoint. |
 | `raster-upscale models remove` | Delete a managed checkpoint and its local receipt. |
+| `raster-upscale audition` | — |
+| `raster-upscale audition run` | Compare 2–4 distinct local treatments on one bounded image region. |
 | `raster-upscale corpus` | — |
 | `raster-upscale corpus generate-smoke` | Generate the deterministic synthetic smoke corpus. |
 | `raster-upscale corpus import-funsd` | Import FUNSD scanned forms into a lab corpus (research / non-commercial). |
@@ -318,6 +320,31 @@ Usage: `raster-upscale models remove [OPTIONS] MODEL_ID`
 | `--cache-dir` | path | optional | — |
 | `--yes` | boolean | default: `false` | Confirm checkpoint deletion. |
 | `--json` | boolean | default: `false` | Emit a machine-result envelope. |
+
+## `raster-upscale audition`
+
+No description.
+
+Usage: `raster-upscale audition COMMAND`
+
+Subcommands: `run`
+
+## `raster-upscale audition run`
+
+Compare 2–4 distinct local treatments on one bounded image region.
+
+Usage: `raster-upscale audition run [OPTIONS] INPUT_PATH`
+
+| Parameter | Type | Requirement | Description |
+| --- | --- | --- | --- |
+| `input_path` | file | required | Source image used for every candidate. |
+| `--cache-root` | path | required | Private local cache for crops, candidate outputs, and evidence. |
+| `--scale` | int | required | Output scale: 2 or 4. |
+| `--roi` | str | required | Source-pixel comparison region, with edges between 32 and 1024 px. |
+| `--candidate` | str, repeatable | required | Repeat 2–4 times with one AuditionExecutionCandidate JSON object. |
+| `--context-pixels` | int range (>= 16, <= 128) | optional | Source pixels rendered around the selected region. |
+| `--json` | boolean | default: `false` | Emit a machine-result envelope. |
+| `--progress` | choice: auto \| plain \| jsonl \| off | default: `auto` | Progress display: auto, plain, jsonl, or off. |
 
 ## `raster-upscale corpus`
 

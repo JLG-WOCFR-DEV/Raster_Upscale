@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Literal
+from pathlib import Path
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from raster_upscale.jobs.schema import fingerprint_sha256
+from raster_upscale.recipes.schema import RecipeDomain, UpscaleIntent, UpscaleRecipe
 
 MIN_AUDITION_ROI_EDGE = 32
 MAX_AUDITION_ROI_EDGE = 1_024
@@ -37,7 +39,9 @@ class AuditionCandidate(StrictModel):
     candidate_id: str = Field(pattern=r"^candidate-[1-4]$")
     label: str = Field(min_length=1, max_length=40)
     model_id: str = Field(pattern=r"^[a-z0-9][a-z0-9-]{0,79}$")
+    seed: int | None = 42
     recipe_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    treatment_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
 
     @field_validator("label")
     @classmethod
@@ -53,6 +57,26 @@ class AuditionRuntimeIdentity(StrictModel):
     device: str = Field(min_length=1, max_length=80)
     dtype: str = Field(min_length=1, max_length=40)
     fingerprint_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
+class AuditionExecutionCandidate(StrictModel):
+    candidate_id: str = Field(pattern=r"^candidate-[1-4]$")
+    label: str = Field(min_length=1, max_length=40)
+    model_id: str = Field(pattern=r"^[a-z0-9][a-z0-9-]{0,79}$")
+    intent: UpscaleIntent
+    domain: RecipeDomain
+    device: str = Field(min_length=1, max_length=80)
+    dtype: str = Field(min_length=1, max_length=40)
+    seed: int | None = 42
+    parameters: dict[str, Any] = Field(default_factory=dict)
+    model_path: Path | None = None
+
+    @field_validator("label")
+    @classmethod
+    def require_trimmed_execution_label(cls, value: str) -> str:
+        if value != value.strip():
+            raise ValueError("audition execution label must be trimmed")
+        return value
 
 
 class AuditionRoiPlan(StrictModel):
@@ -101,16 +125,12 @@ class AuditionRoiPlan(StrictModel):
         if self.output_roi != expected_output:
             raise ValueError("audition output ROI does not map exactly to the source ROI")
         ids = [candidate.candidate_id for candidate in self.candidates]
-        identities = [
-            (candidate.model_id, candidate.recipe_sha256) for candidate in self.candidates
-        ]
+        identities = [candidate.treatment_sha256 for candidate in self.candidates]
         if len(ids) != len(set(ids)):
             raise ValueError("audition candidate identifiers must be unique")
         if len(identities) != len(set(identities)):
-            raise ValueError("audition candidates must resolve to distinct engine recipes")
-        expected_hash = fingerprint_sha256(
-            self.model_dump(mode="json", exclude={"plan_sha256"})
-        )
+            raise ValueError("audition candidates must resolve to distinct pixel treatments")
+        expected_hash = fingerprint_sha256(self.model_dump(mode="json", exclude={"plan_sha256"}))
         if self.plan_sha256 != expected_hash:
             raise ValueError("audition plan SHA-256 does not match its canonical material")
         return self
@@ -127,6 +147,78 @@ class AuditionCropArtifact(StrictModel):
     icc_profile_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     orientation_applied: bool
     metadata_policy: Literal["icc-only-exif-stripped"] = "icc-only-exif-stripped"
+
+
+class AuditionCandidateResult(StrictModel):
+    candidate_id: str = Field(pattern=r"^candidate-[1-4]$")
+    label: str = Field(min_length=1, max_length=40)
+    model_id: str = Field(pattern=r"^[a-z0-9][a-z0-9-]{0,79}$")
+    recipe_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    treatment_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    plan_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    status: Literal["succeeded", "failed"]
+    cache_hit: bool = False
+    cache_key: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    output_path: str | None = None
+    output_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    output_width: int | None = Field(default=None, gt=0)
+    output_height: int | None = Field(default=None, gt=0)
+    run_directory: str | None = None
+    runtime: AuditionRuntimeIdentity | None = None
+    reproducibility_status: Literal["qualified", "unqualified"] | None = None
+    duration_ms: int = Field(ge=0)
+    error: str | None = Field(default=None, max_length=2_048)
+
+    @model_validator(mode="after")
+    def validate_outcome(self) -> AuditionCandidateResult:
+        output_fields = (
+            self.cache_key,
+            self.output_path,
+            self.output_sha256,
+            self.output_width,
+            self.output_height,
+            self.run_directory,
+            self.runtime,
+            self.reproducibility_status,
+        )
+        if self.status == "succeeded":
+            if any(value is None for value in output_fields) or self.error is not None:
+                raise ValueError("successful audition candidate requires a complete output")
+        elif any(value is not None for value in output_fields) or self.error is None:
+            raise ValueError("failed audition candidate may contain only its bounded error")
+        return self
+
+
+class AuditionResult(StrictModel):
+    schema_version: Literal[1] = 1
+    document_type: Literal["audition-roi-result"] = "audition-roi-result"
+    audition_id: str = Field(pattern=r"^audition-[0-9a-f]{16}$")
+    audition_directory: str = Field(min_length=1)
+    status: Literal["succeeded", "partial", "failed"]
+    plan: AuditionRoiPlan
+    crop: AuditionCropArtifact
+    crop_cache_hit: bool = False
+    candidates: list[AuditionCandidateResult] = Field(min_length=2, max_length=4)
+    duration_ms: int = Field(ge=0)
+    warnings: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def validate_status(self) -> AuditionResult:
+        if [item.candidate_id for item in self.candidates] != [
+            item.candidate_id for item in self.plan.candidates
+        ]:
+            raise ValueError("audition result candidate order differs from the plan")
+        succeeded = sum(item.status == "succeeded" for item in self.candidates)
+        expected = (
+            "succeeded"
+            if succeeded == len(self.candidates)
+            else "partial"
+            if succeeded
+            else "failed"
+        )
+        if self.status != expected:
+            raise ValueError("audition result status contradicts its candidate outcomes")
+        return self
 
 
 def build_audition_roi_plan(
@@ -191,6 +283,42 @@ def build_audition_roi_plan(
     )
 
 
+def audition_treatment_sha256(recipe: UpscaleRecipe, *, seed: int | None = 42) -> str:
+    """Hash only recipe fields that can change computed pixels."""
+    material = {
+        "protocol": "audition-pixel-treatment-v1",
+        "model_id": recipe.model_id,
+        "seed": seed,
+        "parameters": recipe.parameters,
+        "passes": [
+            {
+                "operation": item.operation,
+                "model_id": item.model_id,
+                "parameters": item.parameters,
+            }
+            for item in recipe.passes
+        ],
+    }
+    return fingerprint_sha256(material)
+
+
+def audition_candidate_from_recipe(
+    *,
+    candidate_id: str,
+    label: str,
+    recipe: UpscaleRecipe,
+    seed: int | None = 42,
+) -> AuditionCandidate:
+    return AuditionCandidate(
+        candidate_id=candidate_id,
+        label=label,
+        model_id=recipe.model_id,
+        seed=seed,
+        recipe_sha256=recipe.recipe_hash,
+        treatment_sha256=audition_treatment_sha256(recipe, seed=seed),
+    )
+
+
 def audition_cache_key(
     plan: AuditionRoiPlan,
     candidate_id: str,
@@ -214,6 +342,7 @@ def audition_cache_key(
         "candidate": {
             "model_id": candidate.model_id,
             "recipe_sha256": candidate.recipe_sha256,
+            "treatment_sha256": candidate.treatment_sha256,
         },
         "runtime": runtime.model_dump(mode="json"),
     }

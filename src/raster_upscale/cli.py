@@ -9,6 +9,7 @@ import typer
 
 from raster_upscale import __version__
 from raster_upscale.benchmark.schema import CaseBenchmarkStatus
+from raster_upscale.cli_commands.auditions import audition_app
 from raster_upscale.cli_commands.batches import batch_app
 from raster_upscale.cli_commands.benchmarks import benchmark_app
 from raster_upscale.cli_commands.bundles import bundle_app
@@ -55,6 +56,7 @@ from raster_upscale.storage import write_json_atomic
 
 app = typer.Typer(no_args_is_help=True, pretty_exceptions_show_locals=False)
 app.add_typer(models_app, name="models")
+app.add_typer(audition_app, name="audition")
 app.add_typer(corpus_app, name="corpus")
 app.add_typer(benchmark_app, name="benchmark")
 app.add_typer(batch_app, name="batch")

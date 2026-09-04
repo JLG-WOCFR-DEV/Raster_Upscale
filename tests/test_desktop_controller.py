@@ -183,6 +183,50 @@ def valid_model_fetch_request() -> dict[str, Any]:
     }
 
 
+def audition_candidate(identifier: str, label: str, sharpening: float) -> str:
+    return json.dumps(
+        {
+            "candidate_id": identifier,
+            "label": label,
+            "model_id": "lanczos",
+            "intent": "faithful",
+            "domain": "photo",
+            "device": "cpu",
+            "dtype": "uint8",
+            "seed": 42,
+            "parameters": {"reducing_gap": 3.0, "sharpening": sharpening},
+            "model_path": None,
+        }
+    )
+
+
+def valid_audition_request() -> dict[str, Any]:
+    return {
+        "schema_version": 1,
+        "operation_id": "audition-1",
+        "command": "audition.run",
+        "arguments": [
+            "audition",
+            "run",
+            "/tmp/source.png",
+            "--cache-root",
+            "/tmp/audition-cache",
+            "--scale",
+            "2",
+            "--roi",
+            "8,8,40,32",
+            "--candidate",
+            audition_candidate("candidate-1", "Fidèle", 0.0),
+            "--candidate",
+            audition_candidate("candidate-2", "Net", 0.65),
+            "--json",
+            "--progress",
+            "jsonl",
+        ],
+        "environment": {},
+    }
+
+
 def test_execution_request_accepts_only_the_bounded_batch_contract() -> None:
     request = DesktopExecutionRequest.model_validate(valid_execution_request())
     assert request.operation_id == "upscale-1"
@@ -192,6 +236,33 @@ def test_execution_request_accepts_only_the_bounded_batch_contract() -> None:
     invalid["arguments"] = list(invalid["arguments"])
     invalid["arguments"][-3:-3] = ["--dry-run"]
     with pytest.raises(ValidationError, match="not allowlisted"):
+        DesktopExecutionRequest.model_validate(invalid)
+
+
+def test_execution_request_accepts_only_the_bounded_audition_contract() -> None:
+    request = DesktopExecutionRequest.model_validate(valid_audition_request())
+    assert request.command == "audition.run"
+
+    invalid = valid_audition_request()
+    invalid["arguments"] = list(invalid["arguments"])
+    invalid["arguments"].insert(-3, "--output-root")
+    invalid["arguments"].insert(-3, "/tmp/escape")
+    with pytest.raises(ValidationError, match="not allowlisted"):
+        DesktopExecutionRequest.model_validate(invalid)
+
+    invalid = valid_audition_request()
+    invalid["arguments"] = list(invalid["arguments"])
+    invalid["arguments"][invalid["arguments"].index("--roi") + 1] = "8,8,12,32"
+    with pytest.raises(ValidationError, match="ROI edges"):
+        DesktopExecutionRequest.model_validate(invalid)
+
+    invalid = valid_audition_request()
+    invalid["arguments"] = list(invalid["arguments"])
+    candidate_index = invalid["arguments"].index("--candidate") + 1
+    candidate = json.loads(invalid["arguments"][candidate_index])
+    candidate["device"] = "cuda"
+    invalid["arguments"][candidate_index] = json.dumps(candidate)
+    with pytest.raises(ValidationError, match="device is not allowlisted"):
         DesktopExecutionRequest.model_validate(invalid)
 
 

@@ -58,3 +58,28 @@ def test_lanczos_run_is_self_contained(tmp_path: Path) -> None:
     assert stored["precision_status"] == "verified"
     assert stored["timings"]["infer_seconds"] >= 0
     assert stored["memory"]["rss_peak_mb"] > 0
+
+
+def test_lanczos_sharpening_changes_rgb_but_preserves_alpha(tmp_path: Path) -> None:
+    source = tmp_path / "source.png"
+    _create_source(source)
+    outputs: list[Image.Image] = []
+    for sharpening in (0.0, 0.65):
+        record, run_directory = RunOrchestrator().run(
+            model_id="lanczos",
+            source_path=source,
+            output_root=tmp_path / f"runs-{sharpening}",
+            scale=2,
+            target_width=None,
+            target_height=None,
+            device="cpu",
+            dtype="uint8",
+            seed=42,
+            parameters={"reducing_gap": 3.0, "sharpening": sharpening},
+            generate_report=False,
+        )
+        with Image.open(run_directory / record.artifacts["output"]) as image:
+            outputs.append(image.copy())
+
+    assert outputs[0].getchannel("A").tobytes() == outputs[1].getchannel("A").tobytes()
+    assert outputs[0].convert("RGB").tobytes() != outputs[1].convert("RGB").tobytes()

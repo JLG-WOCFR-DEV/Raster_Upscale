@@ -233,6 +233,125 @@ pub struct UpscaleRequest {
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct AuditionRequest {
+    input_path: String,
+    scale: u8,
+    roi: AuditionPixelRect,
+    context_pixels: Option<u16>,
+    candidates: Vec<AuditionCandidateRequest>,
+}
+
+#[derive(Debug, Clone, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all(serialize = "camelCase", deserialize = "snake_case"))]
+pub struct AuditionPixelRect {
+    x: u32,
+    y: u32,
+    width: u32,
+    height: u32,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct AuditionCandidateRequest {
+    label: String,
+    profile: String,
+    domain: String,
+}
+
+#[derive(Debug, Clone, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all(serialize = "camelCase", deserialize = "snake_case"))]
+struct AuditionPlanCandidate {
+    candidate_id: String,
+    label: String,
+    model_id: String,
+    seed: Option<i64>,
+    recipe_sha256: String,
+    treatment_sha256: String,
+}
+
+#[derive(Debug, Clone, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all(serialize = "camelCase", deserialize = "snake_case"))]
+struct AuditionPlanRecord {
+    schema_version: u8,
+    document_type: String,
+    source_sha256: String,
+    source_width: u32,
+    source_height: u32,
+    scale: u8,
+    roi: AuditionPixelRect,
+    context_pixels: u16,
+    crop: AuditionPixelRect,
+    output_roi: AuditionPixelRect,
+    candidates: Vec<AuditionPlanCandidate>,
+    plan_sha256: String,
+}
+
+#[derive(Debug, Clone, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all(serialize = "camelCase", deserialize = "snake_case"))]
+struct AuditionCropRecord {
+    path: String,
+    source_sha256: String,
+    plan_sha256: String,
+    crop_sha256: String,
+    width: u32,
+    height: u32,
+    has_alpha: bool,
+    icc_profile_sha256: Option<String>,
+    orientation_applied: bool,
+    metadata_policy: String,
+}
+
+#[derive(Debug, Clone, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all(serialize = "camelCase", deserialize = "snake_case"))]
+struct AuditionRuntimeRecord {
+    runtime_id: String,
+    provider: String,
+    device: String,
+    dtype: String,
+    fingerprint_sha256: String,
+}
+
+#[derive(Debug, Clone, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all(serialize = "camelCase", deserialize = "snake_case"))]
+pub struct AuditionCandidateResponse {
+    candidate_id: String,
+    label: String,
+    model_id: String,
+    recipe_sha256: String,
+    treatment_sha256: String,
+    plan_sha256: String,
+    status: String,
+    cache_hit: bool,
+    cache_key: Option<String>,
+    output_path: Option<String>,
+    output_sha256: Option<String>,
+    output_width: Option<u32>,
+    output_height: Option<u32>,
+    run_directory: Option<String>,
+    runtime: Option<AuditionRuntimeRecord>,
+    reproducibility_status: Option<String>,
+    duration_ms: u128,
+    error: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all(serialize = "camelCase", deserialize = "snake_case"))]
+pub struct AuditionResponse {
+    schema_version: u8,
+    document_type: String,
+    audition_id: String,
+    audition_directory: String,
+    status: String,
+    plan: AuditionPlanRecord,
+    crop: AuditionCropRecord,
+    crop_cache_hit: bool,
+    candidates: Vec<AuditionCandidateResponse>,
+    duration_ms: u128,
+    warnings: Vec<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct UpscaleBatchRequest {
     #[serde(default)]
     input_paths: Vec<String>,
@@ -3167,6 +3286,464 @@ fn write_support_diagnostic(
     })
 }
 
+fn audition_profile(
+    profile: &str,
+    domain: &str,
+) -> Result<
+    (
+        &'static str,
+        &'static str,
+        &'static str,
+        &'static str,
+        serde_json::Value,
+    ),
+    String,
+> {
+    match profile {
+        "lanczos-faithful" => {
+            validated_recipe_domain(LANCZOS_ENGINE_ID, domain)?;
+            Ok((
+                LANCZOS_ENGINE_ID,
+                "faithful",
+                "cpu",
+                "uint8",
+                serde_json::json!({"reducing_gap": 3.0, "sharpening": 0.0}),
+            ))
+        }
+        "lanczos-crisp" => {
+            validated_recipe_domain(LANCZOS_ENGINE_ID, domain)?;
+            Ok((
+                LANCZOS_ENGINE_ID,
+                "restore",
+                "cpu",
+                "uint8",
+                serde_json::json!({"reducing_gap": 3.0, "sharpening": 0.65}),
+            ))
+        }
+        "seedvr2-balanced" => {
+            validated_recipe_domain(MFLUX_ENGINE_ID, domain)?;
+            Ok((
+                MFLUX_ENGINE_ID,
+                "creative-experimental",
+                "mlx",
+                "fp16",
+                serde_json::json!({
+                    "quantize_bits": 8,
+                    "softness": 0.0,
+                    "mlx_cache_limit_gb": 0
+                }),
+            ))
+        }
+        _ => Err("le profil d’audition local n’est pas autorisé".into()),
+    }
+}
+
+fn audition_cache_directory(root: &Path) -> Result<PathBuf, String> {
+    fs::create_dir_all(root)
+        .map_err(|error| format!("création du cache local impossible : {error}"))?;
+    let canonical_root = root
+        .canonicalize()
+        .map_err(|error| format!("cache local inaccessible : {error}"))?;
+    let directory = canonical_root.join("roi-auditions-v1");
+    match fs::symlink_metadata(&directory) {
+        Ok(metadata) if metadata.file_type().is_symlink() || !metadata.is_dir() => {
+            return Err("le cache d’audition doit être un dossier non symbolique".into());
+        }
+        Ok(_) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => fs::create_dir(&directory)
+            .map_err(|value| format!("création du cache d’audition impossible : {value}"))?,
+        Err(error) => return Err(format!("cache d’audition inaccessible : {error}")),
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&directory, fs::Permissions::from_mode(0o700))
+            .map_err(|error| format!("permissions du cache d’audition invalides : {error}"))?;
+    }
+    let canonical = directory
+        .canonicalize()
+        .map_err(|error| format!("cache d’audition non résolu : {error}"))?;
+    if canonical.parent() != Some(canonical_root.as_path()) {
+        return Err("le cache d’audition sort du dossier local autorisé".into());
+    }
+    Ok(canonical)
+}
+
+fn is_sha256(value: &str) -> bool {
+    value.len() == 64
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+}
+
+fn validate_audition_result(
+    result: AuditionResponse,
+    request: &AuditionRequest,
+    source: &Path,
+    cache_root: &Path,
+) -> Result<AuditionResponse, String> {
+    if result.schema_version != 1 || result.document_type != "audition-roi-result" {
+        return Err("le résultat d’audition utilise un contrat inconnu".into());
+    }
+    if result.plan.schema_version != 1
+        || result.plan.document_type != "audition-roi-plan"
+        || result.plan.scale != request.scale
+        || result.plan.roi != request.roi
+        || !is_sha256(&result.plan.plan_sha256)
+        || result.crop.plan_sha256 != result.plan.plan_sha256
+        || result.crop.source_sha256 != result.plan.source_sha256
+        || result.crop.metadata_policy != "icc-only-exif-stripped"
+    {
+        return Err("le plan d’audition contredit la demande locale".into());
+    }
+    if request
+        .context_pixels
+        .is_some_and(|value| value != result.plan.context_pixels)
+        || !(16..=128).contains(&result.plan.context_pixels)
+    {
+        return Err("la marge du résultat d’audition est invalide".into());
+    }
+    let (source_width, source_height) = sips_image_dimensions(source)?;
+    let plan_dimensions = (result.plan.source_width, result.plan.source_height);
+    if (plan_dimensions != (source_width, source_height)
+        && plan_dimensions != (source_height, source_width))
+        || result.plan.source_sha256 != sha256_file(source, "source de l’audition")?
+    {
+        return Err("la source du résultat d’audition a changé".into());
+    }
+    let crop_right = result
+        .plan
+        .crop
+        .x
+        .checked_add(result.plan.crop.width)
+        .ok_or_else(|| "géométrie de crop hors limites".to_string())?;
+    let crop_bottom = result
+        .plan
+        .crop
+        .y
+        .checked_add(result.plan.crop.height)
+        .ok_or_else(|| "géométrie de crop hors limites".to_string())?;
+    let roi_right = result
+        .plan
+        .roi
+        .x
+        .checked_add(result.plan.roi.width)
+        .ok_or_else(|| "géométrie de zone hors limites".to_string())?;
+    let roi_bottom = result
+        .plan
+        .roi
+        .y
+        .checked_add(result.plan.roi.height)
+        .ok_or_else(|| "géométrie de zone hors limites".to_string())?;
+    if result.plan.crop.x > result.plan.roi.x
+        || result.plan.crop.y > result.plan.roi.y
+        || crop_right < roi_right
+        || crop_bottom < roi_bottom
+        || crop_right > result.plan.source_width
+        || crop_bottom > result.plan.source_height
+        || result.plan.source_width == 0
+        || result.plan.source_height == 0
+        || result.plan.source_width > 100_000
+        || result.plan.source_height > 100_000
+    {
+        return Err("la géométrie du résultat d’audition est invalide".into());
+    }
+    let expected_output = AuditionPixelRect {
+        x: (result.plan.roi.x - result.plan.crop.x) * u32::from(result.plan.scale),
+        y: (result.plan.roi.y - result.plan.crop.y) * u32::from(result.plan.scale),
+        width: result.plan.roi.width * u32::from(result.plan.scale),
+        height: result.plan.roi.height * u32::from(result.plan.scale),
+    };
+    if result.plan.output_roi != expected_output {
+        return Err("la géométrie du résultat d’audition est invalide".into());
+    }
+
+    let evidence_root = cache_root
+        .join("auditions-v1")
+        .canonicalize()
+        .map_err(|error| format!("racine de preuve d’audition inaccessible : {error}"))?;
+    let workspace = Path::new(&result.audition_directory)
+        .canonicalize()
+        .map_err(|error| format!("preuve d’audition inaccessible : {error}"))?;
+    if workspace.parent() != Some(evidence_root.as_path())
+        || workspace.file_name().and_then(|value| value.to_str())
+            != Some(result.plan.plan_sha256.as_str())
+    {
+        return Err("la preuve d’audition sort du cache local autorisé".into());
+    }
+    let stored: AuditionResponse = read_json_file(&workspace.join("audition.json"), "audition")?;
+    if stored != result {
+        return Err("la réponse d’audition contredit sa preuve locale".into());
+    }
+    let crop = Path::new(&result.crop.path)
+        .canonicalize()
+        .map_err(|error| format!("crop d’audition inaccessible : {error}"))?;
+    if crop.parent() != Some(workspace.as_path())
+        || crop.file_name().and_then(|value| value.to_str()) != Some("crop.png")
+        || !is_sha256(&result.crop.crop_sha256)
+        || result.crop.crop_sha256 != sha256_file(&crop, "crop d’audition")?
+        || (result.crop.width, result.crop.height)
+            != (result.plan.crop.width, result.plan.crop.height)
+        || sips_image_dimensions(&crop)? != (result.crop.width, result.crop.height)
+    {
+        return Err("le crop d’audition ne correspond pas à sa preuve".into());
+    }
+
+    if !(2..=4).contains(&result.candidates.len())
+        || result.candidates.len() != request.candidates.len()
+        || result.plan.candidates.len() != request.candidates.len()
+    {
+        return Err("le résultat d’audition ne contient pas les candidats demandés".into());
+    }
+    let mut succeeded = 0_usize;
+    for (index, ((candidate, planned), requested)) in result
+        .candidates
+        .iter()
+        .zip(&result.plan.candidates)
+        .zip(&request.candidates)
+        .enumerate()
+    {
+        let expected_id = format!("candidate-{}", index + 1);
+        let (expected_model, _, _, _, _) = audition_profile(&requested.profile, &requested.domain)?;
+        if candidate.candidate_id != expected_id
+            || planned.candidate_id != expected_id
+            || candidate.label != requested.label
+            || planned.label != requested.label
+            || candidate.model_id != expected_model
+            || planned.model_id != expected_model
+            || planned.seed != Some(42)
+            || candidate.recipe_sha256 != planned.recipe_sha256
+            || candidate.treatment_sha256 != planned.treatment_sha256
+            || candidate.plan_sha256 != result.plan.plan_sha256
+            || !is_sha256(&candidate.recipe_sha256)
+            || !is_sha256(&candidate.treatment_sha256)
+        {
+            return Err("l’identité d’un candidat d’audition est invalide".into());
+        }
+        match candidate.status.as_str() {
+            "succeeded" => {
+                succeeded += 1;
+                let cache_key = candidate
+                    .cache_key
+                    .as_deref()
+                    .filter(|value| is_sha256(value))
+                    .ok_or_else(|| "clé de cache d’audition invalide".to_string())?;
+                let output = Path::new(
+                    candidate
+                        .output_path
+                        .as_deref()
+                        .ok_or_else(|| "sortie d’audition absente".to_string())?,
+                )
+                .canonicalize()
+                .map_err(|error| format!("sortie d’audition inaccessible : {error}"))?;
+                let candidate_root = output
+                    .parent()
+                    .ok_or_else(|| "dossier de sortie d’audition absent".to_string())?;
+                if output.file_name().and_then(|value| value.to_str()) != Some("output.png")
+                    || candidate_root.file_name().and_then(|value| value.to_str())
+                        != Some(cache_key)
+                    || !candidate_root.starts_with(&workspace)
+                    || candidate.output_width != Some(result.plan.output_roi.width)
+                    || candidate.output_height != Some(result.plan.output_roi.height)
+                    || sips_image_dimensions(&output)?
+                        != (result.plan.output_roi.width, result.plan.output_roi.height)
+                    || candidate.output_sha256.as_deref()
+                        != Some(sha256_file(&output, "sortie d’audition")?.as_str())
+                    || candidate.runtime.as_ref().is_none_or(|runtime| {
+                        runtime.runtime_id.is_empty()
+                            || runtime.provider.is_empty()
+                            || runtime.device.is_empty()
+                            || runtime.dtype.is_empty()
+                            || !is_sha256(&runtime.fingerprint_sha256)
+                    })
+                    || candidate.reproducibility_status.is_none()
+                    || candidate.error.is_some()
+                {
+                    return Err("la sortie d’un candidat d’audition est invalide".into());
+                }
+                let run_directory = Path::new(
+                    candidate
+                        .run_directory
+                        .as_deref()
+                        .ok_or_else(|| "preuve de candidat absente".to_string())?,
+                )
+                .canonicalize()
+                .map_err(|error| format!("preuve de candidat inaccessible : {error}"))?;
+                if !run_directory.starts_with(candidate_root) {
+                    return Err("la preuve d’un candidat sort du cache autorisé".into());
+                }
+            }
+            "failed"
+                if candidate.output_path.is_none()
+                    && candidate.output_sha256.is_none()
+                    && candidate.cache_key.is_none()
+                    && candidate.run_directory.is_none()
+                    && candidate.runtime.is_none()
+                    && candidate
+                        .error
+                        .as_ref()
+                        .is_some_and(|value| !value.is_empty()) => {}
+            _ => return Err("l’état d’un candidat d’audition est invalide".into()),
+        }
+    }
+    let expected_status = if succeeded == result.candidates.len() {
+        "succeeded"
+    } else if succeeded > 0 {
+        "partial"
+    } else {
+        "failed"
+    };
+    if result.status != expected_status {
+        return Err("le statut d’audition contredit ses candidats".into());
+    }
+    Ok(result)
+}
+
+fn run_audition_blocking(
+    request: AuditionRequest,
+    cache_root: PathBuf,
+    operation_id: String,
+    on_event: Channel<UpscaleProgressEvent>,
+    tasks: UpscaleTasks,
+    controller: DesktopController,
+    _task_guard: UpscaleTaskGuard,
+) -> Result<AuditionResponse, String> {
+    if !matches!(request.scale, 2 | 4) {
+        return Err("l’audition accepte uniquement 2× ou 4×".into());
+    }
+    if !(32..=1024).contains(&request.roi.width)
+        || !(32..=1024).contains(&request.roi.height)
+        || request
+            .context_pixels
+            .is_some_and(|value| !(16..=128).contains(&value))
+        || !(2..=4).contains(&request.candidates.len())
+    {
+        return Err("la zone ou le nombre de candidats d’audition est hors limites".into());
+    }
+    let profiles = request
+        .candidates
+        .iter()
+        .map(|candidate| candidate.profile.as_str())
+        .collect::<HashSet<_>>();
+    if profiles.len() != request.candidates.len() {
+        return Err("chaque candidat d’audition doit utiliser un profil distinct".into());
+    }
+    let labels = request
+        .candidates
+        .iter()
+        .map(|candidate| candidate.label.as_str())
+        .collect::<HashSet<_>>();
+    if labels.len() != request.candidates.len() {
+        return Err("chaque candidat d’audition doit porter un nom distinct".into());
+    }
+    let (source, _, _) = canonical_image(&request.input_path)?;
+    let (source_width, source_height) = sips_image_dimensions(&source)?;
+    let fits_dimensions = |width: u32, height: u32| {
+        request.roi.x.saturating_add(request.roi.width) <= width
+            && request.roi.y.saturating_add(request.roi.height) <= height
+    };
+    if !fits_dimensions(source_width, source_height)
+        && !fits_dimensions(source_height, source_width)
+    {
+        return Err("la zone d’audition dépasse l’image source".into());
+    }
+    let source_value = source
+        .to_str()
+        .ok_or_else(|| "chemin source non UTF-8".to_string())?;
+    let cache_value = cache_root
+        .to_str()
+        .ok_or_else(|| "chemin de cache non UTF-8".to_string())?;
+    let (interpreter, _) = resolve_runtime()?;
+    let needs_mflux = request
+        .candidates
+        .iter()
+        .any(|candidate| candidate.profile == "seedvr2-balanced");
+    let environment = if needs_mflux {
+        let runtime = probe_mflux_runtime(&interpreter)?;
+        let mut values = mflux_parent_environment(&runtime.interpreter);
+        values.push((
+            OsString::from("RASTER_UPSCALE_MFLUX_MODEL_PATH"),
+            runtime.model_root.as_os_str().to_owned(),
+        ));
+        values
+    } else {
+        Vec::new()
+    };
+    let mut arguments = vec![
+        "audition".into(),
+        "run".into(),
+        source_value.into(),
+        "--cache-root".into(),
+        cache_value.into(),
+        "--scale".into(),
+        request.scale.to_string(),
+        "--roi".into(),
+        format!(
+            "{},{},{},{}",
+            request.roi.x, request.roi.y, request.roi.width, request.roi.height
+        ),
+    ];
+    if let Some(context_pixels) = request.context_pixels {
+        arguments.push("--context-pixels".into());
+        arguments.push(context_pixels.to_string());
+    }
+    for (index, candidate) in request.candidates.iter().enumerate() {
+        if candidate.label.trim() != candidate.label
+            || candidate.label.is_empty()
+            || candidate.label.chars().count() > 40
+            || candidate.label.chars().any(char::is_control)
+        {
+            return Err("le nom d’un candidat d’audition est invalide".into());
+        }
+        let (model, intent, device, dtype, parameters) =
+            audition_profile(&candidate.profile, &candidate.domain)?;
+        let specification = serde_json::json!({
+            "candidate_id": format!("candidate-{}", index + 1),
+            "label": candidate.label,
+            "model_id": model,
+            "intent": intent,
+            "domain": candidate.domain,
+            "device": device,
+            "dtype": dtype,
+            "seed": 42,
+            "parameters": parameters,
+            "model_path": null
+        });
+        arguments.push("--candidate".into());
+        arguments.push(
+            serde_json::to_string(&specification)
+                .map_err(|error| format!("candidat d’audition invalide : {error}"))?,
+        );
+    }
+    arguments.extend(["--json".into(), "--progress".into(), "jsonl".into()]);
+    let output = run_python_streaming(
+        &controller,
+        &interpreter,
+        "audition.run",
+        &arguments,
+        &environment,
+        &operation_id,
+        on_event,
+        &tasks,
+    )?;
+    let envelope: MachineEnvelope<AuditionResponse> = parse_machine_envelope(&output)?;
+    if !matches!(envelope.status.as_str(), "succeeded" | "partial") {
+        let error = envelope
+            .error
+            .ok_or_else(|| "échec d’audition sans erreur structurée".to_string())?;
+        return Err(format!("{} : {}", error.code, error.message));
+    }
+    let result = envelope
+        .result
+        .ok_or_else(|| "résultat d’audition absent".to_string())?;
+    let valid_exit =
+        output.status.success() || (result.status == "failed" && output.status.code() == Some(1));
+    if !valid_exit {
+        return Err("le processus d’audition a renvoyé un état incohérent".into());
+    }
+    validate_audition_result(result, &request, &source, &cache_root)
+}
+
 fn run_upscale_blocking(
     request: UpscaleRequest,
     operation_id: String,
@@ -4172,6 +4749,46 @@ fn allow_batch_preview_assets(
         }
     }
     Ok(())
+}
+
+#[tauri::command]
+pub async fn run_audition(
+    request: AuditionRequest,
+    operation_id: String,
+    on_event: Channel<UpscaleProgressEvent>,
+    tasks: State<'_, UpscaleTasks>,
+    controller: State<'_, DesktopController>,
+    app: tauri::AppHandle,
+) -> Result<AuditionResponse, String> {
+    let cache_root = audition_cache_directory(
+        &app.path()
+            .app_cache_dir()
+            .map_err(|error| format!("cache macOS indisponible : {error}"))?,
+    )?;
+    let tasks = tasks.inner().clone();
+    let controller = controller.inner().clone();
+    let task_guard = tasks.reserve(&operation_id)?;
+    let response = tauri::async_runtime::spawn_blocking(move || {
+        run_audition_blocking(
+            request,
+            cache_root,
+            operation_id,
+            on_event,
+            tasks,
+            controller,
+            task_guard,
+        )
+    })
+    .await
+    .map_err(|error| format!("audition locale interrompue : {error}"))??;
+    for candidate in &response.candidates {
+        if let Some(path) = candidate.output_path.as_ref() {
+            app.asset_protocol_scope()
+                .allow_file(path)
+                .map_err(|error| format!("aperçu d’audition non autorisé : {error}"))?;
+        }
+    }
+    Ok(response)
 }
 
 #[tauri::command]
@@ -5902,6 +6519,143 @@ mod tests {
         );
 
         fs::remove_dir_all(output_root).unwrap();
+    }
+
+    fn lanczos_audition_request(source: &Path) -> AuditionRequest {
+        AuditionRequest {
+            input_path: source.display().to_string(),
+            scale: 2,
+            roi: AuditionPixelRect {
+                x: 0,
+                y: 0,
+                width: 32,
+                height: 32,
+            },
+            context_pixels: Some(16),
+            candidates: vec![
+                AuditionCandidateRequest {
+                    label: "Fidèle".into(),
+                    profile: "lanczos-faithful".into(),
+                    domain: "document-text".into(),
+                },
+                AuditionCandidateRequest {
+                    label: "Net".into(),
+                    profile: "lanczos-crisp".into(),
+                    domain: "document-text".into(),
+                },
+            ],
+        }
+    }
+
+    #[test]
+    #[cfg(target_os = "macos")]
+    fn executes_and_reuses_a_real_two_profile_local_audition() {
+        if !repo_root().join(".venv/bin/python").is_file() {
+            return;
+        }
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = env::temp_dir().join(format!("raster-upscale-audition-ui-{nonce}"));
+        fs::create_dir_all(&root).unwrap();
+        let source = root.join("source.png");
+        fs::copy(
+            repo_root().join(
+                "app/public/fixtures/evidence-root/benchmarks/macos-fixture/runs/\
+                 macos-text-01/artifacts/output-preview.png",
+            ),
+            &source,
+        )
+        .unwrap();
+        let cache = audition_cache_directory(&root).unwrap();
+
+        let tasks = UpscaleTasks::default();
+        let guard = tasks.reserve("test-audition-one").unwrap();
+        let first = run_audition_blocking(
+            lanczos_audition_request(&source),
+            cache.clone(),
+            "test-audition-one".into(),
+            Channel::new(|_| Ok(())),
+            tasks,
+            DesktopController::default(),
+            guard,
+        )
+        .unwrap();
+        assert_eq!(first.status, "succeeded");
+        assert_eq!(first.candidates.len(), 2);
+        assert!(first.candidates.iter().all(|candidate| {
+            candidate.status == "succeeded"
+                && !candidate.cache_hit
+                && candidate
+                    .output_path
+                    .as_ref()
+                    .is_some_and(|path| Path::new(path).is_file())
+        }));
+        assert_ne!(
+            first.candidates[0].output_sha256,
+            first.candidates[1].output_sha256
+        );
+
+        let tasks = UpscaleTasks::default();
+        let guard = tasks.reserve("test-audition-two").unwrap();
+        let second = run_audition_blocking(
+            lanczos_audition_request(&source),
+            cache,
+            "test-audition-two".into(),
+            Channel::new(|_| Ok(())),
+            tasks,
+            DesktopController::default(),
+            guard,
+        )
+        .unwrap();
+        assert_eq!(second.audition_id, first.audition_id);
+        assert!(second.crop_cache_hit);
+        assert!(
+            second
+                .candidates
+                .iter()
+                .all(|candidate| candidate.cache_hit)
+        );
+
+        let oriented = root.join("oriented.jpg");
+        let status = Command::new(repo_root().join(".venv/bin/python"))
+            .arg("-c")
+            .arg(
+                "from PIL import Image, ImageDraw; import sys; image = Image.new('RGB', (60, 80), (20, 30, 40)); draw = ImageDraw.Draw(image); draw.line((0, 79, 59, 0), fill=(240, 220, 190), width=3); exif = Image.Exif(); exif[274] = 6; image.save(sys.argv[1], exif=exif)",
+            )
+            .arg(&oriented)
+            .status()
+            .unwrap();
+        assert!(status.success());
+        let mut oriented_request = lanczos_audition_request(&oriented);
+        oriented_request.roi.x = 40;
+        oriented_request.roi.y = 10;
+        let tasks = UpscaleTasks::default();
+        let guard = tasks.reserve("test-audition-oriented").unwrap();
+        let oriented_result = run_audition_blocking(
+            oriented_request,
+            audition_cache_directory(&root).unwrap(),
+            "test-audition-oriented".into(),
+            Channel::new(|_| Ok(())),
+            tasks,
+            DesktopController::default(),
+            guard,
+        )
+        .unwrap();
+        assert_eq!(
+            (
+                oriented_result.plan.source_width,
+                oriented_result.plan.source_height
+            ),
+            (80, 60)
+        );
+        assert_eq!(
+            (oriented_result.plan.roi.x, oriented_result.plan.roi.y),
+            (40, 10)
+        );
+
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

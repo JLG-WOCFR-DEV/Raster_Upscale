@@ -6,7 +6,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from raster_upscale.audition.schema import AuditionRoiPlan
+from raster_upscale.audition.schema import AuditionResult, AuditionRoiPlan
 from raster_upscale.backends.schema import BackendCatalog, BackendProbeReport
 from raster_upscale.batch.schema import BatchRecord
 from raster_upscale.benchmark.schema import BenchmarkSessionRecord
@@ -56,6 +56,7 @@ _SCHEMA_BASE = "https://raster-upscale.local/schemas"
 def exported_json_schemas() -> dict[str, dict[str, Any]]:
     models: dict[str, type[BaseModel]] = {
         "audition-roi-plan-v1.schema.json": AuditionRoiPlan,
+        "audition-roi-result-v1.schema.json": AuditionResult,
         "backend-catalog-v1.schema.json": BackendCatalog,
         "backend-probe-report-v1.schema.json": BackendProbeReport,
         "run-record-v6.schema.json": RunRecord,

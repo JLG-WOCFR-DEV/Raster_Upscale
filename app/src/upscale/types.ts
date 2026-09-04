@@ -217,6 +217,78 @@ export interface UpscaleProgressEvent {
   message: string | null;
 }
 
+export type AuditionProfile = "lanczos-faithful" | "lanczos-crisp" | "seedvr2-balanced";
+
+export interface AuditionPixelRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface AuditionCandidateRequest {
+  label: string;
+  profile: AuditionProfile;
+  domain: UpscaleDomain;
+}
+
+export interface AuditionRequest {
+  inputPath: string;
+  scale: 2 | 4;
+  roi: AuditionPixelRect;
+  contextPixels?: number;
+  candidates: AuditionCandidateRequest[];
+}
+
+export interface AuditionRuntime {
+  runtimeId: string;
+  provider: string;
+  device: string;
+  dtype: string;
+  fingerprintSha256: string;
+}
+
+export interface AuditionCandidateResult {
+  candidateId: string;
+  label: string;
+  modelId: UpscaleEngineId;
+  recipeSha256: string;
+  treatmentSha256: string;
+  planSha256: string;
+  status: "succeeded" | "failed";
+  cacheHit: boolean;
+  cacheKey: string | null;
+  outputPath: string | null;
+  outputSha256: string | null;
+  outputWidth: number | null;
+  outputHeight: number | null;
+  runDirectory: string | null;
+  runtime: AuditionRuntime | null;
+  reproducibilityStatus: string | null;
+  durationMs: number;
+  error: string | null;
+}
+
+export interface AuditionResult {
+  schemaVersion: 1;
+  documentType: "audition-roi-result";
+  auditionId: string;
+  auditionDirectory: string;
+  status: "succeeded" | "partial" | "failed";
+  plan: {
+    scale: 2 | 4;
+    roi: AuditionPixelRect;
+    outputRoi: AuditionPixelRect;
+    contextPixels: number;
+    planSha256: string;
+  };
+  crop: { cropSha256: string };
+  cropCacheHit: boolean;
+  candidates: AuditionCandidateResult[];
+  durationMs: number;
+  warnings: string[];
+}
+
 export interface ImageSource {
   kind: "tauri" | "browser";
   image: PreparedImage;

@@ -158,11 +158,21 @@ correctifs d'expérience. AE8 et AE9 peuvent avancer en parallèle après stabil
   visible ; aucune métrique ou préférence présentée comme vérité globale.
 - **AE4.0 le 4 septembre 2026 :** le contrat [`audition-roi-plan-v1`](audition-roi.md) fige la
   zone en pixels source orientés, sa marge de contexte, le crop réellement calculé et la zone de
-  sortie exacte. Il refuse les doublons moteur-recette et produit une clé de cache seulement avec
-  l’identité du runtime résolu. Le service local normalise l’orientation, conserve alpha et ICC,
-  retire EXIF/GPS et écrit un crop PNG privé. L’orchestration, l’interface et la préparation du
-  gagnant restent ouvertes ; AE4 n’est donc pas `done`. Le gate local passe avec 557 tests Python
-  (2 skips autorisés, couverture 82,58 %), 40 tests Rust et 61 tests interface.
+  sortie exacte. Il refuse les traitements pixel identiques, même si leur domaine descriptif
+  diffère, et produit une clé de cache seulement avec l’identité du runtime résolu. Le service
+  local normalise l’orientation, conserve alpha et ICC,
+  retire EXIF/GPS et écrit un crop PNG privé.
+- **AE4.1 le 4 septembre 2026 :** `audition run`, le contrôleur desktop et le pont Tauri macOS
+  exécutent réellement deux à quatre traitements locaux, gardent les succès partiels, vérifient
+  chaque hash/chemin/runtime et réutilisent un cache privé borné. L’app expose `Tester une zone`,
+  un déplacement direct ou clavier en pixels source, les profils `Fidèle`, `Net` et `Photo IA`
+  si SeedVR2 est prêt, puis une comparaison `Ajuster`/vrai `1:1` avec glisser direct et
+  `Espace + glisser`. La roue d’activité, la progression et l’annulation sont bornées. Une vraie
+  intégration Rust a produit et réutilisé les deux sorties Lanczos distinctes. La préparation du
+  traitement choisi, l’anonymisation A/B/C/D et les vues original/wipe/différence restent ouvertes ;
+  AE4 n’est donc pas `done`. Le gate local passe avec 569 tests Python (2 skips autorisés,
+  couverture 82,60 %), 41 tests Rust et 65 tests interface. React Doctor ne relève aucun nouvel
+  avertissement dans les fichiers AE4.1 ; sa base globale courante est de 75/100.
 
 ### AE5 — Challenge Topaz reproductible
 

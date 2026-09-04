@@ -17,6 +17,7 @@ from raster_upscale.cli import app
 ROOT = Path(__file__).resolve().parents[1]
 GOLDEN = ROOT / "tests" / "golden"
 COMMANDS = (
+    "audition",
     "models",
     "recipe",
     "bundle",

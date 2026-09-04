@@ -1,0 +1,10 @@
+
+ Usage: raster-upscale audition [OPTIONS] COMMAND [ARGS]...
+
+┌─ Options ─┐
+│ --help          Show this message and exit. │
+└─┘
+┌─ Commands ─┐
+│ run  Compare 2–4 distinct local treatments on one bounded image region. │
+└─┘
+

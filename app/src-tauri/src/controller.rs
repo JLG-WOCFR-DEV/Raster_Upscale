@@ -327,7 +327,7 @@ impl DesktopController {
         operation_id: &str,
         mut on_event: impl FnMut(DesktopControllerExecutionEvent),
     ) -> Result<DesktopControllerOutput, String> {
-        if !matches!(command, "batch.run" | "models.fetch-asset") {
+        if !matches!(command, "audition.run" | "batch.run" | "models.fetch-asset") {
             return Err("commande d’exécution locale non autorisée".into());
         }
         self.probe(program, current_dir)?;

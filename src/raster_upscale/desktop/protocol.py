@@ -6,6 +6,12 @@ from typing import Annotated, Final, Literal, TypeAlias
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 
+from raster_upscale.audition.schema import (
+    MAX_AUDITION_ROI_EDGE,
+    MIN_AUDITION_ROI_EDGE,
+    AuditionExecutionCandidate,
+    PixelRect,
+)
 from raster_upscale.contracts.machine import ProgressEvent, StartedEvent
 
 DESKTOP_CONTROLLER_PROTOCOL: Final = "raster-upscale-desktop-controller"
@@ -74,6 +80,19 @@ _REQUIRED_OPTIONS: Final = frozenset(
         "--progress",
     }
 )
+_AUDITION_VALUE_OPTIONS: Final = frozenset(
+    {
+        "--cache-root",
+        "--scale",
+        "--roi",
+        "--candidate",
+        "--context-pixels",
+        "--progress",
+    }
+)
+_AUDITION_REQUIRED_OPTIONS: Final = frozenset(
+    {"--cache-root", "--scale", "--roi", "--candidate", "--json", "--progress"}
+)
 
 
 class StrictModel(BaseModel):
@@ -121,7 +140,7 @@ DESKTOP_CONTROLLER_COMMAND_ADAPTER: TypeAdapter[DesktopControllerCommand] = Type
 class DesktopExecutionRequest(StrictModel):
     schema_version: Literal[1] = DESKTOP_CONTROLLER_SCHEMA_VERSION
     operation_id: DesktopOperationId
-    command: Literal["batch.run", "models.fetch-asset"] = "batch.run"
+    command: Literal["audition.run", "batch.run", "models.fetch-asset"] = "batch.run"
     arguments: list[
         Annotated[str, Field(min_length=1, max_length=MAX_DESKTOP_EXECUTION_ARGUMENT_BYTES)]
     ] = Field(min_length=3, max_length=MAX_DESKTOP_EXECUTION_ARGUMENTS)
@@ -131,6 +150,8 @@ class DesktopExecutionRequest(StrictModel):
     def validate_execution_contract(self) -> DesktopExecutionRequest:
         if self.command == "models.fetch-asset":
             return self._validate_model_fetch_contract()
+        if self.command == "audition.run":
+            return self._validate_audition_contract()
 
         arguments = self.arguments
         if arguments[:2] != ["batch", "run"]:
@@ -235,6 +256,10 @@ class DesktopExecutionRequest(StrictModel):
             except ValueError as error:
                 raise ValueError("desktop execution seed must be an integer") from error
 
+        self._validate_environment_contract()
+        return self
+
+    def _validate_environment_contract(self) -> None:
         for key, value in self.environment.items():
             if len(value.encode("utf-8")) > MAX_DESKTOP_EXECUTION_ARGUMENT_BYTES:
                 raise ValueError(f"desktop execution environment value is too large: {key}")
@@ -243,6 +268,94 @@ class DesktopExecutionRequest(StrictModel):
                     raise ValueError(f"desktop execution environment path must be absolute: {key}")
             elif value != "1":
                 raise ValueError(f"desktop execution offline flag must equal 1: {key}")
+
+    def _validate_audition_contract(self) -> DesktopExecutionRequest:
+        arguments = self.arguments
+        if arguments[:2] != ["audition", "run"]:
+            raise ValueError("desktop audition arguments are not allowlisted")
+        if arguments[-3:] != ["--json", "--progress", "jsonl"]:
+            raise ValueError("desktop audition requires the machine output suffix")
+        if len(arguments) < 4 or arguments[2].startswith("--"):
+            raise ValueError("desktop audition requires one source image")
+        if not Path(arguments[2]).is_absolute():
+            raise ValueError("desktop audition source must be an absolute path")
+
+        values: dict[str, list[str]] = {}
+        flags: set[str] = set()
+        index = 3
+        while index < len(arguments):
+            option = arguments[index]
+            if option == "--json":
+                if option in flags:
+                    raise ValueError("desktop audition options must not be repeated")
+                flags.add(option)
+                index += 1
+                continue
+            if option not in _AUDITION_VALUE_OPTIONS:
+                raise ValueError(f"desktop audition option is not allowlisted: {option}")
+            if index + 1 >= len(arguments) or arguments[index + 1].startswith("--"):
+                raise ValueError(f"desktop audition option requires a value: {option}")
+            if option != "--candidate" and option in values:
+                raise ValueError("desktop audition options must not be repeated")
+            values.setdefault(option, []).append(arguments[index + 1])
+            flags.add(option)
+            index += 2
+
+        missing = sorted(_AUDITION_REQUIRED_OPTIONS - flags)
+        if missing:
+            raise ValueError(f"desktop audition options are missing: {', '.join(missing)}")
+        if values["--progress"] != ["jsonl"]:
+            raise ValueError("desktop audition progress must use JSONL")
+        if values["--scale"] not in (["2"], ["4"]):
+            raise ValueError("desktop audition scale must be 2 or 4")
+        if not Path(values["--cache-root"][0]).is_absolute():
+            raise ValueError("desktop audition cache root must be an absolute path")
+
+        try:
+            roi_values = [int(value) for value in values["--roi"][0].split(",")]
+        except ValueError as error:
+            raise ValueError("desktop audition ROI must contain integers") from error
+        if len(roi_values) != 4:
+            raise ValueError("desktop audition ROI must contain X,Y,WIDTH,HEIGHT")
+        rectangle = PixelRect(
+            x=roi_values[0],
+            y=roi_values[1],
+            width=roi_values[2],
+            height=roi_values[3],
+        )
+        if not (
+            MIN_AUDITION_ROI_EDGE <= rectangle.width <= MAX_AUDITION_ROI_EDGE
+            and MIN_AUDITION_ROI_EDGE <= rectangle.height <= MAX_AUDITION_ROI_EDGE
+        ):
+            raise ValueError("desktop audition ROI edges must be between 32 and 1024 pixels")
+        if "--context-pixels" in values:
+            try:
+                context_pixels = int(values["--context-pixels"][0])
+            except ValueError as error:
+                raise ValueError("desktop audition context must be an integer") from error
+            if not 16 <= context_pixels <= 128:
+                raise ValueError("desktop audition context must be between 16 and 128 pixels")
+
+        candidate_values = values["--candidate"]
+        if not 2 <= len(candidate_values) <= 4:
+            raise ValueError("desktop audition requires between 2 and 4 candidates")
+        candidates = [
+            AuditionExecutionCandidate.model_validate_json(value) for value in candidate_values
+        ]
+        if [candidate.candidate_id for candidate in candidates] != [
+            f"candidate-{index}" for index in range(1, len(candidates) + 1)
+        ]:
+            raise ValueError("desktop audition candidate identifiers must be ordered")
+        for candidate in candidates:
+            if candidate.model_id not in {"lanczos", "mflux-seedvr2-3b"}:
+                raise ValueError("desktop audition model is not allowlisted")
+            if candidate.device not in {"cpu", "mlx"}:
+                raise ValueError("desktop audition device is not allowlisted")
+            if candidate.dtype not in {"uint8", "fp16", "fp16-q8"}:
+                raise ValueError("desktop audition dtype is not allowlisted")
+            if candidate.model_path is not None and not candidate.model_path.is_absolute():
+                raise ValueError("desktop audition model path must be absolute")
+        self._validate_environment_contract()
         return self
 
     def _validate_model_fetch_contract(self) -> DesktopExecutionRequest:

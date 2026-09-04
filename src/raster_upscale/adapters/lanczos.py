@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from PIL import Image
+from PIL import Image, ImageFilter
 
 from raster_upscale.adapters.base import (
     AdapterResult,
@@ -41,13 +41,17 @@ class LanczosAdapter(ModelAdapter):
         del loaded_model, manifest, runtime
         with Image.open(request.input_path) as source:
             source.load()
-            if source.mode not in {"L", "LA", "RGB", "RGBA"}:
-                source = source.convert("RGBA" if "A" in source.getbands() else "RGB")
-            output = source.resize(
+            working: Image.Image = source
+            if working.mode not in {"L", "LA", "RGB", "RGBA"}:
+                working = working.convert("RGBA" if "A" in working.getbands() else "RGB")
+            output = working.resize(
                 (request.geometry.target_width, request.geometry.target_height),
                 resample=Image.Resampling.LANCZOS,
                 reducing_gap=request.parameters.get("reducing_gap", 3.0),
             )
+            sharpening = request.parameters.get("sharpening", 0.0)
+            if sharpening > 0:
+                output = _apply_bounded_sharpening(output, sharpening)
             save_with_source_metadata(output, request.input_path, request.output_path)
 
         return AdapterResult(
@@ -59,3 +63,18 @@ class LanczosAdapter(ModelAdapter):
                 "EXIF is recorded from the source but not reconstructed on resized output.",
             ),
         )
+
+
+def _apply_bounded_sharpening(image: Image.Image, amount: float) -> Image.Image:
+    alpha = image.getchannel("A") if "A" in image.getbands() else None
+    color = image.convert("L" if image.mode == "LA" else "RGB") if alpha else image
+    sharpened = color.filter(
+        ImageFilter.UnsharpMask(
+            radius=1.0,
+            percent=max(1, round(amount * 150)),
+            threshold=2,
+        )
+    )
+    if alpha is not None:
+        sharpened.putalpha(alpha)
+    return sharpened

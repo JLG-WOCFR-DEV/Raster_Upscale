@@ -12,10 +12,14 @@ from raster_upscale.audition import (
     AuditionRuntimeIdentity,
     PixelRect,
     audition_cache_key,
+    audition_candidate_from_recipe,
+    audition_treatment_sha256,
     build_audition_roi_plan,
     prepare_audition_crop,
 )
 from raster_upscale.image.io import inspect_image, sha256_file
+from raster_upscale.recipes.repository import resolve_recipe
+from raster_upscale.recipes.schema import RecipeDomain, UpscaleIntent
 
 
 def _candidate(index: int, *, model_id: str | None = None) -> AuditionCandidate:
@@ -24,6 +28,7 @@ def _candidate(index: int, *, model_id: str | None = None) -> AuditionCandidate:
         label=chr(64 + index),
         model_id=model_id or f"engine-{index}",
         recipe_sha256=f"{index:x}" * 64,
+        treatment_sha256=f"{index + 4:x}" * 64,
     )
 
 
@@ -74,13 +79,57 @@ def test_rejects_unbounded_or_out_of_source_rois(roi: PixelRect) -> None:
         _plan(roi=roi)
 
 
-def test_rejects_duplicate_candidate_recipe_identity() -> None:
+def test_rejects_duplicate_pixel_treatments_even_if_recipe_labels_differ() -> None:
     first = _candidate(1)
     duplicate = _candidate(2, model_id=first.model_id)
-    duplicate = duplicate.model_copy(update={"recipe_sha256": first.recipe_sha256})
+    duplicate = duplicate.model_copy(update={"treatment_sha256": first.treatment_sha256})
 
-    with pytest.raises(ValidationError, match="distinct engine recipes"):
+    with pytest.raises(ValidationError, match="distinct pixel treatments"):
         _plan(candidates=[first, duplicate])
+
+
+def test_treatment_identity_ignores_a_domain_label_that_does_not_change_pixels() -> None:
+    photo = resolve_recipe(
+        model_id="lanczos",
+        intent=UpscaleIntent.FAITHFUL,
+        domain=RecipeDomain.PHOTO,
+        parameters={},
+    )
+    document = resolve_recipe(
+        model_id="lanczos",
+        intent=UpscaleIntent.FAITHFUL,
+        domain=RecipeDomain.DOCUMENT_TEXT,
+        parameters={},
+    )
+
+    assert photo.recipe_hash != document.recipe_hash
+    assert audition_treatment_sha256(photo) == audition_treatment_sha256(document)
+    candidate = audition_candidate_from_recipe(candidate_id="candidate-1", label="A", recipe=photo)
+    assert candidate.model_id == "lanczos"
+    assert candidate.recipe_sha256 == photo.recipe_hash
+    assert candidate.treatment_sha256 == audition_treatment_sha256(photo)
+
+    restore = resolve_recipe(
+        model_id="lanczos",
+        intent=UpscaleIntent.RESTORE,
+        domain=RecipeDomain.PHOTO,
+        parameters={},
+    )
+    assert restore.recipe_hash != photo.recipe_hash
+    assert audition_treatment_sha256(restore) == audition_treatment_sha256(photo)
+
+
+def test_treatment_identity_includes_the_pixel_affecting_seed() -> None:
+    recipe = resolve_recipe(
+        model_id="lanczos",
+        intent=UpscaleIntent.FAITHFUL,
+        domain=RecipeDomain.PHOTO,
+        parameters={},
+    )
+
+    assert audition_treatment_sha256(recipe, seed=41) != audition_treatment_sha256(
+        recipe, seed=42
+    )
 
 
 def test_plan_digest_and_output_mapping_fail_closed() -> None:
@@ -112,9 +161,7 @@ def test_output_cache_key_depends_on_recipe_engine_runtime_source_and_roi() -> N
         "candidate-1",
         runtime.model_copy(update={"fingerprint_sha256": "e" * 64}),
     )
-    assert baseline != audition_cache_key(
-        _plan(source_sha256="b" * 64), "candidate-1", runtime
-    )
+    assert baseline != audition_cache_key(_plan(source_sha256="b" * 64), "candidate-1", runtime)
     assert baseline != audition_cache_key(
         _plan(roi=PixelRect(x=401, y=300, width=512, height=256)),
         "candidate-1",
