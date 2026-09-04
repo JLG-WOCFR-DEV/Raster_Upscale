@@ -706,17 +706,19 @@ Counts: done 41, partial 15, open 4, deferred 0.
 - safe output EXIF reconstruction;
 - larger human studies with confidence intervals;
 - OSEDiff only after the existing candidates are measured;
-- write-enabled Tauri product flows (Python sidecar, jobs, models, recipes and exports).
+- qualification produit des nouveaux lots post-U6 : réparation runtime, vrai 1:1, audition ROI,
+  moteur Mac fidèle/restauration, livraison professionnelle et port Linux.
 
 ## Next engineering slice
 
-Use `docs/NEXT_GOAL_LUNA_SOL.md` for the next `/goal`:
+Use `docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md` for the next product goals:
 
-1. copy `exports/rtx-4080-transfer-v1/` to the Mac; it is intentionally outside Git and is
-   not present in this checkout as of 20 August 2026;
-2. verify both ZIPs locally on this Mac and retain the verification receipt;
-3. vote the blind full/tiled package before any answer key exists on that machine;
-4. only then inspect seams / compare CUDA and MLX **outputs** on `technical-seams`, while
-   keeping RTX and Mac performance profiles separate;
-5. keep PiSA and all write-enabled product flows behind their recorded licence/architecture gates;
-   U0 stays strictly read-only.
+1. AE0 baseline and roadmap reconciliation is done without changing hardware evidence;
+2. AE1 makes every local-runtime operation bounded, repairable and retryable;
+3. AE2 simplifies the macOS path and groups the evidence views into a Library;
+4. AE3 implements a true 1:1 inspector before adding visible AI breadth;
+5. AE5 may prepare the reproducible Topaz challenge in parallel, but no comparative claim is
+   allowed before imported outputs and blind evaluation.
+
+The Windows/RTX transfer history remains in `docs/NEXT_GOAL_LUNA_SOL.md`; Mac and RTX performance
+profiles are never merged.

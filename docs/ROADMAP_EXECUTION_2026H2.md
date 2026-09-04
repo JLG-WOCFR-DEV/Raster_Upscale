@@ -1,5 +1,9 @@
 # Plan d'exécution H2 2026 — handoff agent (Grok 4.6 / Codex)
 
+> **Plan historique au 4 septembre 2026.** Les paquets R1–R18 restent utiles pour leur
+> traçabilité scientifique et leurs runbooks, mais le prochain travail produit est ordonné par
+> [`ROADMAP_AI_EFFORT_MACOS_LINUX.md`](ROADMAP_AI_EFFORT_MACOS_LINUX.md).
+
 Rédigé le 13 août 2026. Ce document est le **delta d'exécution** issu de la revue critique de
 [`ROADMAP_TERRA_LUNA.md`](ROADMAP_TERRA_LUNA.md) menée le même jour. Il ne remplace ni la roadmap
 ni [`STATUS.md`](../STATUS.md) : il découpe les 90 prochains jours en paquets de travail

@@ -1,15 +1,20 @@
 # Roadmap
 
+Le plan d'exécution actif post-U6, avec affectation par IA (`LUNA` / `SOL`), effort de
+raisonnement, charge, dépendances et critères de sortie, est disponible dans
+[`docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md`](docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md).
+Il ordonne la suite macOS puis Linux à partir du 4 septembre 2026.
+
 La roadmap normative historique, avec affectation `Terra` / `Luna`, effort de raisonnement,
 charge de réalisation et gates produit, est disponible dans
 [`docs/ROADMAP_TERRA_LUNA.md`](docs/ROADMAP_TERRA_LUNA.md).
-Les prochaines exécutions utilisent uniquement `LUNA` / `SOL`, avec effort explicite, dans
+L'ancien handoff Windows/RTX reste archivé dans
 [`docs/NEXT_GOAL_LUNA_SOL.md`](docs/NEXT_GOAL_LUNA_SOL.md). Les anciennes étiquettes restent
-inchangées pour conserver la traçabilité des lots déjà définis.
+inchangées pour conserver la traçabilité des lots déjà définis et exécutés.
 Les décisions de portefeuille sont justifiées par l'[état de l'art open source,
 scientifique et commercial au 9 août 2026](docs/STATE_OF_THE_ART_2026.md).
 
-Le plan d'exécution daté des 90 prochains jours, découpé en paquets autoporteurs pour un
+Le plan historique H2 daté du 13 août, découpé en paquets autoporteurs pour un
 agent de reprise (Grok 4.6, Codex ou équivalent), avec faits externes vérifiés, runbooks,
 définitions de done et amendements soumis au propriétaire, est dans
 [`docs/ROADMAP_EXECUTION_2026H2.md`](docs/ROADMAP_EXECUTION_2026H2.md) (13 août 2026).
