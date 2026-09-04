@@ -7,6 +7,8 @@ import type {
   AuditionRequest,
   AuditionResult,
   CommercialChallengeExport,
+  CommercialChallengeImport,
+  CommercialChallengeImportRequest,
   PreparedImage,
   RuntimeProbe,
   SupportDiagnosticExport,
@@ -200,6 +202,12 @@ export async function exportCommercialChallenge(): Promise<CommercialChallengeEx
 
 export async function revealCommercialChallenge(path: string): Promise<void> {
   await invoke("reveal_commercial_challenge", { path });
+}
+
+export async function importCommercialChallenge(
+  request: CommercialChallengeImportRequest,
+): Promise<CommercialChallengeImport | null> {
+  return invoke<CommercialChallengeImport | null>("import_commercial_challenge", { ...request });
 }
 
 export async function prepareComparisonPreviews(paths: string[]): Promise<ComparisonPreview[]> {

@@ -14,6 +14,7 @@ import { useId, useState } from "react";
 
 import { ActivitySpinner } from "../ActivitySpinner";
 import { tokens } from "../tokens.stylex";
+import { CommercialChallengeImport } from "./CommercialChallengeImport";
 import { revealCommercialChallenge } from "./io";
 import {
   type CommercialChallengeExportState,
@@ -330,6 +331,8 @@ export function CommercialChallengeExport({
             ? (disabledReason ?? "Export local indisponible pour le moment.")
             : "La feuille macOS choisit le dossier parent. Un nom numéroté évite tout écrasement."}
         </p>
+
+        <CommercialChallengeImport enabled={enabled} />
       </div>
     </details>
   );

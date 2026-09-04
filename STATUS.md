@@ -74,6 +74,15 @@
   restoration. AE4 is done. The full local gate passes with 570 Python tests (2 allowed skips,
   82.55% coverage), 42 Rust tests and 65 frontend tests; all 16 Playwright paths pass. React Doctor
   reports no warning in the modified audition files; its whole-app baseline remains 75/100.
+  AE5.0 is now in progress under Astra: the macOS Lab panel captures the commercial application,
+  exact version/model/preset, local-or-cloud execution and declared output color space before a
+  Finder-selected challenge is imported. Core and Tauri both verify the challenge/corpus identity,
+  all eight unambiguous output geometries and a private `commercial-import-v1` receipt containing
+  per-output SHA-256, dimensions, bit depth and detected ICC hash. No Topaz output or human vote has
+  been fabricated; real imported results, vote preregistration and three evaluators remain open.
+  The full local gate passes with 574 Python tests (2 allowed skips, 82.57% coverage), 42 Rust
+  tests and 65 frontend tests; all 16 Playwright paths pass. React Doctor reports no warning in
+  the new commercial-import component; its whole-app baseline remains 75/100.
 
 ### Application service boundary
 
@@ -669,9 +678,9 @@ this file or `docs/ROADMAP_TERRA_LUNA.md`. Week-1 hygiene started in this sessio
 ## Roadmap item status
 
 <!-- roadmap-state:start -->
-Source: `docs/roadmap-state.yaml` (updated 2026-08-30).
+Source: `docs/roadmap-state.yaml` (updated 2026-09-04).
 This table is generated. Edit the YAML, then run `python scripts/generate_roadmap_state.py`.
-Counts: done 41, partial 15, open 4, deferred 0.
+Counts: done 41, partial 16, open 3, deferred 0.
 
 
 | ID | Status | Date | Note |
@@ -728,7 +737,7 @@ Counts: done 41, partial 15, open 4, deferred 0.
 | S8 | `partial` | 2026-08-13 | Real EN/FR scale-gate holds. Synthetic text-ui ×4 agrees Seed; ×2 mid/severe n=1 disagrees. Digits unstable at ×4. |
 | S9 | `open` | 2026-08-13 | Face proxies exist; not a portrait gate. |
 | S10 | `partial` | 2026-08-18 | RTX 4080 Real-PLKSR p50/p95 published from machine-summary.json on 160x120 smoke cases, n=5, git_dirty. No quality floor, energy or Pareto. |
-| S11 | `open` | 2026-08-13 | Commercial-challenge export exists; no imported Topaz session. |
+| S11 | `partial` | 2026-09-04 | Challenge-v2 export plus strict macOS/CLI import receipts exist. No real imported Topaz session, preregistered blind votes or three-rater report. |
 | S12 | `open` | 2026-08-13 | Shortlist recalculated at shootout open. No generative product add. |
 | U1 | `done` | 2026-08-30 | The macOS app owns a persistent Python control plane with strict bounded v1 handshake, execution, pause, cancel and shutdown contracts. Rust replaces and re-handshakes a crashed generation while exposing no process secrets. The architecture-specific PyInstaller sidecar accepts only the fixed core CLI and controller module shapes, is resolved next to the packaged app before development runtimes, and passes a frozen-controller Lanczos execution smoke. Core catalog/model actions use the same bundled runtime without embedding PyTorch; the optional MLX research worker remains external. |
 | U2 | `done` | 2026-08-29 | The macOS shell runs local 2x/4x Lanczos and optional experimental MLX with explicit content profiles, resolved engine/recipe visibility, durable recipe domain, explicit destination, progress, cancel and reduced-motion-aware activity feedback. Runtime probing is shared and bounded; the local diagnostic exposes Python, unified memory and per-engine status with retry. A skippable first-run guide and a keyboard-accessible, locally persisted Simple/Lab depth shared by upscale and queue complete the surface. |
@@ -764,8 +773,9 @@ Use `docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md` for the next product goals:
    synchronized or independent navigation;
 5. AE4 is done: exact ROI audition, blind comparison, original/wipe/difference views and explicit
    full-treatment preparation are complete without silent execution;
-6. AE5 is next: prepare and replay the reproducible Topaz challenge, but no comparative claim is
-   allowed before imported outputs and blind evaluation.
+6. AE5 is in progress: strict macOS import and replay receipts are implemented; real Topaz outputs,
+   preregistered blind evaluation and three independent evaluators remain mandatory before any
+   comparative claim.
 
 The Windows/RTX transfer history remains in `docs/NEXT_GOAL_LUNA_SOL.md`; Mac and RTX performance
 profiles are never merged.

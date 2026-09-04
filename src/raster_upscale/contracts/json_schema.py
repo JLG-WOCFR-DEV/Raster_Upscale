@@ -9,6 +9,10 @@ from pydantic import BaseModel
 from raster_upscale.audition.schema import AuditionResult, AuditionRoiPlan
 from raster_upscale.backends.schema import BackendCatalog, BackendProbeReport
 from raster_upscale.batch.schema import BatchRecord
+from raster_upscale.benchmark.import_session import (
+    CommercialChallengeDocument,
+    CommercialImportReceipt,
+)
 from raster_upscale.benchmark.schema import BenchmarkSessionRecord
 from raster_upscale.bundles.schema import EvidenceBundleManifest
 from raster_upscale.color.schema import (
@@ -61,6 +65,8 @@ def exported_json_schemas() -> dict[str, dict[str, Any]]:
         "backend-probe-report-v1.schema.json": BackendProbeReport,
         "run-record-v6.schema.json": RunRecord,
         "benchmark-session-v6.schema.json": BenchmarkSessionRecord,
+        "commercial-challenge-v2.schema.json": CommercialChallengeDocument,
+        "commercial-import-v1.schema.json": CommercialImportReceipt,
         "source-identity-v1.schema.json": SourceIdentityRecord,
         "hardware-receipt-v1.schema.json": HardwareReceiptRecord,
         "performance-measurement-v1.schema.json": PerformanceMeasurementRecord,

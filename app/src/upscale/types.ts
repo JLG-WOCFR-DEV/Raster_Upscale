@@ -46,6 +46,33 @@ export interface CommercialChallengeExport {
   conflictAction: "use" | "rename";
 }
 
+export type CommercialExecutionMode = "local" | "cloud";
+
+export interface CommercialChallengeImportRequest {
+  application: string;
+  applicationVersion: string;
+  modelName: string;
+  preset: string;
+  executionMode: CommercialExecutionMode;
+  outputColorSpace: string;
+}
+
+export interface CommercialChallengeImport {
+  sessionId: string;
+  sessionPath: string;
+  folderName: string;
+  modelId: string;
+  challengeId: string;
+  application: string;
+  applicationVersion: string;
+  modelName: string;
+  preset: string;
+  executionMode: CommercialExecutionMode;
+  outputColorSpace: string;
+  caseCount: number;
+  receiptPath: string;
+}
+
 export type UpscaleEngineId = "lanczos" | "mflux-seedvr2-3b";
 export type UpscaleIntent = "faithful" | "restore" | "creative-experimental";
 export type UpscaleTreatmentProfile = "lanczos-faithful" | "lanczos-crisp" | "seedvr2-balanced";

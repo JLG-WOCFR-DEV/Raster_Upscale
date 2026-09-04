@@ -8,7 +8,7 @@ dans le **même lab** que SeedVR2 et Lanczos — sans claims marketing.
 ```text
 1. mode Lab → Challenge externe  → dossier portable inputs/ + protocol/
 2. Upscale dans l'app (Topaz…)   → outputs/{case_id}.png
-3. import-session                → session external-*
+3. import-challenge             → session external-* + reçu vérifié
 4. judge run + evaluation create → scoreboard multi-moteurs
 ```
 
@@ -53,15 +53,28 @@ Pour chaque fichier dans `inputs/` :
 3. Sauver dans `outputs/` sous **`{case_id}.png`**  
    (aussi accepté : `{case_id}_4x.png`, `{case_id}-output.png`).
 
-### 3) Import session
+### 3) Import strict du challenge
+
+Dans l’app macOS, rester en mode **Lab**, ouvrir **Challenge externe**, puis remplir la section
+**Reprendre les résultats dans le Lab**. Les six champs sont obligatoires : application, version,
+modèle, preset/réglages, calcul local ou cloud et espace couleur de sortie. Le sélecteur Finder
+choisit ensuite le dossier racine du challenge complété.
+
+L’app refuse un challenge ou corpus altéré, une sortie manquante/ambiguë et toute géométrie qui ne
+correspond pas au cas. La session locale contient un reçu `commercial-import-v1` avec les SHA-256,
+dimensions, profondeur et profil ICC détecté de chaque sortie.
+
+Équivalent CLI strict :
 
 ```bash
-raster-upscale import-session \
-  --corpus exports/commercial-challenge/protocol/corpus.json \
-  --results exports/commercial-challenge/outputs \
-  --label "Topaz Photo AI · Standard vX" \
+raster-upscale import-challenge \
+  --challenge exports/commercial-challenge \
   --application "Topaz Photo AI" \
   --application-version "X.Y" \
+  --model-name "Standard" \
+  --preset "Recover v2 · réglages exacts" \
+  --execution-mode local \
+  --output-color-space "sRGB IEC61966-2.1" \
   --output-root benchmarks/external-topaz
 ```
 
@@ -105,6 +118,7 @@ Voir aussi `docs/competitive-landscape.md`.
 | Commande | Rôle |
 |----------|------|
 | `raster-upscale export commercial-challenge` | Inputs pour l'app tierce |
-| `raster-upscale import-session` | Dossier de sorties → session lab |
+| `raster-upscale import-challenge` | Challenge complet → session lab + reçu rejouable |
+| `raster-upscale import-session` | Import générique non strict d’un dossier de sorties |
 | `raster-upscale import-result` | Une seule image |
 | `raster-upscale export nvidia` | Pack RTX Real-PLKSR |

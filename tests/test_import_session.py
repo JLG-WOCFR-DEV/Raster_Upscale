@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+import json
+import shutil
 from pathlib import Path
 
 from PIL import Image
 
 from raster_upscale.benchmark.import_session import (
     CommercialChallengeDocument,
+    CommercialImportMetadata,
     export_commercial_challenge,
     find_result_for_case,
+    import_commercial_challenge,
     import_external_session,
 )
 from raster_upscale.benchmark.schema import CaseBenchmarkStatus
@@ -117,3 +121,110 @@ def test_export_commercial_challenge_rejects_unknown_cases(tmp_path: Path) -> No
         assert "Unknown corpus case ids" in str(exc)
     else:
         raise AssertionError("unknown challenge case should fail")
+
+
+def test_import_commercial_challenge_writes_a_replay_receipt(tmp_path: Path) -> None:
+    smoke, manifest = generate_smoke_corpus(
+        tmp_path / "smoke", cases_per_family=1, include_technical=False, overwrite=True
+    )
+    case = smoke.cases[0]
+    challenge = export_commercial_challenge(
+        corpus_manifest=manifest,
+        output_directory=tmp_path / "challenge",
+        case_ids=[case.id],
+    )
+    shutil.copy2(case.resolve_reference(manifest), challenge / "outputs" / f"{case.id}.png")
+
+    metadata = CommercialImportMetadata(
+        application="Topaz Gigapixel",
+        application_version="9.0.1",
+        model_name="Standard",
+        preset="Recover v2 · detail 12",
+        execution_mode="local",
+        output_color_space="sRGB IEC61966-2.1",
+        parameters={"minor_denoise": 4},
+    )
+    session, session_dir, receipt = import_commercial_challenge(
+        challenge_directory=challenge,
+        output_root=tmp_path / "benchmarks",
+        metadata=metadata,
+    )
+
+    assert receipt.challenge_id
+    assert receipt.metadata.execution_mode == "local"
+    assert receipt.outputs[0].case_id == case.id
+    assert receipt.outputs[0].width == case.reference_width
+    assert receipt.outputs[0].height == case.reference_height
+    assert session.parameters["commercial_preset"] == "Recover v2 · detail 12"
+    assert session.model_session["commercial_execution_mode"] == "local"
+    receipt_path = session_dir / "commercial-import-v1.json"
+    assert receipt_path.is_file()
+    serialized = json.loads(receipt_path.read_text(encoding="utf-8"))
+    assert serialized["outputs"][0]["sha256"] == receipt.outputs[0].sha256
+    assert session.artifacts["commercial_import_receipt"] == receipt_path.name
+
+
+def test_import_commercial_challenge_rejects_wrong_output_geometry(tmp_path: Path) -> None:
+    smoke, manifest = generate_smoke_corpus(
+        tmp_path / "smoke", cases_per_family=1, include_technical=False, overwrite=True
+    )
+    case = smoke.cases[0]
+    challenge = export_commercial_challenge(
+        corpus_manifest=manifest,
+        output_directory=tmp_path / "challenge",
+        case_ids=[case.id],
+    )
+    Image.new("RGB", (17, 19)).save(challenge / "outputs" / f"{case.id}.png")
+
+    metadata = CommercialImportMetadata(
+        application="Topaz Gigapixel",
+        application_version="9.0.1",
+        model_name="Standard",
+        preset="Default",
+        execution_mode="cloud",
+        output_color_space="Display P3",
+    )
+    try:
+        import_commercial_challenge(
+            challenge_directory=challenge,
+            output_root=tmp_path / "benchmarks",
+            metadata=metadata,
+        )
+    except ValueError as exc:
+        assert "geometry mismatch" in str(exc)
+    else:
+        raise AssertionError("a commercial output with wrong geometry should fail")
+
+
+def test_import_commercial_challenge_rejects_ambiguous_outputs(tmp_path: Path) -> None:
+    smoke, manifest = generate_smoke_corpus(
+        tmp_path / "smoke", cases_per_family=1, include_technical=False, overwrite=True
+    )
+    case = smoke.cases[0]
+    challenge = export_commercial_challenge(
+        corpus_manifest=manifest,
+        output_directory=tmp_path / "challenge",
+        case_ids=[case.id],
+    )
+    reference = case.resolve_reference(manifest)
+    shutil.copy2(reference, challenge / "outputs" / f"{case.id}.png")
+    shutil.copy2(reference, challenge / "outputs" / f"{case.id}-output.png")
+    metadata = CommercialImportMetadata(
+        application="Topaz Gigapixel",
+        application_version="9.0.1",
+        model_name="Standard",
+        preset="Default",
+        execution_mode="local",
+        output_color_space="sRGB",
+    )
+
+    try:
+        import_commercial_challenge(
+            challenge_directory=challenge,
+            output_root=tmp_path / "benchmarks",
+            metadata=metadata,
+        )
+    except ValueError as exc:
+        assert "ambiguous commercial outputs" in str(exc)
+    else:
+        raise AssertionError("ambiguous commercial outputs should fail closed")

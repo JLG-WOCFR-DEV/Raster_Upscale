@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal, cast
 
 import typer
 
@@ -348,6 +348,95 @@ def import_session_cmd(
     typer.echo(f"Failed:    {fail}")
     typer.echo(f"Model id:  {session.model_id}")
     typer.echo("Next: raster-upscale judge run --session THIS --session LAB_SESSION --lpips --ocr")
+
+
+@app.command("import-challenge")
+def import_challenge_cmd(
+    challenge: Path = typer.Option(
+        ...,
+        "--challenge",
+        exists=True,
+        file_okay=False,
+        dir_okay=True,
+        help="Commercial challenge directory containing challenge.json and outputs/",
+    ),
+    application: str = typer.Option(..., "--application"),
+    application_version: str = typer.Option(..., "--application-version"),
+    model_name: str = typer.Option(..., "--model-name"),
+    preset: str = typer.Option(..., "--preset"),
+    execution_mode: str = typer.Option(
+        ...,
+        "--execution-mode",
+        help="Where inference ran: local or cloud",
+    ),
+    output_color_space: str = typer.Option(
+        ...,
+        "--output-color-space",
+        help="Declared output color space, e.g. sRGB IEC61966-2.1",
+    ),
+    output_root: Path = typer.Option(
+        Path("benchmarks/external-imports"),
+        "--output-root",
+        "-o",
+    ),
+    param: list[str] | None = typer.Option(None, "--param"),
+    as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
+) -> None:
+    """Validate and import a complete commercial challenge with a replay receipt."""
+    from raster_upscale.benchmark.import_session import (
+        CommercialImportMetadata,
+        import_commercial_challenge,
+    )
+
+    try:
+        metadata = CommercialImportMetadata(
+            application=application,
+            application_version=application_version,
+            model_name=model_name,
+            preset=preset,
+            execution_mode=cast(Literal["local", "cloud"], execution_mode),
+            output_color_space=output_color_space,
+            parameters=_parse_parameters(param or []),
+        )
+        session, session_dir, receipt = import_commercial_challenge(
+            challenge_directory=challenge,
+            output_root=output_root,
+            metadata=metadata,
+        )
+    except (OSError, ValueError, RuntimeError) as exc:
+        _exit_with_error(
+            as_json=as_json,
+            command="import-challenge",
+            code="challenge.import",
+            message=str(exc),
+            exit_code=2,
+        )
+    succeeded = sum(
+        1 for result in session.results if result.status is CaseBenchmarkStatus.SUCCEEDED
+    )
+    result = {
+        "session_id": session.session_id,
+        "session_path": str(session_dir),
+        "model_id": session.model_id,
+        "challenge_id": receipt.challenge_id,
+        "application": metadata.application,
+        "application_version": metadata.application_version,
+        "model_name": metadata.model_name,
+        "preset": metadata.preset,
+        "execution_mode": metadata.execution_mode,
+        "output_color_space": metadata.output_color_space,
+        "succeeded": succeeded,
+        "failed": len(session.results) - succeeded,
+        "receipt_path": str(session_dir / session.artifacts["commercial_import_receipt"]),
+    }
+    if as_json:
+        _emit_machine_result("import-challenge", result)
+        return
+    typer.echo(f"Session:   {session.session_id}")
+    typer.echo(f"Directory: {session_dir}")
+    typer.echo(f"Imported:  {succeeded}/{len(session.results)}")
+    typer.echo(f"Receipt:   {result['receipt_path']}")
+    typer.echo("Next: create a blind evaluation before revealing engine identities")
 
 
 @app.command("import-result")

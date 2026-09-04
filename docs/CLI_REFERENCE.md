@@ -11,6 +11,7 @@ This file is generated from the Typer command tree. Do not edit it manually; run
 | `raster-upscale doctor` | Inspect the local Python, accelerators, and automatic-judge readiness. |
 | `raster-upscale run` | Execute one reproducible model run. |
 | `raster-upscale import-session` | Import a folder of commercial upscaler outputs as one benchmark session. |
+| `raster-upscale import-challenge` | Validate and import a complete commercial challenge with a replay receipt. |
 | `raster-upscale import-result` | Import an output created by Topaz or another external application. |
 | `raster-upscale report` | Regenerate the standalone report for an existing successful run. |
 | `raster-upscale models` | — |
@@ -133,6 +134,25 @@ Usage: `raster-upscale import-session [OPTIONS]`
 | `--case` | str, repeatable | optional | Restrict to case ids |
 | `--require-all` | boolean | default: `false` | Fail if any case is missing an output |
 | `--param` | str, repeatable | optional | — |
+
+## `raster-upscale import-challenge`
+
+Validate and import a complete commercial challenge with a replay receipt.
+
+Usage: `raster-upscale import-challenge [OPTIONS]`
+
+| Parameter | Type | Requirement | Description |
+| --- | --- | --- | --- |
+| `--challenge` | directory | required | Commercial challenge directory containing challenge.json and outputs/ |
+| `--application` | str | required | — |
+| `--application-version` | str | required | — |
+| `--model-name` | str | required | — |
+| `--preset` | str | required | — |
+| `--execution-mode` | str | required | Where inference ran: local or cloud |
+| `--output-color-space` | str | required | Declared output color space, e.g. sRGB IEC61966-2.1 |
+| `--output-root, -o` | path | default: `benchmarks/external-imports` | — |
+| `--param` | str, repeatable | optional | — |
+| `--json` | boolean | default: `false` | Emit a machine-result envelope. |
 
 ## `raster-upscale import-result`
 

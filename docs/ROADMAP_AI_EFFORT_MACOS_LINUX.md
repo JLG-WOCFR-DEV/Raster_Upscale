@@ -58,7 +58,7 @@ critères de sortie ; LUNA implémente ensuite sans élargir le périmètre.
 | AE2 | Parcours macOS direct et navigation simplifiée | `done` | très fort | P0 | LUNA | `high` | M | AE1 |
 | AE3 | Inspecteur vrai 1:1 | `done` | fort | P0 | SOL → LUNA | `high` → `high` | L | AE2 |
 | AE4 | Audition ROI de 2–4 traitements | `done` | très fort | P0 | SOL → LUNA | `xhigh` → `high` | XL | AE1, AE3 |
-| AE5 | Challenge Topaz reproductible | `open` | stratégique | P0 | ASTRA + HUMAIN | `xhigh` | L + apps | AE0 |
+| AE5 | Challenge Topaz reproductible | `in_progress` | stratégique | P0 | ASTRA + HUMAIN | `xhigh` | L + apps | AE0 |
 | AE6 | Bakeoff moteur Mac fidèle/restauration | `open` | très fort | P0 | ASTRA | `xhigh` | XL + Mac | AE4, AE5 |
 | AE7 | Advisor explicable et trois intentions | `open` | très fort | P1 | ASTRA → LUNA | `xhigh` → `high` | L | AE5, AE6, P4/G4 |
 | AE8 | Bouclier de fidélité | `open` | très fort | P1 | ASTRA → LUNA + HUMAIN | `xhigh` → `high` | XL | AE4, AE5 |
@@ -193,6 +193,15 @@ correctifs d'expérience. AE8 et AE9 peuvent avancer en parallèle après stabil
   préenregistré avant lecture de l'identité des moteurs.
 - **Done :** au moins trois évaluateurs indépendants pour le premier rapport exploratoire,
   intervalles de confiance, cas et échecs publiés ; aucune allégation générale.
+- **AE5.0 le 4 septembre 2026 :** le challenge macOS peut désormais réimporter son dossier complet
+  depuis le Finder après saisie obligatoire de l’app, sa version, son modèle, son preset/réglages,
+  du mode local/cloud et de l’espace couleur déclaré. Le cœur vérifie l’identité et les hashes du
+  challenge/corpus, les huit sorties sans ambiguïté et leur géométrie avant mutation. La session
+  conserve un reçu `commercial-import-v1` avec SHA-256, dimensions, profondeur et hash ICC détecté
+  par sortie ; le pont Tauri revérifie le reçu et borne la session au stockage privé de l’app.
+  Les sorties Topaz réelles, la préinscription du vote et les trois évaluateurs restent ouverts :
+  AE5 n’est donc pas `done`. Le gate local passe avec 574 tests Python (2 skips autorisés,
+  couverture 82,57 %), 42 tests Rust et 65 tests interface ; les 16 parcours Playwright passent.
 
 ### AE6 — Bakeoff moteur Mac fidèle/restauration
 

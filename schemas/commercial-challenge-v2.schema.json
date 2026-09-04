@@ -1,0 +1,176 @@
+{
+  "$defs": {
+    "CommercialChallengeCase": {
+      "additionalProperties": false,
+      "properties": {
+        "case_id": {
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Case Id",
+          "type": "string"
+        },
+        "expected_output_names": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Expected Output Names",
+          "type": "array"
+        },
+        "expected_scale": {
+          "exclusiveMinimum": 0,
+          "title": "Expected Scale",
+          "type": "number"
+        },
+        "family": {
+          "title": "Family",
+          "type": "string"
+        },
+        "input_file": {
+          "title": "Input File",
+          "type": "string"
+        },
+        "reference_height": {
+          "exclusiveMinimum": 0,
+          "title": "Reference Height",
+          "type": "integer"
+        },
+        "reference_width": {
+          "exclusiveMinimum": 0,
+          "title": "Reference Width",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "case_id",
+        "family",
+        "input_file",
+        "expected_output_names",
+        "expected_scale",
+        "reference_width",
+        "reference_height"
+      ],
+      "title": "CommercialChallengeCase",
+      "type": "object"
+    },
+    "CommercialChallengePrivacy": {
+      "additionalProperties": false,
+      "properties": {
+        "absolute_paths_included": {
+          "const": false,
+          "default": false,
+          "title": "Absolute Paths Included",
+          "type": "boolean"
+        },
+        "local_only": {
+          "const": true,
+          "default": true,
+          "title": "Local Only",
+          "type": "boolean"
+        },
+        "user_content_included": {
+          "const": false,
+          "default": false,
+          "title": "User Content Included",
+          "type": "boolean"
+        }
+      },
+      "title": "CommercialChallengePrivacy",
+      "type": "object"
+    },
+    "CommercialChallengeScope": {
+      "additionalProperties": false,
+      "properties": {
+        "output_quality_only": {
+          "const": true,
+          "default": true,
+          "title": "Output Quality Only",
+          "type": "boolean"
+        },
+        "performance_equity_claimed": {
+          "const": false,
+          "default": false,
+          "title": "Performance Equity Claimed",
+          "type": "boolean"
+        },
+        "timing_rule": {
+          "const": "host-specific",
+          "default": "host-specific",
+          "title": "Timing Rule",
+          "type": "string"
+        }
+      },
+      "title": "CommercialChallengeScope",
+      "type": "object"
+    }
+  },
+  "$id": "https://raster-upscale.local/schemas/commercial-challenge-v2.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "cases": {
+      "items": {
+        "$ref": "#/$defs/CommercialChallengeCase"
+      },
+      "minItems": 1,
+      "title": "Cases",
+      "type": "array"
+    },
+    "challenge_id": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Challenge Id",
+      "type": "string"
+    },
+    "comparison_scope": {
+      "$ref": "#/$defs/CommercialChallengeScope"
+    },
+    "corpus_id": {
+      "title": "Corpus Id",
+      "type": "string"
+    },
+    "corpus_manifest": {
+      "const": "protocol/corpus.json",
+      "default": "protocol/corpus.json",
+      "title": "Corpus Manifest",
+      "type": "string"
+    },
+    "corpus_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Corpus Sha256",
+      "type": "string"
+    },
+    "instructions": {
+      "title": "Instructions",
+      "type": "string"
+    },
+    "kind": {
+      "const": "commercial-challenge",
+      "default": "commercial-challenge",
+      "title": "Kind",
+      "type": "string"
+    },
+    "privacy": {
+      "$ref": "#/$defs/CommercialChallengePrivacy"
+    },
+    "schema_version": {
+      "const": 2,
+      "default": 2,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "source_corpus_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Source Corpus Sha256",
+      "type": "string"
+    }
+  },
+  "required": [
+    "challenge_id",
+    "corpus_id",
+    "corpus_sha256",
+    "source_corpus_sha256",
+    "cases",
+    "instructions"
+  ],
+  "title": "CommercialChallengeDocument",
+  "type": "object"
+}

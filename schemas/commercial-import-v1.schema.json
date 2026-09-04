@@ -1,0 +1,192 @@
+{
+  "$defs": {
+    "CommercialImportMetadata": {
+      "additionalProperties": false,
+      "properties": {
+        "application": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Application",
+          "type": "string"
+        },
+        "application_version": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Application Version",
+          "type": "string"
+        },
+        "execution_mode": {
+          "enum": [
+            "local",
+            "cloud"
+          ],
+          "title": "Execution Mode",
+          "type": "string"
+        },
+        "model_name": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Model Name",
+          "type": "string"
+        },
+        "output_color_space": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Output Color Space",
+          "type": "string"
+        },
+        "parameters": {
+          "additionalProperties": true,
+          "title": "Parameters",
+          "type": "object"
+        },
+        "preset": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Preset",
+          "type": "string"
+        }
+      },
+      "required": [
+        "application",
+        "application_version",
+        "model_name",
+        "preset",
+        "execution_mode",
+        "output_color_space"
+      ],
+      "title": "CommercialImportMetadata",
+      "type": "object"
+    },
+    "CommercialOutputReceipt": {
+      "additionalProperties": false,
+      "properties": {
+        "bit_depth": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Bit Depth"
+        },
+        "case_id": {
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Case Id",
+          "type": "string"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "integer"
+        },
+        "icc_profile_bytes": {
+          "minimum": 0,
+          "title": "Icc Profile Bytes",
+          "type": "integer"
+        },
+        "icc_profile_sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Icc Profile Sha256"
+        },
+        "mode": {
+          "title": "Mode",
+          "type": "string"
+        },
+        "output_file": {
+          "title": "Output File",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "case_id",
+        "output_file",
+        "sha256",
+        "width",
+        "height",
+        "mode",
+        "bit_depth",
+        "icc_profile_sha256",
+        "icc_profile_bytes"
+      ],
+      "title": "CommercialOutputReceipt",
+      "type": "object"
+    }
+  },
+  "$id": "https://raster-upscale.local/schemas/commercial-import-v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "challenge_id": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Challenge Id",
+      "type": "string"
+    },
+    "challenge_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Challenge Sha256",
+      "type": "string"
+    },
+    "corpus_id": {
+      "title": "Corpus Id",
+      "type": "string"
+    },
+    "corpus_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Corpus Sha256",
+      "type": "string"
+    },
+    "kind": {
+      "const": "commercial-challenge-import",
+      "default": "commercial-challenge-import",
+      "title": "Kind",
+      "type": "string"
+    },
+    "metadata": {
+      "$ref": "#/$defs/CommercialImportMetadata"
+    },
+    "outputs": {
+      "items": {
+        "$ref": "#/$defs/CommercialOutputReceipt"
+      },
+      "minItems": 1,
+      "title": "Outputs",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "challenge_id",
+    "challenge_sha256",
+    "corpus_id",
+    "corpus_sha256",
+    "metadata",
+    "outputs"
+  ],
+  "title": "CommercialImportReceipt",
+  "type": "object"
+}

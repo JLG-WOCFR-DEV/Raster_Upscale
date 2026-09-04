@@ -6,6 +6,7 @@ Used to put Topaz / Adobe / Upscayl / etc. into the same protocol as lab engines
 from __future__ import annotations
 
 import hashlib
+import math
 import re
 import shutil
 import uuid
@@ -13,7 +14,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from raster_upscale.benchmark.schema import (
     BenchmarkSessionRecord,
@@ -21,8 +22,8 @@ from raster_upscale.benchmark.schema import (
     CaseBenchmarkStatus,
 )
 from raster_upscale.benchmark.summary import write_benchmark_exports
-from raster_upscale.corpus.repository import load_corpus, save_corpus
-from raster_upscale.image.io import sha256_file
+from raster_upscale.corpus.repository import load_corpus, save_corpus, validate_corpus_files
+from raster_upscale.image.io import inspect_image, sha256_file
 from raster_upscale.runs.importer import ExternalResultImporter
 from raster_upscale.storage import write_json_atomic
 
@@ -34,13 +35,29 @@ class _StrictModel(BaseModel):
 
 
 class CommercialChallengeCase(_StrictModel):
-    case_id: str
+    case_id: str = Field(pattern=r"^[a-z0-9][a-z0-9-]*$")
     family: str
     input_file: str
     expected_output_names: list[str] = Field(min_length=1)
     expected_scale: float = Field(gt=0)
     reference_width: int = Field(gt=0)
     reference_height: int = Field(gt=0)
+
+    @field_validator("input_file")
+    @classmethod
+    def require_input_basename(cls, value: str) -> str:
+        if not value or Path(value).name != value:
+            raise ValueError("commercial challenge input_file must be a basename")
+        return value
+
+    @field_validator("expected_output_names")
+    @classmethod
+    def require_output_basenames(cls, values: list[str]) -> list[str]:
+        if len(values) != len(set(values)):
+            raise ValueError("commercial challenge output names must be unique")
+        if any(not value or Path(value).name != value for value in values):
+            raise ValueError("commercial challenge output names must be basenames")
+        return values
 
 
 class CommercialChallengePrivacy(_StrictModel):
@@ -58,15 +75,106 @@ class CommercialChallengeScope(_StrictModel):
 class CommercialChallengeDocument(_StrictModel):
     schema_version: Literal[2] = 2
     kind: Literal["commercial-challenge"] = "commercial-challenge"
-    challenge_id: str
+    challenge_id: str = Field(pattern=r"^[0-9a-f]{64}$")
     corpus_id: str
     corpus_manifest: Literal["protocol/corpus.json"] = "protocol/corpus.json"
-    corpus_sha256: str
-    source_corpus_sha256: str
+    corpus_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    source_corpus_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     cases: list[CommercialChallengeCase] = Field(min_length=1)
     instructions: str
     privacy: CommercialChallengePrivacy = Field(default_factory=CommercialChallengePrivacy)
     comparison_scope: CommercialChallengeScope = Field(default_factory=CommercialChallengeScope)
+
+    @field_validator("cases")
+    @classmethod
+    def require_unique_cases(
+        cls, values: list[CommercialChallengeCase]
+    ) -> list[CommercialChallengeCase]:
+        case_ids = [case.case_id for case in values]
+        if len(case_ids) != len(set(case_ids)):
+            raise ValueError("commercial challenge case ids must be unique")
+        return values
+
+
+class CommercialImportMetadata(_StrictModel):
+    application: str = Field(min_length=1, max_length=120)
+    application_version: str = Field(min_length=1, max_length=80)
+    model_name: str = Field(min_length=1, max_length=160)
+    preset: str = Field(min_length=1, max_length=160)
+    execution_mode: Literal["local", "cloud"]
+    output_color_space: str = Field(min_length=1, max_length=120)
+    parameters: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator(
+        "application",
+        "application_version",
+        "model_name",
+        "preset",
+        "output_color_space",
+    )
+    @classmethod
+    def normalize_text(cls, value: str) -> str:
+        normalized = " ".join(value.split())
+        if not normalized:
+            raise ValueError("commercial import metadata cannot be blank")
+        return normalized
+
+    @model_validator(mode="after")
+    def bound_parameters(self) -> CommercialImportMetadata:
+        if len(self.parameters) > 32:
+            raise ValueError("commercial import accepts at most 32 named parameters")
+        for key, value in self.parameters.items():
+            if not key or key.strip() != key or len(key) > 80:
+                raise ValueError(f"invalid commercial parameter name: {key!r}")
+            if isinstance(value, (dict, list)):
+                raise ValueError(f"commercial parameter {key!r} must be scalar")
+            if value is not None and not isinstance(value, (str, int, float, bool)):
+                raise ValueError(f"commercial parameter {key!r} must be JSON scalar")
+            if isinstance(value, float) and not math.isfinite(value):
+                raise ValueError(f"commercial parameter {key!r} must be finite")
+            if isinstance(value, str) and len(value) > 500:
+                raise ValueError(f"commercial parameter {key!r} is too long")
+        return self
+
+
+class CommercialOutputReceipt(_StrictModel):
+    case_id: str = Field(pattern=r"^[a-z0-9][a-z0-9-]*$")
+    output_file: str
+    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    width: int = Field(gt=0)
+    height: int = Field(gt=0)
+    mode: str
+    bit_depth: int | None
+    icc_profile_sha256: str | None
+    icc_profile_bytes: int = Field(ge=0)
+
+    @field_validator("output_file")
+    @classmethod
+    def require_output_basename(cls, value: str) -> str:
+        if not value or Path(value).name != value:
+            raise ValueError("commercial output receipt path must be a basename")
+        return value
+
+
+class CommercialImportReceipt(_StrictModel):
+    schema_version: Literal[1] = 1
+    kind: Literal["commercial-challenge-import"] = "commercial-challenge-import"
+    challenge_id: str = Field(pattern=r"^[0-9a-f]{64}$")
+    challenge_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    corpus_id: str
+    corpus_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    metadata: CommercialImportMetadata
+    outputs: list[CommercialOutputReceipt] = Field(min_length=1)
+
+    @field_validator("outputs")
+    @classmethod
+    def require_unique_outputs(
+        cls, values: list[CommercialOutputReceipt]
+    ) -> list[CommercialOutputReceipt]:
+        case_ids = [output.case_id for output in values]
+        if len(case_ids) != len(set(case_ids)):
+            raise ValueError("commercial import receipt case ids must be unique")
+        return values
 
 
 def _slug(value: str) -> str:
@@ -76,30 +184,184 @@ def _slug(value: str) -> str:
 
 def find_result_for_case(results_dir: Path, case_id: str) -> Path | None:
     """Match ``case_id.png``, ``case_id_4x.png``, ``case_id-output.png``, etc."""
+    matches = find_results_for_case(results_dir, case_id)
+    return matches[0] if matches else None
+
+
+def find_results_for_case(results_dir: Path, case_id: str) -> list[Path]:
+    """Return every supported output matching a case in deterministic order."""
     results_dir = results_dir.resolve()
-    candidates = [
-        results_dir / f"{case_id}.png",
-        results_dir / f"{case_id}.jpg",
-        results_dir / f"{case_id}.jpeg",
-        results_dir / f"{case_id}_4x.png",
-        results_dir / f"{case_id}-4x.png",
-        results_dir / f"{case_id}_output.png",
-        results_dir / f"{case_id}-output.png",
-        results_dir / f"{case_id}_upscaled.png",
-    ]
-    for path in candidates:
-        if path.is_file():
-            return path
-    # loose match: any file whose stem starts with case_id
+    matches: list[Path] = []
     for path in sorted(results_dir.iterdir()):
         if not path.is_file() or path.suffix.lower() not in _IMAGE_SUFFIXES:
             continue
         stem = path.stem.lower()
-        if stem == case_id.lower() or stem.startswith(case_id.lower() + "_") or stem.startswith(
-            case_id.lower() + "-"
+        if (
+            stem == case_id.lower()
+            or stem.startswith(case_id.lower() + "_")
+            or stem.startswith(case_id.lower() + "-")
         ):
-            return path
-    return None
+            matches.append(path)
+    return matches
+
+
+def _checked_challenge_document(
+    challenge_directory: Path,
+) -> tuple[Path, Path, CommercialChallengeDocument]:
+    root = challenge_directory.resolve()
+    if not root.is_dir():
+        raise NotADirectoryError(root)
+    manifest = root / "challenge.json"
+    manifest_stat = manifest.lstat()
+    if manifest.is_symlink() or not manifest.is_file():
+        raise ValueError("challenge.json must be a regular local file")
+    if manifest_stat.st_size > 256 * 1024:
+        raise ValueError("challenge.json exceeds the 256 KiB contract limit")
+    document = CommercialChallengeDocument.model_validate_json(manifest.read_text(encoding="utf-8"))
+    portable_manifest = (root / document.corpus_manifest).resolve()
+    try:
+        portable_manifest.relative_to(root)
+    except ValueError as exc:
+        raise ValueError("commercial challenge corpus escapes its directory") from exc
+    if portable_manifest.is_symlink() or not portable_manifest.is_file():
+        raise ValueError("commercial challenge corpus must be a regular local file")
+    if sha256_file(portable_manifest) != document.corpus_sha256:
+        raise ValueError("commercial challenge corpus SHA-256 mismatch")
+    corpus = load_corpus(portable_manifest)
+    if corpus.id != document.corpus_id:
+        raise ValueError("commercial challenge corpus identity mismatch")
+    corpus_errors = validate_corpus_files(portable_manifest, corpus)
+    if corpus_errors:
+        raise ValueError(f"commercial challenge corpus is invalid: {corpus_errors[0]}")
+    corpus_cases = {case.id: case for case in corpus.cases}
+    document_ids = [case.case_id for case in document.cases]
+    if len(document_ids) != len(set(document_ids)) or set(document_ids) != set(corpus_cases):
+        raise ValueError("commercial challenge cases do not match its portable corpus")
+    inputs = root / "inputs"
+    if not inputs.is_dir():
+        raise ValueError("commercial challenge inputs directory is missing")
+    for challenge_case in document.cases:
+        corpus_case = corpus_cases[challenge_case.case_id]
+        if (
+            challenge_case.family != corpus_case.family
+            or challenge_case.expected_scale != corpus_case.expected_scale
+            or challenge_case.reference_width != corpus_case.reference_width
+            or challenge_case.reference_height != corpus_case.reference_height
+        ):
+            raise ValueError(
+                f"commercial challenge case contract mismatch: {challenge_case.case_id}"
+            )
+        input_name = Path(challenge_case.input_file)
+        if input_name.name != challenge_case.input_file:
+            raise ValueError(f"invalid challenge input name: {challenge_case.input_file!r}")
+        input_path = inputs / input_name
+        if input_path.is_symlink() or not input_path.is_file():
+            raise ValueError(f"challenge input is not a regular file: {input_name}")
+        if sha256_file(input_path) != corpus_case.input_sha256:
+            raise ValueError(f"challenge input SHA-256 mismatch: {challenge_case.case_id}")
+    return root, portable_manifest, document
+
+
+def import_commercial_challenge(
+    *,
+    challenge_directory: Path,
+    output_root: Path,
+    metadata: CommercialImportMetadata,
+) -> tuple[BenchmarkSessionRecord, Path, CommercialImportReceipt]:
+    """Validate and import a complete commercial challenge with a replayable receipt."""
+    root, corpus_manifest, challenge = _checked_challenge_document(challenge_directory)
+    outputs_dir = root / "outputs"
+    if not outputs_dir.is_dir():
+        raise ValueError("commercial challenge outputs directory is missing")
+
+    receipts: list[CommercialOutputReceipt] = []
+    for case in challenge.cases:
+        matches = find_results_for_case(outputs_dir, case.case_id)
+        if not matches:
+            raise FileNotFoundError(f"missing commercial output for case {case.case_id}")
+        if len(matches) > 1:
+            raise ValueError(
+                f"ambiguous commercial outputs for case {case.case_id}: "
+                f"{[path.name for path in matches]}"
+            )
+        output_path = matches[0]
+        output_stat = output_path.lstat()
+        if output_path.is_symlink() or not output_path.is_file():
+            raise ValueError(f"commercial output is not a regular file: {output_path.name}")
+        if output_stat.st_size > 2 * 1024 * 1024 * 1024:
+            raise ValueError(f"commercial output exceeds 2 GiB: {output_path.name}")
+        output_meta = inspect_image(output_path)
+        if (output_meta.display_width, output_meta.display_height) != (
+            case.reference_width,
+            case.reference_height,
+        ):
+            raise ValueError(
+                f"commercial output geometry mismatch for {case.case_id}: "
+                f"{output_meta.display_width}x{output_meta.display_height} != "
+                f"{case.reference_width}x{case.reference_height}"
+            )
+        receipts.append(
+            CommercialOutputReceipt(
+                case_id=case.case_id,
+                output_file=output_path.name,
+                sha256=output_meta.sha256,
+                width=output_meta.display_width,
+                height=output_meta.display_height,
+                mode=output_meta.mode,
+                bit_depth=output_meta.bit_depth,
+                icc_profile_sha256=output_meta.icc_profile_sha256,
+                icc_profile_bytes=output_meta.icc_profile_bytes,
+            )
+        )
+
+    challenge_path = root / "challenge.json"
+    receipt = CommercialImportReceipt(
+        challenge_id=challenge.challenge_id,
+        challenge_sha256=sha256_file(challenge_path),
+        corpus_id=challenge.corpus_id,
+        corpus_sha256=challenge.corpus_sha256,
+        metadata=metadata,
+        outputs=receipts,
+    )
+    label = (
+        f"{metadata.application} {metadata.application_version} · "
+        f"{metadata.model_name} · {metadata.preset}"
+    )
+    session, session_dir = import_external_session(
+        corpus_manifest=corpus_manifest,
+        results_dir=outputs_dir,
+        output_root=output_root,
+        label=label,
+        application=metadata.application,
+        application_version=metadata.application_version,
+        model_name=metadata.model_name,
+        case_ids=[case.case_id for case in challenge.cases],
+        parameters={
+            "commercial_challenge_id": challenge.challenge_id,
+            "commercial_challenge_sha256": receipt.challenge_sha256,
+            "commercial_preset": metadata.preset,
+            "commercial_execution_mode": metadata.execution_mode,
+            "commercial_output_color_space": metadata.output_color_space,
+            **metadata.parameters,
+        },
+        require_all=True,
+    )
+    receipt_name = "commercial-import-v1.json"
+    challenge_copy_name = "commercial-challenge-v2.json"
+    write_json_atomic(session_dir / receipt_name, receipt.model_dump(mode="json"))
+    shutil.copy2(challenge_path, session_dir / challenge_copy_name)
+    session.artifacts["commercial_import_receipt"] = receipt_name
+    session.artifacts["commercial_challenge"] = challenge_copy_name
+    session.model_session.update(
+        {
+            "challenge_id": challenge.challenge_id,
+            "commercial_execution_mode": metadata.execution_mode,
+            "commercial_preset": metadata.preset,
+            "commercial_output_color_space": metadata.output_color_space,
+        }
+    )
+    write_json_atomic(session_dir / "session.json", session.model_dump(mode="json"))
+    return session, session_dir, receipt
 
 
 def import_external_session(
@@ -131,9 +393,7 @@ def import_external_session(
             raise ValueError(f"Unknown corpus case ids: {sorted(missing_cases)}")
 
     model_id = f"external-{_slug(model_name or label)}"
-    session_id = (
-        f"{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}_{model_id}_{uuid.uuid4().hex[:8]}"
-    )
+    session_id = f"{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}_{model_id}_{uuid.uuid4().hex[:8]}"
     session_dir = output_root.resolve() / session_id
     runs_dir = session_dir / "runs"
     runs_dir.mkdir(parents=True, exist_ok=False)
@@ -353,7 +613,12 @@ Ce dossier est autonome et reste hors ligne.
 2. Agrandir selon `challenge.json` (généralement ×4), sans recadrage.
 3. Noter l’app, sa version, le modèle et le preset utilisés.
 4. Enregistrer chaque résultat dans `outputs/` sous le nom `{case_id}.png`.
-5. Réimporter ensuite `outputs/` avec le manifeste `protocol/corpus.json`.
+5. Dans l’app macOS, utiliser « Reprendre les résultats dans le Lab » et renseigner aussi le mode
+   local/cloud ainsi que l’espace couleur de sortie. En CLI, utiliser `import-challenge`.
+
+L’import refuse les sorties manquantes, ambiguës ou de mauvaise géométrie. Il écrit un reçu
+`commercial-import-v1` avec les empreintes, dimensions, profondeur et profil ICC détecté de chaque
+sortie. Ce reçu ne vaut ni vote humain ni preuve de supériorité.
 
 Le protocole compare la qualité des sorties. Les durées et la mémoire restent propres à chaque
 machine : ce paquet ne revendique aucune équité de performances entre Mac, RTX ou autre matériel.

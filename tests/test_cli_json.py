@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 from pathlib import Path
 from unittest.mock import patch
 
@@ -372,6 +373,66 @@ def test_commercial_challenge_export_has_a_machine_envelope(tmp_path: Path) -> N
     assert payload["result"]["skipped"] is False
 
 
+def test_commercial_challenge_import_has_a_machine_envelope(tmp_path: Path) -> None:
+    smoke, corpus = generate_smoke_corpus(
+        tmp_path / "smoke", cases_per_family=1, include_technical=False, overwrite=True
+    )
+    challenge = tmp_path / "challenge"
+    runner = CliRunner()
+    export_result = runner.invoke(
+        app,
+        [
+            "export",
+            "commercial-challenge",
+            "--corpus",
+            str(corpus),
+            "--output",
+            str(challenge),
+            "--case",
+            smoke.cases[0].id,
+            "--json",
+        ],
+    )
+    assert export_result.exit_code == 0, export_result.output
+    case = smoke.cases[0]
+    shutil.copy2(case.resolve_reference(corpus), challenge / "outputs" / f"{case.id}.png")
+
+    payload = _payload(
+        runner.invoke(
+            app,
+            [
+                "import-challenge",
+                "--challenge",
+                str(challenge),
+                "--application",
+                "Topaz Gigapixel",
+                "--application-version",
+                "9.0.1",
+                "--model-name",
+                "Standard",
+                "--preset",
+                "Recover v2",
+                "--execution-mode",
+                "local",
+                "--output-color-space",
+                "sRGB IEC61966-2.1",
+                "--output-root",
+                str(tmp_path / "benchmarks"),
+                "--json",
+            ],
+        )
+    )
+
+    assert payload["command"] == "import-challenge"
+    assert payload["status"] == "succeeded"
+    assert payload["result"]["challenge_id"]
+    assert payload["result"]["application"] == "Topaz Gigapixel"
+    assert payload["result"]["execution_mode"] == "local"
+    assert payload["result"]["succeeded"] == 1
+    assert payload["result"]["failed"] == 0
+    assert Path(payload["result"]["receipt_path"]).is_file()
+
+
 def test_run_and_benchmark_json_do_not_mix_human_output(tmp_path: Path) -> None:
     source = tmp_path / "source.png"
     Image.new("RGB", (8, 6), (10, 20, 30)).save(source)
@@ -579,9 +640,7 @@ def test_batch_cli_physical_target_records_pixels_and_verified_ppi(tmp_path: Pat
     )
 
     record = json.loads(
-        (Path(result["result"]["batch_directory"]) / "batch.json").read_text(
-            encoding="utf-8"
-        )
+        (Path(result["result"]["batch_directory"]) / "batch.json").read_text(encoding="utf-8")
     )
     item = record["items"][0]
     assert record["geometry_request"]["mode"] == "physical"
@@ -945,8 +1004,8 @@ def test_evaluation_campaign_and_judge_json_envelopes(
         lambda *_args, **_kwargs: campaign_judge_report,
     )
     monkeypatch.setattr(
-            campaign_commands,
-            "build_campaign_judge_plan",
+        campaign_commands,
+        "build_campaign_judge_plan",
         lambda *_args, **_kwargs: PreflightPlan(
             command="campaign.judge",
             plan_hash="d" * 64,

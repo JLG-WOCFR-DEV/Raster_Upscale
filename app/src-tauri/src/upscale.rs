@@ -42,6 +42,7 @@ const MAX_COMPARISON_PREVIEW_FILES: usize = 64;
 const MAX_RECIPE_BYTES: u64 = 1024 * 1024;
 const MAX_SUPPORT_DIAGNOSTIC_BYTES: usize = 64 * 1024;
 const MAX_COMMERCIAL_CHALLENGE_MANIFEST_BYTES: u64 = 256 * 1024;
+const MAX_COMMERCIAL_IMPORT_RECEIPT_BYTES: u64 = 1024 * 1024;
 const MAX_LATEST_UPSCALE_RUN_POINTER_BYTES: u64 = 16 * 1024;
 const LATEST_UPSCALE_RUN_POINTER_FILE: &str = "latest-upscale-run-v1.json";
 const COMMERCIAL_CHALLENGE_RESOURCE: &str = "corpus/smoke-v0.2/corpus.json";
@@ -488,6 +489,8 @@ struct CommercialChallengeDocument {
 struct CommercialChallengeCase {
     case_id: String,
     input_file: String,
+    reference_width: u32,
+    reference_height: u32,
 }
 
 #[derive(Debug, Deserialize)]
@@ -515,6 +518,72 @@ pub struct CommercialChallengeExport {
     challenge_id: String,
     corpus_sha256: String,
     conflict_action: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct MachineCommercialChallengeImport {
+    session_id: String,
+    session_path: PathBuf,
+    model_id: String,
+    challenge_id: String,
+    application: String,
+    application_version: String,
+    model_name: String,
+    preset: String,
+    execution_mode: String,
+    output_color_space: String,
+    succeeded: usize,
+    failed: usize,
+    receipt_path: PathBuf,
+}
+
+#[derive(Debug, Deserialize)]
+struct CommercialImportReceiptDocument {
+    schema_version: u8,
+    kind: String,
+    challenge_id: String,
+    challenge_sha256: String,
+    corpus_id: String,
+    corpus_sha256: String,
+    metadata: CommercialImportMetadataDocument,
+    outputs: Vec<CommercialOutputReceiptDocument>,
+}
+
+#[derive(Debug, Deserialize)]
+struct CommercialImportMetadataDocument {
+    application: String,
+    application_version: String,
+    model_name: String,
+    preset: String,
+    execution_mode: String,
+    output_color_space: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct CommercialOutputReceiptDocument {
+    case_id: String,
+    output_file: String,
+    sha256: String,
+    width: u32,
+    height: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CommercialChallengeImport {
+    session_id: String,
+    session_path: String,
+    folder_name: String,
+    model_id: String,
+    challenge_id: String,
+    application: String,
+    application_version: String,
+    model_name: String,
+    preset: String,
+    execution_mode: String,
+    output_color_space: String,
+    case_count: usize,
+    receipt_path: String,
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -2167,6 +2236,289 @@ fn export_commercial_challenge_to_parent(
             .result
             .ok_or_else(|| "résultat du challenge externe absent".to_string())?,
         &canonical_parent,
+    )
+}
+
+fn normalized_commercial_import_field(
+    value: &str,
+    label: &str,
+    max_bytes: usize,
+) -> Result<String, String> {
+    let normalized = value.split_whitespace().collect::<Vec<_>>().join(" ");
+    if normalized.is_empty()
+        || normalized.len() > max_bytes
+        || normalized.chars().any(char::is_control)
+    {
+        return Err(format!("{label} est absent ou dépasse le contrat local"));
+    }
+    Ok(normalized)
+}
+
+fn prepare_commercial_import_root(root: &Path) -> Result<PathBuf, String> {
+    if let Ok(metadata) = fs::symlink_metadata(root) {
+        if metadata.file_type().is_symlink() || !metadata.is_dir() {
+            return Err("le stockage des imports commerciaux doit être un dossier local".into());
+        }
+    } else {
+        fs::create_dir_all(root)
+            .map_err(|error| format!("stockage des imports commerciaux inaccessible : {error}"))?;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(root, fs::Permissions::from_mode(0o700)).map_err(|error| {
+            format!("permissions du stockage des imports commerciaux invalides : {error}")
+        })?;
+    }
+    root.canonicalize()
+        .map_err(|error| format!("stockage des imports commerciaux non résolu : {error}"))
+}
+
+fn checked_existing_commercial_challenge(
+    challenge_directory: &Path,
+) -> Result<(PathBuf, PathBuf, CommercialChallengeDocument), String> {
+    let root = challenge_directory
+        .canonicalize()
+        .map_err(|error| format!("challenge externe inaccessible : {error}"))?;
+    if !root.is_dir() {
+        return Err("le challenge externe doit être un dossier".into());
+    }
+    let manifest = root.join("challenge.json");
+    let metadata = fs::symlink_metadata(&manifest)
+        .map_err(|error| format!("manifeste du challenge inaccessible : {error}"))?;
+    if metadata.file_type().is_symlink()
+        || !metadata.is_file()
+        || metadata.len() > MAX_COMMERCIAL_CHALLENGE_MANIFEST_BYTES
+    {
+        return Err("le manifeste du challenge n’est pas un JSON local borné".into());
+    }
+    let document: CommercialChallengeDocument =
+        read_json_file(&manifest, "manifeste du challenge")?;
+    if document.schema_version != 2
+        || document.kind != "commercial-challenge"
+        || document.corpus_manifest != "protocol/corpus.json"
+        || !document.privacy.local_only
+        || document.privacy.user_content_included
+        || document.privacy.absolute_paths_included
+        || !document.comparison_scope.output_quality_only
+        || document.comparison_scope.performance_equity_claimed
+        || document.comparison_scope.timing_rule != "host-specific"
+    {
+        return Err("le dossier sélectionné n’est pas un challenge local v2 valide".into());
+    }
+    let actual_case_ids = document
+        .cases
+        .iter()
+        .map(|case| case.case_id.as_str())
+        .collect::<HashSet<_>>();
+    let expected_case_ids = COMMERCIAL_CHALLENGE_CASE_IDS
+        .iter()
+        .copied()
+        .collect::<HashSet<_>>();
+    if document.cases.len() != expected_case_ids.len() || actual_case_ids != expected_case_ids {
+        return Err("le challenge sélectionné ne contient pas les huit cas verrouillés".into());
+    }
+    let portable_manifest = root.join(&document.corpus_manifest);
+    let portable_metadata = fs::symlink_metadata(&portable_manifest)
+        .map_err(|error| format!("corpus portable inaccessible : {error}"))?;
+    if portable_metadata.file_type().is_symlink()
+        || !portable_metadata.is_file()
+        || sha256_file(&portable_manifest, "corpus portable")? != document.corpus_sha256
+    {
+        return Err("le corpus portable ne correspond pas au challenge".into());
+    }
+    if !root.join("inputs").is_dir() || !root.join("outputs").is_dir() {
+        return Err("les dossiers inputs/ et outputs/ du challenge sont absents".into());
+    }
+    Ok((root, manifest, document))
+}
+
+fn checked_commercial_challenge_import(
+    result: MachineCommercialChallengeImport,
+    output_root: &Path,
+    manifest: &Path,
+    challenge: &CommercialChallengeDocument,
+    expected_metadata: &CommercialImportMetadataDocument,
+) -> Result<CommercialChallengeImport, String> {
+    if result.succeeded != COMMERCIAL_CHALLENGE_CASE_IDS.len() || result.failed != 0 {
+        return Err("l’import commercial n’a pas validé les huit sorties".into());
+    }
+    if result.challenge_id != challenge.challenge_id
+        || result.application != expected_metadata.application
+        || result.application_version != expected_metadata.application_version
+        || result.model_name != expected_metadata.model_name
+        || result.preset != expected_metadata.preset
+        || result.execution_mode != expected_metadata.execution_mode
+        || result.output_color_space != expected_metadata.output_color_space
+        || !valid_catalog_id(&result.model_id)
+    {
+        return Err("la réponse de l’import commercial ne correspond pas à la demande".into());
+    }
+    let canonical_session = result
+        .session_path
+        .canonicalize()
+        .map_err(|error| format!("session commerciale inaccessible : {error}"))?;
+    if !canonical_session.is_dir() || !canonical_session.starts_with(output_root) {
+        return Err("la session commerciale sort du stockage local autorisé".into());
+    }
+    if canonical_session.file_name().and_then(|name| name.to_str())
+        != Some(result.session_id.as_str())
+        || !canonical_session.join("session.json").is_file()
+    {
+        return Err("la session commerciale créée est incomplète".into());
+    }
+    let receipt_metadata = fs::symlink_metadata(&result.receipt_path)
+        .map_err(|error| format!("reçu commercial inaccessible : {error}"))?;
+    if receipt_metadata.file_type().is_symlink()
+        || !receipt_metadata.is_file()
+        || receipt_metadata.len() > MAX_COMMERCIAL_IMPORT_RECEIPT_BYTES
+    {
+        return Err("le reçu commercial n’est pas un JSON local borné".into());
+    }
+    let canonical_receipt = result
+        .receipt_path
+        .canonicalize()
+        .map_err(|error| format!("reçu commercial inaccessible : {error}"))?;
+    if canonical_receipt.parent() != Some(canonical_session.as_path())
+        || canonical_receipt.file_name().and_then(|name| name.to_str())
+            != Some("commercial-import-v1.json")
+    {
+        return Err("le reçu commercial sort de la session créée".into());
+    }
+    let receipt: CommercialImportReceiptDocument =
+        read_json_file(&canonical_receipt, "reçu commercial")?;
+    let expected_manifest_hash = sha256_file(manifest, "manifeste du challenge")?;
+    if receipt.schema_version != 1
+        || receipt.kind != "commercial-challenge-import"
+        || receipt.challenge_id != challenge.challenge_id
+        || receipt.challenge_sha256 != expected_manifest_hash
+        || receipt.corpus_id != challenge.corpus_id
+        || receipt.corpus_sha256 != challenge.corpus_sha256
+        || receipt.metadata.application != expected_metadata.application
+        || receipt.metadata.application_version != expected_metadata.application_version
+        || receipt.metadata.model_name != expected_metadata.model_name
+        || receipt.metadata.preset != expected_metadata.preset
+        || receipt.metadata.execution_mode != expected_metadata.execution_mode
+        || receipt.metadata.output_color_space != expected_metadata.output_color_space
+    {
+        return Err("le reçu commercial ne correspond pas au challenge importé".into());
+    }
+    let case_contract = challenge
+        .cases
+        .iter()
+        .map(|case| (case.case_id.as_str(), case))
+        .collect::<HashMap<_, _>>();
+    let mut receipt_ids = HashSet::new();
+    for output in &receipt.outputs {
+        let Some(case) = case_contract.get(output.case_id.as_str()) else {
+            return Err("le reçu commercial contient un cas inconnu".into());
+        };
+        let output_name = Path::new(&output.output_file);
+        if !receipt_ids.insert(output.case_id.as_str())
+            || output_name.file_name() != Some(output_name.as_os_str())
+            || output.sha256.len() != 64
+            || !output.sha256.bytes().all(|value| value.is_ascii_hexdigit())
+            || output.width != case.reference_width
+            || output.height != case.reference_height
+        {
+            return Err("le reçu commercial contient une sortie invalide".into());
+        }
+    }
+    if receipt_ids.len() != COMMERCIAL_CHALLENGE_CASE_IDS.len() {
+        return Err("le reçu commercial ne couvre pas les huit cas".into());
+    }
+    let folder_name = canonical_session
+        .file_name()
+        .and_then(|name| name.to_str())
+        .ok_or_else(|| "nom de session commerciale invalide".to_string())?
+        .to_string();
+    Ok(CommercialChallengeImport {
+        session_id: result.session_id,
+        session_path: canonical_session.display().to_string(),
+        folder_name,
+        model_id: result.model_id,
+        challenge_id: result.challenge_id,
+        application: result.application,
+        application_version: result.application_version,
+        model_name: result.model_name,
+        preset: result.preset,
+        execution_mode: result.execution_mode,
+        output_color_space: result.output_color_space,
+        case_count: result.succeeded,
+        receipt_path: canonical_receipt.display().to_string(),
+    })
+}
+
+fn import_commercial_challenge_from_directory(
+    challenge_directory: &Path,
+    output_root: &Path,
+    metadata: CommercialImportMetadataDocument,
+) -> Result<CommercialChallengeImport, String> {
+    let metadata = CommercialImportMetadataDocument {
+        application: normalized_commercial_import_field(
+            &metadata.application,
+            "l’application",
+            120,
+        )?,
+        application_version: normalized_commercial_import_field(
+            &metadata.application_version,
+            "la version de l’application",
+            80,
+        )?,
+        model_name: normalized_commercial_import_field(&metadata.model_name, "le modèle", 160)?,
+        preset: normalized_commercial_import_field(&metadata.preset, "le preset", 160)?,
+        execution_mode: match metadata.execution_mode.as_str() {
+            "local" | "cloud" => metadata.execution_mode,
+            _ => return Err("le mode d’exécution doit être local ou cloud".into()),
+        },
+        output_color_space: normalized_commercial_import_field(
+            &metadata.output_color_space,
+            "l’espace couleur de sortie",
+            120,
+        )?,
+    };
+    let (challenge_root, manifest, challenge) =
+        checked_existing_commercial_challenge(challenge_directory)?;
+    let output_root = prepare_commercial_import_root(output_root)?;
+    let arguments = [
+        "import-challenge".to_string(),
+        "--challenge".into(),
+        challenge_root.display().to_string(),
+        "--application".into(),
+        metadata.application.clone(),
+        "--application-version".into(),
+        metadata.application_version.clone(),
+        "--model-name".into(),
+        metadata.model_name.clone(),
+        "--preset".into(),
+        metadata.preset.clone(),
+        "--execution-mode".into(),
+        metadata.execution_mode.clone(),
+        "--output-color-space".into(),
+        metadata.output_color_space.clone(),
+        "--output-root".into(),
+        output_root.display().to_string(),
+        "--json".into(),
+    ];
+    let (interpreter, _) = resolve_runtime()?;
+    let argument_refs = arguments.iter().map(String::as_str).collect::<Vec<_>>();
+    let output = run_python(&interpreter, &argument_refs)?;
+    let envelope: MachineEnvelope<MachineCommercialChallengeImport> =
+        parse_machine_envelope(&output)?;
+    if envelope.status != "succeeded" || !output.status.success() {
+        if let Some(error) = envelope.error {
+            return Err(format!("{} : {}", error.code, error.message));
+        }
+        return Err("l’import du challenge commercial a échoué".into());
+    }
+    checked_commercial_challenge_import(
+        envelope
+            .result
+            .ok_or_else(|| "résultat de l’import commercial absent".to_string())?,
+        &output_root,
+        &manifest,
+        &challenge,
+        &metadata,
     )
 }
 
@@ -5159,6 +5511,59 @@ pub async fn export_commercial_challenge(
 }
 
 #[tauri::command]
+pub async fn import_commercial_challenge(
+    app: tauri::AppHandle,
+    application: String,
+    application_version: String,
+    model_name: String,
+    preset: String,
+    execution_mode: String,
+    output_color_space: String,
+) -> Result<Option<CommercialChallengeImport>, String> {
+    let metadata = CommercialImportMetadataDocument {
+        application: normalized_commercial_import_field(&application, "l’application", 120)?,
+        application_version: normalized_commercial_import_field(
+            &application_version,
+            "la version de l’application",
+            80,
+        )?,
+        model_name: normalized_commercial_import_field(&model_name, "le modèle", 160)?,
+        preset: normalized_commercial_import_field(&preset, "le preset", 160)?,
+        execution_mode: match execution_mode.as_str() {
+            "local" | "cloud" => execution_mode,
+            _ => return Err("le mode d’exécution doit être local ou cloud".into()),
+        },
+        output_color_space: normalized_commercial_import_field(
+            &output_color_space,
+            "l’espace couleur de sortie",
+            120,
+        )?,
+    };
+    let selected = app
+        .dialog()
+        .file()
+        .set_title("Choisir le challenge externe complété")
+        .blocking_pick_folder();
+    let Some(selected) = selected else {
+        return Ok(None);
+    };
+    let challenge_directory = selected
+        .into_path()
+        .map_err(|error| format!("challenge externe invalide : {error}"))?;
+    let output_root = app
+        .path()
+        .app_local_data_dir()
+        .map_err(|error| format!("stockage local de l’app indisponible : {error}"))?
+        .join("commercial-challenge-imports-v1");
+    tauri::async_runtime::spawn_blocking(move || {
+        import_commercial_challenge_from_directory(&challenge_directory, &output_root, metadata)
+    })
+    .await
+    .map_err(|error| format!("import commercial interrompu : {error}"))?
+    .map(Some)
+}
+
+#[tauri::command]
 pub fn reveal_commercial_challenge(path: String) -> Result<(), String> {
     let candidate = Path::new(&path);
     if !candidate.is_absolute() {
@@ -6615,6 +7020,40 @@ mod tests {
         );
         assert!(!payload.contains(&repo_root().display().to_string()));
         assert!(payload.contains("\"performance_equity_claimed\": false"));
+
+        let challenge_root = Path::new(&exported.path);
+        let portable_corpus: serde_json::Value = serde_json::from_str(
+            &fs::read_to_string(challenge_root.join("protocol/corpus.json")).unwrap(),
+        )
+        .unwrap();
+        for case in portable_corpus["cases"].as_array().unwrap() {
+            let case_id = case["id"].as_str().unwrap();
+            let reference_path = case["reference_path"].as_str().unwrap();
+            fs::copy(
+                challenge_root.join("protocol").join(reference_path),
+                challenge_root
+                    .join("outputs")
+                    .join(format!("{case_id}.png")),
+            )
+            .unwrap();
+        }
+        let imported = import_commercial_challenge_from_directory(
+            challenge_root,
+            &root.join("imports"),
+            CommercialImportMetadataDocument {
+                application: "Topaz Gigapixel".into(),
+                application_version: "9.0.1".into(),
+                model_name: "Standard".into(),
+                preset: "Recover v2 · détail 12".into(),
+                execution_mode: "local".into(),
+                output_color_space: "sRGB IEC61966-2.1".into(),
+            },
+        )
+        .unwrap();
+        assert_eq!(imported.case_count, COMMERCIAL_CHALLENGE_CASE_IDS.len());
+        assert_eq!(imported.application, "Topaz Gigapixel");
+        assert_eq!(imported.execution_mode, "local");
+        assert!(Path::new(&imported.receipt_path).is_file());
 
         fs::remove_dir_all(root).unwrap();
     }

@@ -717,7 +717,7 @@ test("prepares a portable external challenge with complete local states", async 
         convertFileSrc: (path: string) => path,
         transformCallback: () => 1,
         unregisterCallback: () => {},
-        invoke: async (command: string) => {
+        invoke: async (command: string, args?: Record<string, string>) => {
           if (command === "probe_upscale_runtime") {
             return {
               available: true,
@@ -763,6 +763,27 @@ test("prepares a portable external challenge with complete local states", async 
           if (command === "reveal_commercial_challenge") {
             window.localStorage.setItem("challenge-revealed", "true");
             return null;
+          }
+          if (command === "import_commercial_challenge") {
+            window.localStorage.setItem("challenge-import-request", JSON.stringify(args));
+            await new Promise((resolve) => window.setTimeout(resolve, 1_500));
+            return {
+              sessionId: "20260904T210000Z_external-standard_1234abcd",
+              sessionPath:
+                "/Users/alice/Library/Application Support/Raster Upscale/commercial-challenge-imports-v1/20260904T210000Z_external-standard_1234abcd",
+              folderName: "20260904T210000Z_external-standard_1234abcd",
+              modelId: "external-standard",
+              challengeId: "a".repeat(64),
+              application: args?.application,
+              applicationVersion: args?.applicationVersion,
+              modelName: args?.modelName,
+              preset: args?.preset,
+              executionMode: args?.executionMode,
+              outputColorSpace: args?.outputColorSpace,
+              caseCount: 8,
+              receiptPath:
+                "/Users/alice/Library/Application Support/Raster Upscale/commercial-challenge-imports-v1/20260904T210000Z_external-standard_1234abcd/commercial-import-v1.json",
+            };
           }
           if (command === "discover_latest_upscale_run") return null;
           if (command === "plugin:event|listen") return 1;
@@ -818,6 +839,44 @@ test("prepares a portable external challenge with complete local states", async 
   await expect
     .poll(() => page.evaluate(() => window.localStorage.getItem("challenge-revealed")))
     .toBe("true");
+
+  const importButton = challengePanel.getByRole("button", {
+    name: "Choisir et importer le challenge…",
+  });
+  await expect(importButton).toBeDisabled();
+  await challengePanel.getByLabel("Application").fill("Topaz Gigapixel");
+  await challengePanel.getByLabel("Version exacte").fill("9.0.1");
+  await challengePanel.getByLabel("Modèle").fill("Standard");
+  await challengePanel.getByLabel("Preset et réglages").fill("Recover v2 · détail 12");
+  await challengePanel.getByLabel("Lieu du calcul").selectOption("local");
+  await challengePanel.getByLabel("Espace couleur de sortie").fill("sRGB IEC61966-2.1");
+  await expect(importButton).toBeEnabled();
+  await importButton.click();
+  const busyImportButton = challengePanel.getByRole("button", {
+    name: "Vérification et import…",
+  });
+  await expect(busyImportButton).toHaveAttribute("aria-busy", "true");
+  await expect(
+    challengePanel.getByText("Vérification du challenge, des huit sorties et de leur géométrie…"),
+  ).toBeVisible();
+  await expect(challengePanel.locator("[data-activity-spinner='true']")).toBeVisible();
+  await expect(
+    challengePanel.getByText(
+      "Session importée : Topaz Gigapixel 9.0.1 · Standard · 8 cas vérifiés.",
+    ),
+  ).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(() => JSON.parse(window.localStorage.getItem("challenge-import-request")!)),
+    )
+    .toMatchObject({
+      application: "Topaz Gigapixel",
+      applicationVersion: "9.0.1",
+      modelName: "Standard",
+      preset: "Recover v2 · détail 12",
+      executionMode: "local",
+      outputColorSpace: "sRGB IEC61966-2.1",
+    });
 });
 
 test("discovers and reopens the last verified macOS result without selecting a root", async ({

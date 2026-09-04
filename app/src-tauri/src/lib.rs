@@ -45,6 +45,7 @@ pub fn run() {
             upscale::install_local_model_asset,
             upscale::remove_local_model,
             upscale::export_commercial_challenge,
+            upscale::import_commercial_challenge,
             upscale::reveal_commercial_challenge,
             upscale::pause_upscale,
             upscale::cancel_upscale,
