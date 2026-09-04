@@ -71,6 +71,10 @@ L’app macOS se lance avec `npm --prefix app run tauri dev`. Son périmètre, s
 et son build local sont documentés dans [app/README.md](app/README.md). Elle conserve un pointeur
 privé vers le dernier résultat mono-image et, au prochain lancement, revérifie automatiquement
 ses preuves et ses SHA-256 avant de proposer sa réouverture ; aucun traitement ne repart seul.
+Son comparateur offre `Adapter`, un vrai `1:1`, des paliers ou un zoom personnalisé, le pan direct
+ou avec `Espace`, des vues synchronisées ou indépendantes, un mini-navigateur, un damier alpha et
+une sonde locale x/y, RGBA et luminance. À 100 %, le repère est le pixel logique de l’interface ;
+les pixels physiques Retina sont explicitement distingués.
 L’écran **Modèles** inspecte localement les manifestes, licences, assets, runtimes, tailles et
 espace du cache. Il distingue les moteurs utilisables dans l’app du catalogue de recherche du Lab ;
 « Vérifier les assets » recalcule les SHA-256 verrouillés et actualise uniquement le reçu local.

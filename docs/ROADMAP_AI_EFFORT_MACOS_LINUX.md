@@ -55,7 +55,7 @@ critères de sortie ; LUNA implémente ensuite sans élargir le périmètre.
 | AE0 | Baseline et vérité documentaire | `done` | support | P0 | LUNA | `medium` | S | — |
 | AE1 | Runtime auto-réparable et états bornés | `done` | très fort | P0 | SOL → LUNA | `high` → `high` | M | AE0 |
 | AE2 | Parcours macOS direct et navigation simplifiée | `done` | très fort | P0 | LUNA | `high` | M | AE1 |
-| AE3 | Inspecteur vrai 1:1 | `open` | fort | P0 | SOL → LUNA | `high` → `high` | L | AE2 |
+| AE3 | Inspecteur vrai 1:1 | `done` | fort | P0 | SOL → LUNA | `high` → `high` | L | AE2 |
 | AE4 | Audition ROI de 2–4 traitements | `open` | très fort | P0 | SOL → LUNA | `xhigh` → `high` | XL | AE1, AE3 |
 | AE5 | Challenge Topaz reproductible | `open` | stratégique | P0 | SOL + HUMAIN | `xhigh` | L + apps | AE0 |
 | AE6 | Bakeoff moteur Mac fidèle/restauration | `open` | très fort | P0 | SOL | `xhigh` | XL + Mac | AE4, AE5 |
@@ -132,6 +132,20 @@ correctifs d'expérience. AE8 et AE9 peuvent avancer en parallèle après stabil
 - Conserver glisser direct et `Espace + glisser`, avec pan synchronisé et option de dissociation.
 - **Done :** tests géométriques DPR 1/2, images portrait/paysage, zoom clavier/souris/trackpad et
   même ROI après changement de vue.
+- **Done le 4 septembre 2026 :** le comparateur partage désormais les modes `Adapter` et vrai
+  `1:1`, des paliers 25/50/200/400 et une valeur personnalisée de 10 à 800 %. À 100 %, un pixel
+  image occupe un pixel logique CSS ; l'interface explicite qu'un écran Retina peut le rendre sur
+  plusieurs pixels physiques. Le glisser direct, `Espace + glisser`, les flèches, le zoom
+  clavier/trackpad, le pan synchronisé ou indépendant et la conservation du centre relatif sont
+  couverts dans les vues simple et multiversion. Mini-navigateur, checkerboard alpha et sonde
+  locale x/y, RGBA et luminance complètent l'inspection ; dans le bundle natif, la sonde lit
+  l'image par la commande locale bornée existante plutôt que de contourner la politique WebKit.
+  Six tests géométriques couvrent DPR 1/2, portrait/paysage, ROI, paliers et coordonnées. Le gate
+  local passe avec 547 tests Python (2 skips autorisés, couverture 82,51 %), 40 tests Rust et
+  61 tests interface ; les 15 parcours Playwright passent, dont cinq répétitions séquentielles du
+  parcours AE3. React Doctor reste à 90/100 sans erreur de design. Le bundle macOS signé ad hoc a
+  réalisé un Lanczos 480×300 → 960×600, puis exposé en 1:1 la sonde
+  `x 483 · y 294 · RGBA 236 / 235 / 230 / 255 · L 83,0 %`.
 
 ### AE4 — Audition ROI de 2–4 traitements
 
@@ -239,7 +253,7 @@ correctifs d'expérience. AE8 et AE9 peuvent avancer en parallèle après stabil
 1. ~~AE0 : réconciliation documentaire et baseline propre.~~ **done**
 2. ~~AE1 : contrat des états runtime par SOL, puis implémentation et tests par LUNA.~~ **done**
 3. ~~AE2 : simplification du parcours macOS sur le contrat stabilisé.~~ **done**
-4. AE3 : vrai 1:1 avant toute nouvelle fonction IA visible.
+4. ~~AE3 : vrai 1:1 avant toute nouvelle fonction IA visible.~~ **done**
 5. AE5 peut avancer en parallèle, sans bloquer AE1–AE3.
 
 Après chaque lot : gate local, mise à jour honnête de `STATUS.md`, commit atomique et push sur

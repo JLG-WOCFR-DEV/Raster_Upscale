@@ -75,11 +75,11 @@ export function BatchComparisonDialog({
             <div {...stylex.props(styles.comparisonDialogBody)}>
               <ComparisonViewer
                 before={{
-                  image: { fileName: item.fileName },
+                  image: { fileName: item.fileName, path: item.sourcePath },
                   previewUrl: localImageUrl(item.sourcePath),
                 }}
                 after={{
-                  image: { fileName: item.fileName },
+                  image: { fileName: item.fileName, path: item.outputPath },
                   previewUrl: localImageUrl(item.outputPath),
                 }}
                 beforeDimensions={beforeDimensions}

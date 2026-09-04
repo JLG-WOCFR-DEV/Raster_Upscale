@@ -343,7 +343,7 @@ function useUpscaleExecution({
       cancelledOperations.current.delete(operationId);
       const outputPreviewUrl = localImageUrl(result.outputPath);
       onSucceeded({ result, previewUrl: outputPreviewUrl });
-      setOutputDimensions(null);
+      setOutputDimensions({ width: result.outputWidth, height: result.outputHeight });
       setSession((current) =>
         current.status === "running" && current.operationId === operationId
           ? {
@@ -714,7 +714,10 @@ function useUpscalePresentation({
   const outputSource =
     session.status === "succeeded"
       ? {
-          image: { fileName: fileName(session.result.outputPath) },
+          image: {
+            fileName: fileName(session.result.outputPath),
+            path: session.result.outputPath,
+          },
           previewUrl: session.outputPreviewUrl,
         }
       : null;

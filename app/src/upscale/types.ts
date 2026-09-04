@@ -100,8 +100,13 @@ export interface UpscaleResult {
 
 export interface UpscaleVariant {
   result: UpscaleResult;
+  previewHeight?: number;
+  previewOptimized?: boolean;
   previewPath?: string;
+  previewSourceHeight?: number;
+  previewSourceWidth?: number;
   previewUrl: string;
+  previewWidth?: number;
 }
 
 export interface UpscaleInspection {

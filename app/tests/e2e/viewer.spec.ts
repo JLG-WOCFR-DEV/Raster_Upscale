@@ -1147,8 +1147,20 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
 
   const beforeAfter = page.getByRole("region", { name: "Comparateur avant et après" });
   await expect(beforeAfter.getByText("Maintenez Espace", { exact: true })).toBeVisible();
-  await beforeAfter.getByRole("slider", { name: "Zoom" }).fill("200");
-  const beforeAfterViewport = beforeAfter.getByRole("region", {
+  await expect(beforeAfter.getByRole("button", { name: "Adapter", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(
+    beforeAfter.getByRole("button", { name: "Déplacer la vue avec le mini-navigateur" }),
+  ).toBeVisible();
+  await beforeAfter.getByRole("button", { name: "1:1", exact: true }).click();
+  const oneToOneSurface = beforeAfter.locator("[data-inspector-surface='true']");
+  await expect
+    .poll(() => oneToOneSurface.evaluate((element) => element.getBoundingClientRect().width))
+    .toBe(320);
+  await beforeAfter.getByRole("button", { name: "400 %", exact: true }).click();
+  const beforeAfterViewport = beforeAfter.getByRole("application", {
     name: "Déplacer la comparaison avant et après",
   });
   const beforeAfterBox = await beforeAfterViewport.boundingBox();
@@ -1166,6 +1178,9 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
   await expect
     .poll(() => beforeAfterViewport.evaluate((element) => element.scrollLeft))
     .toBeGreaterThan(30);
+  await expect(
+    beforeAfter.getByRole("status", { name: "Sonde du pixel sous le pointeur" }),
+  ).toContainText(/x \d+ · y \d+ · RGBA/);
   await page.keyboard.press("Escape");
   await expect(beforeAfterViewport).toHaveCSS("cursor", "grab");
   const cancelledPanLeft = await beforeAfterViewport.evaluate((element) => element.scrollLeft);
@@ -1179,11 +1194,46 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
     .toBe(cancelledPanLeft);
   await page.mouse.up();
 
+  const normalizedCenter = await beforeAfterViewport.evaluate(
+    (element) => (element.scrollLeft + element.clientWidth / 2) / element.scrollWidth,
+  );
+  const beforeAfterZoom = beforeAfter.getByRole("spinbutton", {
+    name: "Zoom personnalisé en pourcentage",
+  });
+  await beforeAfterZoom.fill("600");
+  await expect(beforeAfterViewport).toHaveAttribute("data-inspector-zoom-percent", "600.000");
+  await expect
+    .poll(() =>
+      beforeAfterViewport.evaluate(
+        (element) => (element.scrollLeft + element.clientWidth / 2) / element.scrollWidth,
+      ),
+    )
+    .toBeCloseTo(normalizedCenter, 2);
+  const zoomBeforePinch = Number(
+    await beforeAfterViewport.getAttribute("data-inspector-zoom-percent"),
+  );
+  await beforeAfterViewport.dispatchEvent("wheel", { ctrlKey: true, deltaY: -30 });
+  await expect
+    .poll(async () => Number(await beforeAfterViewport.getAttribute("data-inspector-zoom-percent")))
+    .toBeGreaterThan(zoomBeforePinch);
+  await expect
+    .poll(() => beforeAfterZoom.inputValue().then(Number))
+    .toBeGreaterThan(zoomBeforePinch);
+  await beforeAfterZoom.fill("600");
+
   await beforeAfterViewport.evaluate((element) => {
     element.scrollLeft = 0;
     element.scrollTop = 0;
   });
-  const beforeAfterZoom = beforeAfter.getByRole("slider", { name: "Zoom" });
+  await beforeAfterViewport.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect
+    .poll(() => beforeAfterViewport.evaluate((element) => element.scrollLeft))
+    .toBeGreaterThan(30);
+  await beforeAfterViewport.evaluate((element) => {
+    element.scrollLeft = 0;
+    element.scrollTop = 0;
+  });
   await beforeAfterZoom.focus();
   await page.keyboard.down("Space");
   await expect(beforeAfter.getByText("Main active", { exact: true })).toBeVisible();
@@ -1221,6 +1271,7 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
   );
   await expect(dialog.getByText("Zone commune", { exact: true })).toBeVisible();
   await expect(dialog.getByText("Maintenez Espace", { exact: true })).toBeVisible();
+  await expect(dialog.getByText(/1:1 = 1 pixel aperçu/)).toBeVisible();
   await expect(
     dialog.getByText(/même zone relative, zoom et déplacement synchronisés/),
   ).toBeVisible();
@@ -1257,10 +1308,11 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
   await expect(dialog.getByRole("img", { name: /Version 2/ })).toBeVisible();
   await expect(dialog.getByText(/jamais une équivalence avec un GPU NVIDIA/)).toBeVisible();
 
-  const zoom = dialog.getByRole("slider", { name: "Zoom" });
+  const zoom = dialog.getByRole("spinbutton", { name: "Zoom personnalisé en pourcentage" });
+  await dialog.getByRole("button", { name: "1:1", exact: true }).click();
   await zoom.fill("200");
-  const firstViewport = dialog.getByRole("region", { name: "Déplacer la version 1" });
-  const secondViewport = dialog.getByRole("region", { name: "Déplacer la version 2" });
+  const firstViewport = dialog.getByRole("application", { name: "Déplacer la version 1" });
+  const secondViewport = dialog.getByRole("application", { name: "Déplacer la version 2" });
   const viewportBox = await firstViewport.boundingBox();
   expect(viewportBox).not.toBeNull();
   await firstViewport.focus();
@@ -1279,6 +1331,33 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
   await expect
     .poll(() => secondViewport.evaluate((element) => element.scrollLeft))
     .toBeGreaterThan(40);
+
+  const sharedCenter = await firstViewport.evaluate(
+    (element) => (element.scrollLeft + element.clientWidth / 2) / element.scrollWidth,
+  );
+  await zoom.fill("400");
+  await expect
+    .poll(() =>
+      firstViewport.evaluate(
+        (element) => (element.scrollLeft + element.clientWidth / 2) / element.scrollWidth,
+      ),
+    )
+    .toBeCloseTo(sharedCenter, 2);
+  await zoom.fill("200");
+
+  await dialog.getByRole("button", { name: "Synchronisées", exact: true }).click();
+  await expect(dialog.getByRole("button", { name: "Indépendantes", exact: true })).toBeVisible();
+  await secondViewport.evaluate((element) => {
+    element.scrollLeft = 0;
+    element.scrollTop = 0;
+  });
+  await firstViewport.focus();
+  const independentLeft = await secondViewport.evaluate((element) => element.scrollLeft);
+  await page.keyboard.press("ArrowRight");
+  await expect
+    .poll(() => secondViewport.evaluate((element) => element.scrollLeft))
+    .toBe(independentLeft);
+  await dialog.getByRole("button", { name: "Indépendantes", exact: true }).click();
 
   const namedZoneLeft = await firstViewport.evaluate((element) => element.scrollLeft);
   await dialog.getByRole("button", { name: "Nommer la zone actuelle" }).click();

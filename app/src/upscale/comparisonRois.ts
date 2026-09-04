@@ -31,9 +31,8 @@ function isValidZoom(value: unknown): value is number {
     typeof value === "number" &&
     Number.isFinite(value) &&
     Number.isInteger(value) &&
-    value >= 100 &&
-    value <= 300 &&
-    (value - 100) % 25 === 0
+    value >= 1 &&
+    value <= 800
   );
 }
 

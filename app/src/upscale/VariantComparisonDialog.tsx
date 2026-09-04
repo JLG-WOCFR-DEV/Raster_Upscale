@@ -21,10 +21,12 @@ import {
   ComparisonPreviewNotice,
   ComparisonPreviewPending,
 } from "./ComparisonPreviewGate";
+import { ImageInspectorControls } from "./ImageInspectorControls";
 import { NamedRoiShelf, NamedRoiTrigger } from "./NamedComparisonRoiControls";
 import type { UpscaleVariant } from "./types";
 import { useComparisonExport } from "./useComparisonExport";
 import { useComparisonPreviews } from "./useComparisonPreviews";
+import { useInspectorView } from "./useInspectorView";
 import { useNamedComparisonRois } from "./useNamedComparisonRois";
 import { preventSpaceScroll, useSpacePressed } from "./useDragToPan";
 import { VariantComparisonPane } from "./VariantComparisonPane";
@@ -84,13 +86,24 @@ export function VariantComparisonDialog({
   const viewports = useRef<Array<HTMLElement | null>>([]);
   const syncingScroll = useRef(false);
   const [displayMode, setDisplayMode] = useState<ComparisonDisplayMode>("versions");
-  const [zoom, setZoom] = useState(100);
-  const zoomId = useId();
+  const [synchronized, setSynchronized] = useState(true);
   const panHintId = useId();
   const requestedVariants = useMemo(() => variants.slice(0, 4), [variants]);
   const { retry: retryPreviews, state: previewState } = useComparisonPreviews(requestedVariants);
   const previewsReady = previewState.status === "ready";
   const comparisonVariants = previewsReady ? previewState.variants : requestedVariants;
+  const {
+    cancelPendingCenterRestore,
+    effectiveZoom,
+    preserveCentersAfter,
+    reportEffectiveZoom,
+    setCustomZoom,
+    setCustomZoomDirect,
+    setFit,
+    setOneToOne,
+    stepZoom,
+    zoom,
+  } = useInspectorView(viewports);
   const {
     attachDifferenceReference,
     attachImage,
@@ -102,7 +115,7 @@ export function VariantComparisonDialog({
     sourceFileName,
     variants: comparisonVariants,
     viewports,
-    zoom,
+    zoom: Math.max(1, Math.round(effectiveZoom)),
   });
   const {
     activeRoiId,
@@ -113,7 +126,6 @@ export function VariantComparisonDialog({
     beginNaming,
     cancelNaming,
     cancelNamingIfOpen,
-    changeZoom,
     markFreeNavigation,
     namingRoi,
     removeNamedRoi,
@@ -128,20 +140,20 @@ export function VariantComparisonDialog({
   } = useNamedComparisonRois({
     namedRois,
     onNamedRoisChange,
-    setZoom,
+    setZoom: setCustomZoomDirect,
     viewports,
-    zoom,
+    zoom: Math.max(1, Math.round(effectiveZoom)),
   });
 
   useEffect(() => {
     resetExportState();
-  }, [displayMode, previewState.status, resetExportState, zoom]);
+  }, [displayMode, effectiveZoom, previewState.status, resetExportState]);
 
   const synchronizeScroll = useCallback(
     (event: UIEvent<HTMLElement>, sourceIndex: number) => {
       markFreeNavigation();
       resetExportState();
-      if (syncingScroll.current) return;
+      if (!synchronized || syncingScroll.current) return;
       const source = event.currentTarget;
       const sourceMaxX = source.scrollWidth - source.clientWidth;
       const sourceMaxY = source.scrollHeight - source.clientHeight;
@@ -157,7 +169,7 @@ export function VariantComparisonDialog({
         syncingScroll.current = false;
       });
     },
-    [markFreeNavigation, resetExportState],
+    [markFreeNavigation, resetExportState, synchronized],
   );
 
   if (!trigger || variants.length < 2) return null;
@@ -167,6 +179,7 @@ export function VariantComparisonDialog({
       : comparisonVariants.length === 3
         ? styles.threePaneGrid
         : styles.fourPaneGrid;
+  const optimizedPreviews = comparisonVariants.some((variant) => variant.previewOptimized);
 
   return (
     <Dialog.Root
@@ -211,7 +224,10 @@ export function VariantComparisonDialog({
 
             <div {...stylex.props(styles.toolbar)}>
               <div {...stylex.props(styles.toolbarGuidance)}>
-                <ComparisonDisplayControls mode={displayMode} onModeChange={setDisplayMode} />
+                <ComparisonDisplayControls
+                  mode={displayMode}
+                  onModeChange={(nextMode) => preserveCentersAfter(() => setDisplayMode(nextMode))}
+                />
                 <div {...stylex.props(styles.panGuidance)}>
                   <span {...stylex.props(styles.syncNote)}>Zone commune</span>
                   <VariantPanHint id={panHintId} />
@@ -235,22 +251,21 @@ export function VariantComparisonDialog({
                   state={exportState}
                   onExport={exportCurrentView}
                 />
-                <div {...stylex.props(styles.zoomControl)}>
-                  <label htmlFor={zoomId}>Zoom</label>
-                  <input
-                    id={zoomId}
-                    {...stylex.props(styles.zoomInput)}
-                    type="range"
-                    min="100"
-                    max="300"
-                    step="25"
-                    value={zoom}
-                    disabled={!previewsReady}
-                    data-space-pan-control="true"
-                    onChange={(event) => changeZoom(Number(event.currentTarget.value))}
-                  />
-                  <output {...stylex.props(styles.zoomValue)}>{zoom} %</output>
-                </div>
+              </div>
+              <div {...stylex.props(styles.inspectorControlsRow)}>
+                <ImageInspectorControls
+                  effectiveZoom={effectiveZoom}
+                  oneToOneScope={optimizedPreviews ? "aperçu" : "image"}
+                  onFit={setFit}
+                  onOneToOne={setOneToOne}
+                  onSyncChange={(nextSynchronized) => {
+                    cancelPendingCenterRestore();
+                    setSynchronized(nextSynchronized);
+                  }}
+                  onZoomChange={setCustomZoom}
+                  synchronized={synchronized}
+                  zoom={zoom}
+                />
               </div>
             </div>
 
@@ -299,7 +314,13 @@ export function VariantComparisonDialog({
                       hintId={panHintId}
                       index={index}
                       mode={displayMode}
+                      onEffectiveZoomChange={reportEffectiveZoom}
+                      onFit={setFit}
+                      onNavigationStart={cancelPendingCenterRestore}
+                      onOneToOne={setOneToOne}
                       onScroll={(event) => synchronizeScroll(event, index)}
+                      onZoomChange={setCustomZoom}
+                      onZoomStep={stepZoom}
                       referenceVariant={comparisonVariants[0]}
                       variant={variant}
                       viewportRef={(element) => {

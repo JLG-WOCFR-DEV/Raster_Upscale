@@ -37,8 +37,13 @@ export function applyComparisonPreviews(
     }
     return {
       ...variant,
+      previewHeight: preview.previewHeight,
+      previewOptimized: preview.optimized,
       previewPath: preview.previewPath,
+      previewSourceHeight: preview.sourceHeight,
+      previewSourceWidth: preview.sourceWidth,
       previewUrl: imageUrl(preview.previewPath),
+      previewWidth: preview.previewWidth,
     };
   });
 }

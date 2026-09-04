@@ -1,13 +1,15 @@
 import * as stylex from "@stylexjs/stylex";
-import { type ReactNode, type UIEvent } from "react";
+import { type UIEvent } from "react";
 
 import type { WorkspaceMode } from "../workspaceMode";
 import type { ComparisonDisplayMode } from "./comparisonExport";
 import { comparisonPaneLabel } from "./comparisonExport";
 import { fileName, formatDuration } from "./format";
+import type { InspectorZoom } from "./imageInspector";
+import { imageInspectorStyles } from "./imageInspectorStyles";
+import { ImageInspectorViewport } from "./ImageInspectorViewport";
 import { presetLabelForRecipe } from "./presets";
 import type { UpscaleVariant } from "./types";
-import { useDragToPan } from "./useDragToPan";
 import { variantComparisonStyles as styles } from "./variantComparisonStyles";
 
 function technicalLabel(variant: UpscaleVariant): string {
@@ -25,45 +27,19 @@ function formatMetricValue(value: number): string {
   return value.toLocaleString("fr-FR", { maximumFractionDigits: 6 });
 }
 
-function VariantViewport({
-  children,
-  hintId,
-  index,
-  onScroll,
-  viewportRef,
-}: {
-  children: ReactNode;
-  hintId: string;
-  index: number;
-  onScroll: (event: UIEvent<HTMLElement>) => void;
-  viewportRef: (element: HTMLElement | null) => void;
-}) {
-  const { dragging, panProps } = useDragToPan({ enabled: true });
-  return (
-    <section
-      ref={viewportRef}
-      {...stylex.props(
-        styles.imageViewport,
-        styles.pannableViewport,
-        dragging && styles.draggingViewport,
-      )}
-      {...panProps}
-      aria-label={`Déplacer la version ${index + 1}`}
-      aria-describedby={hintId}
-      onScroll={onScroll}
-    >
-      {children}
-    </section>
-  );
-}
-
 export function VariantComparisonPane({
   attachDifferenceReference,
   attachImage,
   hintId,
   index,
   mode,
+  onEffectiveZoomChange,
+  onFit,
+  onNavigationStart,
+  onOneToOne,
   onScroll,
+  onZoomChange,
+  onZoomStep,
   referenceVariant,
   variant,
   viewportRef,
@@ -75,12 +51,18 @@ export function VariantComparisonPane({
   hintId: string;
   index: number;
   mode: ComparisonDisplayMode;
+  onEffectiveZoomChange: (index: number, percent: number) => void;
+  onFit: () => void;
+  onNavigationStart: () => void;
+  onOneToOne: () => void;
   onScroll: (event: UIEvent<HTMLElement>) => void;
+  onZoomChange: (percent: number) => void;
+  onZoomStep: (direction: -1 | 1, viewport: HTMLElement) => void;
   referenceVariant: UpscaleVariant;
   variant: UpscaleVariant;
   viewportRef: (element: HTMLElement | null) => void;
   workspaceMode: WorkspaceMode;
-  zoom: number;
+  zoom: InspectorZoom;
 }) {
   const result = variant.result;
   const difference = mode === "differences" && index > 0;
@@ -90,6 +72,10 @@ export function VariantComparisonPane({
   const imageAlt = difference
     ? `Différence visuelle entre version 1 et version ${index + 1} : ${fileName(result.outputPath)}`
     : `${comparisonPaneLabel(index, mode)} : ${fileName(result.outputPath)}`;
+  const previewDimensions = {
+    width: variant.previewWidth ?? result.outputWidth,
+    height: variant.previewHeight ?? result.outputHeight,
+  };
 
   return (
     <figure {...stylex.props(styles.pane)}>
@@ -101,15 +87,29 @@ export function VariantComparisonPane({
         </span>
         <span {...stylex.props(styles.variantRuntime)}>{technicalLabel(variant)}</span>
       </figcaption>
-      <VariantViewport viewportRef={viewportRef} index={index} hintId={hintId} onScroll={onScroll}>
-        <div
-          {...stylex.props(styles.imagePlane, difference && styles.differencePlane)}
-          style={{ width: `${zoom}%` }}
+      <div {...stylex.props(styles.viewportFrame)}>
+        <ImageInspectorViewport
+          ariaLabel={`Déplacer la version ${index + 1}`}
+          describedBy={hintId}
+          dimensions={previewDimensions}
+          difference={difference}
+          imagePath={variant.previewPath ?? result.outputPath}
+          imageUrl={variant.previewUrl}
+          index={index}
+          onEffectiveZoomChange={onEffectiveZoomChange}
+          onFit={onFit}
+          onNavigationStart={onNavigationStart}
+          onOneToOne={onOneToOne}
+          onScroll={onScroll}
+          onViewportRef={viewportRef}
+          onZoomChange={onZoomChange}
+          onZoomStep={onZoomStep}
+          zoom={zoom}
         >
           {difference ? (
             <img
               ref={(image) => attachDifferenceReference(index, image)}
-              {...stylex.props(styles.image, styles.differenceReference)}
+              {...stylex.props(imageInspectorStyles.image, styles.differenceReference)}
               src={referenceVariant.previewUrl}
               alt=""
               aria-hidden="true"
@@ -118,14 +118,15 @@ export function VariantComparisonPane({
           ) : null}
           <img
             ref={(image) => attachImage(index, image)}
-            {...stylex.props(styles.image, difference && styles.differenceLayer)}
+            {...stylex.props(imageInspectorStyles.image, difference && styles.differenceLayer)}
             src={variant.previewUrl}
             alt={imageAlt}
             draggable={false}
+            data-inspector-probe-image="true"
             data-comparison-difference-layer={difference ? "true" : undefined}
           />
-        </div>
-      </VariantViewport>
+        </ImageInspectorViewport>
+      </div>
       {workspaceMode === "lab" ? (
         <details {...stylex.props(styles.qualityDetails)}>
           <summary {...stylex.props(styles.qualitySummary)}>

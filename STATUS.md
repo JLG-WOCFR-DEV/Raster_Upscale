@@ -45,6 +45,15 @@
   2026 with 547 Python tests (2 allowed skips, 82.51% coverage), 40 Rust tests, 55 frontend tests
   and all 15 Playwright paths, including keyboard and narrow-window coverage. React Doctor remains
   stable at 90/100 with 23 pre-existing maintainability warnings.
+- AE3 adds a shared true-1:1 inspector to the single-result and multiversion comparisons. It
+  separates Fit, 1:1, fixed steps and a 10–800% custom zoom; preserves the same relative centre;
+  supports direct drag, Space-drag, keyboard and trackpad input; and can synchronize or separate
+  views. A minimap, alpha checkerboard and local x/y, RGBA and luminance probe make pixel-level
+  inspection explicit, including the logical-versus-physical Retina rule. The signed macOS app
+  completed a real 480×300 → 960×600 Lanczos run and exposed its native colour probe. The 4
+  September local gate passed with 547 Python tests (2 allowed skips, 82.51% coverage), 40 Rust
+  tests, 61 frontend tests and all 15 Playwright paths; React Doctor remains at 90/100 with no
+  design errors.
 
 ### Application service boundary
 
@@ -721,8 +730,8 @@ Counts: done 41, partial 15, open 4, deferred 0.
 - safe output EXIF reconstruction;
 - larger human studies with confidence intervals;
 - OSEDiff only after the existing candidates are measured;
-- qualification produit des nouveaux lots post-AE2 : vrai 1:1, audition ROI, moteur Mac
-  fidèle/restauration, livraison professionnelle et port Linux.
+- qualification produit des lots post-AE3 : audition ROI, moteur Mac fidèle/restauration,
+  livraison professionnelle et port Linux.
 
 ## Next engineering slice
 
@@ -731,8 +740,11 @@ Use `docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md` for the next product goals:
 1. AE0 baseline and roadmap reconciliation is done without changing hardware evidence;
 2. AE1 is done: local-runtime probes are bounded, repairable and retryable;
 3. AE2 is done: the Simple macOS path has four destinations and groups evidence in a Library;
-4. AE3 is next: implement a true 1:1 inspector before adding visible AI breadth;
-5. AE5 may prepare the reproducible Topaz challenge in parallel, but no comparative claim is
+4. AE3 is done: the shared comparator provides true 1:1 geometry, native pixel inspection and
+   synchronized or independent navigation;
+5. AE4 is next: audition two to four treatments on a bounded ROI without silently starting the
+   selected full render;
+6. AE5 may prepare the reproducible Topaz challenge in parallel, but no comparative claim is
    allowed before imported outputs and blind evaluation.
 
 The Windows/RTX transfer history remains in `docs/NEXT_GOAL_LUNA_SOL.md`; Mac and RTX performance

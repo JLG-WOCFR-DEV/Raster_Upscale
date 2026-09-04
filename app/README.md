@@ -9,8 +9,9 @@ moteur. Cette profondeur est mémorisée localement et partagée par l’upscale
 L’écran principal accepte ensuite un glisser-déposer, prépare une sortie 2× ou 4× avec Lanczos CPU,
 annonce son nom et ses dimensions, livre en PNG/JPEG/WebP/TIFF, affiche l’avant/après et conserve
 le journal de preuve. Jusqu’à quatre versions successives de la source active restent disponibles
-dans un index local : une grille compare leurs sorties sur la même zone relative avec zoom et pan
-synchronisés, par glisser direct ou `Espace + glisser` comme dans les outils d’image de macOS,
+dans un index local : une grille compare leurs sorties sur la même zone relative avec un mode
+`Adapter`, un vrai `1:1`, des paliers ou une valeur de zoom personnalisée et un pan synchronisé,
+par glisser direct ou `Espace + glisser` comme dans les outils d’image de macOS,
 avec jusqu’à huit zones nommées qui rappellent leur centre relatif et leur zoom, tout en gardant
 moteur, profil, dimensions et runtime visibles par version. Le mode `Différences` compose chaque
 candidat contre la version 1 avec l’opération RVB `difference` du rendu écran. Il sert à localiser
@@ -51,7 +52,11 @@ la destination restent explicitement hors recette, et aucun traitement ne démar
 
 Dans le Wipe, un glisser hors de la poignée déplace l’image. La touche `Espace` transforme
 temporairement toute la vue, séparateur compris, en main ; l’aide affiche alors `Main active`.
-`Échap` annule le déplacement en cours sans modifier le zoom.
+`Échap` annule le déplacement en cours sans modifier le zoom. Les flèches déplacent la vue,
+`+`/`-` changent de palier, `0` revient à `Adapter` et `1` active le vrai 1:1. Le trackpad peut
+zoomer autour du pointeur. Chaque vue affiche ses dimensions, un mini-navigateur, un damier alpha
+et une sonde locale x/y, RGBA et luminance. À 100 %, un pixel image correspond à un pixel logique
+de l’interface ; l’aide distingue explicitement ce repère des pixels physiques d’un écran Retina.
 
 Les vérifications, lectures,
 traitements et annulations en cours partagent un indicateur d’activité animé ; avec
@@ -114,7 +119,9 @@ vide, la préparation d’une fixture, deux rendus successifs, leur comparaison 
 réouverture après rechargement avec les axes du mode Lab, la
 comparaison d’une sortie batch persistée, ainsi que les deux reprises depuis l’historique sans
 exécution implicite, la découverte/reprise du dernier résultat sans racine et le round-trip d’une
-recette locale sans lancement implicite. La fenêtre Tauri utilise
+recette locale sans lancement implicite. Les tests de l’inspecteur couvrent aussi DPR 1/2,
+portrait/paysage, conservation du centre, zoom clavier/trackpad, pan direct ou avec `Espace`,
+mini-navigateur, dissociation et sonde native. La fenêtre Tauri utilise
 les dialogues système pour choisir une ou plusieurs images
 et la destination. Le backend Rust confie `batch run` au contrôleur Python persistant avec des
 arguments allowlistés et parse uniquement l’enveloppe JSON machine ; il ne passe jamais par un shell. Une file
