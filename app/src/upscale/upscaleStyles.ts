@@ -100,6 +100,10 @@ export const upscaleStyles = stylex.create({
     boxShadow: tokens.shadowRaised,
     [narrow]: { gridTemplateColumns: "40px minmax(0, 1fr) 44px" },
   },
+  storedComparisonRecoverable: {
+    gridTemplateColumns: "40px minmax(0, 1fr) auto auto",
+    [narrow]: { gridTemplateColumns: "40px minmax(0, 1fr) auto" },
+  },
   storedComparisonGlyph: {
     width: "40px",
     height: "40px",
@@ -166,6 +170,18 @@ export const upscaleStyles = stylex.create({
     ":disabled": { opacity: 0.5, cursor: "wait" },
     ":focus-visible": { outline: `3px solid ${tokens.focus}`, outlineOffset: "2px" },
     [hoverFine]: { ":hover": { backgroundColor: tokens.sunken, color: tokens.textPrimary } },
+  },
+  storedComparisonForgetLabel: {
+    width: "auto",
+    padding: "0 10px",
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: "6px",
+    color: tokens.textSecondary,
+    fontFamily: tokens.fontBody,
+    fontSize: "11px",
+    fontWeight: 650,
   },
   dropZone: {
     width: "100%",

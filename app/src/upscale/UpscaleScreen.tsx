@@ -546,9 +546,11 @@ function UpscaleStatusStack({
   onForgetLatestResult,
   onForgetStoredComparison,
   onOpenLatestResult,
+  onRelocalize,
   onRestore,
   onRetryLatestResult,
   restoreError,
+  relocalizing,
   restoring,
   retryRuntime,
   runtime,
@@ -563,9 +565,11 @@ function UpscaleStatusStack({
   onForgetLatestResult: () => void;
   onForgetStoredComparison: () => void;
   onOpenLatestResult: () => void;
+  onRelocalize: () => void;
   onRestore: () => void;
   onRetryLatestResult: () => void;
   restoreError: string | null;
+  relocalizing: boolean;
   restoring: boolean;
   retryRuntime: () => void;
   runtime: RuntimeState;
@@ -579,7 +583,9 @@ function UpscaleStatusStack({
     runtime.status === "ready"
       ? `Raster Upscale ${runtime.probe.version ?? ""} · ${runtime.probe.source ?? "runtime local"}`
       : runtime.status === "checking"
-        ? "Vérification du runtime…"
+        ? runtime.action === "repair"
+          ? "Réparation du runtime…"
+          : "Vérification du runtime…"
         : "Runtime indisponible";
   return (
     <>
@@ -655,7 +661,9 @@ function UpscaleStatusStack({
           comparison={storedComparison}
           error={restoreError}
           onForget={onForgetStoredComparison}
+          onRelocalize={onRelocalize}
           onRestore={onRestore}
+          relocalizing={relocalizing}
           restoring={restoring}
         />
       ) : null}
@@ -752,6 +760,7 @@ export function UpscaleScreen({
     forgetStoredComparison,
     openComparison,
     rememberVariant,
+    relinkVariants,
     resetVariants,
     restoreVariants,
     saveComparisonRois,
@@ -798,13 +807,15 @@ export function UpscaleScreen({
     setScale,
     setSession,
   });
-  const { clearRestoreState, restore, restoreError, restoring } = useStoredComparisonRestoration({
-    comparisonButtonRef: restoredComparisonTrigger,
-    onOpenComparison: openComparison,
-    onRestored: applyRestoredComparison,
-    restoreVariants,
-    storedComparison,
-  });
+  const { clearRestoreState, relocalize, relocalizing, restore, restoreError, restoring } =
+    useStoredComparisonRestoration({
+      comparisonButtonRef: restoredComparisonTrigger,
+      onOpenComparison: openComparison,
+      onRestored: applyRestoredComparison,
+      relinkVariants,
+      restoreVariants,
+      storedComparison,
+    });
   const latestResult = useLatestResultRestoration({
     applyRestoredComparison,
     candidatePath: storedComparison?.runDirectories.at(-1) ?? null,
@@ -925,9 +936,11 @@ export function UpscaleScreen({
         onForgetLatestResult={() => void latestResult.forget()}
         onForgetStoredComparison={forgetComparisonShortcut}
         onOpenLatestResult={latestResult.open}
+        onRelocalize={() => void relocalize()}
         onRestore={() => void restore()}
         onRetryLatestResult={() => void latestResult.discover()}
         restoreError={restoreError}
+        relocalizing={relocalizing}
         restoring={restoring}
         retryRuntime={retryRuntime}
         runtime={runtime}

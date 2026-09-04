@@ -1,6 +1,7 @@
 import { Channel, convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 
+import { withOperationDeadline } from "../operationDeadline";
 import type { ComparisonPreview } from "./comparisonPreviews";
 import type {
   CommercialChallengeExport,
@@ -24,6 +25,8 @@ const imageFilters = [
 ];
 
 let runtimeProbePromise: Promise<RuntimeProbe> | null = null;
+const RUNTIME_DEADLINE_MS = 40_000;
+const INSPECTION_DEADLINE_MS = 20_000;
 
 export function invalidateRuntimeProbe(): void {
   runtimeProbePromise = null;
@@ -70,19 +73,43 @@ export async function chooseBatchDirectory(): Promise<string | null> {
   return typeof selected === "string" ? selected : null;
 }
 
+export async function chooseComparisonRunDirectories(): Promise<string[]> {
+  const selected = await open({
+    title: "Relocaliser les dossiers de preuve de la comparaison",
+    directory: true,
+    multiple: true,
+    recursive: true,
+  });
+  if (Array.isArray(selected)) return selected;
+  return typeof selected === "string" ? [selected] : [];
+}
+
 export async function prepareImage(path: string): Promise<PreparedImage> {
   return invoke<PreparedImage>("prepare_image", { path });
 }
 
 export function probeRuntime(): Promise<RuntimeProbe> {
   if (!runtimeProbePromise) {
-    const request = invoke<RuntimeProbe>("probe_upscale_runtime");
+    const request = withOperationDeadline(
+      invoke<RuntimeProbe>("probe_upscale_runtime"),
+      RUNTIME_DEADLINE_MS,
+      "Le runtime local n’a pas répondu après 40 secondes. Réparez-le puis réessayez.",
+    );
     runtimeProbePromise = request;
     void request.catch(() => {
       if (runtimeProbePromise === request) runtimeProbePromise = null;
     });
   }
   return runtimeProbePromise;
+}
+
+export function repairRuntime(): Promise<RuntimeProbe> {
+  invalidateRuntimeProbe();
+  return withOperationDeadline(
+    invoke<RuntimeProbe>("repair_upscale_runtime"),
+    RUNTIME_DEADLINE_MS,
+    "La réparation du runtime local n’a pas répondu après 40 secondes. Exportez le diagnostic si le problème persiste.",
+  );
 }
 
 export async function executeUpscale(
@@ -110,17 +137,29 @@ export async function inspectUpscaleBatch(path: string): Promise<UpscaleBatchRes
 }
 
 export async function inspectUpscaleRun(path: string): Promise<UpscaleInspection> {
-  return invoke<UpscaleInspection>("inspect_upscale_run", { path });
+  return withOperationDeadline(
+    invoke<UpscaleInspection>("inspect_upscale_run", { path }),
+    INSPECTION_DEADLINE_MS,
+    "La vérification des preuves n’a pas répondu après 20 secondes.",
+  );
 }
 
 export async function discoverLatestUpscaleRun(
   candidatePath: string | null,
 ): Promise<UpscaleInspection | null> {
-  return invoke<UpscaleInspection | null>("discover_latest_upscale_run", { candidatePath });
+  return withOperationDeadline(
+    invoke<UpscaleInspection | null>("discover_latest_upscale_run", { candidatePath }),
+    INSPECTION_DEADLINE_MS,
+    "La recherche du dernier résultat n’a pas répondu après 20 secondes.",
+  );
 }
 
 export async function forgetLatestUpscaleRun(): Promise<boolean> {
-  return invoke<boolean>("forget_latest_upscale_run");
+  return withOperationDeadline(
+    invoke<boolean>("forget_latest_upscale_run"),
+    10_000,
+    "L’oubli du raccourci local n’a pas répondu après 10 secondes.",
+  );
 }
 
 export async function importUpscaleRecipe(): Promise<UpscaleRecipeSummary | null> {

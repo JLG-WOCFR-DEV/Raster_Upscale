@@ -25,6 +25,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             upscale::prepare_image,
             upscale::probe_upscale_runtime,
+            upscale::repair_upscale_runtime,
             upscale::run_upscale,
             upscale::run_upscale_batch,
             upscale::inspect_upscale_batch,

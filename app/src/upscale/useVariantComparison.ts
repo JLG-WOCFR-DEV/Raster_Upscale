@@ -89,6 +89,18 @@ export function useVariantComparison(initialVariants: UpscaleVariant[] = []) {
     },
     [persist],
   );
+  const relinkVariants = useCallback(
+    (source: PreparedImage, variants: UpscaleVariant[]) => {
+      dispatch({ type: "restore", variants });
+      const next = storedVariantComparison(
+        source,
+        variants,
+        storedComparisonRef.current?.rois ?? [],
+      );
+      if (next) updateStoredComparison(next);
+    },
+    [updateStoredComparison],
+  );
   const resetVariants = useCallback(() => {
     dispatch({ type: "reset" });
   }, []);
@@ -111,6 +123,7 @@ export function useVariantComparison(initialVariants: UpscaleVariant[] = []) {
     forgetStoredComparison,
     openComparison,
     rememberVariant,
+    relinkVariants,
     resetVariants,
     restoreVariants,
     saveComparisonRois,

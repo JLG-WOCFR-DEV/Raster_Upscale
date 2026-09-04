@@ -21,6 +21,7 @@ const CONTROLLER_SCHEMA_VERSION: u8 = 1;
 const MAX_CONTROLLER_LINE_BYTES: usize = 64 * 1024;
 const MAX_EXECUTION_REQUEST_BYTES: usize = 1024 * 1024;
 const MAX_EXECUTION_RESPONSE_BYTES: usize = 8 * 1024 * 1024;
+const CONTROLLER_HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
 const CONTROLLER_RESPONSE_TIMEOUT: Duration = Duration::from_secs(3);
 const CONTROLLER_SHUTDOWN_TIMEOUT: Duration = Duration::from_millis(500);
 static TEMP_CONTROLLER_COUNTER: AtomicU64 = AtomicU64::new(0);
@@ -222,10 +223,11 @@ impl DesktopController {
                 .is_some(),
             None => true,
         };
-        let recovered = needs_start && registry.generation > 0;
+        let mut recovered = needs_start && registry.generation > 0;
         if needs_start {
             stop_process(registry.process.take());
-            start_process(&mut registry, program, current_dir, &self.state_root)?;
+            recovered |=
+                start_process_with_recovery(&mut registry, program, current_dir, &self.state_root)?;
         }
 
         registry.request_counter += 1;
@@ -261,6 +263,57 @@ impl DesktopController {
             generation: registry.generation,
             restart_count: registry.restart_count,
             recovered,
+        })
+    }
+
+    pub fn repair(
+        &self,
+        program: &OsStr,
+        current_dir: &Path,
+    ) -> Result<DesktopControllerProbe, String> {
+        let mut registry = self
+            .registry
+            .lock()
+            .map_err(|_| "registre du contrôleur local indisponible".to_string())?;
+        stop_process(registry.process.take());
+        start_process_with_recovery(&mut registry, program, current_dir, &self.state_root)?;
+
+        registry.request_counter += 1;
+        let request_id = format!(
+            "repair-{}-{}",
+            registry.generation, registry.request_counter
+        );
+        let ping_result = registry
+            .process
+            .as_mut()
+            .ok_or_else(|| "contrôleur local absent après réparation".to_string())?
+            .ping(&request_id);
+        if ping_result.is_err() {
+            stop_process(registry.process.take());
+            start_process_with_recovery(&mut registry, program, current_dir, &self.state_root)?;
+            registry.request_counter += 1;
+            let retry_id = format!(
+                "repair-{}-{}",
+                registry.generation, registry.request_counter
+            );
+            registry
+                .process
+                .as_mut()
+                .ok_or_else(|| "contrôleur local absent après seconde réparation".to_string())?
+                .ping(&retry_id)?;
+        }
+
+        let process = registry
+            .process
+            .as_ref()
+            .ok_or_else(|| "contrôleur local non disponible après réparation".to_string())?;
+        Ok(DesktopControllerProbe {
+            available: true,
+            protocol_version: CONTROLLER_SCHEMA_VERSION,
+            core_version: Some(process.core_version.clone()),
+            generation: registry.generation,
+            restart_count: registry.restart_count,
+            recovered: true,
         })
     }
 
@@ -648,7 +701,7 @@ fn start_process(
     };
     let (sender, receiver) = mpsc::sync_channel(8);
     thread::spawn(move || read_controller_output(stdout, sender));
-    let hello_line = match receiver.recv_timeout(CONTROLLER_RESPONSE_TIMEOUT) {
+    let hello_line = match receiver.recv_timeout(CONTROLLER_HANDSHAKE_TIMEOUT) {
         Ok(ControllerOutput::Line(line)) => line,
         Ok(ControllerOutput::Oversized) => {
             let _ = child.kill();
@@ -667,7 +720,10 @@ fn start_process(
         Err(mpsc::RecvTimeoutError::Timeout) => {
             let _ = child.kill();
             let _ = child.wait();
-            return Err("handshake du contrôleur local absent après 3 secondes".into());
+            return Err(format!(
+                "handshake du contrôleur local absent après {} secondes",
+                CONTROLLER_HANDSHAKE_TIMEOUT.as_secs()
+            ));
         }
         Err(mpsc::RecvTimeoutError::Disconnected) => {
             let _ = child.kill();
@@ -687,7 +743,7 @@ fn start_process(
     if hello.schema_version != CONTROLLER_SCHEMA_VERSION
         || hello.protocol != CONTROLLER_PROTOCOL
         || hello.event != "hello"
-        || hello.process_id != child.id()
+        || !controller_process_matches(hello.process_id, child.id())
         || !valid_version(&hello.core_version)
         || !valid_controller_id(&hello.controller_id)
         || hello.capabilities != expected_capabilities
@@ -712,6 +768,54 @@ fn start_process(
         program: program.to_os_string(),
     });
     Ok(())
+}
+
+fn start_process_with_recovery(
+    registry: &mut ControllerRegistry,
+    program: &OsStr,
+    current_dir: &Path,
+    state_root: &Path,
+) -> Result<bool, String> {
+    match start_process(registry, program, current_dir, state_root) {
+        Ok(()) => Ok(false),
+        Err(first_error) => {
+            stop_process(registry.process.take());
+            start_process(registry, program, current_dir, state_root).map_err(|second_error| {
+                if second_error == first_error {
+                    format!(
+                        "le contrôleur local n’a pas démarré après deux tentatives : {second_error}"
+                    )
+                } else {
+                    format!(
+                        "réparation automatique du contrôleur local impossible : {second_error} (première tentative : {first_error})"
+                    )
+                }
+            })?;
+            Ok(true)
+        }
+    }
+}
+
+#[cfg(unix)]
+fn controller_process_matches(reported_process_id: u32, launched_process_id: u32) -> bool {
+    if reported_process_id == launched_process_id {
+        return true;
+    }
+    let (Ok(reported_process_id), Ok(launched_process_group)) = (
+        i32::try_from(reported_process_id),
+        i32::try_from(launched_process_id),
+    ) else {
+        return false;
+    };
+    // SAFETY: getpgid only observes process-group membership. The launched
+    // controller is the leader of its dedicated group, and PyInstaller may
+    // report the PID of the Python child that inherits that group.
+    unsafe { libc::getpgid(reported_process_id) == launched_process_group }
+}
+
+#[cfg(not(unix))]
+fn controller_process_matches(reported_process_id: u32, launched_process_id: u32) -> bool {
+    reported_process_id == launched_process_id
 }
 
 #[cfg(unix)]
@@ -822,7 +926,52 @@ mod tests {
     }
 
     #[test]
+    fn force_repairs_a_running_controller_generation() {
+        let Some((python, root)) = project_runtime() else {
+            return;
+        };
+        let controller = DesktopController::default();
+        let first = controller.probe(python.as_os_str(), &root).unwrap();
+        let repaired = controller.repair(python.as_os_str(), &root).unwrap();
+
+        assert!(repaired.available);
+        assert!(repaired.recovered);
+        assert_eq!(repaired.generation, first.generation + 1);
+        assert_eq!(repaired.restart_count, first.restart_count + 1);
+        assert_eq!(repaired.core_version(), Some("0.5.0"));
+        controller.shutdown_for_test().unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn accepts_a_reported_child_from_the_launched_process_group() {
+        let mut command = Command::new("sh");
+        command
+            .args(["-c", "sleep 5 & echo $!; wait"])
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .process_group(0);
+        let mut child = command.spawn().unwrap();
+        let launched_process_id = child.id();
+        let mut reported_line = String::new();
+        BufReader::new(child.stdout.take().unwrap())
+            .read_line(&mut reported_line)
+            .unwrap();
+        let reported_process_id = reported_line.trim().parse::<u32>().unwrap();
+
+        assert_ne!(reported_process_id, launched_process_id);
+        assert!(controller_process_matches(
+            reported_process_id,
+            launched_process_id
+        ));
+
+        kill_process_group(launched_process_id);
+        child.wait().unwrap();
+    }
+
+    #[test]
     fn rejects_controller_ids_outside_the_exact_handshake_shape() {
+        assert!(controller_process_matches(42, 42));
         assert!(valid_controller_id("0123456789abcdef0123456789abcdef"));
         assert!(!valid_controller_id("0123456789abcdef"));
         assert!(!valid_controller_id("zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"));

@@ -30,6 +30,13 @@
   recommendation, telemetry or network path exists;
 - light/dark UI, keyboard navigation, fixture tests, browser E2E and a local unsigned `.app` build
   are validated by the macOS workflow in `app/README.md`.
+- local runtime checks and repairs are bounded and retryable; a failed controller is restarted,
+  while the packaged PyInstaller child is accepted only inside Tauri's dedicated process group;
+  model refresh retains the last inventory, and moved comparison proofs expose explicit relocalize
+  or forget actions instead of an unbounded activity state;
+- the AE1 local gate passed on 4 September 2026 with 547 Python tests (2 allowed skips, 82.51%
+  coverage), 40 Rust tests, 51 frontend tests, a 90/100 React Doctor scan, an ad-hoc signed app
+  bundle, and a bundled-sidecar Lanczos 160×120 → 320×240 smoke.
 
 ### Application service boundary
 
@@ -706,16 +713,16 @@ Counts: done 41, partial 15, open 4, deferred 0.
 - safe output EXIF reconstruction;
 - larger human studies with confidence intervals;
 - OSEDiff only after the existing candidates are measured;
-- qualification produit des nouveaux lots post-U6 : réparation runtime, vrai 1:1, audition ROI,
-  moteur Mac fidèle/restauration, livraison professionnelle et port Linux.
+- qualification produit des nouveaux lots post-U6 : parcours Mac simplifié, vrai 1:1, audition
+  ROI, moteur Mac fidèle/restauration, livraison professionnelle et port Linux.
 
 ## Next engineering slice
 
 Use `docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md` for the next product goals:
 
 1. AE0 baseline and roadmap reconciliation is done without changing hardware evidence;
-2. AE1 makes every local-runtime operation bounded, repairable and retryable;
-3. AE2 simplifies the macOS path and groups the evidence views into a Library;
+2. AE1 is done: local-runtime probes are bounded, repairable and retryable;
+3. AE2 is next: simplify the macOS path and group the evidence views into a Library;
 4. AE3 implements a true 1:1 inspector before adding visible AI breadth;
 5. AE5 may prepare the reproducible Topaz challenge in parallel, but no comparative claim is
    allowed before imported outputs and blind evaluation.

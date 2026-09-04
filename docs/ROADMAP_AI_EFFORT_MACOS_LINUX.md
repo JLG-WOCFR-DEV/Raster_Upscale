@@ -53,7 +53,7 @@ critères de sortie ; LUNA implémente ensuite sans élargir le périmètre.
 | ID | Lot | Statut | Impact | Priorité | IA | Effort | Charge | Dépend de |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | AE0 | Baseline et vérité documentaire | `done` | support | P0 | LUNA | `medium` | S | — |
-| AE1 | Runtime auto-réparable et états bornés | `open` | très fort | P0 | SOL → LUNA | `high` → `high` | M | AE0 |
+| AE1 | Runtime auto-réparable et états bornés | `done` | très fort | P0 | SOL → LUNA | `high` → `high` | M | AE0 |
 | AE2 | Parcours macOS direct et navigation simplifiée | `open` | très fort | P0 | LUNA | `high` | M | AE1 |
 | AE3 | Inspecteur vrai 1:1 | `open` | fort | P0 | SOL → LUNA | `high` → `high` | L | AE2 |
 | AE4 | Audition ROI de 2–4 traitements | `open` | très fort | P0 | SOL → LUNA | `xhigh` → `high` | XL | AE1, AE3 |
@@ -94,6 +94,14 @@ correctifs d'expérience. AE8 et AE9 peuvent avancer en parallèle après stabil
 - Une comparaison périmée propose `Relocaliser` ou `Oublier`, sans boucle d'échec.
 - **Done :** tests Rust/React des timeouts et crashs ; smoke Lanczos depuis le bundle installé ;
   chaque opération longue a libellé, progression ou état indéterminé borné, annulation et retry.
+- **Done le 4 septembre 2026 :** le contrôleur redémarre après échec et peut être réparé
+  explicitement depuis l'app ; son handshake accepte le processus enfant PyInstaller uniquement
+  dans le groupe isolé lancé par Tauri. Les sondes runtime, catalogue et preuves ont un délai
+  maximal et un nouvel essai visible. Le dernier catalogue reste affiché pendant le rafraîchissement
+  ou après erreur, et une comparaison déplacée peut être relocalisée sans perdre ses régions.
+  `scripts/check-local.sh` passe avec 547 tests Python (2 skips autorisés, couverture 82,51 %),
+  40 tests Rust et 51 tests interface. Le sidecar signé copié dans le bundle a produit un Lanczos
+  ×2 vérifié de 160×120 vers 320×240 ; React Doctor reste à 90/100, sans erreur bloquante.
 
 ### AE2 — Parcours macOS direct et navigation simplifiée
 
@@ -219,7 +227,7 @@ correctifs d'expérience. AE8 et AE9 peuvent avancer en parallèle après stabil
 ## 7. Premier enchaînement exécutable
 
 1. ~~AE0 : réconciliation documentaire et baseline propre.~~ **done**
-2. AE1 : contrat des états runtime par SOL, puis implémentation et tests par LUNA.
+2. ~~AE1 : contrat des états runtime par SOL, puis implémentation et tests par LUNA.~~ **done**
 3. AE2 : simplification du parcours macOS sur le contrat stabilisé.
 4. AE3 : vrai 1:1 avant toute nouvelle fonction IA visible.
 5. AE5 peut avancer en parallèle, sans bloquer AE1–AE3.

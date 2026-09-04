@@ -1,6 +1,7 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 
+import { withOperationDeadline } from "../operationDeadline";
 import type {
   ModelAssetInstallationSnapshot,
   ModelCatalogSnapshot,
@@ -10,7 +11,11 @@ import type {
 import type { UpscaleProgressEvent } from "../upscale/types";
 
 export async function listModelCatalog(): Promise<ModelCatalogSnapshot> {
-  return invoke<ModelCatalogSnapshot>("list_model_catalog");
+  return withOperationDeadline(
+    invoke<ModelCatalogSnapshot>("list_model_catalog"),
+    65_000,
+    "Le catalogue local n’a pas répondu après 65 secondes. Réparez le runtime ou réessayez.",
+  );
 }
 
 export async function verifyModelAssets(modelId: string): Promise<ModelVerificationSnapshot> {

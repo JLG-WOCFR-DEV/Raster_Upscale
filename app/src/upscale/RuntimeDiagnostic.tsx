@@ -236,7 +236,12 @@ function diagnosticSummary(runtime: RuntimeState): {
   label: string;
   tone: "neutral" | "success" | "warning" | "failure";
 } {
-  if (runtime.status === "checking") return { label: "Vérification…", tone: "neutral" };
+  if (runtime.status === "checking") {
+    return {
+      label: runtime.action === "repair" ? "Réparation…" : "Vérification…",
+      tone: "neutral",
+    };
+  }
   if (runtime.status === "unavailable") return { label: "À corriger", tone: "failure" };
   const available = runtime.probe.engines.filter((engine) => engine.available).length;
   return {
@@ -293,7 +298,9 @@ export function RuntimeDiagnostic({
         {runtime.status === "checking" ? (
           <output {...stylex.props(styles.loading)}>
             <ActivitySpinner size={14} />
-            Vérification de Python, Lanczos et MLX. Chaque sonde est bornée à 20 secondes.
+            {runtime.action === "repair"
+              ? "Redémarrage du contrôleur local puis nouvelle vérification bornée."
+              : "Vérification bornée de Python, Lanczos et MLX. L’app proposera une réparation en cas d’échec."}
           </output>
         ) : runtime.status === "unavailable" ? (
           <>
@@ -304,7 +311,7 @@ export function RuntimeDiagnostic({
             {canRetry ? (
               <Button {...stylex.props(styles.action)} onClick={onRetry}>
                 <RefreshCw aria-hidden="true" size={15} />
-                Vérifier à nouveau
+                Réparer et vérifier
               </Button>
             ) : null}
           </>

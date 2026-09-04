@@ -2759,13 +2759,15 @@ pub fn prepare_image(path: String, app: tauri::AppHandle) -> Result<PreparedImag
     })
 }
 
-fn build_runtime_probe(controller: &DesktopController) -> RuntimeProbe {
+fn build_runtime_probe_with_action(controller: &DesktopController, repair: bool) -> RuntimeProbe {
     let resolved = (|| {
         let (interpreter, version) = resolve_runtime()?;
-        let controller_probe = controller.probe(
-            &interpreter.program,
-            &interpreter_working_directory(&interpreter),
-        )?;
+        let working_directory = interpreter_working_directory(&interpreter);
+        let controller_probe = if repair {
+            controller.repair(&interpreter.program, &working_directory)?
+        } else {
+            controller.probe(&interpreter.program, &working_directory)?
+        };
         if controller_probe.core_version() != Some(version.as_str()) {
             return Err("le contrôleur local et le runtime n’annoncent pas la même version".into());
         }
@@ -2834,6 +2836,10 @@ fn build_runtime_probe(controller: &DesktopController) -> RuntimeProbe {
     }
 }
 
+fn build_runtime_probe(controller: &DesktopController) -> RuntimeProbe {
+    build_runtime_probe_with_action(controller, false)
+}
+
 #[tauri::command]
 pub async fn probe_upscale_runtime(
     controller: State<'_, DesktopController>,
@@ -2842,6 +2848,16 @@ pub async fn probe_upscale_runtime(
     tauri::async_runtime::spawn_blocking(move || build_runtime_probe(&controller))
         .await
         .map_err(|error| format!("vérification locale interrompue : {error}"))
+}
+
+#[tauri::command]
+pub async fn repair_upscale_runtime(
+    controller: State<'_, DesktopController>,
+) -> Result<RuntimeProbe, String> {
+    let controller = controller.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || build_runtime_probe_with_action(&controller, true))
+        .await
+        .map_err(|error| format!("réparation locale interrompue : {error}"))
 }
 
 fn support_identifier(value: &str, label: &str) -> Result<String, String> {

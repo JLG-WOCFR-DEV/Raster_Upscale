@@ -244,6 +244,6 @@ export type UpscaleSession =
   | { status: "failed"; source: ImageSource | null; message: string };
 
 export type RuntimeState =
-  | { status: "checking" }
+  | { status: "checking"; action: "check" | "repair" }
   | { status: "ready"; probe: RuntimeProbe }
   | { status: "unavailable"; detail: string };

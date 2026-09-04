@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { invalidateRuntimeProbe, probeRuntime } from "./io";
+import { invalidateRuntimeProbe, probeRuntime, repairRuntime } from "./io";
 import type { RuntimeState } from "./types";
 
 function runtimeErrorMessage(reason: unknown): string {
@@ -14,16 +14,18 @@ export function useRuntimeState(tauri: boolean): {
   runtime: RuntimeState;
 } {
   const [attempt, setAttempt] = useState(0);
+  const [nextAction, setNextAction] = useState<"check" | "repair">("check");
   const [runtime, setRuntime] = useState<RuntimeState>(
     tauri
-      ? { status: "checking" }
+      ? { status: "checking", action: "check" }
       : { status: "unavailable", detail: "Le traitement réel s’exécute dans l’app macOS." },
   );
 
   useEffect(() => {
     if (!tauri) return;
     let cancelled = false;
-    probeRuntime()
+    const request = nextAction === "repair" ? repairRuntime() : probeRuntime();
+    request
       .then((probe) => {
         if (cancelled) return;
         setRuntime(
@@ -40,14 +42,16 @@ export function useRuntimeState(tauri: boolean): {
     return () => {
       cancelled = true;
     };
-  }, [attempt, tauri]);
+  }, [attempt, nextAction, tauri]);
 
   const retryRuntime = useCallback(() => {
     if (!tauri) return;
+    const action = runtime.status === "unavailable" ? "repair" : "check";
     invalidateRuntimeProbe();
-    setRuntime({ status: "checking" });
+    setNextAction(action);
+    setRuntime({ status: "checking", action });
     setAttempt((current) => current + 1);
-  }, [tauri]);
+  }, [runtime.status, tauri]);
 
   return { retryRuntime, runtime };
 }

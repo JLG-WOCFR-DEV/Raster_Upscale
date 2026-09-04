@@ -1,6 +1,6 @@
 import { Button } from "@base-ui/react/button";
 import * as stylex from "@stylexjs/stylex";
-import { GalleryHorizontal, X } from "lucide-react";
+import { FolderSearch, GalleryHorizontal, X } from "lucide-react";
 
 import { ActivitySpinner } from "../ActivitySpinner";
 import { upscaleStyles as styles } from "./upscaleStyles";
@@ -10,21 +10,29 @@ export function StoredComparisonNotice({
   comparison,
   error,
   onForget,
+  onRelocalize,
   onRestore,
+  relocalizing,
   restoring,
 }: {
   comparison: StoredVariantComparison;
   error: string | null;
   onForget: () => void;
+  onRelocalize: () => void;
   onRestore: () => void;
+  relocalizing: boolean;
   restoring: boolean;
 }) {
   const count = comparison.runDirectories.length;
+  const busy = restoring || relocalizing;
   return (
     <section
-      {...stylex.props(styles.storedComparison)}
+      {...stylex.props(
+        styles.storedComparison,
+        Boolean(error) && styles.storedComparisonRecoverable,
+      )}
       aria-labelledby="stored-comparison-title"
-      aria-busy={restoring}
+      aria-busy={busy}
     >
       <span {...stylex.props(styles.storedComparisonGlyph)} aria-hidden="true">
         <GalleryHorizontal size={18} />
@@ -44,27 +52,37 @@ export function StoredComparisonNotice({
       </div>
       <Button
         {...stylex.props(styles.storedComparisonAction)}
-        disabled={restoring}
-        onClick={onRestore}
+        disabled={busy}
+        onClick={error ? onRelocalize : onRestore}
       >
-        {restoring ? (
+        {busy ? (
           <ActivitySpinner size={14} />
+        ) : error ? (
+          <FolderSearch aria-hidden="true" size={15} />
         ) : (
           <GalleryHorizontal aria-hidden="true" size={15} />
         )}
-        {restoring
-          ? "Vérification des preuves…"
-          : count === 1
-            ? "Restaurer la version"
-            : "Rouvrir la comparaison"}
+        {relocalizing
+          ? "Relocalisation…"
+          : restoring
+            ? "Vérification des preuves…"
+            : error
+              ? "Relocaliser les preuves…"
+              : count === 1
+                ? "Restaurer la version"
+                : "Rouvrir la comparaison"}
       </Button>
       <Button
-        {...stylex.props(styles.storedComparisonForget)}
+        {...stylex.props(
+          styles.storedComparisonForget,
+          Boolean(error) && styles.storedComparisonForgetLabel,
+        )}
         aria-label="Oublier le raccourci vers les versions précédentes"
-        disabled={restoring}
+        disabled={busy}
         onClick={onForget}
       >
         <X aria-hidden="true" size={17} />
+        {error ? <span>Oublier</span> : null}
       </Button>
     </section>
   );

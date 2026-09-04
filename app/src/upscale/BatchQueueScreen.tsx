@@ -117,7 +117,9 @@ function useBatchQueuePresentation({
       runtime.status === "ready"
         ? `Raster Upscale ${runtime.probe.version ?? ""} · ${runtime.probe.source ?? "runtime local"}`
         : runtime.status === "checking"
-          ? "Vérification du runtime…"
+          ? runtime.action === "repair"
+            ? "Réparation du runtime…"
+            : "Vérification du runtime…"
           : "Runtime indisponible",
     summary,
   };
