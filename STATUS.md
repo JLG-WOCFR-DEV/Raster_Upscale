@@ -37,6 +37,14 @@
 - the AE1 local gate passed on 4 September 2026 with 547 Python tests (2 allowed skips, 82.51%
   coverage), 40 Rust tests, 51 frontend tests, a 90/100 React Doctor scan, an ad-hoc signed app
   bundle, and a bundled-sidecar Lanczos 160×120 → 320×240 smoke.
+- AE2 reduces the Simple macOS navigation to Upscale, File d’attente, Bibliothèque and Modèles,
+  keeps the seven technical destinations in Lab, makes the primary action sticky without a second
+  settings scroll, and restores focus after the native image dialog. The freshly built ad-hoc
+  signed bundle bounded an initial controller handshake failure, exposed its repair action, then
+  recovered the integrated sidecar with 2/2 engines ready. Its local gate passed on 4 September
+  2026 with 547 Python tests (2 allowed skips, 82.51% coverage), 40 Rust tests, 55 frontend tests
+  and all 15 Playwright paths, including keyboard and narrow-window coverage. React Doctor remains
+  stable at 90/100 with 23 pre-existing maintainability warnings.
 
 ### Application service boundary
 
@@ -713,8 +721,8 @@ Counts: done 41, partial 15, open 4, deferred 0.
 - safe output EXIF reconstruction;
 - larger human studies with confidence intervals;
 - OSEDiff only after the existing candidates are measured;
-- qualification produit des nouveaux lots post-U6 : parcours Mac simplifié, vrai 1:1, audition
-  ROI, moteur Mac fidèle/restauration, livraison professionnelle et port Linux.
+- qualification produit des nouveaux lots post-AE2 : vrai 1:1, audition ROI, moteur Mac
+  fidèle/restauration, livraison professionnelle et port Linux.
 
 ## Next engineering slice
 
@@ -722,8 +730,8 @@ Use `docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md` for the next product goals:
 
 1. AE0 baseline and roadmap reconciliation is done without changing hardware evidence;
 2. AE1 is done: local-runtime probes are bounded, repairable and retryable;
-3. AE2 is next: simplify the macOS path and group the evidence views into a Library;
-4. AE3 implements a true 1:1 inspector before adding visible AI breadth;
+3. AE2 is done: the Simple macOS path has four destinations and groups evidence in a Library;
+4. AE3 is next: implement a true 1:1 inspector before adding visible AI breadth;
 5. AE5 may prepare the reproducible Topaz challenge in parallel, but no comparative claim is
    allowed before imported outputs and blind evaluation.
 

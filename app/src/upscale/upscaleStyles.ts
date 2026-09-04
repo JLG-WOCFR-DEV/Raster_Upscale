@@ -2,7 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 
 import { tokens } from "../tokens.stylex";
 
-const compact = "@media (max-width: 1080px)";
+const compact = "@media (min-width: 821px) and (max-width: 1080px)";
 const narrow = "@media (max-width: 820px)";
 const hoverFine = "@media (hover: hover) and (pointer: fine)";
 const reduceMotion = "@media (prefers-reduced-motion: reduce)";
@@ -263,20 +263,19 @@ export const upscaleStyles = stylex.create({
     fontSize: "10px",
   },
   workspace: {
-    height: "calc(100vh - 150px)",
     minHeight: "650px",
-    maxHeight: "900px",
     display: "grid",
     gridTemplateColumns: "minmax(0, 1fr) 330px",
+    alignItems: "start",
     borderWidth: "1px",
     borderStyle: "solid",
     borderColor: tokens.lineSubtle,
     borderRadius: "12px",
-    overflow: "hidden",
-    backgroundColor: tokens.raised,
+    overflow: "visible",
+    backgroundColor: tokens.sunken,
     boxShadow: tokens.shadowRaised,
     [compact]: { gridTemplateColumns: "minmax(0, 1fr) 300px" },
-    [narrow]: { display: "block", height: "auto", maxHeight: "none" },
+    [narrow]: { display: "block", minHeight: 0 },
   },
   stage: {
     minWidth: 0,
@@ -286,8 +285,19 @@ export const upscaleStyles = stylex.create({
     flexDirection: "column",
     gap: "12px",
     backgroundColor: tokens.sunken,
-    position: "relative",
-    [narrow]: { minHeight: "480px" },
+    position: "sticky",
+    top: "80px",
+    height: "clamp(540px, calc(100vh - 102px), 900px)",
+    borderTopLeftRadius: "11px",
+    borderBottomLeftRadius: "11px",
+    [narrow]: {
+      minHeight: "480px",
+      height: "auto",
+      position: "relative",
+      top: 0,
+      borderBottomLeftRadius: 0,
+      borderTopRightRadius: "11px",
+    },
   },
   stageHeader: {
     minHeight: "44px",
@@ -797,17 +807,20 @@ export const upscaleStyles = stylex.create({
     minWidth: 0,
     minHeight: 0,
     padding: "20px",
-    overflowY: "auto",
+    overflowY: "visible",
     borderLeftWidth: "1px",
     borderLeftStyle: "solid",
     borderLeftColor: tokens.lineSubtle,
     backgroundColor: tokens.raised,
+    borderTopRightRadius: "11px",
+    borderBottomRightRadius: "11px",
     [narrow]: {
       borderLeftWidth: 0,
       borderTopWidth: "1px",
       borderTopStyle: "solid",
       borderTopColor: tokens.lineSubtle,
-      overflowY: "visible",
+      borderTopRightRadius: 0,
+      borderBottomLeftRadius: "11px",
     },
   },
   settingsTitle: {
@@ -1054,13 +1067,14 @@ export const upscaleStyles = stylex.create({
   actionDock: {
     position: "sticky",
     zIndex: 4,
-    bottom: "-20px",
-    marginTop: "18px",
-    padding: "12px 0 20px",
-    borderTopWidth: "1px",
-    borderTopStyle: "solid",
-    borderTopColor: tokens.lineSubtle,
+    top: "58px",
+    margin: "0 -20px 18px",
+    padding: "12px 20px",
+    borderBottomWidth: "1px",
+    borderBottomStyle: "solid",
+    borderBottomColor: tokens.lineSubtle,
     backgroundColor: tokens.raised,
+    [narrow]: { top: 0 },
   },
   dockedPrimaryAction: { marginTop: 0 },
   disabledExplanation: {

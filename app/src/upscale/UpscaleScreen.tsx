@@ -136,7 +136,7 @@ function initialHistorySurface(handoff: HistoryHandoff | null): {
 
 function useNativeDrop(
   tauri: boolean,
-  loadTauriPath: (path: string) => Promise<void>,
+  loadTauriPath: (path: string) => Promise<unknown>,
   setDragging: (active: boolean) => void,
   setSession: Dispatch<SetStateAction<UpscaleSession>>,
   blocked: boolean,
@@ -176,6 +176,17 @@ function useNativeDrop(
       unlisten?.();
     };
   }, [blocked, loadTauriPath, setDragging, setSession, tauri]);
+}
+
+function focusPreparedWorkspace(attempt = 0): void {
+  window.requestAnimationFrame(() => {
+    const title = document.getElementById("upscale-settings-title");
+    if (title) {
+      title.focus();
+      return;
+    }
+    if (attempt < 7) focusPreparedWorkspace(attempt + 1);
+  });
 }
 
 function DropSurface({
@@ -469,7 +480,7 @@ function useUpscaleImageSelection({
   tauri: boolean;
 }) {
   const loadTauriPath = useCallback(
-    async (path: string) => {
+    async (path: string, focusAfterLoad = false): Promise<boolean> => {
       resetVariants();
       clearRestoreState();
       setSession({ status: "preparing" });
@@ -481,22 +492,25 @@ function useUpscaleImageSelection({
           status: "ready",
           source: { kind: "tauri", image, previewUrl: localImageUrl(image.path) },
         });
+        if (focusAfterLoad) focusPreparedWorkspace();
+        return true;
       } catch (reason) {
         setSession({ status: "failed", source: null, message: errorMessage(reason) });
+        return false;
       }
     },
     [clearRestoreState, resetVariants, setInputDimensions, setOutputDimensions, setSession],
   );
   const loadBrowserFile = useCallback(
-    async (file: File | null) => {
-      if (!file) return;
+    async (file: File | null, focusAfterLoad = false): Promise<boolean> => {
+      if (!file) return false;
       if (!acceptsImageName(file.name)) {
         setSession({
           status: "failed",
           source: null,
           message: "Format non pris en charge. Utilise PNG, JPEG, WebP, TIFF ou BMP.",
         });
-        return;
+        return false;
       }
       resetVariants();
       clearRestoreState();
@@ -518,8 +532,11 @@ function useUpscaleImageSelection({
             previewUrl,
           },
         });
+        if (focusAfterLoad) focusPreparedWorkspace();
+        return true;
       } catch (reason) {
         setSession({ status: "failed", source: null, message: errorMessage(reason) });
+        return false;
       }
     },
     [clearRestoreState, resetVariants, setInputDimensions, setOutputDimensions, setSession],
@@ -532,7 +549,7 @@ function useUpscaleImageSelection({
     }
     try {
       const path = await chooseInputImage();
-      if (path) await loadTauriPath(path);
+      if (path) await loadTauriPath(path, true);
     } catch (reason) {
       setSession({ status: "failed", source: null, message: errorMessage(reason) });
     }
@@ -928,7 +945,7 @@ export function UpscaleScreen({
         hidden
         accept=".bmp,.jpeg,.jpg,.png,.tif,.tiff,.webp,image/*"
         tabIndex={-1}
-        onChange={(event) => void loadBrowserFile(event.target.files?.item(0) ?? null)}
+        onChange={(event) => void loadBrowserFile(event.target.files?.item(0) ?? null, true)}
       />
       <UpscaleStatusStack
         historyNotice={historySurface.notice}

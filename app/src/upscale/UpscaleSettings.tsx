@@ -199,7 +199,7 @@ export function UpscaleSettings({
 
   return (
     <aside {...stylex.props(styles.settings)} aria-label="Réglages de l’upscale">
-      <h2 {...stylex.props(styles.settingsTitle)}>
+      <h2 {...stylex.props(styles.settingsTitle)} id="upscale-settings-title" tabIndex={-1}>
         {result ? "Upscale terminé" : "Préparer l’upscale"}
       </h2>
       <p {...stylex.props(styles.settingsIntro)}>
@@ -207,6 +207,38 @@ export function UpscaleSettings({
           ? "La sortie et sa preuve locale sont enregistrées ensemble dans la destination."
           : "Un réglage simple, une destination locale, puis le moteur produit le fichier."}
       </p>
+
+      {!result ? (
+        <div {...stylex.props(styles.actionDock)}>
+          <Button
+            {...stylex.props(styles.primaryAction, styles.dockedPrimaryAction)}
+            onClick={onRun}
+            disabled={actionDisabled}
+            aria-describedby={actionExplanation ? "upscale-disabled-reason" : undefined}
+          >
+            {isRunning ? <ActivitySpinner size={18} /> : <ImageUp aria-hidden="true" size={18} />}
+            {isRunning
+              ? "Upscale en cours…"
+              : outputRoot
+                ? `Créer la version ${scale}×`
+                : "Choisir le dossier et créer"}
+          </Button>
+          {actionExplanation ? (
+            <p {...stylex.props(styles.disabledExplanation)} id="upscale-disabled-reason">
+              {actionExplanation}
+            </p>
+          ) : null}
+        </div>
+      ) : (
+        <UpscaleResultBlock
+          comparisonButtonRef={comparisonButtonRef}
+          onCompareVariants={onCompareVariants}
+          onCreateAnother={onCreateAnother}
+          onReveal={onReveal}
+          result={result}
+          variantCount={variantCount}
+        />
+      )}
 
       <div {...stylex.props(styles.settingSection)}>
         <UpscalePresetPicker
@@ -386,38 +418,6 @@ export function UpscaleSettings({
           L’original n’est jamais remplacé. Si ce nom existe déjà, un numéro est ajouté.
         </p>
       </div>
-
-      {!result ? (
-        <div {...stylex.props(styles.actionDock)}>
-          <Button
-            {...stylex.props(styles.primaryAction, styles.dockedPrimaryAction)}
-            onClick={onRun}
-            disabled={actionDisabled}
-            aria-describedby={actionExplanation ? "upscale-disabled-reason" : undefined}
-          >
-            {isRunning ? <ActivitySpinner size={18} /> : <ImageUp aria-hidden="true" size={18} />}
-            {isRunning
-              ? "Upscale en cours…"
-              : outputRoot
-                ? `Créer la version ${scale}×`
-                : "Choisir le dossier et créer"}
-          </Button>
-          {actionExplanation ? (
-            <p {...stylex.props(styles.disabledExplanation)} id="upscale-disabled-reason">
-              {actionExplanation}
-            </p>
-          ) : null}
-        </div>
-      ) : (
-        <UpscaleResultBlock
-          comparisonButtonRef={comparisonButtonRef}
-          onCompareVariants={onCompareVariants}
-          onCreateAnother={onCreateAnother}
-          onReveal={onReveal}
-          result={result}
-          variantCount={variantCount}
-        />
-      )}
 
       <div {...stylex.props(styles.settingSection)}>
         <div {...stylex.props(styles.engineRow)}>

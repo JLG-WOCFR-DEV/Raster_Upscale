@@ -88,6 +88,17 @@ export function BatchQueueSidebar({
     <aside {...stylex.props(styles.settingsPane)} aria-label="Réglages de la file d’attente">
       {!result ? (
         <>
+          <div {...stylex.props(styles.settingsFooter, styles.stickySettingsFooter)}>
+            <Button {...stylex.props(styles.primaryButton)} onClick={onRun} disabled={!canRun}>
+              {busy ? <ActivitySpinner size={16} /> : <Play aria-hidden="true" size={16} />}
+              {busy
+                ? "Opération en cours…"
+                : `Lancer ${images.length ? formatFrenchCount(images.length, "image", "images") : "la file"}`}
+            </Button>
+            {!canRun && disabledReason ? (
+              <p {...stylex.props(styles.disabledReason)}>{disabledReason}</p>
+            ) : null}
+          </div>
           <div {...stylex.props(styles.settingsSection)}>
             <UpscalePresetPicker
               disabled={busy}
@@ -240,17 +251,6 @@ export function BatchQueueSidebar({
               </p>
             </div>
           ) : null}
-          <div {...stylex.props(styles.settingsFooter)}>
-            <Button {...stylex.props(styles.primaryButton)} onClick={onRun} disabled={!canRun}>
-              {busy ? <ActivitySpinner size={16} /> : <Play aria-hidden="true" size={16} />}
-              {busy
-                ? "Opération en cours…"
-                : `Lancer ${images.length ? formatFrenchCount(images.length, "image", "images") : "la file"}`}
-            </Button>
-            {!canRun && disabledReason ? (
-              <p {...stylex.props(styles.disabledReason)}>{disabledReason}</p>
-            ) : null}
-          </div>
         </>
       ) : (
         <>

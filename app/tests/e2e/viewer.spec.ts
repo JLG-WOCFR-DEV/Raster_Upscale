@@ -58,7 +58,9 @@ test("prepares an image through the practical upscale surface", async ({ page })
     );
 
   await expect(page.getByText("output-preview.png").first()).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Préparer l’upscale" })).toBeVisible();
+  const settingsTitle = page.getByRole("heading", { name: "Préparer l’upscale" });
+  await expect(settingsTitle).toBeVisible();
+  await expect(settingsTitle).toBeFocused();
   await expect(page.getByText("output-preview-upscaled-2x.png")).toBeVisible();
   await expect(page.getByText(/320 × 240 px/)).toBeVisible();
   await expect(page.getByText("Moteur exact", { exact: true })).toBeHidden();
@@ -1125,9 +1127,23 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
 
   await page.goto("/");
   await page.getByRole("button", { name: "Déposer ou choisir une image à agrandir" }).click();
-  await expect(page.getByRole("heading", { name: "Préparer l’upscale" })).toBeVisible();
-  await page.getByRole("button", { name: "Choisir le dossier et créer" }).click();
+  const settingsTitle = page.getByRole("heading", { name: "Préparer l’upscale" });
+  await expect(settingsTitle).toBeVisible();
+  await expect(settingsTitle).toBeFocused();
+  const runAction = page.getByRole("button", { name: "Choisir le dossier et créer" });
+  await expect
+    .poll(() => runAction.evaluate((element) => getComputedStyle(element.parentElement!).position))
+    .toBe("sticky");
+  await expect
+    .poll(() =>
+      page
+        .getByRole("complementary", { name: "Réglages de l’upscale" })
+        .evaluate((element) => getComputedStyle(element).overflowY),
+    )
+    .toBe("visible");
+  await runAction.click();
   await expect(page.getByText("1 version conservée pour cette image.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Upscale", exact: true })).toBeVisible();
 
   const beforeAfter = page.getByRole("region", { name: "Comparateur avant et après" });
   await expect(beforeAfter.getByText("Maintenez Espace", { exact: true })).toBeVisible();
@@ -1360,6 +1376,44 @@ test("persists the workspace depth across local processing screens", async ({ pa
   await expect(modeSwitch.getByRole("button", { name: "Simple", exact: true })).toHaveAttribute(
     "aria-pressed",
     "true",
+  );
+});
+
+test("groups evidence in a four-destination Simple navigation at narrow width", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 760, height: 800 });
+  await page.goto("/");
+  await skipFirstRunGuide(page);
+
+  const navigation = page.getByRole("navigation", { name: "Navigation principale" });
+  await expect(navigation.getByRole("button")).toHaveCount(4);
+  await expect(navigation.getByRole("button", { name: "Upscale", exact: true })).toBeVisible();
+  await expect(
+    navigation.getByRole("button", { name: "File d’attente", exact: true }),
+  ).toBeVisible();
+  const library = navigation.getByRole("button", { name: "Bibliothèque", exact: true });
+  await expect(library).toBeVisible();
+  await expect(navigation.getByRole("button", { name: "Modèles", exact: true })).toBeVisible();
+  await expect(navigation.getByRole("button", { name: "Sessions", exact: true })).toHaveCount(0);
+
+  await library.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Bibliothèque", exact: true })).toBeVisible();
+
+  const modeSwitch = page.getByRole("group", { name: "Niveau d’interface" });
+  await modeSwitch.getByRole("button", { name: "Lab", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Historique", exact: true })).toBeVisible();
+  await expect(navigation.getByRole("button")).toHaveCount(7);
+  await expect(navigation.getByRole("button", { name: "Sessions", exact: true })).toBeVisible();
+  await expect(navigation.getByRole("button", { name: "Comparaisons", exact: true })).toBeVisible();
+  await expect(library).toHaveCount(0);
+
+  await modeSwitch.getByRole("button", { name: "Simple", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Bibliothèque", exact: true })).toBeVisible();
+  await expect(navigation.getByRole("button")).toHaveCount(4);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
   );
 });
 
@@ -1604,7 +1658,7 @@ test("keeps the essential activity wheel moving with reduced motion", async ({ p
 
   await page.goto("/");
   await skipFirstRunGuide(page);
-  await page.getByRole("button", { name: "Sessions" }).click();
+  await page.getByRole("button", { name: "Bibliothèque", exact: true }).click();
 
   const spinner = page.locator('[data-activity-spinner="true"]').first();
   await expect(spinner).toBeVisible();
@@ -1911,7 +1965,7 @@ test("reopens or prepares a verified local treatment from history without auto-r
   }, fixtureUrl);
 
   await page.goto("/");
-  await page.getByRole("button", { name: "Historique", exact: true }).click();
+  await page.getByRole("button", { name: "Bibliothèque", exact: true }).click();
   await page.getByRole("button", { name: "Choisir", exact: true }).click();
   await page.getByRole("button", { name: /batch-local/ }).click();
   const reopen = page.getByRole("button", { name: "Rouvrir le résultat" });
@@ -1935,7 +1989,7 @@ test("reopens or prepares a verified local treatment from history without auto-r
     await page.evaluate(() => localStorage.getItem("raster-upscale:history-auto-ran")),
   ).toBeNull();
 
-  await page.getByRole("button", { name: "Historique", exact: true }).click();
+  await page.getByRole("button", { name: "Bibliothèque", exact: true }).click();
   await page.getByRole("button", { name: /batch-local/ }).click();
   await page.getByRole("button", { name: "Préparer à nouveau" }).click();
   await expect(
@@ -1954,6 +2008,10 @@ test("opens the committed macOS evidence fixture", async ({ page }) => {
   await page.goto("/");
   await skipFirstRunGuide(page);
 
+  await page
+    .getByRole("group", { name: "Niveau d’interface" })
+    .getByRole("button", { name: "Lab", exact: true })
+    .click();
   await page.getByRole("button", { name: "Sessions" }).click();
   await expect(page.getByRole("heading", { name: "Sessions" })).toBeVisible();
   await expect(page.getByText("Fixture macOS", { exact: false })).toBeVisible();
@@ -1965,7 +2023,7 @@ test("opens the committed macOS evidence fixture", async ({ page }) => {
   await page.getByRole("button", { name: "output_preview" }).click();
   await expect(page.getByRole("img", { name: /output_preview/ })).toBeVisible();
 
-  await page.getByRole("button", { name: "Compare" }).click();
+  await page.getByRole("button", { name: "Comparaisons" }).click();
   await expect(page.getByText(/compare uniquement la qualité des sorties/)).toBeVisible();
   await expect(page.getByRole("button", { name: /macos-output-compare/ })).toBeVisible();
 

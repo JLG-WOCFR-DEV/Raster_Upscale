@@ -44,11 +44,12 @@ Dark mode remaps semantic values only. It uses warm near-black rather than pure 
 
 ## Component tokens
 
-Created only where multiple states justify them: navigation item, Simple/Lab depth switch, first-run guide, image drop target, content-profile selector, canonical recipe import/export disclosure, scale selector, resource preflight, runtime diagnostic disclosure, advanced engine disclosure, destination picker, run action, durable-comparison restore notice, evidence row, status marker, verified-history reopen/prepare actions, bounded batch intake, batch-result comparison overlay, multi-variant synchronized comparison overlay with raw Lab axes, named inspection zones, bounded-preview loading/error/notice states, comparison difference/export controls and before/after preview.
+Created only where multiple states justify them: four-destination Simple navigation, seven-destination Lab navigation, Simple/Lab depth switch, first-run guide, image drop target, content-profile selector, canonical recipe import/export disclosure, scale selector, resource preflight, runtime diagnostic disclosure, advanced engine disclosure, destination picker, sticky run action, durable-comparison restore notice, evidence row, status marker, verified-history reopen/prepare actions, bounded batch intake, batch-result comparison overlay, multi-variant synchronized comparison overlay with raw Lab axes, named inspection zones, bounded-preview loading/error/notice states, comparison difference/export controls and before/after preview.
 The runtime disclosure also owns the support-safe diagnostic export states: exact include/exclude copy, 200 ms delayed activity, fail-closed error with retry, cancellation and durable local success receipt.
 It also names the bounded Python controller as active or automatically recovered, using text plus the existing success/warning status colours; process identifiers, environment and paths never enter the surface.
 The empty Upscale surface owns the native last-result discovery states: silence below 200 ms, bounded verification activity, precise retryable failure, hash-verified reopen and pointer-only forget.
 The queue intake owns a 200-image ceiling, four concurrent local inspections, deterministic ordering and deduplication, delayed progress, partial-success preservation, exact per-file rejection and targeted retry or dismissal.
+Upscale and Queue settings share the outer page scroll; only the bounded image list may keep its own scroll. The primary action stays at the top of the settings surface below the application toolbar.
 
 ## Accent budget
 

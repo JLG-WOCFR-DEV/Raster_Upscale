@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import { tokens } from "./tokens.stylex";
 
 const reduceMotion = "@media (prefers-reduced-motion: reduce)";
-const compact = "@media (max-width: 1080px)";
+const compact = "@media (min-width: 821px) and (max-width: 1080px)";
 const narrow = "@media (max-width: 820px)";
 const hoverFine = "@media (hover: hover) and (pointer: fine)";
 
@@ -112,6 +112,14 @@ export const styles = stylex.create({
     width: "3px",
     borderRadius: "3px",
     backgroundColor: tokens.accent,
+    [narrow]: {
+      left: "10px",
+      right: "10px",
+      top: "auto",
+      bottom: "-3px",
+      width: "auto",
+      height: "3px",
+    },
   },
   navLabel: { [compact]: { display: "none" }, [narrow]: { display: "inline", fontSize: "12px" } },
   sidebarFooter: {
@@ -147,6 +155,7 @@ export const styles = stylex.create({
     position: "sticky",
     top: 0,
     zIndex: 20,
+    [narrow]: { padding: "8px 14px" },
   },
   topbarContext: { minWidth: 0 },
   pageTitle: { margin: 0, fontSize: "17px", fontWeight: 650, letterSpacing: "-0.015em" },
@@ -160,7 +169,14 @@ export const styles = stylex.create({
     whiteSpace: "nowrap",
     maxWidth: "58vw",
   },
-  topbarActions: { display: "flex", alignItems: "center", gap: "8px", flexShrink: 0 },
+  topbarActions: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    gap: "8px",
+    flexShrink: 0,
+    flexWrap: "wrap",
+  },
   experimentBadge: {
     minHeight: "28px",
     padding: "0 9px",

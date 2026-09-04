@@ -13,6 +13,7 @@ import {
   History,
   ImageIcon,
   ImageUp,
+  LibraryBig,
   ListTodo,
   ListChecks,
   Moon,
@@ -53,6 +54,13 @@ import type {
   EvidenceSummary,
 } from "./evidence/types";
 import { formatDate, kindLabel, statusLabel } from "./format";
+import {
+  type EvidenceScreen,
+  isEvidenceScreen,
+  navigationScreens,
+  type Screen,
+  screenForWorkspaceMode,
+} from "./navigation";
 import { styles } from "./styles";
 import { darkTheme, lightTheme } from "./tokens.stylex";
 import { UpscaleScreen } from "./upscale/UpscaleScreen";
@@ -60,14 +68,7 @@ import { BatchQueueScreen } from "./upscale/BatchQueueScreen";
 import { WorkspaceModeSwitch } from "./WorkspaceModeSwitch";
 import { persistWorkspaceMode, readWorkspaceMode, type WorkspaceMode } from "./workspaceMode";
 
-type EvidenceScreen = "sessions" | "jobs" | "compare" | "history";
-type LocalScreen = "upscale" | "queue" | "models";
-type Screen = LocalScreen | EvidenceScreen;
 type Theme = "light" | "dark";
-
-function isEvidenceScreen(screen: Screen): screen is EvidenceScreen {
-  return screen === "sessions" || screen === "jobs" || screen === "compare" || screen === "history";
-}
 
 const FIRST_RUN_GUIDE_KEY = "raster-upscale:first-run-guide:v1";
 
@@ -88,6 +89,7 @@ function rememberFirstRunGuide(): void {
 }
 
 const SCREEN_KINDS: Record<EvidenceScreen, readonly EvidenceKind[]> = {
+  library: ["session", "run", "batch", "job", "workspace"],
   sessions: ["session", "run", "batch"],
   jobs: ["job"],
   compare: ["workspace"],
@@ -97,10 +99,14 @@ const SCREEN_KINDS: Record<EvidenceScreen, readonly EvidenceKind[]> = {
 const SCREEN_COPY: Record<Screen, { title: string; empty: string }> = {
   upscale: { title: "Upscale", empty: "" },
   queue: { title: "File d’attente", empty: "" },
+  library: { title: "Bibliothèque", empty: "Aucune preuve reconnue dans cette racine." },
   models: { title: "Modèles", empty: "" },
   sessions: { title: "Sessions", empty: "Aucune session, run ou batch reconnu dans cette racine." },
   jobs: { title: "Journaux", empty: "Aucun journal local reconnu dans cette racine." },
-  compare: { title: "Compare", empty: "Aucun workspace de comparaison reconnu dans cette racine." },
+  compare: {
+    title: "Comparaisons",
+    empty: "Aucun workspace de comparaison reconnu dans cette racine.",
+  },
   history: { title: "Historique", empty: "Aucune preuve reconnue dans cette racine." },
 };
 
@@ -120,6 +126,7 @@ function screenIcon(screen: Screen) {
   const Icon = {
     upscale: ImageUp,
     queue: ListTodo,
+    library: LibraryBig,
     models: Boxes,
     sessions: ListChecks,
     jobs: Archive,
@@ -141,8 +148,10 @@ function NavItem({
   return (
     <Button
       {...stylex.props(styles.navButton, active && styles.navActive)}
+      aria-label={SCREEN_COPY[screen].title}
       aria-current={active ? "page" : undefined}
       onClick={onSelect}
+      title={SCREEN_COPY[screen].title}
     >
       {active ? <span {...stylex.props(styles.navIndicator)} aria-hidden="true" /> : null}
       {screenIcon(screen)}
@@ -463,10 +472,12 @@ function useObjectUrl(blob: Blob | null): string | null {
 function AppSidebar({
   index,
   screen,
+  workspaceMode,
   onSelectScreen,
 }: {
   index: EvidenceIndex | null;
   screen: Screen;
+  workspaceMode: WorkspaceMode;
   onSelectScreen: (screen: Screen) => void;
 }) {
   return (
@@ -481,16 +492,14 @@ function AppSidebar({
         </div>
       </div>
       <nav {...stylex.props(styles.nav)} aria-label="Navigation principale">
-        {(["upscale", "queue", "models", "sessions", "jobs", "compare", "history"] as const).map(
-          (item) => (
-            <NavItem
-              key={item}
-              screen={item}
-              active={screen === item}
-              onSelect={() => onSelectScreen(item)}
-            />
-          ),
-        )}
+        {navigationScreens(workspaceMode).map((item) => (
+          <NavItem
+            key={item}
+            screen={item}
+            active={screen === item}
+            onSelect={() => onSelectScreen(item)}
+          />
+        ))}
       </nav>
       <div {...stylex.props(styles.sidebarFooter)}>
         <div {...stylex.props(styles.boundaryLabel)}>
@@ -554,15 +563,13 @@ function AppTopbar({
         </div>
       </div>
       <div {...stylex.props(styles.topbarActions)}>
-        {screen === "upscale" || screen === "queue" ? (
-          <WorkspaceModeSwitch mode={workspaceMode} onChange={onModeChange} />
-        ) : null}
+        <WorkspaceModeSwitch mode={workspaceMode} onChange={onModeChange} />
         <span {...stylex.props(styles.experimentBadge)}>
           {screen === "upscale" || screen === "queue"
             ? "Local · originaux préservés"
             : screen === "models"
               ? "Local · cache contrôlé"
-              : "Expérimental · lecture seule"}
+              : "Local · lecture seule"}
         </span>
         <Button
           id="onboarding-trigger"
@@ -735,7 +742,7 @@ function EvidenceWorkspace({
         previewLoading={previewLoading}
         previewUrl={previewUrl}
         previewLabel={previewLabel}
-        showHistoryReplay={screen === "history"}
+        showHistoryReplay={screen === "history" || screen === "library"}
         onHistoryReplay={onHistoryReplay}
         onPreview={onPreview}
       />
@@ -865,7 +872,12 @@ function ViewerShell(props: ViewerShellProps) {
       <a {...stylex.props(styles.skipLink)} href="#main-content">
         Aller au contenu
       </a>
-      <AppSidebar index={props.index} screen={props.screen} onSelectScreen={props.onSelectScreen} />
+      <AppSidebar
+        index={props.index}
+        screen={props.screen}
+        workspaceMode={props.workspaceMode}
+        onSelectScreen={props.onSelectScreen}
+      />
       <main {...stylex.props(styles.main)} id="main-content">
         <AppTopbar
           index={props.index}
@@ -1087,6 +1099,9 @@ export default function App() {
   const changeWorkspaceMode = (mode: WorkspaceMode) => {
     persistWorkspaceMode(mode);
     setWorkspaceMode(mode);
+    setScreen((current) => screenForWorkspaceMode(current, mode));
+    setKindFilter("all");
+    setSearch("");
   };
   return (
     <ViewerShell

@@ -54,7 +54,7 @@ critères de sortie ; LUNA implémente ensuite sans élargir le périmètre.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | AE0 | Baseline et vérité documentaire | `done` | support | P0 | LUNA | `medium` | S | — |
 | AE1 | Runtime auto-réparable et états bornés | `done` | très fort | P0 | SOL → LUNA | `high` → `high` | M | AE0 |
-| AE2 | Parcours macOS direct et navigation simplifiée | `open` | très fort | P0 | LUNA | `high` | M | AE1 |
+| AE2 | Parcours macOS direct et navigation simplifiée | `done` | très fort | P0 | LUNA | `high` | M | AE1 |
 | AE3 | Inspecteur vrai 1:1 | `open` | fort | P0 | SOL → LUNA | `high` → `high` | L | AE2 |
 | AE4 | Audition ROI de 2–4 traitements | `open` | très fort | P0 | SOL → LUNA | `xhigh` → `high` | XL | AE1, AE3 |
 | AE5 | Challenge Topaz reproductible | `open` | stratégique | P0 | SOL + HUMAIN | `xhigh` | L + apps | AE0 |
@@ -112,6 +112,16 @@ correctifs d'expérience. AE8 et AE9 peuvent avancer en parallèle après stabil
 - Garder le vocabulaire français `file d'attente` partout.
 - **Done :** une image peut être déposée, configurée et lancée sans changer d'écran ; navigation
   clavier, focus après dialogue natif et fenêtre étroite testés.
+- **Done le 4 septembre 2026 :** le mode Simple expose exactement `Upscale`, `File d'attente`,
+  `Bibliothèque` et `Modèles`, tandis que Lab conserve les sept vues techniques et remappe
+  `Bibliothèque` vers `Historique`. L'action principale reste disponible en haut des réglages,
+  le panneau de réglages partage le défilement de la page, et le focus revient au titre de
+  préparation après les dialogues d'image. Le bundle macOS signé ad hoc a borné un premier échec
+  de handshake, proposé la réparation explicite, puis relancé son sidecar intégré avec 2/2 moteurs
+  prêts. `scripts/check-local.sh` passe avec 547 tests Python
+  (2 skips autorisés, couverture 82,51 %), 40 tests Rust et 55 tests interface ; les 15 parcours
+  Playwright couvrent notamment la fenêtre étroite, le clavier, le focus natif et l'action collante.
+  React Doctor reste stable à 90/100, avec 23 avertissements de maintenabilité préexistants.
 
 ### AE3 — Inspecteur vrai 1:1
 
@@ -228,7 +238,7 @@ correctifs d'expérience. AE8 et AE9 peuvent avancer en parallèle après stabil
 
 1. ~~AE0 : réconciliation documentaire et baseline propre.~~ **done**
 2. ~~AE1 : contrat des états runtime par SOL, puis implémentation et tests par LUNA.~~ **done**
-3. AE2 : simplification du parcours macOS sur le contrat stabilisé.
+3. ~~AE2 : simplification du parcours macOS sur le contrat stabilisé.~~ **done**
 4. AE3 : vrai 1:1 avant toute nouvelle fonction IA visible.
 5. AE5 peut avancer en parallèle, sans bloquer AE1–AE3.
 
