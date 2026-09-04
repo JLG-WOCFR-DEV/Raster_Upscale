@@ -203,6 +203,18 @@ correctifs d'expérience. AE8 et AE9 peuvent avancer en parallèle après stabil
   AE5 n’est donc pas `done`. Le gate local passe avec 574 tests Python (2 skips autorisés,
   couverture 82,57 %), 42 tests Rust et 65 tests interface ; les 16 parcours Playwright passent.
 
+- **AE5.1 le 4 septembre 2026 :** l’import traite une copie privée hashée du challenge et la
+  conserve dans la session avec les sorties originales. La publication est atomique ; modification
+  concurrente, lien symbolique et échec partiel ne produisent pas de session validée. Les ZIP
+  conservent les JSON propres octet pour octet et recoupent le reçu avec les fichiers et les runs.
+  Un test complet déplace la session, supprime le dossier source, exporte/extrait le ZIP, réimporte
+  le challenge et construit une comparaison aveugle avec un rendu Lanczos réel. Les durées d’import
+  sont exclues des temps d’inférence commerciaux. Le corpus réel licencié, les résultats Topaz
+  authentiques et l’évaluation humaine restent nécessaires pour terminer AE5.
+  Validation locale complète : 590 tests Python (2 skips autorisés, couverture 82,69 %),
+  42 tests Rust et 65 tests interface. L’UI n’ayant pas changé dans ce lot, les 16 parcours
+  Playwright restent ceux exécutés pour AE5.0, sans nouveau passage navigateur.
+
 ### AE6 — Bakeoff moteur Mac fidèle/restauration
 
 - Comparer sur Apple Silicon les candidats admissibles MPS, MLX et portable

@@ -19,6 +19,12 @@ from typing import Any
 import yaml
 
 from raster_upscale import __version__
+from raster_upscale.benchmark.commercial_evidence import verify_commercial_snapshot
+from raster_upscale.benchmark.commercial_snapshot import (
+    MAX_IMAGE_BYTES,
+    MAX_JSON_BYTES,
+    local_artifact,
+)
 from raster_upscale.benchmark.schema import BenchmarkSessionRecord, CaseBenchmarkStatus
 from raster_upscale.bundles.schema import (
     BundleFilePrivacyRecord,
@@ -224,6 +230,18 @@ def audit_benchmark_session(session_directory: Path) -> SessionAuditRecord:
             metric_key="postprocess_diagnostics_sha256",
             label="postprocess diagnostics",
         )
+    try:
+        verify_commercial_snapshot(
+            session,
+            read_bytes=lambda relative: local_artifact(
+                root, relative, max_bytes=MAX_JSON_BYTES
+            ).read_bytes(),
+            file_sha256=lambda relative: sha256_file(
+                local_artifact(root, relative, max_bytes=MAX_IMAGE_BYTES)
+            ),
+        )
+    except (OSError, ValueError) as exc:
+        audit.errors.append(f"Invalid commercial snapshot: {exc}")
     return audit
 
 
@@ -639,7 +657,14 @@ def _verify_bundle_session_consistency(
             }
         if expected_quality != result.quality_metrics:
             raise BundleError(f"Quality metrics mismatch for run {run.run_id}")
-        if run.timings.total_seconds != result.total_seconds:
+        imported_bookkeeping_only = (
+            external_import
+            and "commercial_import_receipt" in session.artifacts
+            and session.model_session.get("timing_scope")
+            == "import-only; commercial inference unmeasured"
+        )
+        expected_total = None if imported_bookkeeping_only else run.timings.total_seconds
+        if expected_total != result.total_seconds:
             raise BundleError(f"Total timing mismatch for run {run.run_id}")
         _verify_session_run_measurement_contract(
             session,
@@ -689,6 +714,28 @@ def _verify_bundle_session_consistency(
             metric_key="postprocess_diagnostics_sha256",
             label="postprocess diagnostics",
         )
+
+    def commercial_document(relative: str) -> bytes:
+        member = _bundle_member_path("session", relative)
+        if member not in declared:
+            raise BundleError(f"Missing commercial snapshot artifact: {relative}")
+        payload, _ = _read_member_capped(
+            archive, member, max_bytes=min(MAX_JSON_BYTES, max_member_bytes)
+        )
+        return payload
+
+    def commercial_hash(relative: str) -> str:
+        member = _bundle_member_path("session", relative)
+        if member not in declared:
+            raise BundleError(f"Missing commercial snapshot artifact: {relative}")
+        return declared[member].sha256
+
+    try:
+        verify_commercial_snapshot(
+            session, read_bytes=commercial_document, file_sha256=commercial_hash
+        )
+    except ValueError as exc:
+        raise BundleError(f"Invalid commercial snapshot: {exc}") from exc
 
 
 def _verify_session_run_measurement_contract(
@@ -1164,10 +1211,13 @@ def _redact_structured_file(path: Path, *, redact_secrets: bool) -> int:
     if suffix == ".json":
         payload = json.loads(path.read_text(encoding="utf-8"))
         protected = _redact_value(payload, redact_secrets=redact_secrets, counter=counter)
-        path.write_text(
-            json.dumps(protected, indent=2, ensure_ascii=False),
-            encoding="utf-8",
-        )
+        # Clean JSON may be an immutable corpus or challenge referenced by its byte hash.
+        # Merely reformatting it would break that identity without removing private content.
+        if counter[0]:
+            path.write_text(
+                json.dumps(protected, indent=2, ensure_ascii=False),
+                encoding="utf-8",
+            )
     elif suffix == ".jsonl":
         lines: list[str] = []
         for line in path.read_text(encoding="utf-8").splitlines():

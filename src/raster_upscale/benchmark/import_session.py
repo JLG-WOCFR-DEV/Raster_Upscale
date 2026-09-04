@@ -9,6 +9,7 @@ import hashlib
 import math
 import re
 import shutil
+import tempfile
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
@@ -16,6 +17,12 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from raster_upscale.benchmark.commercial_snapshot import (
+    MAX_IMAGE_BYTES,
+    MAX_JSON_BYTES,
+    copy_verified_artifact,
+    local_artifact,
+)
 from raster_upscale.benchmark.schema import (
     BenchmarkSessionRecord,
     CaseBenchmarkRecord,
@@ -23,8 +30,10 @@ from raster_upscale.benchmark.schema import (
 )
 from raster_upscale.benchmark.summary import write_benchmark_exports
 from raster_upscale.corpus.repository import load_corpus, save_corpus, validate_corpus_files
-from raster_upscale.image.io import inspect_image, sha256_file
+from raster_upscale.image.io import assert_execution_bit_depth, inspect_image, sha256_file
+from raster_upscale.reporting.html import build_report
 from raster_upscale.runs.importer import ExternalResultImporter
+from raster_upscale.runs.schema import RunRecord
 from raster_upscale.storage import write_json_atomic
 
 _IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".tif", ".tiff"}
@@ -124,6 +133,16 @@ class CommercialImportMetadata(_StrictModel):
         if len(self.parameters) > 32:
             raise ValueError("commercial import accepts at most 32 named parameters")
         for key, value in self.parameters.items():
+            if key.startswith("commercial_") or key in {
+                "label",
+                "application",
+                "application_version",
+                "model_name",
+                "import_results_dir",
+                "import_source_file",
+                "corpus_case_id",
+            }:
+                raise ValueError(f"commercial parameter name is reserved: {key!r}")
             if not key or key.strip() != key or len(key) > 80:
                 raise ValueError(f"invalid commercial parameter name: {key!r}")
             if isinstance(value, (dict, list)):
@@ -218,18 +237,20 @@ def _checked_challenge_document(
     if manifest_stat.st_size > 256 * 1024:
         raise ValueError("challenge.json exceeds the 256 KiB contract limit")
     document = CommercialChallengeDocument.model_validate_json(manifest.read_text(encoding="utf-8"))
-    portable_manifest = (root / document.corpus_manifest).resolve()
-    try:
-        portable_manifest.relative_to(root)
-    except ValueError as exc:
-        raise ValueError("commercial challenge corpus escapes its directory") from exc
-    if portable_manifest.is_symlink() or not portable_manifest.is_file():
-        raise ValueError("commercial challenge corpus must be a regular local file")
+    portable_manifest = local_artifact(root, document.corpus_manifest, max_bytes=MAX_JSON_BYTES)
     if sha256_file(portable_manifest) != document.corpus_sha256:
         raise ValueError("commercial challenge corpus SHA-256 mismatch")
     corpus = load_corpus(portable_manifest)
     if corpus.id != document.corpus_id:
         raise ValueError("commercial challenge corpus identity mismatch")
+    case_order = [case.case_id for case in document.cases]
+    challenge_seed = f"{document.corpus_sha256}:{','.join(case_order)}"
+    if hashlib.sha256(challenge_seed.encode()).hexdigest() != document.challenge_id:
+        raise ValueError("commercial challenge identity does not match its cases and corpus")
+    for case in corpus.cases:
+        for relative in (case.input_path, case.reference_path):
+            artifact = local_artifact(root, f"protocol/{relative}", max_bytes=MAX_IMAGE_BYTES)
+            assert_execution_bit_depth(inspect_image(artifact).bit_depth, path=artifact)
     corpus_errors = validate_corpus_files(portable_manifest, corpus)
     if corpus_errors:
         raise ValueError(f"commercial challenge corpus is invalid: {corpus_errors[0]}")
@@ -254,9 +275,7 @@ def _checked_challenge_document(
         input_name = Path(challenge_case.input_file)
         if input_name.name != challenge_case.input_file:
             raise ValueError(f"invalid challenge input name: {challenge_case.input_file!r}")
-        input_path = inputs / input_name
-        if input_path.is_symlink() or not input_path.is_file():
-            raise ValueError(f"challenge input is not a regular file: {input_name}")
+        input_path = local_artifact(root, f"inputs/{input_name}", max_bytes=MAX_IMAGE_BYTES)
         if sha256_file(input_path) != corpus_case.input_sha256:
             raise ValueError(f"challenge input SHA-256 mismatch: {challenge_case.case_id}")
     return root, portable_manifest, document
@@ -269,7 +288,10 @@ def import_commercial_challenge(
     metadata: CommercialImportMetadata,
 ) -> tuple[BenchmarkSessionRecord, Path, CommercialImportReceipt]:
     """Validate and import a complete commercial challenge with a replayable receipt."""
-    root, corpus_manifest, challenge = _checked_challenge_document(challenge_directory)
+    original_root = challenge_directory.resolve()
+    challenge_path = local_artifact(original_root, "challenge.json", max_bytes=256 * 1024)
+    challenge_sha256 = sha256_file(challenge_path)
+    root, corpus_manifest, challenge = _checked_challenge_document(original_root)
     outputs_dir = root / "outputs"
     if not outputs_dir.is_dir():
         raise ValueError("commercial challenge outputs directory is missing")
@@ -285,12 +307,9 @@ def import_commercial_challenge(
                 f"{[path.name for path in matches]}"
             )
         output_path = matches[0]
-        output_stat = output_path.lstat()
-        if output_path.is_symlink() or not output_path.is_file():
-            raise ValueError(f"commercial output is not a regular file: {output_path.name}")
-        if output_stat.st_size > 2 * 1024 * 1024 * 1024:
-            raise ValueError(f"commercial output exceeds 2 GiB: {output_path.name}")
+        output_path = local_artifact(root, f"outputs/{output_path.name}", max_bytes=MAX_IMAGE_BYTES)
         output_meta = inspect_image(output_path)
+        assert_execution_bit_depth(output_meta.bit_depth, path=output_path)
         if (output_meta.display_width, output_meta.display_height) != (
             case.reference_width,
             case.reference_height,
@@ -314,54 +333,175 @@ def import_commercial_challenge(
             )
         )
 
-    challenge_path = root / "challenge.json"
     receipt = CommercialImportReceipt(
         challenge_id=challenge.challenge_id,
-        challenge_sha256=sha256_file(challenge_path),
+        challenge_sha256=challenge_sha256,
         corpus_id=challenge.corpus_id,
         corpus_sha256=challenge.corpus_sha256,
         metadata=metadata,
         outputs=receipts,
     )
+    # All processing uses a verified private snapshot. Original files may now be changed or
+    # removed without affecting the receipt, decoded pixels, references or later evidence ZIP.
+    output_root = output_root.resolve()
+    output_root.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".commercial-import-", dir=output_root) as temporary:
+        staging = Path(temporary)
+        snapshot = staging / "challenge"
+        _freeze_commercial_challenge(root, corpus_manifest, snapshot, challenge, receipt)
+        _checked_challenge_document(snapshot)
+        session, session_dir = _import_frozen_commercial_challenge(snapshot, staging, receipt)
+        destination = output_root / session.session_id
+        _finalize_commercial_snapshot(session, session_dir, snapshot, destination)
+        from raster_upscale.benchmark.commercial_evidence import verify_commercial_snapshot
+
+        verify_commercial_snapshot(
+            session,
+            read_bytes=lambda relative: local_artifact(
+                session_dir, relative, max_bytes=MAX_JSON_BYTES
+            ).read_bytes(),
+            file_sha256=lambda relative: sha256_file(
+                local_artifact(session_dir, relative, max_bytes=MAX_IMAGE_BYTES)
+            ),
+        )
+        if destination.exists():
+            raise FileExistsError(f"commercial session already exists: {destination}")
+        session_dir.rename(destination)
+    return session, destination, receipt
+
+
+def _freeze_commercial_challenge(
+    root: Path,
+    corpus_manifest: Path,
+    snapshot: Path,
+    challenge: CommercialChallengeDocument,
+    receipt: CommercialImportReceipt,
+) -> None:
+    corpus = load_corpus(corpus_manifest)
+    files = {
+        "challenge.json": receipt.challenge_sha256,
+        "protocol/corpus.json": receipt.corpus_sha256,
+    }
+    for case in corpus.cases:
+        files[f"protocol/{case.input_path}"] = case.input_sha256
+        files[f"protocol/{case.reference_path}"] = case.reference_sha256
+    by_id = {case.id: case for case in corpus.cases}
+    for challenge_case in challenge.cases:
+        if challenge_case.case_id not in by_id:
+            raise ValueError("commercial corpus changed during import")
+        files[f"inputs/{challenge_case.input_file}"] = by_id[challenge_case.case_id].input_sha256
+    for output in receipt.outputs:
+        files[f"outputs/{output.output_file}"] = output.sha256
+    for relative, expected in files.items():
+        copy_verified_artifact(
+            root,
+            relative,
+            snapshot / relative,
+            expected,
+            max_bytes=MAX_JSON_BYTES if relative.endswith(".json") else MAX_IMAGE_BYTES,
+        )
+
+
+def _import_frozen_commercial_challenge(
+    snapshot: Path, staging: Path, receipt: CommercialImportReceipt
+) -> tuple[BenchmarkSessionRecord, Path]:
+    metadata = receipt.metadata
     label = (
         f"{metadata.application} {metadata.application_version} · "
         f"{metadata.model_name} · {metadata.preset}"
     )
     session, session_dir = import_external_session(
-        corpus_manifest=corpus_manifest,
-        results_dir=outputs_dir,
-        output_root=output_root,
+        corpus_manifest=snapshot / "protocol/corpus.json",
+        results_dir=snapshot / "outputs",
+        output_root=staging,
         label=label,
         application=metadata.application,
         application_version=metadata.application_version,
         model_name=metadata.model_name,
-        case_ids=[case.case_id for case in challenge.cases],
+        case_ids=[output.case_id for output in receipt.outputs],
         parameters={
-            "commercial_challenge_id": challenge.challenge_id,
+            **metadata.parameters,
+            "commercial_challenge_id": receipt.challenge_id,
             "commercial_challenge_sha256": receipt.challenge_sha256,
             "commercial_preset": metadata.preset,
             "commercial_execution_mode": metadata.execution_mode,
             "commercial_output_color_space": metadata.output_color_space,
-            **metadata.parameters,
         },
         require_all=True,
     )
     receipt_name = "commercial-import-v1.json"
     challenge_copy_name = "commercial-challenge-v2.json"
     write_json_atomic(session_dir / receipt_name, receipt.model_dump(mode="json"))
-    shutil.copy2(challenge_path, session_dir / challenge_copy_name)
+    copy_verified_artifact(
+        snapshot,
+        "challenge.json",
+        session_dir / challenge_copy_name,
+        receipt.challenge_sha256,
+        max_bytes=MAX_JSON_BYTES,
+    )
     session.artifacts["commercial_import_receipt"] = receipt_name
     session.artifacts["commercial_challenge"] = challenge_copy_name
     session.model_session.update(
         {
-            "challenge_id": challenge.challenge_id,
+            "challenge_id": receipt.challenge_id,
             "commercial_execution_mode": metadata.execution_mode,
             "commercial_preset": metadata.preset,
             "commercial_output_color_space": metadata.output_color_space,
         }
     )
     write_json_atomic(session_dir / "session.json", session.model_dump(mode="json"))
-    return session, session_dir, receipt
+    return session, session_dir
+
+
+def _rebase_snapshot_paths(value: Any, replacements: list[tuple[Path, Path]]) -> Any:
+    if isinstance(value, dict):
+        return {key: _rebase_snapshot_paths(item, replacements) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_rebase_snapshot_paths(item, replacements) for item in value]
+    if isinstance(value, str):
+        for source, target in replacements:
+            if value == str(source) or value.startswith(f"{source}/"):
+                return str(target) + value[len(str(source)) :]
+    return value
+
+
+def _finalize_commercial_snapshot(
+    session: BenchmarkSessionRecord, session_dir: Path, snapshot: Path, destination: Path
+) -> None:
+    replacements = [(snapshot, destination / "challenge"), (session_dir, destination)]
+    snapshot.rename(session_dir / "challenge")
+    frozen = session_dir / "challenge"
+    for artifact in sorted(frozen.rglob("*")):
+        if artifact.is_file():
+            relative = artifact.relative_to(session_dir).as_posix()
+            session.artifacts[f"commercial_snapshot:{relative}"] = relative
+    session.corpus_manifest = "challenge/protocol/corpus.json"
+    session.model_session["commercial_snapshot"] = "verified-v1"
+    session.parameters = _rebase_snapshot_paths(session.parameters, replacements)
+    for result in session.results:
+        run_dir = session_dir / str(result.run_directory)
+        run_path = run_dir / "run.json"
+        run = RunRecord.model_validate_json(run_path.read_text(encoding="utf-8"))
+        run = RunRecord.model_validate(
+            _rebase_snapshot_paths(run.model_dump(mode="json"), replacements)
+        )
+        build_report(run_dir, run)
+        write_json_atomic(run_path, run.model_dump(mode="json"))
+    # Import wall time is bookkeeping, not the unknown commercial inference duration.
+    for result in session.results:
+        result.total_seconds = None
+    session.model_session["timing_scope"] = "import-only; commercial inference unmeasured"
+    session.artifacts.update(write_benchmark_exports(session_dir, session))
+    (session_dir / "IMPORT_NOTES.txt").write_text(
+        "Commercial sources are retained in challenge/.\n"
+        "Re-import challenge/ with the metadata in commercial-import-v1.json.\n"
+        "Inference was executed externally; import wall times are not inference benchmarks.\n",
+        encoding="utf-8",
+    )
+    write_json_atomic(session_dir / "session.json", session.model_dump(mode="json"))
+    for child in session_dir.rglob("*"):
+        child.chmod(0o700 if child.is_dir() else 0o600)
+    session_dir.chmod(0o700)
 
 
 def import_external_session(

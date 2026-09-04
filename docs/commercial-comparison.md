@@ -64,6 +64,23 @@ L’app refuse un challenge ou corpus altéré, une sortie manquante/ambiguë et
 correspond pas au cas. La session locale contient un reçu `commercial-import-v1` avec les SHA-256,
 dimensions, profondeur et profil ICC détecté de chaque sortie.
 
+La session conserve désormais une copie privée du challenge dans `challenge/` : entrées,
+références et sorties originales, y compris leurs octets JPEG/TIFF/PNG. Les traitements et les
+mesures de qualité lisent cette copie vérifiée. Vous pouvez déplacer ou supprimer le dossier
+initial après un import réussi ; la copie conservée peut être réimportée avec les métadonnées du
+reçu. Elle accompagne aussi les ZIP de preuves. Leur vérification recoupe les fichiers conservés,
+le reçu et les runs, même si les chemins absolus de l’hôte d’origine ne sont plus disponibles.
+
+Cette intégrité ne certifie pas quel logiciel a réellement produit une image : l’application,
+sa version et ses réglages restent déclarés par l’opérateur. Les originaux conservés gardent
+aussi leurs éventuelles métadonnées EXIF/GPS ; les profils de confidentialité du ZIP ne les
+anonymisent pas. Vérifier ces images et leurs droits avant de partager une archive.
+
+Un échec d’import ne publie aucune session partielle. Les fichiers 16 bits sont actuellement refusés
+avant la création de session : le pipeline de comparaison ne sait pas encore conserver cette
+précision. Les durées de copie et de calcul des métriques restent des informations d’import ;
+elles n’alimentent pas les temps d’inférence du comparatif commercial.
+
 Équivalent CLI strict :
 
 ```bash
