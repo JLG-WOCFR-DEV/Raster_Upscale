@@ -45,6 +45,7 @@ This file is generated from the Typer command tree. Do not edit it manually; run
 | `raster-upscale recipe export` | Export an explicit, unhashed-by-path processing recipe. |
 | `raster-upscale recipe validate` | Validate the recipe schema, digest, model manifest, domain and parameters. |
 | `raster-upscale evaluation` | — |
+| `raster-upscale evaluation preregister` | Freeze an exploratory voting protocol locally before collecting blind submissions. |
 | `raster-upscale evaluation create` | Create a portable, deterministic blind A/B evaluation from benchmark sessions. |
 | `raster-upscale evaluation validate` | Validate evaluation schemas, candidate mappings, images, hashes, and dimensions. |
 | `raster-upscale evaluation summarize` | Reveal the answer key and aggregate exported blind-evaluation votes. |
@@ -621,7 +622,23 @@ No description.
 
 Usage: `raster-upscale evaluation COMMAND`
 
-Subcommands: `create`, `validate`, `summarize`
+Subcommands: `preregister`, `create`, `validate`, `summarize`
+
+## `raster-upscale evaluation preregister`
+
+Freeze an exploratory voting protocol locally before collecting blind submissions.
+
+Usage: `raster-upscale evaluation preregister [OPTIONS]`
+
+| Parameter | Type | Requirement | Description |
+| --- | --- | --- | --- |
+| `--evaluation` | directory | required | — |
+| `--output, -o` | path | required | New content-bound local protocol JSON; never overwritten. |
+| `--evaluator` | str, repeatable | required | Repeat for at least three distinct evaluator pseudonyms. |
+| `--recruitment` | str | required | Recruitment, independence and attention-check instructions. |
+| `--display` | str | required | Display, zoom and viewing conditions supplied to every evaluator. |
+| `--primary-question` | str | default: `fidelity` | — |
+| `--json` | boolean | default: `false` | Emit a machine-result envelope. |
 
 ## `raster-upscale evaluation create`
 
@@ -668,6 +685,7 @@ Usage: `raster-upscale evaluation summarize [OPTIONS]`
 | `--overwrite` | boolean | default: `false` | — |
 | `--on-conflict` | choice: fail \| skip \| rename \| overwrite | default: `fail` | — |
 | `--json` | boolean | default: `false` | Emit a machine-result envelope. |
+| `--protocol` | file | optional | Require the frozen protocol, declared evaluators and unchanged evaluation artifacts. |
 
 ## `raster-upscale bundle`
 

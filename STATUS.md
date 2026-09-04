@@ -92,6 +92,14 @@
   The AE5.1 full local gate passes with 590 Python tests (2 allowed skips, 82.69% coverage),
   42 Rust tests and 65 frontend tests. No UI code changed in this lot; the 16 Playwright paths
   remain the preceding AE5.0 run, not a new browser validation.
+  AE5.2 adds a content-bound local exploratory voting protocol, an explicit case-coverage report
+  and strict collection checks. Duplicate identities cannot inflate the evaluator count; missing
+  responses, abstentions and source-session exclusions stay visible. Protocols are retained with
+  reports. Registration is not a trusted timestamp or proof of independent humans, and does not
+  replace the deferred August document study. No genuine Topaz session or human study was run.
+  The complete AE5.2 local gate passes with 611 Python tests (2 allowed skips, 82.75% coverage),
+  42 Rust tests and 65 frontend tests; 21 new tests exercise registration, package consistency,
+  case accounting, collection and the CLI. No new browser or installed-bundle validation is claimed.
 
 ### Application service boundary
 
@@ -746,7 +754,7 @@ Counts: done 41, partial 16, open 3, deferred 0.
 | S8 | `partial` | 2026-08-13 | Real EN/FR scale-gate holds. Synthetic text-ui ×4 agrees Seed; ×2 mid/severe n=1 disagrees. Digits unstable at ×4. |
 | S9 | `open` | 2026-08-13 | Face proxies exist; not a portrait gate. |
 | S10 | `partial` | 2026-08-18 | RTX 4080 Real-PLKSR p50/p95 published from machine-summary.json on 160x120 smoke cases, n=5, git_dirty. No quality floor, energy or Pareto. |
-| S11 | `partial` | 2026-09-04 | Challenge-v2 export, atomic macOS/CLI imports, private original snapshots and cross-verified evidence ZIPs exist. Relocation, re-import and blind-comparison replay are tested. No real imported Topaz session, licensed broad corpus or three-rater report. |
+| S11 | `partial` | 2026-09-04 | Challenge-v2 imports retain verified original snapshots and replayable ZIPs. Local exploratory vote protocols pin the package and case coverage; summaries reject duplicate/unregistered evaluators and report incomplete collection. No trusted registration, genuine Topaz session, licensed broad corpus or independent three-rater report. |
 | S12 | `open` | 2026-08-13 | Shortlist recalculated at shootout open. No generative product add. |
 | U1 | `done` | 2026-08-30 | The macOS app owns a persistent Python control plane with strict bounded v1 handshake, execution, pause, cancel and shutdown contracts. Rust replaces and re-handshakes a crashed generation while exposing no process secrets. The architecture-specific PyInstaller sidecar accepts only the fixed core CLI and controller module shapes, is resolved next to the packaged app before development runtimes, and passes a frozen-controller Lanczos execution smoke. Core catalog/model actions use the same bundled runtime without embedding PyTorch; the optional MLX research worker remains external. |
 | U2 | `done` | 2026-08-29 | The macOS shell runs local 2x/4x Lanczos and optional experimental MLX with explicit content profiles, resolved engine/recipe visibility, durable recipe domain, explicit destination, progress, cancel and reduced-motion-aware activity feedback. Runtime probing is shared and bounded; the local diagnostic exposes Python, unified memory and per-engine status with retry. A skippable first-run guide and a keyboard-accessible, locally persisted Simple/Lab depth shared by upscale and queue complete the surface. |

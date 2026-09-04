@@ -11,6 +11,7 @@ import zipfile
 from datetime import UTC, datetime
 from importlib import resources
 from pathlib import Path, PurePosixPath
+from typing import Literal, cast
 
 from jinja2 import Environment, select_autoescape
 from markupsafe import Markup
@@ -21,6 +22,7 @@ from raster_upscale.benchmark.schema import (
     CaseBenchmarkRecord,
     CaseBenchmarkStatus,
 )
+from raster_upscale.evaluation.coverage import EvaluationCoverage, build_coverage, validate_coverage
 from raster_upscale.evaluation.questions import build_questions
 from raster_upscale.evaluation.schema import (
     EvaluationAnswerKey,
@@ -189,7 +191,7 @@ class EvaluationBuilder:
         evaluation = EvaluationRecord(
             evaluation_id=evaluation_id,
             created_at=datetime.now(UTC),
-            locale=locale,
+            locale=cast(Literal["en", "fr"], locale),
             random_seed=random_seed,
             source_corpus_sha256=sessions[0].record.corpus_sha256,
             questions=questions,
@@ -198,6 +200,7 @@ class EvaluationBuilder:
                 "viewer": "index.html",
                 "answer_key": "answer-key.json",
                 "evaluator_package": "evaluator-package.zip",
+                "coverage": "coverage.json",
             },
         )
         answer_key = EvaluationAnswerKey(
@@ -206,6 +209,14 @@ class EvaluationBuilder:
         )
         _write_json(destination / "evaluation.json", evaluation.model_dump(mode="json"))
         _write_json(destination / "answer-key.json", answer_key.model_dump(mode="json"))
+        coverage = build_coverage(
+            evaluation,
+            answer_key,
+            [session.record for session in sessions],
+            requested_cases=case_ids,
+            requested_families=families,
+        )
+        _write_json(destination / "coverage.json", coverage.model_dump(mode="json"))
         _write_viewer(destination, evaluation)
         (destination / "README.txt").write_text(
             _readme_text(locale, evaluation),
@@ -235,6 +246,14 @@ def validate_evaluation_directory(directory: Path) -> list[str]:
         return [f"answer-key.json: {exc}"]
     if answer_key.evaluation_id != evaluation.evaluation_id:
         errors.append("answer-key evaluation_id does not match evaluation.json")
+    if "coverage" in evaluation.artifacts:
+        try:
+            coverage = EvaluationCoverage.model_validate_json(
+                _safe_child(root, evaluation.artifacts["coverage"]).read_bytes()
+            )
+            validate_coverage(coverage, evaluation, answer_key)
+        except (OSError, ValueError) as exc:
+            errors.append(f"coverage.json: {exc}")
     candidates = {source.candidate_id for source in answer_key.source_sessions}
     if len(candidates) != len(answer_key.source_sessions):
         errors.append("answer-key candidate ids are not unique")
@@ -320,9 +339,17 @@ def validate_evaluation_directory(directory: Path) -> list[str]:
                         errors.append(f"evaluator package SHA-256 mismatch: {asset.path}")
                 if "evaluation.json" in members:
                     packaged = EvaluationRecord.model_validate_json(archive.read("evaluation.json"))
-                    if packaged.evaluation_id != evaluation.evaluation_id:
-                        errors.append("packaged evaluation.json has a different evaluation id")
-        except zipfile.BadZipFile as exc:
+                    if packaged != evaluation:
+                        errors.append(
+                            "packaged evaluation.json differs from the organizer manifest"
+                        )
+                for name in ("index.html", "README.txt"):
+                    if name in members:
+                        if not (root / name).is_file():
+                            errors.append(f"missing organizer copy: {name}")
+                        elif archive.read(name) != (root / name).read_bytes():
+                            errors.append(f"packaged {name} differs from the organizer copy")
+        except (zipfile.BadZipFile, OSError, ValueError) as exc:
             errors.append(f"invalid evaluator-package.zip: {exc}")
     return errors
 

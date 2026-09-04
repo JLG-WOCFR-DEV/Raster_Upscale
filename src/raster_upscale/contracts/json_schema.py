@@ -29,6 +29,8 @@ from raster_upscale.desktop.protocol import (
     DesktopExecutionRequest,
     DesktopExecutionResponse,
 )
+from raster_upscale.evaluation.coverage import EvaluationCoverage
+from raster_upscale.evaluation.protocol import EvaluationProtocol
 from raster_upscale.export.transfer import MacTransferVerificationRecord, TransferManifestRecord
 from raster_upscale.hallucination.schema import (
     GlyphHallucinationEvaluation,
@@ -67,6 +69,8 @@ def exported_json_schemas() -> dict[str, dict[str, Any]]:
         "benchmark-session-v6.schema.json": BenchmarkSessionRecord,
         "commercial-challenge-v2.schema.json": CommercialChallengeDocument,
         "commercial-import-v1.schema.json": CommercialImportReceipt,
+        "evaluation-coverage-v1.schema.json": EvaluationCoverage,
+        "evaluation-protocol-v1.schema.json": EvaluationProtocol,
         "source-identity-v1.schema.json": SourceIdentityRecord,
         "hardware-receipt-v1.schema.json": HardwareReceiptRecord,
         "performance-measurement-v1.schema.json": PerformanceMeasurementRecord,

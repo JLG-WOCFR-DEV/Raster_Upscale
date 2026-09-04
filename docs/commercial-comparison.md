@@ -119,13 +119,25 @@ raster-upscale evaluation create \
   --overwrite
 ```
 
-### 5) Claim publique
+### 5) Figer le vote avant collecte
+
+Après `evaluation create`, utiliser `evaluation preregister` pour enregistrer localement le paquet,
+la question principale, les pseudonymes d’au moins trois évaluateurs et leurs consignes. Puis
+passer ce fichier à `evaluation summarize --protocol ...`. Le
+[mode opératoire complet](blind-evaluation.md#evaluator-workflow) décrit la collecte et ses limites.
+
+Le bilan `coverage.json` conserve les cas des sessions sources exclus par filtre, échec ou absence
+de vue commune. Le protocole et le rapport restent exploratoires : l’horloge et l’indépendance des
+participants ne sont pas attestées, et les intervalles de confiance restent à établir.
+
+### 6) Allégation publique
 
 Uniquement si :
 
 - [ ] même corpus + mêmes cases  
 - [ ] preset Topaz enregistré  
-- [ ] LPIPS + OCR + redgrad (+ votes humains si claim fort)  
+- [ ] mesures pertinentes séparées par axe, plus étude humaine adaptée à l’allégation (S4)
+- [ ] effet, intervalles de confiance, limites, cas exclus et échecs publiés
 - [ ] evidence / sessions archivés  
 
 Voir aussi `docs/competitive-landscape.md`.
@@ -138,4 +150,6 @@ Voir aussi `docs/competitive-landscape.md`.
 | `raster-upscale import-challenge` | Challenge complet → session lab + reçu rejouable |
 | `raster-upscale import-session` | Import générique non strict d’un dossier de sorties |
 | `raster-upscale import-result` | Une seule image |
+| `raster-upscale evaluation preregister` | Protocole exploratoire local lié au paquet de vote |
+| `raster-upscale evaluation summarize --protocol ...` | Contrôle de collecte, exclusions et rapport descriptif |
 | `raster-upscale export nvidia` | Pack RTX Real-PLKSR |

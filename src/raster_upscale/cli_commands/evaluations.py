@@ -15,9 +15,64 @@ from raster_upscale.evaluation.builder import (
     EvaluationError,
     validate_evaluation_directory,
 )
+from raster_upscale.evaluation.protocol import register_protocol
 from raster_upscale.evaluation.summary import SubmissionError, summarize_submissions
 
 evaluation_app = typer.Typer(no_args_is_help=True)
+
+
+@evaluation_app.command("preregister")
+def preregister_evaluation(
+    directory: Path = typer.Option(
+        ..., "--evaluation", exists=True, file_okay=False, readable=True
+    ),
+    output: Path = typer.Option(
+        ..., "--output", "-o", help="New content-bound local protocol JSON; never overwritten."
+    ),
+    evaluator: list[str] = typer.Option(
+        ..., "--evaluator", help="Repeat for at least three distinct evaluator pseudonyms."
+    ),
+    recruitment: str = typer.Option(
+        ..., "--recruitment", help="Recruitment, independence and attention-check instructions."
+    ),
+    display: str = typer.Option(
+        ..., "--display", help="Display, zoom and viewing conditions supplied to every evaluator."
+    ),
+    primary_question: str = typer.Option("fidelity", "--primary-question"),
+    as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
+) -> None:
+    """Freeze an exploratory voting protocol locally before collecting blind submissions."""
+    try:
+        protocol = register_protocol(
+            evaluation_directory=directory,
+            output_path=output,
+            expected_evaluators=evaluator,
+            primary_question=primary_question,
+            recruitment_protocol=recruitment,
+            display_protocol=display,
+        )
+    except (OSError, ValueError) as exc:
+        exit_with_error(
+            as_json=as_json,
+            command="evaluation.preregister",
+            code="evaluation.configuration",
+            message=str(exc),
+            exit_code=2,
+        )
+    result = {
+        "protocol_id": protocol.protocol_id,
+        "evaluation_id": protocol.evaluation_id,
+        "expected_evaluators": len(protocol.expected_evaluators),
+        "destination": str(output.absolute()),
+        "trusted_timestamp": False,
+        "commercial_claims_qualified": False,
+    }
+    if as_json:
+        emit_machine_result("evaluation.preregister", result)
+    else:
+        typer.echo(f"Protocol: {protocol.protocol_id}")
+        typer.echo(f"Saved:    {output.absolute()}")
+        typer.echo("Local exploratory registration only; no trusted timestamp or commercial claim.")
 
 
 @evaluation_app.command("create")
@@ -118,6 +173,14 @@ def summarize_evaluation(
     overwrite: bool = typer.Option(False, "--overwrite"),
     on_conflict: ConflictPolicy = typer.Option(ConflictPolicy.FAIL, "--on-conflict"),
     as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
+    protocol: Path | None = typer.Option(
+        None,
+        "--protocol",
+        exists=True,
+        dir_okay=False,
+        readable=True,
+        help="Require the frozen protocol, declared evaluators and unchanged evaluation artifacts.",
+    ),
 ) -> None:
     """Reveal the answer key and aggregate exported blind-evaluation votes."""
     try:
@@ -136,6 +199,7 @@ def summarize_evaluation(
             submission_paths=votes,
             output_directory=resolution.destination,
             overwrite=resolution.overwrites,
+            protocol_path=protocol,
         )
     except (SubmissionError, OSError, ValueError) as exc:
         exit_with_error(
@@ -151,6 +215,7 @@ def summarize_evaluation(
             {
                 "evaluation_id": summary["evaluation_id"],
                 "submission_count": summary["submission_count"],
+                "protocol": summary.get("protocol"),
                 "destination": str(destination),
                 "artifacts": {
                     "report": str(destination / "evaluation-summary.html"),

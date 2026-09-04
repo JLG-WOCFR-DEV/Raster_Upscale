@@ -1,0 +1,119 @@
+{
+  "$id": "https://raster-upscale.local/schemas/evaluation-protocol-v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "analysis_policy": {
+      "const": "separate-axes; descriptive-only; no-population-inference",
+      "default": "separate-axes; descriptive-only; no-population-inference",
+      "title": "Analysis Policy",
+      "type": "string"
+    },
+    "collection_rule": {
+      "const": "one-complete-submission-per-declared-evaluator; skip-allowed",
+      "default": "one-complete-submission-per-declared-evaluator; skip-allowed",
+      "title": "Collection Rule",
+      "type": "string"
+    },
+    "commercial_claims_qualified": {
+      "const": false,
+      "default": false,
+      "title": "Commercial Claims Qualified",
+      "type": "boolean"
+    },
+    "display_protocol": {
+      "maxLength": 4000,
+      "minLength": 10,
+      "title": "Display Protocol",
+      "type": "string"
+    },
+    "evaluation_id": {
+      "title": "Evaluation Id",
+      "type": "string"
+    },
+    "exclusion_policy": {
+      "const": "no-post-hoc-rater-or-case-exclusion",
+      "default": "no-post-hoc-rater-or-case-exclusion",
+      "title": "Exclusion Policy",
+      "type": "string"
+    },
+    "expected_evaluators": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 100,
+      "minItems": 3,
+      "title": "Expected Evaluators",
+      "type": "array"
+    },
+    "file_hashes": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "File Hashes",
+      "type": "object"
+    },
+    "kind": {
+      "const": "evaluation-protocol",
+      "default": "evaluation-protocol",
+      "title": "Kind",
+      "type": "string"
+    },
+    "primary_question": {
+      "enum": [
+        "fidelity",
+        "detail",
+        "artifacts",
+        "overall"
+      ],
+      "title": "Primary Question",
+      "type": "string"
+    },
+    "protocol_id": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Protocol Id",
+      "type": "string"
+    },
+    "recruitment_protocol": {
+      "maxLength": 4000,
+      "minLength": 10,
+      "title": "Recruitment Protocol",
+      "type": "string"
+    },
+    "registered_at": {
+      "format": "date-time",
+      "title": "Registered At",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "scope": {
+      "const": "exploratory-fixed-evaluation",
+      "default": "exploratory-fixed-evaluation",
+      "title": "Scope",
+      "type": "string"
+    },
+    "trusted_timestamp": {
+      "const": false,
+      "default": false,
+      "title": "Trusted Timestamp",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "protocol_id",
+    "registered_at",
+    "evaluation_id",
+    "file_hashes",
+    "primary_question",
+    "expected_evaluators",
+    "recruitment_protocol",
+    "display_protocol"
+  ],
+  "title": "EvaluationProtocol",
+  "type": "object"
+}

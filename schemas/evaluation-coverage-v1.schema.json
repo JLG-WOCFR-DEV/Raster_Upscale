@@ -1,0 +1,108 @@
+{
+  "$defs": {
+    "EvaluationCaseCoverage": {
+      "additionalProperties": false,
+      "properties": {
+        "candidate_statuses": {
+          "additionalProperties": {
+            "enum": [
+              "succeeded",
+              "failed",
+              "missing"
+            ],
+            "type": "string"
+          },
+          "title": "Candidate Statuses",
+          "type": "object"
+        },
+        "case_id": {
+          "title": "Case Id",
+          "type": "string"
+        },
+        "family": {
+          "title": "Family",
+          "type": "string"
+        },
+        "included": {
+          "title": "Included",
+          "type": "boolean"
+        },
+        "reason": {
+          "enum": [
+            "included",
+            "filtered",
+            "not-successful-in-all-sessions",
+            "no-common-view"
+          ],
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "case_id",
+        "family",
+        "included",
+        "reason",
+        "candidate_statuses"
+      ],
+      "title": "EvaluationCaseCoverage",
+      "type": "object"
+    }
+  },
+  "$id": "https://raster-upscale.local/schemas/evaluation-coverage-v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "cases": {
+      "items": {
+        "$ref": "#/$defs/EvaluationCaseCoverage"
+      },
+      "title": "Cases",
+      "type": "array"
+    },
+    "evaluation_id": {
+      "title": "Evaluation Id",
+      "type": "string"
+    },
+    "kind": {
+      "const": "evaluation-coverage",
+      "default": "evaluation-coverage",
+      "title": "Kind",
+      "type": "string"
+    },
+    "requested_cases": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Requested Cases",
+      "type": "array"
+    },
+    "requested_families": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Requested Families",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "source_session_hashes": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Source Session Hashes",
+      "type": "object"
+    }
+  },
+  "required": [
+    "evaluation_id",
+    "source_session_hashes",
+    "cases"
+  ],
+  "title": "EvaluationCoverage",
+  "type": "object"
+}

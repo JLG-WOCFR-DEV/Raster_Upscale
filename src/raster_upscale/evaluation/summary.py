@@ -7,6 +7,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from raster_upscale.evaluation.coverage import EvaluationCoverage
+from raster_upscale.evaluation.protocol import (
+    EvaluationProtocol,
+    protocol_collection_status,
+    verify_protocol,
+)
 from raster_upscale.evaluation.schema import (
     EvaluationAnswerKey,
     EvaluationRecord,
@@ -26,6 +32,7 @@ def summarize_submissions(
     submission_paths: list[Path],
     output_directory: Path,
     overwrite: bool = False,
+    protocol_path: Path | None = None,
 ) -> tuple[dict[str, Any], Path]:
     if not submission_paths:
         raise SubmissionError("At least one vote submission is required")
@@ -39,13 +46,35 @@ def summarize_submissions(
     if answer_key.evaluation_id != evaluation.evaluation_id:
         raise SubmissionError("answer-key.json does not match evaluation.json")
 
+    submissions = [_load_submission(path, evaluation) for path in submission_paths]
+    evaluator_ids = [submission.evaluator_id.strip().casefold() for submission in submissions]
+    if any(not identifier for identifier in evaluator_ids) or len(set(evaluator_ids)) != len(
+        evaluator_ids
+    ):
+        raise SubmissionError("Each evaluator must have one unique nonblank id and one submission")
+    collection = None
+    protocol = None
+    if protocol_path is not None:
+        protocol = EvaluationProtocol.model_validate_json(protocol_path.read_bytes())
+        verify_protocol(protocol, root)
+        coverage = EvaluationCoverage.model_validate_json((root / "coverage.json").read_bytes())
+        collection = protocol_collection_status(protocol, evaluation, submissions, coverage)
+    summary, rows = _aggregate(evaluation, answer_key, submissions)
+    if collection is not None:
+        summary["protocol"] = collection
+        summary["interpretation"]["warning"] += (
+            f" Local protocol: {collection['status']}; "
+            f"{len(collection['complete_evaluators'])}/{len(collection['expected_evaluators'])} "
+            "declared evaluators complete. Independent humans and a trusted timestamp are not verified."
+        )
     destination = output_directory.resolve()
     if destination.exists() and any(destination.iterdir()) and not overwrite:
         raise SubmissionError(f"Summary directory is not empty: {destination}")
     destination.mkdir(parents=True, exist_ok=True)
-
-    submissions = [_load_submission(path, evaluation) for path in submission_paths]
-    summary, rows = _aggregate(evaluation, answer_key, submissions)
+    if protocol is not None:
+        write_json_atomic(
+            destination / "evaluation-protocol.json", protocol.model_dump(mode="json")
+        )
     summary_path = destination / "evaluation-summary.json"
     csv_path = destination / "evaluation-summary.csv"
     html_path = destination / "evaluation-summary.html"
@@ -266,6 +295,7 @@ def _render_html(summary: dict[str, Any], rows: list[dict[str, Any]]) -> str:
 :root{{color-scheme:light dark;font-family:ui-sans-serif,system-ui,sans-serif}}body{{margin:0;padding:24px;background:#f6f6f4;color:#171717}}main{{max-width:1180px;margin:auto}}.card{{background:#fff;border:1px solid #d8d7d2;border-radius:8px;padding:18px;margin:14px 0}}table{{width:100%;border-collapse:collapse}}th,td{{padding:9px;border-bottom:1px solid #ddd;text-align:left}}th{{font-size:12px;color:#666}}code{{word-break:break-all}}@media(prefers-color-scheme:dark){{body{{background:#141414;color:#eee}}.card{{background:#1d1d1d;border-color:#393936}}th,td{{border-color:#393936}}th{{color:#aaa}}}}
 </style></head><body><main>
 <h1>Blind A/B evaluation summary</h1>
-<div class="card"><strong>Evaluation</strong><br><code>{html.escape(str(summary['evaluation_id']))}</code><p>{summary['submission_count']} submission(s). Scores are descriptive: wins + half of ties.</p></div>
+<div class="card"><strong>Evaluation</strong><br><code>{html.escape(str(summary["evaluation_id"]))}</code><p>{summary["submission_count"]} submission(s). Scores are descriptive: wins + half of ties.</p></div>
+<p>{html.escape(str(summary["interpretation"]["warning"]))}</p>
 <div class="card"><table><thead><tr><th>Question</th><th>Model</th><th>Comparisons</th><th>Wins</th><th>Losses</th><th>Ties</th><th>Skips</th><th>Score rate</th></tr></thead><tbody>{table_rows}</tbody></table></div>
 </main></body></html>"""

@@ -215,6 +215,20 @@ correctifs d'expérience. AE8 et AE9 peuvent avancer en parallèle après stabil
   42 tests Rust et 65 tests interface. L’UI n’ayant pas changé dans ce lot, les 16 parcours
   Playwright restent ceux exécutés pour AE5.0, sans nouveau passage navigateur.
 
+- **AE5.2 le 4 septembre 2026 :** `evaluation preregister` lie le paquet de vote, son answer key
+  privé et le bilan des cas à un protocole local : critère principal, pseudonymes attendus,
+  recrutement, écran/zoom et règle de collecte sont fixés avant les exports de votes.
+  `summarize --protocol` refuse changements de fichiers, doublons, évaluateurs non déclarés et
+  dates incohérentes ; les rapports conservent le protocole, les exclusions et les réponses
+  manquantes. Les abstentions explicites ne deviennent ni victoires ni preuve statistique.
+  L’outil ne vérifie pas l’indépendance réelle des personnes et n’offre pas d’horodatage externe.
+  Il ne remplace pas l’étude documentaire différée d’août. Aucune sortie Topaz réelle n’a été
+  trouvée dans les résultats du projet ; corpus licencié, votes humains et intervalles de confiance
+  restent ouverts. AE5 reste `in_progress`.
+  Gate local complet : 611 tests Python (2 skips autorisés, couverture 82,75 %), 42 tests Rust
+  et 65 tests interface. Les 21 nouveaux tests couvrent le protocole, les fichiers liés, les
+  exclusions, la collecte et la CLI. Aucun nouveau test navigateur ou du bundle installé.
+
 ### AE6 — Bakeoff moteur Mac fidèle/restauration
 
 - Comparer sur Apple Silicon les candidats admissibles MPS, MLX et portable
