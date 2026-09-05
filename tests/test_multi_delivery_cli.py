@@ -98,3 +98,36 @@ def test_cli_missing_or_malformed_documents_emit_one_failure(tmp_path: Path) -> 
     path.write_text('{"schema_version":99}')
     invoke("deliveries", "--request", str(path), "--dry-run", exit_code=2)
     invoke("inspect-deliveries", str(tmp_path), exit_code=2)
+
+
+def test_cli_streams_delivery_progress_without_polluting_the_result(tmp_path: Path) -> None:
+    from raster_upscale.deliveries.service import build_delivery_plan
+
+    request = request_for(master_run(tmp_path), tmp_path / "deliveries")
+    document = tmp_path / "request.json"
+    document.write_text(request.model_dump_json())
+    plan = build_delivery_plan(request)
+    result = CliRunner().invoke(
+        app,
+        [
+            "export",
+            "deliveries",
+            "--request",
+            str(document),
+            "--expected-plan-hash",
+            plan.plan_hash,
+            "--json",
+            "--progress",
+            "jsonl",
+        ],
+    )
+    assert result.exit_code == 0, result.output
+    assert len(result.stdout.splitlines()) == 1
+    assert json.loads(result.stdout)["status"] == "succeeded"
+    events = [json.loads(line) for line in result.stderr.splitlines()]
+    assert events
+    assert all(event["command"] == "export.deliveries" for event in events)
+    # JSONL progress is independent from the terminal result envelope.
+    assert "delivery-preflight" in result.stderr
+    assert "delivery-snapshot" in result.stderr
+    assert "delivery-encode" in result.stderr

@@ -153,7 +153,9 @@ DESKTOP_CONTROLLER_COMMAND_ADAPTER: TypeAdapter[DesktopControllerCommand] = Type
 class DesktopExecutionRequest(StrictModel):
     schema_version: Literal[1] = DESKTOP_CONTROLLER_SCHEMA_VERSION
     operation_id: DesktopOperationId
-    command: Literal["audition.run", "batch.run", "models.fetch-asset"] = "batch.run"
+    command: Literal["audition.run", "batch.run", "models.fetch-asset", "export.deliveries"] = (
+        "batch.run"
+    )
     arguments: list[
         Annotated[str, Field(min_length=1, max_length=MAX_DESKTOP_EXECUTION_ARGUMENT_BYTES)]
     ] = Field(min_length=3, max_length=MAX_DESKTOP_EXECUTION_ARGUMENTS)
@@ -161,6 +163,8 @@ class DesktopExecutionRequest(StrictModel):
 
     @model_validator(mode="after")
     def validate_execution_contract(self) -> DesktopExecutionRequest:
+        if self.command == "export.deliveries":
+            return self._validate_delivery_contract()
         if self.command == "models.fetch-asset":
             return self._validate_model_fetch_contract()
         if self.command == "audition.run":
@@ -281,6 +285,23 @@ class DesktopExecutionRequest(StrictModel):
                 raise ValueError("desktop execution seed must be an integer") from error
 
         self._validate_environment_contract()
+        return self
+
+    def _validate_delivery_contract(self) -> DesktopExecutionRequest:
+        args = self.arguments
+        if (
+            len(args) != 9
+            or args[:3] != ["export", "deliveries", "--request"]
+            or args[4] != "--expected-plan-hash"
+            or args[-3:] != ["--json", "--progress", "jsonl"]
+        ):
+            raise ValueError("desktop delivery arguments are not allowlisted")
+        if not Path(args[3]).is_absolute():
+            raise ValueError("desktop delivery request must be an absolute local path")
+        if len(args[5]) != 64 or any(c not in "0123456789abcdef" for c in args[5]):
+            raise ValueError("desktop delivery execution requires an approved lowercase SHA-256")
+        if self.environment:
+            raise ValueError("desktop deliveries cannot configure an inference environment")
         return self
 
     def _validate_environment_contract(self) -> None:

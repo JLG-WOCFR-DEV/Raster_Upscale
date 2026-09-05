@@ -22,6 +22,7 @@ import { ResourcePreflight } from "./ResourcePreflight";
 import { RecipePortability } from "./RecipePortability";
 import { OutputGeometryControls } from "./OutputGeometryControls";
 import { DeliveryOptions } from "./DeliveryOptions";
+import { DeliverySetAction } from "./DeliverySetAction";
 import type { DeliverySettings } from "./deliveryPresets";
 import type { GeometryDraft } from "./outputGeometry";
 import type { UpscaleResourceProjection } from "./resourceProjection";
@@ -45,6 +46,8 @@ interface ExpectedDimensions {
 }
 
 interface UpscaleSettingsProps {
+  deliveryPortal: RefObject<HTMLDivElement | null>;
+  onDeliveryOpenChange: (open: boolean) => void;
   nameTemplate: string | null;
   onNameTemplate: (template: string | null) => void;
   onApplyDelivery: (settings: DeliverySettings) => void;
@@ -89,6 +92,8 @@ interface UpscaleSettingsProps {
 }
 
 function UpscaleResultBlock({
+  deliveryPortal,
+  onDeliveryOpenChange,
   comparisonButtonRef,
   onCompareVariants,
   onCreateAnother,
@@ -96,6 +101,8 @@ function UpscaleResultBlock({
   result,
   variantCount,
 }: {
+  deliveryPortal: RefObject<HTMLDivElement | null>;
+  onDeliveryOpenChange: (open: boolean) => void;
   comparisonButtonRef: RefObject<HTMLButtonElement | null>;
   onCompareVariants: (trigger: HTMLButtonElement) => void;
   onCreateAnother: () => void;
@@ -173,11 +180,19 @@ function UpscaleResultBlock({
           Quatre versions prêtes : ouvre la comparaison ou recommence avec une autre image.
         </p>
       )}
+      <DeliverySetAction
+        key={result.runId}
+        result={result}
+        portalContainer={deliveryPortal}
+        onOpenChange={onDeliveryOpenChange}
+      />
     </div>
   );
 }
 
 export function UpscaleSettings({
+  deliveryPortal,
+  onDeliveryOpenChange,
   actionDisabled,
   actionExplanation,
   comparisonButtonRef,
@@ -279,6 +294,8 @@ export function UpscaleSettings({
         </div>
       ) : (
         <UpscaleResultBlock
+          deliveryPortal={deliveryPortal}
+          onDeliveryOpenChange={onDeliveryOpenChange}
           comparisonButtonRef={comparisonButtonRef}
           onCompareVariants={onCompareVariants}
           onCreateAnother={onCreateAnother}

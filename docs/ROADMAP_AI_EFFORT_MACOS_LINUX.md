@@ -314,6 +314,20 @@ correctifs d'expérience. AE8 et AE9 peuvent avancer en parallèle après stabil
   **AE9 reste `in_progress` :** ce lot est moteur/CLI ; contrôleur desktop, Tauri/React,
   Bibliothèque, validation du bundle et couleur professionnelle restent à réaliser.
 
+- **AE9.3.1 en validation locale le 5 septembre 2026 :** le contrôleur desktop, le pont Tauri
+  et le panneau contextuel du résultat sont implémentés. Le bundle signé crée quatre formats
+  depuis le master conservé, puis vérifie leur journal ; le PNG conserve les pixels du master.
+  Les plans restent liés aux chemins et dimensions exacts, sans nouvelle inférence. Le gate
+  complet passe : 734 Python (2 skips, 83,12 %), 52 Rust, 107 Vitest ; les 16 parcours navigateur
+  existants restent verts. Les détails et limites sont dans [le contrat de livraison](multiple-deliveries.md).
+  La reprise confirme la réouverture après fermeture complète du processus : le raccourci
+  conservé permet de revérifier les quatre fichiers. Le détecteur UI ne signale rien.
+  La revue de finition a conduit à corriger les noms longs, recapturés dans le bundle signé.
+  L’annulation de la vérification préalable fonctionne dans l’app ; une fenêtre native
+  plus courte conserve ses actions. **Qualification de distribution encore incomplète :**
+  taille minimale exacte, sélection du dossier et annulation pendant l’encodage restent
+  à éprouver. La Bibliothèque autonome et la couleur professionnelle restent ouvertes.
+
 - Exposer progressivement les capacités CLI existantes : largeur/hauteur, côté long, MP,
   taille physique/PPI, réparation 1×, qualité et politique de conflit.
 - Ajouter nommage par jetons, presets de destination et plusieurs livrables depuis un master.

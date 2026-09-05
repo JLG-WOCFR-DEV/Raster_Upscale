@@ -1,13 +1,35 @@
-# Plusieurs livrables depuis un master — AE9.3.0
+# Plusieurs livrables depuis un master — AE9.3
 
 Le cœur et la CLI exportent **1 à 8 livrables depuis le PNG canonique d’un run réussi**,
 sans relancer de moteur ni charger de modèle. Le PNG et son `run.json` sont vérifiés puis
 copiés une seule fois dans les preuves de l’export. Chaque format repart de cette copie,
 jamais d’un JPEG/WebP déjà compressé. L’original et le run parent restent intacts.
 
-Cette étape est un contrat moteur/CLI. Le contrôleur desktop, les commandes Tauri, le panneau
-macOS et la réouverture de ces ensembles dans la Bibliothèque restent à raccorder.
-L’application installée n’expose donc pas encore ce nouveau parcours.
+AE9.3.0 fournit le contrat moteur/CLI. AE9.3.1 raccorde maintenant le contrôleur desktop,
+Tauri et le panneau du résultat macOS. Ce second lot est **en validation locale, pas encore
+livré comme version de distribution** : des réserves de qualification native restent ouvertes.
+La Bibliothèque n’indexe pas encore ces journaux comme une collection autonome.
+
+## Parcours macOS en validation
+
+Depuis un résultat terminé, **Exporter plusieurs formats** ouvre un panneau contextuel.
+Ajouter les livrables, choisir format, dimensions et nom, puis **Vérifier les livrables**.
+La confirmation affiche les chemins et dimensions calculés par le cœur. **Exporter N livrables**
+exécute exclusivement ce plan ; modifier les réglages impose une nouvelle vérification.
+Le master est conservé, sans nouveau calcul IA. Les menus de dimensions sont relatifs au master.
+
+Une roue et un libellé accompagnent vérification, encodage et relecture. L’annulation reste
+coopérative ; fermer le panneau est empêché pendant une opération et le dépôt natif d’une
+nouvelle image est suspendu tant que le panneau est ouvert. Les succès, erreurs et annulations
+sont présentés par fichier. Si la relecture finale échoue, le journal reste accessible mais les
+sorties ne portent pas l’affirmation « créé et vérifié » ; **Revérifier les livrables** relance
+uniquement l’inspection. Aucun nouvel export n’est lancé automatiquement.
+
+Un index local borné à 20 raccourcis associe le dernier journal à son run et à son batch.
+**Revoir les derniers livrables** doit relire les preuves avant de présenter les fichiers.
+Ce raccourci n’est ni une sauvegarde, ni l’indexation des livrables dans la Bibliothèque.
+Le transport natif utilise un fichier temporaire privé de 128 Kio maximum, supprimé après
+collection, et une commande fixe sans environnement d’inférence configurable.
 
 ## Préparer, vérifier, confirmer
 
@@ -111,7 +133,7 @@ Les tests dédiés sont `tests/test_multi_delivery.py`, `tests/test_multi_delive
 tests de publication exclusive dans `tests/test_storage.py`. Ils produisent de vrais PNG/JPEG/
 WebP/TIFF depuis un master Lanczos de test, sans téléchargement ni dépendance GPU. Le gate
 `scripts/check-local.sh` vérifie aussi le typage du nouveau module et les trois schémas JSON v1.
-Les parcours GUI, le paquet installé et les systèmes Linux/Windows restent à qualifier pour ce lot.
+Les systèmes Linux/Windows et la qualification couleur restent séparés de ces tests CPU.
 
 Le 5 septembre 2026, le gate complet passe sur macOS arm64 : **726 tests Python**, 2 skips
 autorisés, couverture 83,11 %, **49 Rust** et **103 Vitest**. Le lot ajoute 45 tests Python.
@@ -121,3 +143,37 @@ identiques au master), JPEG 300×225, WebP 200×150, TIFF 600×450 à 300 PPI. I
 Les artefacts locaux non versionnés sont sous `output/ae9-3-cli.vJ1yzE/` ; le journal est
 `deliveries/.raster-upscale-evidence/delivery-55a4a7705d8940a8ad32b01966286094/delivery-set.json`.
 Ce smoke passe par la CLI de développement, pas par une nouvelle commande de l’app installée.
+
+AE9.3.1, le 5 septembre 2026 : le gate complet passe avec **734 tests Python**, 2 skips autorisés,
+83,12 % de couverture, **52 Rust** et **107 Vitest**. Les **16 parcours Playwright existants**
+passent ; ils constituent une non-régression, pas des tests complets du nouveau panneau.
+Trois nouveaux tests Rust vérifient le transport privé, les statuts et un parcours réel
+prévisualisation/export/inspection de quatre formats, avec refus d’une confirmation périmée.
+
+Le bundle arm64 ad-hoc signé produit réellement, depuis le master 600×450 déjà conservé :
+PNG 600×450, JPEG 300×225, WebP 600×450 et TIFF 600×450. Les noms commencent par `ae93-ui-`
+dans `output/ae11-native.kmRXCN/`. Le journal est
+`.raster-upscale-evidence/delivery-4695527580be4de4bdd5b65d399d294e/delivery-set.json`.
+Une inspection indépendante vérifie les quatre sorties ; les hashes master/run restent
+inchangés et les pixels décodés du PNG sont identiques au master. Le focus revient au bouton
+d’export après fermeture. Les captures du résultat sont contrôlées en clair et sombre.
+
+Après reprise, une fermeture complète du processus puis une relance du bundle confirment
+la conservation du raccourci : « Revoir les derniers livrables » relit le journal et vérifie
+les quatre fichiers. L’éditeur compact a été recapturé dans la fenêtre native courante.
+Le détecteur Impeccable ne rapporte aucun résultat sur les cinq fichiers UI contrôlés.
+La revue indépendante a demandé le retour à la ligne des noms continus très longs :
+le correctif est compilé et recapturé avec un nom continu de plus de 150 caractères.
+Les 107 tests interface et React Doctor (76/100, sans régression) repassent, ainsi que
+la signature stricte du bundle. L’annulation de la **vérification préalable** est confirmée
+dans l’app ; elle rend le formulaire réutilisable. Une fenêtre native réduite à environ
+1280×666 garde ses actions fixes accessibles et son contenu défilant.
+
+La taille minimale exacte de 960×640 et l’annulation **pendant l’encodage** restent
+à qualifier dans l’interface. Le sélecteur de destination s’ouvre, mais sa validation par
+l’automatisation native n’a pas abouti ; le smoke utilise la destination déjà enregistrée.
+Ce lot peut être intégré au développement ; ces réserves doivent être levées ou explicitement
+acceptées avant de déclarer la version macOS entièrement qualifiée pour distribution.
+La seconde revue indépendante accepte le correctif et l’intégration du lot, pas une
+certification de distribution. La documentation de design décrit l’existant sans changer
+l’identité de l’application.

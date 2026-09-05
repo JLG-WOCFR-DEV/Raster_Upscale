@@ -183,6 +183,43 @@ def valid_model_fetch_request() -> dict[str, Any]:
     }
 
 
+@pytest.mark.parametrize(
+    "change", ["valid", "relative", "hash", "option", "environment", "missing"]
+)
+def test_delivery_execution_contract_is_fixed_and_cannot_select_an_engine(change: str) -> None:
+    payload = {
+        "operation_id": "delivery-1",
+        "command": "export.deliveries",
+        "arguments": [
+            "export",
+            "deliveries",
+            "--request",
+            "/tmp/request.json",
+            "--expected-plan-hash",
+            "a" * 64,
+            "--json",
+            "--progress",
+            "jsonl",
+        ],
+        "environment": {},
+    }
+    if change == "relative":
+        payload["arguments"][3] = "request.json"
+    elif change == "hash":
+        payload["arguments"][5] = "A" * 64
+    elif change == "option":
+        payload["arguments"].extend(["--model", "mflux-seedvr2-3b"])
+    elif change == "environment":
+        payload["environment"] = {"HF_HUB_OFFLINE": "1"}
+    elif change == "missing":
+        payload["arguments"].pop()
+    if change == "valid":
+        assert DesktopExecutionRequest.model_validate(payload).command == "export.deliveries"
+    else:
+        with pytest.raises(ValidationError):
+            DesktopExecutionRequest.model_validate(payload)
+
+
 def audition_candidate(identifier: str, label: str, sharpening: float) -> str:
     return json.dumps(
         {

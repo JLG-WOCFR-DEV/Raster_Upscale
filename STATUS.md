@@ -874,5 +874,25 @@ Use `docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md` for the next product goals:
     source/master/run hashes remain unchanged. No new browser, installed-UI or AI quality test
     is claimed.
 
+12. AE9.3.1 is implemented but still under local validation, not released. A strict desktop
+    command, private request transport, Tauri preview/execute/inspect bridge and contextual
+    result panel expose multiple deliveries without inference. Exact names require confirmation;
+    partial results and cancellation retain their journal. A failed final inspection explicitly
+    withholds the verified-output claim and offers reinspection. A bounded local pointer index
+    remembers the latest delivery set per result, not a new standalone Library collection.
+    The complete local gate passes with 734 Python tests (2 allowed skips, 83.12% coverage),
+    52 Rust and 107 frontend tests; all 16 existing browser E2E paths pass. The ad-hoc signed
+    arm64 bundle creates and reinspects PNG 600×450, JPEG 300×225, WebP 600×450 and TIFF 600×450
+    from an existing master, whose hash and decoded PNG pixels remain unchanged.
+    Light/dark result captures and return focus were checked. A complete process quit and
+    native relaunch preserve the receipt pointer; reopening reinspects all four outputs.
+    The compact editor was recaptured and the UI detector returned no findings. Finish review
+    identified long unbroken filenames; emergency wrapping was added and confirmed in the
+    rebuilt signed bundle. The frontend gate still passes with React Doctor at 76/100.
+    Native preflight cancellation returns to the editor; a shorter approximately 1280×666
+    window retains its footer. Exact minimum 960×640 and encoding cancellation remain unqualified.
+    The native destination picker opened, but automation did not complete its
+    selection; the smoke used the previously saved destination. See `docs/multiple-deliveries.md`.
+
 The Windows/RTX transfer history remains in `docs/NEXT_GOAL_LUNA_SOL.md`; Mac and RTX performance
 profiles are never merged.

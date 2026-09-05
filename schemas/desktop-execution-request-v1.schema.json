@@ -19,7 +19,8 @@
       "enum": [
         "audition.run",
         "batch.run",
-        "models.fetch-asset"
+        "models.fetch-asset",
+        "export.deliveries"
       ],
       "title": "Command",
       "type": "string"

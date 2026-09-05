@@ -837,6 +837,7 @@ export function UpscaleScreen({
   const tauri = isTauriRuntime();
   const fileInput = useRef<HTMLInputElement>(null);
   const dialogPortal = useRef<HTMLDivElement>(null);
+  const [deliveryOpen, setDeliveryOpen] = useState(false);
   const restoredComparisonTrigger = useRef<HTMLButtonElement>(null);
   const [auditionTrigger, setAuditionTrigger] = useState<HTMLButtonElement | null>(null);
   const historySurface = initialHistorySurface(initialHistoryHandoff);
@@ -944,7 +945,7 @@ export function UpscaleScreen({
   });
   const isRunning = session.status === "running";
   const { chooseSource, loadBrowserFile } = useUpscaleImageSelection({
-    blocked: isRunning,
+    blocked: isRunning || deliveryOpen,
     clearRestoreState,
     fileInput,
     resetVariants,
@@ -1155,6 +1156,8 @@ export function UpscaleScreen({
           />
 
           <UpscaleSettings
+            deliveryPortal={dialogPortal}
+            onDeliveryOpenChange={setDeliveryOpen}
             actionDisabled={
               actionDisabled ||
               outputPlanning.checking ||

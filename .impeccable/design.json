@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-09-05T16:15:02Z",
+  "title": "Design System: Raster Upscale",
+  "extensions": {
+    "shadows": [
+      {
+        "name": "raised-light",
+        "value": "0 8px 24px rgba(47, 39, 31, 0.06), 0 1px 3px rgba(47, 39, 31, 0.08)",
+        "purpose": "Token partagé shadowRaised en thème clair ; ne remplace pas l’ombre locale de la feuille."
+      },
+      {
+        "name": "raised-dark",
+        "value": "inset 0 1px 0 rgba(255, 248, 239, 0.08), 0 1px 2px rgba(0, 0, 0, 0.2)",
+        "purpose": "Remappage sombre du token partagé shadowRaised."
+      }
+    ],
+    "motion": [
+      {
+        "name": "primary-action-transition",
+        "value": "background-color 100ms, transform 100ms",
+        "purpose": "Action principale partagée ; durée nulle et déplacement actif supprimé sous prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      { "name": "delivery-sheet-compact", "value": "680px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Action principale du panneau",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Style clair de l’action partagée avec la hauteur minimale et la largeur du panneau ; libellé de vérification existant.",
+      "html": "<button class=\"ds-primary\">Vérifier les livrables</button>",
+      "css": ".ds-primary{display:flex;align-items:center;justify-content:center;gap:9px;width:auto;min-width:180px;min-height:44px;margin-top:18px;padding:0 15px;border:0;border-radius:8px;background:#9b654c;color:#fffaf5;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;font-size:13px;font-weight:680;cursor:pointer;transition:background-color 100ms,transform 100ms}.ds-primary:focus-visible{outline:3px solid #a86c51;outline-offset:3px}.ds-primary:active{background:#704331;transform:translateY(1px)}.ds-primary:disabled{opacity:.5;cursor:not-allowed}@media(hover:hover) and (pointer:fine){.ds-primary:hover{background:#87543d}}@media(prefers-reduced-motion:reduce){.ds-primary{transition-duration:0ms}.ds-primary:active{transform:none}}"
+    },
+    {
+      "name": "Action secondaire du panneau",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Action neutre partagée, ici avec la largeur automatique utilisée dans le pied.",
+      "html": "<button class=\"ds-secondary\">Modifier</button>",
+      "css": ".ds-secondary{display:flex;align-items:center;justify-content:center;gap:8px;width:auto;min-height:44px;margin-top:10px;padding:0 12px;border:1px solid rgba(48,40,32,.14);border-radius:7px;background:#f5f2ec;color:#27231f;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;font-size:12px;font-weight:620;cursor:pointer}.ds-secondary:focus-visible{outline:2px solid #a86c51;outline-offset:2px}@media(hover:hover) and (pointer:fine){.ds-secondary:hover{border-color:rgba(48,40,32,.28)}}"
+    },
+    {
+      "name": "Champ de nom",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Champ existant en 16 px ; la géométrie numérique partagée emploie 15 px.",
+      "html": "<label class=\"ds-label\">Modèle de nom<input class=\"ds-input\" value=\"{name}-{width}x{height}\" spellcheck=\"false\" /></label>",
+      "css": ".ds-label{display:grid;gap:8px;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;font-size:13px;color:#676057}.ds-input{width:100%;min-width:0;min-height:44px;padding:8px 12px;border:1px solid rgba(48,40,32,.14);border-radius:6px;background:#e6e0d7;color:#27231f;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;font-size:16px}.ds-input:focus-visible{outline:2px solid #a86c51;outline-offset:2px}.ds-input:disabled{opacity:.6}"
+    },
+    {
+      "name": "Bouton de rangée",
+      "kind": "button",
+      "refersTo": "row-toggle",
+      "description": "Aperçu visuel du contrôle d’expansion d’un livrable ; l’éditeur et sa gestion d’état appartiennent au composant React.",
+      "html": "<button class=\"ds-row-toggle\" aria-expanded=\"false\"><span>Livrable 1 · PNG</span><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\" /></svg></button>",
+      "css": ".ds-row-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:1;min-width:0;min-height:44px;padding:8px;border:0;border-radius:6px;background:transparent;color:#27231f;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;font-size:15px;text-align:left;cursor:pointer}.ds-row-toggle:hover{background:#e6e0d7}.ds-row-toggle:focus-visible{outline:2px solid #a86c51;outline-offset:2px}"
+    },
+    {
+      "name": "Rangée de synthèse",
+      "kind": "custom",
+      "description": "Exemple statique de la hiérarchie nom, dimensions, chemin et état ; les données d’exemple ne constituent pas un reçu réel.",
+      "html": "<div class=\"ds-receipt\"><strong class=\"ds-filename\">exemple-1600x1200.png</strong><p class=\"ds-meta\">1600 × 1200 px · PNG</p><span class=\"ds-path\">/Exports/exemple-1600x1200.png</span><p class=\"ds-meta\">Créé et vérifié</p></div>",
+      "css": ".ds-receipt{padding:12px 0;border-bottom:1px solid rgba(48,40,32,.08);color:#27231f;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif}.ds-filename{display:block;min-width:0;overflow-wrap:anywhere}.ds-meta{margin:8px 0;color:#676057;font-size:13px;font-variant-numeric:tabular-nums}.ds-path{display:block;font-family:ui-monospace,'SFMono-Regular',Menlo,monospace;font-size:12px;line-height:1.5;overflow-wrap:anywhere}"
+    }
+  ],
+  "narrative": {
+    "overview": "Ce relevé décrit le système graphite/cuivre déjà utilisé par le panneau de livrables et ses contrôles partagés. Il conserve les décisions de `.ui-craft/brief.md` et `.ui-craft/tokens.md`, sans proposer de nouvelle identité ni de métaphore créative.\n\nLa densité sert une opération locale : champs lisibles, action principale identifiable, chemins inspectables et états exprimés en texte. Les observations de composition restent limitées à ce panneau ; elles ne prescrivent pas toutes les surfaces du produit.",
+    "keyCharacteristics": [
+      "Neutres chauds et accent cuivre sémantique.",
+      "Texte système macOS et données en chasse fixe.",
+      "Contrôles explicites, détails progressifs et résultats traçables."
+    ],
+    "rules": [
+      {
+        "name": "The Semantic Theme Rule",
+        "body": "Dans les contrôles documentés, réutiliser les rôles StyleX et leur remappage de thème pour préserver les relations fond, texte et état.",
+        "section": "colors"
+      },
+      {
+        "name": "The Recorded Result Rule",
+        "body": "Dans la synthèse des livrables, maintenir le nom, les dimensions, le chemin et l’état textuel de chaque fichier ; une erreur de relecture reste visible et ne doit pas être présentée comme une création vérifiée.",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "Do réutiliser les tokens sémantiques et les contrôles partagés dans ce panneau.",
+      "Do conserver les chemins complets et les états textuels dans la synthèse.",
+      "Do laisser les noms longs revenir à la ligne et préserver les contours de focus."
+    ],
+    "donts": [
+      "Don't transformer la composition de cette feuille en règle pour toute l’application.",
+      "Don't exprimer un état de fichier par la couleur seule.",
+      "Don't déduire une qualification native de ces valeurs CSS ou des aperçus statiques."
+    ]
+  }
+}

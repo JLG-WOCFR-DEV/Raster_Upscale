@@ -28,6 +28,7 @@ from raster_upscale.deliveries.service import (
 from raster_upscale.export.nvidia import build_nvidia_export
 from raster_upscale.export.transfer import build_rtx_transfer_pack
 from raster_upscale.jobs.cancellation import CancellationToken, JobInterrupted, capture_sigint
+from raster_upscale.progress import ProgressMode, resolve_plain_progress
 
 export_app = typer.Typer(no_args_is_help=True)
 
@@ -83,6 +84,9 @@ def export_deliveries(
         None, "--expected-plan-hash", help="Required to execute the previously previewed plan."
     ),
     as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
+    progress_mode: ProgressMode = typer.Option(
+        ProgressMode.AUTO, "--progress", help="Progress display: auto, plain, jsonl, or off."
+    ),
 ) -> None:
     """Export 1–8 deliveries from a verified run master, without inference."""
     command = "export.deliveries"
@@ -111,9 +115,15 @@ def export_deliveries(
                 )
             return
         token = CancellationToken()
+        progress = resolve_plain_progress(
+            progress_mode, stream=sys.stderr, machine_result=as_json, command=command
+        )
         with capture_sigint(token):
             record, directory = execute_delivery_plan(
-                document, expected_plan_hash=expected_plan_hash or "", cancellation=token
+                document,
+                expected_plan_hash=expected_plan_hash or "",
+                cancellation=token,
+                progress=progress,
             )
     except (OSError, ValueError, JobInterrupted) as exc:
         exit_with_error(

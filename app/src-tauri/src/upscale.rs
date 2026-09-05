@@ -1,6 +1,8 @@
 use crate::controller::{
     DesktopController, DesktopControllerExecutionEvent, DesktopControllerProbe,
 };
+#[path = "deliveries.rs"]
+pub mod deliveries;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, HashMap, HashSet};

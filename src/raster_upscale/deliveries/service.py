@@ -35,6 +35,7 @@ from raster_upscale.deliveries.schema import (
 )
 from raster_upscale.image.io import ImageMetadata, inspect_image, sha256_file
 from raster_upscale.jobs.cancellation import CancellationToken, JobInterrupted
+from raster_upscale.progress import ProgressCallback, ProgressTracker
 from raster_upscale.runs.schema import RunRecord, RunStatus
 from raster_upscale.storage import write_json_atomic
 
@@ -283,7 +284,10 @@ def execute_delivery_plan(
     *,
     expected_plan_hash: str,
     cancellation: CancellationToken | None = None,
+    progress: ProgressCallback | None = None,
 ) -> tuple[DeliverySetRecord, Path]:
+    tracker = ProgressTracker(progress, min_eta_samples=9)
+    tracker.begin("delivery-preflight", message="Verify the approved master and destinations")
     plan = build_delivery_plan(request)
     if plan.plan_hash != expected_plan_hash:
         raise ValueError("delivery plan changed; preview and confirm the exact outputs again")
@@ -309,6 +313,7 @@ def execute_delivery_plan(
     )
     _persist(record, directory)
     try:
+        tracker.begin("delivery-snapshot", message="Copy and verify the source evidence")
         _snapshot(
             Path(plan.intent.master.run_path),
             directory / record.run_snapshot,
@@ -324,7 +329,10 @@ def execute_delivery_plan(
         )
         record.snapshot_status = "verified"
         _persist(record, directory)
-        for item, target in zip(record.items, plan.intent.targets, strict=True):
+        tracker.begin("delivery-encode", total=len(record.items), unit="deliveries")
+        for index, (item, target) in enumerate(
+            zip(record.items, plan.intent.targets, strict=True), 1
+        ):
             token.raise_if_requested()
             resized = artifacts / f"{item.id}-resized.png"
             try:
@@ -370,6 +378,7 @@ def execute_delivery_plan(
             finally:
                 resized.unlink(missing_ok=True)
             _persist(record, directory)
+            tracker.update(index, message=f"{item.id}: {item.status}")
     except (OSError, ValueError, JobInterrupted) as error:
         record.error = f"{type(error).__name__}: {error}"[:2048]
         if record.snapshot_status == "pending":

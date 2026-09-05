@@ -932,6 +932,7 @@ Usage: `raster-upscale export deliveries [OPTIONS]`
 | `--dry-run` | boolean | default: `false` | Preview exact outputs without writing files. |
 | `--expected-plan-hash` | str | optional | Required to execute the previously previewed plan. |
 | `--json` | boolean | default: `false` | Emit a machine-result envelope. |
+| `--progress` | choice: auto \| plain \| jsonl \| off | default: `auto` | Progress display: auto, plain, jsonl, or off. |
 
 ## `raster-upscale export inspect-deliveries`
 

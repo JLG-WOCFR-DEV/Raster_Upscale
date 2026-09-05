@@ -93,6 +93,22 @@ def test_reuses_one_verified_master_for_multiple_deliveries_without_inference(
     assert result.items[2].delivery.requested_resolution_ppi == 300
 
 
+def test_delivery_progress_counts_processed_targets_and_does_not_invent_eta(tmp_path: Path) -> None:
+    request = request_for(master_run(tmp_path), tmp_path / "deliveries")
+    plan = build_delivery_plan(request)
+    events = []
+    execute_delivery_plan(request, expected_plan_hash=plan.plan_hash, progress=events.append)
+    assert [event.phase for event in events[:3]] == [
+        "delivery-preflight",
+        "delivery-snapshot",
+        "delivery-encode",
+    ]
+    encoded = [event for event in events if event.phase == "delivery-encode"]
+    assert [event.current for event in encoded] == [0, 1, 2, 3]
+    assert all(event.total == 3 and not event.eta_is_estimate for event in encoded)
+    assert encoded[-1].event == "phase-completed"
+
+
 @pytest.mark.parametrize("change", ["master", "run", "collision", "target"])
 def test_changed_approval_refuses_before_any_export(tmp_path: Path, change: str) -> None:
     run = master_run(tmp_path)
