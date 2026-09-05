@@ -92,3 +92,35 @@ def test_atomic_file_publication_fsyncs_with_a_windows_compatible_handle(
     assert opened_modes == ["r+b"]
     assert destination.read_bytes() == b"zip payload"
     assert not staging.exists()
+
+
+@pytest.mark.parametrize("occupied", [True, False])
+def test_exclusive_atomic_file_publication_never_replaces(tmp_path: Path, occupied: bool) -> None:
+    staging = tmp_path / ".image.part"
+    destination = tmp_path / "image.png"
+    staging.write_bytes(b"new")
+    if occupied:
+        destination.write_bytes(b"existing")
+        with pytest.raises(FileExistsError):
+            publish_file_atomic(staging, destination, overwrite=False)
+        assert destination.read_bytes() == b"existing"
+        assert staging.read_bytes() == b"new"
+    else:
+        publish_file_atomic(staging, destination, overwrite=False)
+        assert destination.read_bytes() == b"new"
+        assert not staging.exists()
+
+
+def test_exclusive_publication_does_not_fall_back_when_links_unsupported(tmp_path: Path, monkeypatch) -> None:
+    staging = tmp_path / ".image.part"
+    destination = tmp_path / "image.png"
+    staging.write_bytes(b"new")
+
+    def unsupported(*args, **kwargs):
+        raise OSError("hard links unsupported")
+
+    monkeypatch.setattr(os, "link", unsupported)
+    with pytest.raises(OSError, match="unsupported"):
+        publish_file_atomic(staging, destination, overwrite=False)
+    assert not destination.exists()
+    assert staging.read_bytes() == b"new"

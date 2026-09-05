@@ -857,5 +857,22 @@ Use `docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md` for the next product goals:
     A ditto ZIP roundtrip to another directory preserves the strict bundle signature and passes
     three more Rust-owned startups in 0.99/0.40/0.47 seconds, without recovery.
 
+11. AE9.3.0 adds a [multiple-delivery core/CLI contract](docs/multiple-deliveries.md): 1–8
+    PNG/JPEG/WebP/TIFF outputs reuse one verified canonical master without inference. Preview
+    hashes bind exact destinations and geometry; exclusive publication never overwrites a late
+    rival. Source snapshots, per-output verification, partial failures and cooperative cancellation
+    are recorded in a separate delivery-set v1 journal, not a fabricated AI run. Read-only inspection
+    checks parent/source linkage, output hashes, dimensions, alpha, ICC, metadata and requested PPI.
+    This is deliberately a core/CLI slice: desktop controller, Tauri/React, Library integration,
+    packaged-app validation and professional colour remain open. The current installed bundle
+    still represents AE11.1 and has not been rebuilt for this contract-only work.
+    The full local gate passes with 726 Python tests (2 allowed skips, 83.11% coverage), 49 Rust
+    and 103 frontend tests. Forty-five new tests cover the core/CLI and exclusive publication.
+    A separate real CLI smoke reuses the AE11.1 bundle's saved 600×450 master, previews without
+    creating outputs, then publishes and reinspects PNG 600×450, JPEG 300×225, WebP 200×150
+    and TIFF 600×450 at 300 PPI. The PNG's decoded pixels match the master and all original
+    source/master/run hashes remain unchanged. No new browser, installed-UI or AI quality test
+    is claimed.
+
 The Windows/RTX transfer history remains in `docs/NEXT_GOAL_LUNA_SOL.md`; Mac and RTX performance
 profiles are never merged.

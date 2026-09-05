@@ -93,6 +93,7 @@ def encode_delivery_atomic(
     *,
     resolution_ppi: float | None = None,
     source_gain_map: GainMapObservation | None = None,
+    overwrite: bool = True,
 ) -> DeliveryArtifact:
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = _temporary_path(destination)
@@ -109,7 +110,7 @@ def encode_delivery_atomic(
                 else observe_jpeg_gain_map(canonical)
             ),
         )
-        publish_file_atomic(temporary, destination)
+        publish_file_atomic(temporary, destination, overwrite=overwrite)
         if sha256_file(destination) != artifact.sha256:
             raise RuntimeError("published delivery differs from its encoded temporary file")
         return artifact
@@ -155,6 +156,40 @@ def recover_matching_delivery(
         return expected
     finally:
         temporary.unlink(missing_ok=True)
+
+
+def verify_delivery_artifact(artifact: DeliveryArtifact) -> None:
+    """Read-only verification of published bytes and metadata, without re-encoding."""
+    artifact = DeliveryArtifact.model_validate(artifact.model_dump(mode="json"))
+    if artifact.verification_status != "verified":
+        raise ValueError("legacy delivery artifacts require their original verification protocol")
+    path = Path(artifact.path)
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("delivery output must be a regular file, not a symbolic link")
+    if sha256_file(path) != artifact.sha256:
+        raise ValueError("delivery output SHA-256 differs from its evidence")
+    output = inspect_image(path)
+    if (
+        output.format != _FORMAT_PROPERTIES[artifact.format][2]
+        or output.width != artifact.width or output.height != artifact.height
+        or output.mode != artifact.mode or output.has_alpha != artifact.has_alpha
+        or output.bit_depth != artifact.bit_depth
+        or output.icc_profile_sha256 != artifact.output_icc_profile_sha256
+        or output.icc_profile_bytes != artifact.output_icc_profile_bytes
+        or output.exif_orientation != artifact.output_orientation
+        or output.gps_present != artifact.output_gps_present
+        or output.thumbnail_present != artifact.output_thumbnail_present
+        or _application_exif_present(path, artifact.format) != artifact.exif_present
+        or observe_jpeg_gain_map(path) != artifact.output_gain_map
+    ):
+        raise ValueError("delivery output metadata differs from its evidence")
+    if artifact.requested_resolution_ppi is not None:
+        actual_ppi = _output_resolution_ppi(path)
+        if actual_ppi is None or artifact.output_resolution_ppi is None or any(
+            not math.isclose(actual_ppi, expected, rel_tol=0, abs_tol=0.02)
+            for expected in (artifact.requested_resolution_ppi, artifact.output_resolution_ppi)
+        ):
+            raise ValueError("delivery output PPI differs from its evidence")
 
 
 def _encode_delivery(

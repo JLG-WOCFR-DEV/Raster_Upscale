@@ -5,6 +5,10 @@ livrable dérivé, le relit et refuse de le publier si sa géométrie, son alpha
 son profil ICC ne respectent pas le contrat. Le format de livraison ne modifie jamais l'artefact
 canonique.
 
+Le [contrat d’exports multiples](multiple-deliveries.md) réutilise ce master après le run,
+avec confirmation d’un plan exact et publication sans écrasement. Son journal v1 est séparé
+des preuves de calcul IA.
+
 ## Contrat sûr v1
 
 | Élément | Politique émise | Vérification |
@@ -22,7 +26,8 @@ canonique.
 | Gain map HDR | supprimée, présence enregistrée | relecture : marqueurs absents du livrable |
 | Résolution | écrite seulement pour une taille physique explicitement demandée | PPI relue avec tolérance 0,02 |
 
-`batch.json` v5 enregistre ces politiques dans `delivery_spec`. Chaque entrée conserve la
+`batch.json` v6 enregistre ces politiques dans `delivery_spec` (v5 reste lisible et figé).
+Chaque entrée conserve la
 profondeur, l'ICC et les présences EXIF/GPS/thumbnail observées, avec les dimensions encodées et
 les dimensions après orientation. Chaque `delivery` conserve les faits source/sortie et un statut
 de vérification détaillé. La migration v3 → v4 utilise `legacy-partial` et `null` pour les faits

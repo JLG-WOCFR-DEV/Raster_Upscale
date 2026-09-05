@@ -299,6 +299,21 @@ correctifs d'expérience. AE8 et AE9 peuvent avancer en parallèle après stabil
   en AE11. Aucun résultat MLX ou Topaz n’est
   revendiqué. **AE9 reste `in_progress` :** livraisons multiples et qualification couleur ouvertes.
 
+- **AE9.3.0 le 5 septembre 2026 :** le [contrat d’exports multiples](multiple-deliveries.md)
+  prépare et publie 1–8 livrables PNG/JPEG/WebP/TIFF depuis un seul master canonique vérifié,
+  sans moteur ni nouveau run IA. Le hash engage les sorties exactes ; toute modification du
+  master, du run, des cibles ou des noms invalide l’accord. La publication exclusive protège
+  les fichiers arrivés tardivement et le journal v1 conserve les succès après erreur/annulation.
+  L’inspection relit les copies source, sorties, métadonnées et PPI. Les limites restent explicites :
+  8 bits, 100 MP par image, Lanczos relatif au master, pas de reprise automatique après crash.
+  Le gate local complet passe : 726 tests Python (2 skips autorisés, couverture 83,11 %),
+  49 Rust et 103 Vitest. Les 45 nouveaux tests couvrent moteur, CLI et publication exclusive.
+  Un smoke CLI indépendant repart du master 600×450 créé par le bundle AE11.1 et vérifie quatre
+  formats, dont un TIFF à 300 PPI, sans modifier source/master/run. Aucun nouveau test GUI ou
+  benchmark IA n’est revendiqué.
+  **AE9 reste `in_progress` :** ce lot est moteur/CLI ; contrôleur desktop, Tauri/React,
+  Bibliothèque, validation du bundle et couleur professionnelle restent à réaliser.
+
 - Exposer progressivement les capacités CLI existantes : largeur/hauteur, côté long, MP,
   taille physique/PPI, réparation 1×, qualité et politique de conflit.
 - Ajouter nommage par jetons, presets de destination et plusieurs livrables depuis un master.

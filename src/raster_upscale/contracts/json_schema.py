@@ -23,6 +23,7 @@ from raster_upscale.color.schema import (
 from raster_upscale.comparison.schema import ComparisonWorkspaceRecord
 from raster_upscale.contracts.machine import MACHINE_EVENT_ADAPTER, MachineResultEnvelope
 from raster_upscale.corpus.distribution import DegradationDistributionSpec
+from raster_upscale.deliveries.schema import DeliveryPlan, DeliverySetRecord, DeliverySetRequest
 from raster_upscale.desktop.protocol import (
     DESKTOP_CONTROLLER_COMMAND_ADAPTER,
     DESKTOP_CONTROLLER_EVENT_ADAPTER,
@@ -96,6 +97,9 @@ def exported_json_schemas() -> dict[str, dict[str, Any]]:
         "rtx-transfer-pack-v1.schema.json": TransferManifestRecord,
         "mac-transfer-verification-v1.schema.json": MacTransferVerificationRecord,
         "user-batch-v6.schema.json": BatchRecord,
+        "delivery-set-request-v1.schema.json": DeliverySetRequest,
+        "delivery-set-plan-v1.schema.json": DeliveryPlan,
+        "delivery-set-v1.schema.json": DeliverySetRecord,
         "degradation-distribution-spec-v1.schema.json": DegradationDistributionSpec,
         "upscale-recipe-v1.schema.json": UpscaleRecipe,
         "support-diagnostic-v1.schema.json": SupportDiagnosticRecord,

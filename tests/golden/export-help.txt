@@ -5,6 +5,10 @@
 │ --help          Show this message and exit. │
 └─┘
 ┌─ Commands ─┐
+│ deliveries            Export 1–8 deliveries from a verified run master, │
+│                       without inference. │
+│ inspect-deliveries    Inspect a delivery journal and verify completed files │
+│                       and source snapshots. │
 │ commercial-challenge  Export corpus inputs for Topaz/Adobe/Upscayl; │
 │                       re-import with import-session. │
 │ nvidia                Build a portable NVIDIA RTX pack (RUN_ME.ps1 + │

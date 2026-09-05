@@ -67,6 +67,8 @@ This file is generated from the Typer command tree. Do not edit it manually; run
 | `raster-upscale judge evaluators` | List versioned evaluator protocols, pins, and qualification status. |
 | `raster-upscale judge run` | Unified automatic judge runner over completed sessions. |
 | `raster-upscale export` | — |
+| `raster-upscale export deliveries` | Export 1–8 deliveries from a verified run master, without inference. |
+| `raster-upscale export inspect-deliveries` | Inspect a delivery journal and verify completed files and source snapshots. |
 | `raster-upscale export commercial-challenge` | Export corpus inputs for Topaz/Adobe/Upscayl; re-import with import-session. |
 | `raster-upscale export nvidia` | Build a portable NVIDIA RTX pack (RUN_ME.ps1 + START.html button). |
 | `raster-upscale export rtx-transfer` | Build the Mac-bound RTX evidence pack. No answer key, no winner. |
@@ -916,7 +918,31 @@ No description.
 
 Usage: `raster-upscale export COMMAND`
 
-Subcommands: `commercial-challenge`, `nvidia`, `rtx-transfer`
+Subcommands: `deliveries`, `inspect-deliveries`, `commercial-challenge`, `nvidia`, `rtx-transfer`
+
+## `raster-upscale export deliveries`
+
+Export 1–8 deliveries from a verified run master, without inference.
+
+Usage: `raster-upscale export deliveries [OPTIONS]`
+
+| Parameter | Type | Requirement | Description |
+| --- | --- | --- | --- |
+| `--request` | path | required | Local delivery-set-request-v1 JSON document. |
+| `--dry-run` | boolean | default: `false` | Preview exact outputs without writing files. |
+| `--expected-plan-hash` | str | optional | Required to execute the previously previewed plan. |
+| `--json` | boolean | default: `false` | Emit a machine-result envelope. |
+
+## `raster-upscale export inspect-deliveries`
+
+Inspect a delivery journal and verify completed files and source snapshots.
+
+Usage: `raster-upscale export inspect-deliveries [OPTIONS] DIRECTORY`
+
+| Parameter | Type | Requirement | Description |
+| --- | --- | --- | --- |
+| `directory` | path | required | Directory containing delivery-set.json. |
+| `--json` | boolean | default: `false` | Emit a machine-result envelope. |
 
 ## `raster-upscale export commercial-challenge`
 

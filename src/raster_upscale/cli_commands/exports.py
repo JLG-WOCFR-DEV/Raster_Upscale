@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import typer
@@ -10,11 +11,135 @@ from raster_upscale.benchmark.import_session import (
 )
 from raster_upscale.cli_support import emit_machine_result, exit_with_error, resolve_cli_conflict
 from raster_upscale.conflicts import ConflictPolicy
+from raster_upscale.contracts.machine import (
+    MachineError,
+    MachineResultEnvelope,
+    MachineResultStatus,
+    write_machine_result,
+)
 from raster_upscale.corpus.repository import load_corpus
+from raster_upscale.deliveries.schema import DeliverySetRecord
+from raster_upscale.deliveries.service import (
+    build_delivery_plan,
+    execute_delivery_plan,
+    inspect_delivery_set,
+    load_delivery_request,
+)
 from raster_upscale.export.nvidia import build_nvidia_export
 from raster_upscale.export.transfer import build_rtx_transfer_pack
+from raster_upscale.jobs.cancellation import CancellationToken, JobInterrupted, capture_sigint
 
 export_app = typer.Typer(no_args_is_help=True)
+
+
+def _emit_delivery_record(
+    command: str, record: DeliverySetRecord, directory: Path, *, as_json: bool
+) -> None:
+    result = {
+        "record_path": str(directory / "delivery-set.json"),
+        "record": record.model_dump(mode="json"),
+    }
+    status = (
+        MachineResultStatus.SUCCEEDED
+        if record.status == "succeeded"
+        else MachineResultStatus.PARTIAL
+        if record.status == "partial"
+        else MachineResultStatus.FAILED
+    )
+    if as_json:
+        write_machine_result(
+            sys.stdout,
+            MachineResultEnvelope(
+                command=command,
+                status=status,
+                result=result,
+                error=MachineError(
+                    code="delivery.incomplete", message=record.error or "No delivery was completed"
+                )
+                if status is MachineResultStatus.FAILED
+                else None,
+            ),
+        )
+    else:
+        typer.echo(f"Delivery set: {record.status}")
+        typer.echo(f"Evidence: {directory / 'delivery-set.json'}")
+        for item in record.items:
+            typer.echo(
+                f"  {item.id}: {item.status} — {item.delivery.path if item.delivery else item.error}"
+            )
+    if record.status != "succeeded":
+        raise typer.Exit(130 if any(item.status == "cancelled" for item in record.items) else 1)
+
+
+@export_app.command("deliveries")
+def export_deliveries(
+    request: Path = typer.Option(
+        ..., "--request", help="Local delivery-set-request-v1 JSON document."
+    ),
+    dry_run: bool = typer.Option(
+        False, "--dry-run", help="Preview exact outputs without writing files."
+    ),
+    expected_plan_hash: str | None = typer.Option(
+        None, "--expected-plan-hash", help="Required to execute the previously previewed plan."
+    ),
+    as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
+) -> None:
+    """Export 1–8 deliveries from a verified run master, without inference."""
+    command = "export.deliveries"
+    try:
+        if not dry_run and not expected_plan_hash:
+            raise ValueError("preview with --dry-run, then supply --expected-plan-hash to execute")
+        if dry_run and expected_plan_hash is not None:
+            raise ValueError("use either --dry-run or --expected-plan-hash, not both")
+        document = load_delivery_request(request)
+        if dry_run:
+            plan = build_delivery_plan(document)
+            if as_json:
+                emit_machine_result(
+                    command, {"dry_run": True, "plan": plan.model_dump(mode="json")}
+                )
+            else:
+                typer.echo(f"Plan: {plan.plan_hash}")
+                for target in plan.intent.targets:
+                    typer.echo(
+                        f"  {target.destination} ({target.geometry.target_width} × {target.geometry.target_height}; {target.transform})"
+                    )
+                    for warning in target.warnings:
+                        typer.echo(f"    Warning: {warning}")
+                typer.echo(
+                    "Dry-run only; no files written, no model loaded. Geometry is relative to the master."
+                )
+            return
+        token = CancellationToken()
+        with capture_sigint(token):
+            record, directory = execute_delivery_plan(
+                document, expected_plan_hash=expected_plan_hash or "", cancellation=token
+            )
+    except (OSError, ValueError, JobInterrupted) as exc:
+        exit_with_error(
+            as_json=as_json,
+            command=command,
+            code="delivery.export",
+            message=str(exc),
+            exit_code=130 if isinstance(exc, JobInterrupted) else 2,
+        )
+    _emit_delivery_record(command, record, directory, as_json=as_json)
+
+
+@export_app.command("inspect-deliveries")
+def inspect_deliveries(
+    directory: Path = typer.Argument(..., help="Directory containing delivery-set.json."),
+    as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
+) -> None:
+    """Inspect a delivery journal and verify completed files and source snapshots."""
+    command = "export.inspect-deliveries"
+    try:
+        record = inspect_delivery_set(directory)
+    except (OSError, ValueError, RuntimeError) as exc:
+        exit_with_error(
+            as_json=as_json, command=command, code="delivery.inspect", message=str(exc), exit_code=2
+        )
+    _emit_delivery_record(command, record, directory.resolve(), as_json=as_json)
 
 
 @export_app.command("commercial-challenge")

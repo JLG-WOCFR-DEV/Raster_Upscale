@@ -35,8 +35,8 @@ def write_text_atomic(path: Path, content: str, *, encoding: str = "utf-8") -> N
         raise
 
 
-def publish_file_atomic(source: Path, destination: Path) -> None:
-    """Durably replace destination with an already-written sibling file."""
+def publish_file_atomic(source: Path, destination: Path, *, overwrite: bool = True) -> None:
+    """Publish a sibling file durably; optional exclusive creation never replaces a rival."""
     staged = source.expanduser().absolute()
     target = destination.expanduser().absolute()
     if staged.parent != target.parent:
@@ -48,7 +48,13 @@ def publish_file_atomic(source: Path, destination: Path) -> None:
     # read/write without modifying its contents.
     with staged.open("r+b") as stream:
         os.fsync(stream.fileno())
-    os.replace(staged, target)
+    if overwrite:
+        os.replace(staged, target)
+    else:
+        # Same-filesystem hard linking is an atomic no-clobber operation. If a
+        # filesystem cannot provide it, fail rather than fall back to overwrite.
+        os.link(staged, target)
+        staged.unlink()
     _fsync_directory(target.parent)
 
 
