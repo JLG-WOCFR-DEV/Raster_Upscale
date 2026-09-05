@@ -6,8 +6,8 @@ copiés une seule fois dans les preuves de l’export. Chaque format repart de c
 jamais d’un JPEG/WebP déjà compressé. L’original et le run parent restent intacts.
 
 AE9.3.0 fournit le contrat moteur/CLI. AE9.3.1 raccorde maintenant le contrôleur desktop,
-Tauri et le panneau du résultat macOS. Ce second lot est **en validation locale, pas encore
-livré comme version de distribution** : des réserves de qualification native restent ouvertes.
+Tauri et le panneau du résultat macOS. Ce second lot est **intégré et vérifié sur le Mac
+de développement**, sans constituer une qualification générale de distribution.
 La Bibliothèque n’indexe pas encore ces journaux comme une collection autonome.
 
 ## Parcours macOS en validation
@@ -169,11 +169,27 @@ la signature stricte du bundle. L’annulation de la **vérification préalable*
 dans l’app ; elle rend le formulaire réutilisable. Une fenêtre native réduite à environ
 1280×666 garde ses actions fixes accessibles et son contenu défilant.
 
-La taille minimale exacte de 960×640 et l’annulation **pendant l’encodage** restent
-à qualifier dans l’interface. Le sélecteur de destination s’ouvre, mais sa validation par
-l’automatisation native n’a pas abouti ; le smoke utilise la destination déjà enregistrée.
-Ce lot peut être intégré au développement ; ces réserves doivent être levées ou explicitement
-acceptées avant de déclarer la version macOS entièrement qualifiée pour distribution.
+La reprise du soir lève les trois réserves de parcours sur ce Mac :
+
+- Le sélecteur natif valide un autre dossier existant, repris dans le panneau et dans
+  le plan : `output/ae91-native.ELfs28`.
+- La fenêtre est réellement redimensionnée à **960×640**, dimensions confirmées par
+  macOS. Le reçu et l’éditeur gardent leur pied d’action visible ; le défilement permet
+  d’atteindre les fichiers, la destination et les limites sans débordement horizontal.
+- L’arrêt pendant l’exécution est **coopératif**, pas instantané. Un fichier déjà dans
+  l’encodeur peut finir. Le test à trois livrables (600×450, 10328×7746, 600×450) produit
+  deux fichiers vérifiés puis annule le troisième, absent du disque. Le reçu est `partial`
+  avec les statuts `succeeded`, `succeeded`, `cancelled`, sans perdre les réussites.
+
+Preuve du test d’arrêt :
+`output/ae91-native.ELfs28/.raster-upscale-evidence/delivery-ce679f8e76964ed7935930af3e0796b7/delivery-set.json`.
+L’inspection indépendante passe : sorties vérifiées, fichier annulé absent, master et
+run parent inchangés, PNG de travail retiré. Un premier essai à deux fichiers avait
+terminé les deux avant le prochain point d’arrêt ; il n’est pas présenté comme un arrêt réussi.
+Ces essais ne téléchargent aucun modèle et ne relancent aucune inférence.
+
+La qualification générale de distribution (notarisation, autres machines/comptes et
+plateformes) reste distincte de ces parcours validés sur le Mac de développement.
 La seconde revue indépendante accepte le correctif et l’intégration du lot, pas une
 certification de distribution. La documentation de design décrit l’existant sans changer
 l’identité de l’application.

@@ -874,7 +874,7 @@ Use `docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md` for the next product goals:
     source/master/run hashes remain unchanged. No new browser, installed-UI or AI quality test
     is claimed.
 
-12. AE9.3.1 is implemented but still under local validation, not released. A strict desktop
+12. AE9.3.1 is integrated and verified on the development Mac, not a general release certification. A strict desktop
     command, private request transport, Tauri preview/execute/inspect bridge and contextual
     result panel expose multiple deliveries without inference. Exact names require confirmation;
     partial results and cancellation retain their journal. A failed final inspection explicitly
@@ -889,10 +889,13 @@ Use `docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md` for the next product goals:
     The compact editor was recaptured and the UI detector returned no findings. Finish review
     identified long unbroken filenames; emergency wrapping was added and confirmed in the
     rebuilt signed bundle. The frontend gate still passes with React Doctor at 76/100.
-    Native preflight cancellation returns to the editor; a shorter approximately 1280×666
-    window retains its footer. Exact minimum 960×640 and encoding cancellation remain unqualified.
-    The native destination picker opened, but automation did not complete its
-    selection; the smoke used the previously saved destination. See `docs/multiple-deliveries.md`.
+    Native preflight cancellation returns to the editor. The evening follow-up qualifies the
+    exact 960×640 native window (editor/receipt scrolling and fixed actions), destination selection
+    into a different existing folder, and cooperative execution cancellation. In the three-file
+    test, two outputs finish and verify; the pending third is cancelled and absent. Independent
+    inspection confirms the partial receipt, unchanged master/run hashes and no resized scratch.
+    An active encoder may finish before cancellation takes effect; immediate interruption is not
+    claimed. Notarization and other-host qualification remain separate. See `docs/multiple-deliveries.md`.
 
 The Windows/RTX transfer history remains in `docs/NEXT_GOAL_LUNA_SOL.md`; Mac and RTX performance
 profiles are never merged.
