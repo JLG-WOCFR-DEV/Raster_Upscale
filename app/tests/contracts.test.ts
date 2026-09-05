@@ -10,6 +10,21 @@ import { scanEvidenceRoot } from "../src/evidence/scanner";
 import type { DirectoryEntryLike, EvidenceFileSystem } from "../src/evidence/types";
 
 describe("evidence contracts", () => {
+  it.each([5, 6])("reads batch schema v%i in the library", (version) => {
+    const summary = summarizeEvidenceRecord("batch.json", "batch/batch.json", {
+      schema_version: version,
+      batch_id: "named-delivery",
+      name_template: version === 6 ? "{name}-{width}x{height}" : null,
+      items: [],
+    });
+    expect(summary).toMatchObject({ id: "named-delivery", kind: "batch", schemaVersion: version });
+    expect(() =>
+      summarizeEvidenceRecord("batch.json", "batch/batch.json", {
+        schema_version: 7,
+        batch_id: "future",
+      }),
+    ).toThrow(/version future 7 refusée/u);
+  });
   it("reads a supported historical record", () => {
     const summary = summarizeEvidenceRecord("session.json", "benchmarks/demo/session.json", {
       schema_version: 1,

@@ -106,6 +106,7 @@ class BatchRunner:
                 output_directory=str(output_directory),
                 preserve_tree=bool(intent.get("preserve_tree")),
                 name_suffix=str(intent.get("name_suffix") or ""),
+                name_template=intent.get("name_template"),
                 conflict_policy=cast(ConflictPolicyValue, str(intent["conflict_policy"])),
                 delivery_spec=DeliverySpec.model_validate(intent["delivery"]),
                 pipeline=dict(intent["pipeline"]),

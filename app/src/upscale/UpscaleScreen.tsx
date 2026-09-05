@@ -69,6 +69,7 @@ import {
   type GeometryDraft,
 } from "./outputGeometry";
 import { useOutputPlan } from "./useOutputPlan";
+import { nameTemplateError, type DeliverySettings } from "./deliveryPresets";
 import type { OutputGeometry, UpscaleOutputPlan, UpscaleRequest } from "./types";
 import type { StoredVariantComparison } from "./variantPersistence";
 
@@ -261,6 +262,7 @@ function DropSurface({
 }
 
 function useUpscaleExecution({
+  nameTemplate,
   chooseDestination,
   domain,
   engineId,
@@ -276,6 +278,7 @@ function useUpscaleExecution({
   setSession,
   tauri,
 }: {
+  nameTemplate: string | null;
   chooseDestination: () => Promise<string | null>;
   domain: UpscaleDomain;
   engineId: UpscaleEngineId;
@@ -347,6 +350,7 @@ function useUpscaleExecution({
           outputRoot: destination,
           ...(geometry.mode === "scale" ? { scale: geometry.scale } : { geometry }),
           ...(expectedPlanHash ? { expectedPlanHash } : {}),
+          ...(nameTemplate !== null ? { nameTemplate } : {}),
           outputFormat,
           engineId,
           domain,
@@ -396,6 +400,7 @@ function useUpscaleExecution({
     runtime,
     geometry,
     expectedPlanHash,
+    nameTemplate,
     session,
     setOutputDimensions,
     setSession,
@@ -436,6 +441,8 @@ function useUpscaleExecution({
 }
 
 interface UpscaleControls {
+  nameTemplate: string | null;
+  confirmDelivery: boolean;
   dragging: boolean;
   inputDimensions: Dimensions | null;
   outputDimensions: Dimensions | null;
@@ -454,6 +461,8 @@ function controlsReducer(
 function useUpscaleControls(initialHistoryHandoff: HistoryHandoff | null = null) {
   const initialResult = initialHistoryHandoff?.inspection.result;
   const [controls, updateControls] = useReducer(controlsReducer, {
+    nameTemplate: initialResult?.nameTemplate ?? null,
+    confirmDelivery: false,
     dragging: false,
     inputDimensions: null,
     outputDimensions: null,
@@ -463,6 +472,21 @@ function useUpscaleControls(initialHistoryHandoff: HistoryHandoff | null = null)
   });
   return {
     ...controls,
+    setNameTemplate: useCallback(
+      (nameTemplate: string | null) => updateControls({ nameTemplate }),
+      [],
+    ),
+    applyDelivery: useCallback(
+      (delivery: DeliverySettings) =>
+        updateControls({
+          sizing: geometryDraft(delivery.geometry),
+          outputFormat: delivery.outputFormat,
+          outputRoot: delivery.outputRoot,
+          nameTemplate: delivery.nameTemplate,
+          confirmDelivery: true,
+        }),
+      [],
+    ),
     setDragging: useCallback((dragging: boolean) => updateControls({ dragging }), []),
     setInputDimensions: useCallback(
       (inputDimensions: Dimensions | null) => updateControls({ inputDimensions }),
@@ -857,6 +881,10 @@ export function UpscaleScreen({
     outputFormat,
     outputRoot,
     sizing,
+    nameTemplate,
+    confirmDelivery,
+    setNameTemplate,
+    applyDelivery,
     setDragging,
     setInputDimensions,
     setOutputDimensions,
@@ -873,6 +901,7 @@ export function UpscaleScreen({
       ? {
           inputPath: activeSource.image.path,
           outputRoot: outputRoot ?? "",
+          ...(nameTemplate !== null ? { nameTemplate } : {}),
           outputFormat,
           engineId,
           domain,
@@ -884,6 +913,7 @@ export function UpscaleScreen({
       : null;
   const outputPlanning = useOutputPlan(outputRequest, session.status);
   const applyRestoredComparison = useApplyRestoredComparison({
+    setNameTemplate,
     selectRecipe,
     setInputDimensions,
     setOutputDimensions,
@@ -947,6 +977,7 @@ export function UpscaleScreen({
   );
 
   const { cancel, run } = useUpscaleExecution({
+    nameTemplate,
     chooseDestination,
     domain,
     engineId,
@@ -964,8 +995,15 @@ export function UpscaleScreen({
   });
 
   const runOrPreview = async () => {
-    if (isRunning || outputPlanning.checking || !outputRequest || actionDisabled) return;
-    if (scale || outputPlanning.plan?.canExecute) {
+    if (
+      isRunning ||
+      outputPlanning.checking ||
+      !outputRequest ||
+      actionDisabled ||
+      nameTemplateError(nameTemplate)
+    )
+      return;
+    if ((scale && nameTemplate === null && !confirmDelivery) || outputPlanning.plan?.canExecute) {
       await run();
       return;
     }
@@ -1118,7 +1156,10 @@ export function UpscaleScreen({
 
           <UpscaleSettings
             actionDisabled={
-              actionDisabled || outputPlanning.checking || parsedSizing.geometry === null
+              actionDisabled ||
+              outputPlanning.checking ||
+              parsedSizing.geometry === null ||
+              !!nameTemplateError(nameTemplate)
             }
             actionExplanation={
               actionExplanation ??
@@ -1126,6 +1167,7 @@ export function UpscaleScreen({
                 ? "Vérification locale des dimensions et du fichier de sortie…"
                 : null) ??
               Object.values(parsedSizing.errors)[0] ??
+              nameTemplateError(nameTemplate) ??
               outputPlanning.error ??
               outputPlanning.plan?.checks
                 .filter((check) => check.status === "failed")
@@ -1159,6 +1201,15 @@ export function UpscaleScreen({
             result={result}
             geometryDraft={sizing}
             outputPlan={outputPlanning.plan}
+            nameTemplate={nameTemplate}
+            onNameTemplate={setNameTemplate}
+            onApplyDelivery={applyDelivery}
+            deliverySettings={
+              parsedSizing.geometry
+                ? { geometry: parsedSizing.geometry, outputRoot, outputFormat, nameTemplate }
+                : null
+            }
+            requiresPreview={nameTemplate !== null || confirmDelivery || sizing.mode !== "scale"}
             checkingOutput={outputPlanning.checking}
             cancellingOutput={outputPlanning.cancelling}
             onCancelOutput={() => void outputPlanning.cancel()}

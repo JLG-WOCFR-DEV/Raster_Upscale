@@ -111,6 +111,10 @@ def run_batch(
         "--name-suffix",
         help="Suffix inserted before the delivery format extension.",
     ),
+    name_template: str | None = typer.Option(
+        None, "--name-template",
+        help="Filename stem with {name}, {width}, {height}, {index}; overrides --name-suffix. Extension is automatic.",
+    ),
     output_format: DeliveryFormat = typer.Option(
         DeliveryFormat.PNG,
         "--output-format",
@@ -234,6 +238,7 @@ def run_batch(
             model_path=model_path,
             preserve_tree=preserve_tree,
             name_suffix=name_suffix,
+            name_template=name_template,
             conflict_policy=conflict_policy,
             continue_on_error=continue_on_error,
             delivery_spec=delivery_spec,

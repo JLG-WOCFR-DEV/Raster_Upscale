@@ -15,6 +15,7 @@ import type { Dimensions } from "./UpscaleStage";
 import type { RestoredComparison } from "./useStoredComparisonRestoration";
 
 export function useApplyRestoredComparison({
+  setNameTemplate,
   selectRecipe,
   setInputDimensions,
   setOutputDimensions,
@@ -23,6 +24,7 @@ export function useApplyRestoredComparison({
   setGeometry,
   setSession,
 }: {
+  setNameTemplate: (template: string | null) => void;
   selectRecipe: (
     engineId: UpscaleEngineId,
     domain: UpscaleDomain,
@@ -43,6 +45,7 @@ export function useApplyRestoredComparison({
         previewUrl: localImageUrl(source.path),
       };
       setGeometry(geometryFromResult(result));
+      setNameTemplate(result.nameTemplate ?? null);
       setOutputFormat(result.outputFormat);
       selectRecipe(result.engineId, result.domain ?? "photo", result.intent);
       setOutputRoot(outputRoot);
@@ -63,6 +66,7 @@ export function useApplyRestoredComparison({
       setOutputFormat,
       setOutputRoot,
       setGeometry,
+      setNameTemplate,
       setSession,
     ],
   );

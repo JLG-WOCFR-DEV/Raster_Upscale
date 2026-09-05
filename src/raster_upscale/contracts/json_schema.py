@@ -95,7 +95,7 @@ def exported_json_schemas() -> dict[str, dict[str, Any]]:
         "image-io-benchmark-v1.schema.json": ImageIoBenchmarkRecord,
         "rtx-transfer-pack-v1.schema.json": TransferManifestRecord,
         "mac-transfer-verification-v1.schema.json": MacTransferVerificationRecord,
-        "user-batch-v5.schema.json": BatchRecord,
+        "user-batch-v6.schema.json": BatchRecord,
         "degradation-distribution-spec-v1.schema.json": DegradationDistributionSpec,
         "upscale-recipe-v1.schema.json": UpscaleRecipe,
         "support-diagnostic-v1.schema.json": SupportDiagnosticRecord,

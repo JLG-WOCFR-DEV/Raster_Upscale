@@ -13,6 +13,9 @@
 - the practical surface derives a user-facing name from the source, previews the target pixel
   dimensions, delivers verified PNG/JPEG/WebP/TIFF beside the chosen folder, preserves ICC under
   the safe metadata contract and automatically renames conflicts without overwriting;
+- single-image delivery presets now retain geometry, format, folder and filename template locally,
+  without changing the engine or starting a render; custom names use the core's resolved dimensions
+  and require a confirmed plan, including at 2×/4×;
 - the native integration test selects an image through the macOS dialog and completes a real
   160×120 → 320×240 run with a qualified journal; Rust also repeats the real Lanczos lane when the
   project `.venv` exists;
@@ -813,6 +816,26 @@ Use `docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md` for the next product goals:
    sitting beneath the toolbar. React Doctor remains 75/100 and the scoped design detector
    reports no findings. The app bundle is ad-hoc signed, not notarized. Queue/ROI custom sizes,
    destination presets, naming tokens, multiple deliveries and colour qualification remain open.
+
+9. AE9.2 adds local delivery presets (create, apply, replace, remove/undo, reload on storage conflict)
+   and deterministic filename tokens `{name}`, `{width}`, `{height}`, `{index}` across CLI, native
+   preview/execution and verified history. Batch schema v6 retains the template; v5 remains frozen
+   and readable, while the library accepts v6 and continues to reject unknown future versions.
+   The 5 September full local gate passed: 681 Python tests, 2 allowed skips, 82.97% coverage,
+   47 Rust tests and 103 frontend tests, including v5/v6 library regressions; all 16 Playwright
+   flows pass. Browser verification covers preset persistence, explicit application, stale naming
+   approval, invalid rules, undo and cross-window conflicts. The input-font regression checks actual
+   computed sizes; the reset no longer replaces the component's explicit input font size.
+   A real packaged-sidecar smoke saved and applied a width-600 JPEG preset, previewed without
+   creating files, delivered `0001-output-preview-600x450.jpg`, checked 600×450 pixels and source/output
+   SHA-256, then recognized all three evidence records in the library and reopened the result after
+   restarting the final bundle, with its original template. The initial native runtime handshake
+   timed out and recovered using the existing bounded repair action; cold-start reliability remains
+   an AE11 concern. The packaging smoke reader now waits for complete queued lines, fixing the false
+   timeout caused by mixing `select` with buffered text reads. React Doctor stays at 75/100; the
+   scoped design detector reports no findings. This is an ad-hoc signed alpha, not notarized and
+   not an MLX/Topaz quality or speed qualification. Multiple deliveries, colour qualification,
+   per-image queue settings and the Linux GUI remain open.
 
 The Windows/RTX transfer history remains in `docs/NEXT_GOAL_LUNA_SOL.md`; Mac and RTX performance
 profiles are never merged.

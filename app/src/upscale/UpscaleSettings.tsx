@@ -21,6 +21,8 @@ import { presetLabelForRecipe, type UpscalePresetId } from "./presets";
 import { ResourcePreflight } from "./ResourcePreflight";
 import { RecipePortability } from "./RecipePortability";
 import { OutputGeometryControls } from "./OutputGeometryControls";
+import { DeliveryOptions } from "./DeliveryOptions";
+import type { DeliverySettings } from "./deliveryPresets";
 import type { GeometryDraft } from "./outputGeometry";
 import type { UpscaleResourceProjection } from "./resourceProjection";
 import type {
@@ -43,6 +45,11 @@ interface ExpectedDimensions {
 }
 
 interface UpscaleSettingsProps {
+  nameTemplate: string | null;
+  onNameTemplate: (template: string | null) => void;
+  onApplyDelivery: (settings: DeliverySettings) => void;
+  deliverySettings: DeliverySettings | null;
+  requiresPreview: boolean;
   actionDisabled: boolean;
   actionExplanation: string | null;
   comparisonButtonRef: RefObject<HTMLButtonElement | null>;
@@ -196,6 +203,11 @@ export function UpscaleSettings({
   recipeState,
   result,
   geometryDraft,
+  nameTemplate,
+  onNameTemplate,
+  onApplyDelivery,
+  deliverySettings,
+  requiresPreview,
   outputPlan,
   checkingOutput,
   cancellingOutput,
@@ -240,7 +252,7 @@ export function UpscaleSettings({
               ? "Upscale en cours…"
               : checkingOutput
                 ? "Vérification de la sortie…"
-                : geometryDraft.mode !== "scale"
+                : requiresPreview
                   ? outputPlan?.canExecute
                     ? `Créer la version ${outputPlan.geometry.target_width} × ${outputPlan.geometry.target_height}`
                     : outputRoot
@@ -430,7 +442,7 @@ export function UpscaleSettings({
 
       <div {...stylex.props(styles.settingSection)}>
         <div {...stylex.props(styles.settingLabel)}>Destination</div>
-        {expectedOutputName ? (
+        {expectedOutputName && (nameTemplate === null || outputPlan || result) ? (
           <div {...stylex.props(styles.deliveryPlate)} aria-live="polite">
             <FileImage {...stylex.props(styles.deliveryIcon)} aria-hidden="true" size={17} />
             <span {...stylex.props(styles.deliveryCopy)}>
@@ -457,6 +469,15 @@ export function UpscaleSettings({
           L’original n’est jamais remplacé. Si ce nom existe déjà, un numéro est ajouté.
         </p>
       </div>
+
+      <DeliveryOptions
+        settings={deliverySettings}
+        disabled={locked}
+        nameTemplate={nameTemplate}
+        onNameTemplate={onNameTemplate}
+        onApply={onApplyDelivery}
+        onVerify={onRun}
+      />
 
       <div {...stylex.props(styles.settingSection)}>
         <div {...stylex.props(styles.engineRow)}>

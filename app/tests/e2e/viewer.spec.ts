@@ -98,6 +98,7 @@ test("prepares an image through the practical upscale surface", async ({ page })
   await page.getByRole("button", { name: "Dimensions personnalisées", exact: true }).click();
   const width = page.getByRole("textbox", { name: "Largeur en pixels (facultative)", exact: true });
   await width.fill("600");
+  await expect(width).toHaveCSS("font-size", "15px");
   await width.scrollIntoViewIfNeeded();
   const run = page.getByRole("button", { name: "Choisir le dossier et vérifier", exact: true });
   await expect(run).toBeDisabled();
@@ -114,6 +115,13 @@ test("prepares an image through the practical upscale surface", async ({ page })
   await width.press("Enter");
   await expect(run).toBeDisabled();
   await expect(page.getByRole("heading", { name: "Préparer l’upscale" })).toBeVisible();
+  await page.locator("summary").filter({ hasText: "Nommage et presets de livraison" }).click();
+  await page
+    .getByRole("combobox", { name: "Nommage du fichier", exact: true })
+    .selectOption("custom");
+  const naming = page.getByRole("textbox", { name: "Règle de nommage", exact: true });
+  await expect(naming).toHaveCSS("font-size", "16px");
+  await expect(naming).toHaveValue("{name}-{width}x{height}");
 });
 
 test("manages verified macOS model downloads and local files", async ({ page }) => {

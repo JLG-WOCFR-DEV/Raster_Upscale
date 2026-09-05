@@ -60,6 +60,13 @@ personnalisées sont conservées lors d’une réouverture. La taille physique r
 PNG/JPEG/TIFF ; WebP est refusé. La file d’attente et l’audition ROI restent à 2×/4× dans ce lot.
 Voir le [contrat et les validations AE9.1](../docs/desktop-output-geometry.md).
 
+`Nommage et presets de livraison` permet de réutiliser dimensions, format, dossier et nommage
+sans changer le moteur. La règle `{name}-{width}x{height}` reçoit les pixels réellement livrés
+et l’extension du format choisi. Enregistrer un preset ou l’appliquer ne lance aucun traitement ;
+le bouton principal demande la vérification du nouveau plan. Les presets restent sur cet
+appareil et leur suppression est annulable. Le nommage personnalisé exige aussi une vérification
+à ×2/×4, reste protégé contre l’écrasement et se restaure depuis l’historique.
+
 Dans le Wipe, un glisser hors de la poignée déplace l’image. La touche `Espace` transforme
 temporairement toute la vue, séparateur compris, en main ; l’aide affiche alors `Main active`.
 `Échap` annule le déplacement en cours sans modifier le zoom. Les flèches déplacent la vue,

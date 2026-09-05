@@ -58,6 +58,11 @@ Single-image sizing keeps direct 2×/4× choices and discloses custom geometry o
 labelled 44 px fields use 6 px corners and semantic borders; French decimal input, contextual
 errors, cancellation and the exact verified pixel target share the existing controls and tokens.
 The sticky primary action stays below the 58 px toolbar at narrow widths as well as desktop.
+Delivery naming and local presets share one disclosure below the destination. The automatic
+path stays unchanged; applying a preset prepares an explicit verification, never an engine change
+or a render. Inputs reuse 44 px height, 6 px corners and semantic focus; naming/preset fields
+use 16 px text. The reset inherits only the input font family so it cannot override authored sizes.
+Preset storage failures stay inline with reload; deletion is reversible and never deletes an image.
 
 ## Accent budget
 

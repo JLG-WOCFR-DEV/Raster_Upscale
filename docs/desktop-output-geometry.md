@@ -89,6 +89,27 @@ sont signalées ; le plancher de ressources utilise les pixels réellement plani
 l’annulation et le nouvel essai accompagnent la vérification. Le bouton principal reste
 accessible sous la barre d’outils, y compris en fenêtre étroite.
 
+## Presets et nommage macOS AE9.2
+
+Le volet `Nommage et presets de livraison` conserve le parcours automatique et propose un
+nom personnalisé avec `{name}`, `{width}`, `{height}` et `{index}`. Le cœur Python est l’unique
+autorité pour le nom final. La requête Tauri transmet `nameTemplate`, le plan et le résultat
+vérifient cette valeur contre la preuve ; l’historique la restaure sans inférer une règle depuis
+le nom de fichier. Tout changement invalide la confirmation, y compris un aller-retour A → B → A.
+
+Les presets enregistrent dimensions, format, dossier et règle, jamais la source, le moteur,
+la recette ni le hash d’approbation. Leur application prépare les champs et demande une nouvelle
+vérification ; elle ne crée aucun fichier. Le registre local versionné v1 contient au plus
+20 presets, accepte création/remplacement explicites et suppression annulable. Une donnée
+invalide, un stockage refusé ou un conflit entre fenêtres conserve le registre et affiche une
+erreur avec rechargement possible. Le dossier est revérifié par le pont natif à chaque plan.
+Il s’agit du stockage local de l’app, sans synchronisation cloud ni export intermachines.
+
+Les tests de pont réel parcourent les six modes de dimensions avec un nom à jetons, encodent
+les pixels attendus et rouvrent leur preuve. Les tests du contrôleur couvrent aussi les noms
+non portables, les règles modifiées, les collisions et l’absence de mutation en cas de refus.
+La file d’attente et les livraisons multiples depuis un master restent des lots distincts.
+
 Les résultats et reprises conservent la demande de géométrie. L’alias `scale` devient nullable,
 sans substitution ×2 dans les légendes ou le comparateur. Les anciens runs ×2/×4 restent lisibles.
 Les recettes importées/exportées restent des traitements, séparés de la taille de livraison.

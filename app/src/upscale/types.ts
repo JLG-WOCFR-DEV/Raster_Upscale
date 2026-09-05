@@ -112,6 +112,7 @@ export interface UpscaleResult {
   status: string;
   scale: 2 | 4 | null;
   geometry?: OutputGeometry;
+  nameTemplate?: string | null;
   durationMs: number;
   reproducibilityStatus: string;
   qualityMetrics: Record<string, number>;
@@ -192,6 +193,7 @@ export interface UpscaleOutputPlan {
 }
 
 export interface UpscaleRequest {
+  nameTemplate?: string;
   inputPath: string;
   outputRoot: string;
   scale?: 2 | 4;

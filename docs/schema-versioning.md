@@ -9,7 +9,7 @@ Les preuves canoniques ont chacune leur propre contrat :
 | `evidence-manifest.json` | `document_type: evidence-bundle` | `schemas/evidence-bundle-v3.schema.json` |
 | manifeste modèle | — | `schemas/model-manifest-v2.schema.json` |
 | `job.json` | `document_type: job-journal` | `schemas/job-journal-v1.schema.json` |
-| `batch.json` | `document_type: user-batch` | `schemas/user-batch-v5.schema.json` |
+| `batch.json` | `document_type: user-batch` | `schemas/user-batch-v6.schema.json` |
 | identité source | `document_type: source-identity` | `schemas/source-identity-v1.schema.json` |
 | reçu matériel | `document_type: hardware-receipt` | `schemas/hardware-receipt-v1.schema.json` |
 | mesure performance | `document_type: performance-measurement` | `schemas/performance-measurement-v1.schema.json` |
@@ -47,6 +47,11 @@ ces valeurs après encodage. La migration v2 → v3 transforme le `scale` histor
 géométrique explicite et recalcule chaque cible à partir des dimensions source ; elle refuse le
 record si ce calcul ne correspond pas aux dimensions déjà enregistrées. Les nouveaux batches
 v3 figent aussi les échelles effectives, ratios, règle d'arrondi et éventuelle taille/PPI.
+
+La migration batch v5 → v6 ajoute `name_template: null` aux preuves sans nommage personnalisé.
+Elle ne reconstruit jamais une règle à partir du nom livré et ne modifie ni les chemins ni le
+hash historique. Le schéma v5 reste figé. Les nouveaux plans v6 lient la règle de nommage aux
+dimensions réellement résolues ; réutiliser un ancien hash pour une nouvelle exécution est refusé.
 
 La recette v1 lie son digest au modèle, au hash du manifeste, aux paramètres résolus, à
 l'intention, au domaine, à chaque passe et à son statut de qualification. Elle n'embarque ni

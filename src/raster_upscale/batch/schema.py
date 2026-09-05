@@ -13,6 +13,7 @@ from raster_upscale.batch.geometry import (
     ResolvedBatchGeometry,
     resolve_batch_geometry,
 )
+from raster_upscale.batch.naming import validate_name_template
 from raster_upscale.image.gainmap import GainMapObservation
 
 
@@ -314,7 +315,7 @@ class BatchItemRecord(StrictModel):
 
 
 class BatchRecord(StrictModel):
-    schema_version: Literal[5] = 5
+    schema_version: Literal[6] = 6
     document_type: Literal["user-batch"] = "user-batch"
     batch_id: str = Field(pattern=r"^[a-z0-9][a-z0-9_-]*$")
     created_at: datetime
@@ -332,6 +333,7 @@ class BatchRecord(StrictModel):
     output_directory: str
     preserve_tree: bool = False
     name_suffix: str = "-upscaled"
+    name_template: str | None = Field(default=None, min_length=1, max_length=200)
     conflict_policy: Literal["fail", "skip", "rename", "overwrite"] = "fail"
     delivery_spec: DeliverySpec = Field(default_factory=DeliverySpec)
     pipeline: dict[str, Any] = Field(
@@ -351,16 +353,22 @@ class BatchRecord(StrictModel):
     def migrate_legacy_schema(cls, value: Any) -> Any:
         if not isinstance(value, dict):
             return value
-        version = value.get("schema_version", 5)
+        version = value.get("schema_version", 6)
         if isinstance(version, bool) or not isinstance(version, int):
             raise ValueError("user-batch schema_version must be an integer")
-        if version > 5:
-            raise ValueError(f"user-batch schema version {version} is newer than supported 5")
+        if version > 6:
+            raise ValueError(f"user-batch schema version {version} is newer than supported 6")
         if version < 1:
             raise ValueError(f"unsupported user-batch schema_version {version}")
-        if version == 5:
+        if version == 6:
             return value
         migrated = deepcopy(value)
+        if version == 5:
+            if value.get("name_template") is not None:
+                raise ValueError("filename templates require user-batch schema version 6")
+            migrated["schema_version"] = 6
+            migrated.setdefault("name_template", None)
+            return migrated
         if version == 1:
             migrated["schema_version"] = 2
             migrated["delivery_spec"] = {
@@ -500,11 +508,13 @@ class BatchRecord(StrictModel):
                 artifact.setdefault("output_gain_map", None)
                 if artifact.get("verification_status") == "verified":
                     artifact["verification_status"] = "legacy-partial"
-            migrated["schema_version"] = 5
+            migrated["schema_version"] = 6
         return migrated
 
     @model_validator(mode="after")
     def validate_items(self) -> BatchRecord:
+        if self.name_template is not None:
+            validate_name_template(self.name_template)
         identifiers = [item.input.item_id for item in self.items]
         if len(identifiers) != len(set(identifiers)):
             raise ValueError("batch item ids must be unique")

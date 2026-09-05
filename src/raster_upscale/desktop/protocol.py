@@ -12,6 +12,7 @@ from raster_upscale.audition.schema import (
     AuditionExecutionCandidate,
     PixelRect,
 )
+from raster_upscale.batch.naming import validate_name_template
 from raster_upscale.contracts.machine import ProgressEvent, StartedEvent
 from raster_upscale.desktop.geometry import validate_desktop_geometry
 
@@ -58,6 +59,7 @@ _VALUE_OPTIONS: Final = frozenset(
         "--physical-unit",
         "--ppi",
         "--expected-plan-hash",
+        "--name-template",
         "--device",
         "--dtype",
         "--seed",
@@ -219,11 +221,13 @@ class DesktopExecutionRequest(StrictModel):
             raise ValueError("desktop execution progress must use JSONL")
         geometry = validate_desktop_geometry(values, flags)
         if (
-            geometry.mode != "scale"
+            (geometry.mode != "scale" or "--name-template" in values)
             and "--dry-run" not in flags
             and "--expected-plan-hash" not in values
         ):
             raise ValueError("desktop custom geometry execution requires a preview plan hash")
+        if "--name-template" in values:
+            validate_name_template(values["--name-template"][0])
         if "--expected-plan-hash" in values:
             expected_hash = values["--expected-plan-hash"][0]
             if len(expected_hash) != 64 or any(c not in "0123456789abcdef" for c in expected_hash):

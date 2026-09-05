@@ -283,6 +283,22 @@ correctifs d'expérience. AE8 et AE9 peuvent avancer en parallèle après stabil
   AE9 reste `in_progress` : presets de destination, nommage, livraisons multiples et couleur
   professionnelle restent ouverts.
 
+- **AE9.2 le 5 septembre 2026 :** presets de livraison locaux (dimensions, format, dossier,
+  nommage), création/remplacement explicites et suppression annulable. L’application prépare
+  les champs sans changer de moteur ni lancer de rendu. Les quatre jetons `{name}`, `{width}`,
+  `{height}`, `{index}` sont résolus dans le cœur, liés au hash et restaurés par l’historique.
+  Le schéma batch v6 conserve la règle ; v5 reste figé et lisible, et la Bibliothèque accepte v6
+  sans assouplir le refus des versions futures. Le gate complet passe avec 681 tests Python
+  (2 skips autorisés, 82,97 % de couverture), 47 Rust et 103 Vitest, dont les régressions de
+  lecture v5/v6 ; les 16 parcours Playwright passent aussi. La vérification navigateur couvre les
+  presets, les erreurs de stockage, l’invalidation du nommage et les champs étroits. Le bundle crée puis rouvre réellement un JPEG
+  `0001-output-preview-600x450.jpg` après application d’un preset de largeur 600, sans changer
+  le SHA-256 de l’original. Après redémarrage du bundle final, la Bibliothèque reconnaît les trois
+  preuves et rouvre le résultat avec ses dimensions et sa règle de nommage. Le démarrage natif a
+  nécessité `Réparer et vérifier` après un timeout initial ; ce point de fiabilité reste à qualifier
+  en AE11. Aucun résultat MLX ou Topaz n’est
+  revendiqué. **AE9 reste `in_progress` :** livraisons multiples et qualification couleur ouvertes.
+
 - Exposer progressivement les capacités CLI existantes : largeur/hauteur, côté long, MP,
   taille physique/PPI, réparation 1×, qualité et politique de conflit.
 - Ajouter nommage par jetons, presets de destination et plusieurs livrables depuis un master.

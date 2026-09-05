@@ -232,6 +232,7 @@ struct MfluxRuntime {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UpscaleRequest {
+    name_template: Option<String>,
     input_path: String,
     output_root: String,
     scale: Option<u8>,
@@ -823,6 +824,7 @@ pub struct UpscaleRuntime {
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UpscaleResponse {
+    name_template: Option<String>,
     run_id: String,
     run_directory: String,
     output_path: String,
@@ -1077,6 +1079,8 @@ struct BatchDeliverySpec {
 
 #[derive(Debug, Deserialize)]
 struct BatchRecord {
+    #[serde(default)]
+    name_template: Option<String>,
     #[serde(default)]
     plan_hash: Option<String>,
     #[serde(default)]
@@ -3330,6 +3334,14 @@ fn build_resume_batch_execution(request: &UpscaleBatchRequest) -> Result<BatchEx
     if let Some(quality) = batch.delivery_spec.quality {
         arguments.extend(["--quality".into(), quality.to_string()]);
     }
+    if let Some(template) = &batch.name_template {
+        arguments.extend(["--name-template".into(), template.clone()]);
+        let hash = batch
+            .plan_hash
+            .as_ref()
+            .ok_or("empreinte du batch absente")?;
+        arguments.extend(["--expected-plan-hash".into(), hash.clone()]);
+    }
     arguments.extend([
         "--bit-depth".into(),
         batch.delivery_spec.bit_depth.unwrap_or(8).to_string(),
@@ -4319,6 +4331,8 @@ struct OutputPreflightPlan {
 
 #[derive(Deserialize)]
 struct OutputPreflightIntent {
+    #[serde(default)]
+    name_template: Option<String>,
     geometry_request: serde_json::Value,
     inputs: Vec<OutputPreflightInput>,
     output_directory: String,
@@ -4368,6 +4382,7 @@ fn preview_upscale_blocking(
         || plan.command != "batch.run"
         || !is_sha256(&plan.plan_hash)
         || plan.intent.inputs.len() != 1
+        || plan.intent.name_template != request.name_template
         || Path::new(&plan.intent.output_directory) != execution.output_root
         || OutputGeometry::from_core(plan.intent.geometry_request)? != execution.geometry
         || plan.can_execute != output.status.success()
@@ -4517,6 +4532,12 @@ fn build_single_upscale_execution(
         dtype.to_string(),
     ];
     arguments.extend(geometry.arguments()?);
+    if let Some(template) = &request.name_template {
+        if template.is_empty() || template.len() > 200 || template.starts_with("--") {
+            return Err("règle de nommage invalide (1 à 200 octets)".into());
+        }
+        arguments.extend(["--name-template".into(), template.clone()]);
+    }
     if let Some(hash) = &request.expected_plan_hash {
         arguments.extend(["--expected-plan-hash".into(), hash.clone()]);
     }
@@ -4564,7 +4585,9 @@ fn run_upscale_blocking(
         output_format,
         geometry,
     } = build_single_upscale_execution(&request)?;
-    if geometry.scale().is_none() && request.expected_plan_hash.is_none() {
+    if (geometry.scale().is_none() || request.name_template.is_some())
+        && request.expected_plan_hash.is_none()
+    {
         return Err("vérifie les dimensions de sortie avant de lancer le traitement".into());
     }
     let started = Instant::now();
@@ -4621,6 +4644,7 @@ fn run_upscale_blocking(
     )?;
     let batch: BatchRecord = read_json_file(&batch_directory.join("batch.json"), "preuve batch")?;
     if batch_geometry(&batch)? != geometry
+        || batch.name_template != request.name_template
         || request.expected_plan_hash.as_ref().is_some_and(|hash| {
             result.plan_hash.as_ref() != Some(hash) || batch.plan_hash.as_ref() != Some(hash)
         })
@@ -4712,6 +4736,7 @@ fn run_upscale_blocking(
         .map_err(|error| format!("taille de sortie inaccessible : {error}"))?
         .len();
     Ok(UpscaleResponse {
+        name_template: batch.name_template,
         run_id: item
             .run_id
             .ok_or_else(|| "identifiant du run absent de la preuve".to_string())?,
@@ -4862,6 +4887,7 @@ fn build_upscale_inspection(path: &str) -> Result<UpscaleInspection, String> {
         },
         output_root: output_root.display().to_string(),
         result: UpscaleResponse {
+            name_template: batch.name_template,
             run_id,
             run_directory: batch_directory.display().to_string(),
             output_path: output_path.display().to_string(),
@@ -7119,6 +7145,7 @@ mod tests {
         let task_guard = tasks.reserve("test-operation").unwrap();
         let response = run_upscale_blocking(
             UpscaleRequest {
+                name_template: None,
                 input_path: input_path.display().to_string(),
                 output_root: output_root.display().to_string(),
                 scale: Some(2),
@@ -7223,6 +7250,7 @@ mod tests {
         let task_guard = tasks.reserve("test-restore-operation").unwrap();
         let restored = run_upscale_blocking(
             UpscaleRequest {
+                name_template: None,
                 input_path: input_path.display().to_string(),
                 output_root: output_root.display().to_string(),
                 scale: Some(2),
@@ -7319,6 +7347,7 @@ mod tests {
             let destination = root.join(index.to_string());
             fs::create_dir(&destination).unwrap();
             let request = |hash| UpscaleRequest {
+                name_template: Some("{index}-{name}-{width}x{height}".into()),
                 input_path: source.display().to_string(),
                 output_root: destination.display().to_string(),
                 scale: None,
@@ -7336,6 +7365,10 @@ mod tests {
                 expected
             );
             assert_eq!(fs::read_dir(&destination).unwrap().count(), 0);
+            assert!(plan.output_path.ends_with(&format!(
+                "0001-output-preview-{}x{}.png",
+                expected.0, expected.1
+            )));
             let tasks = UpscaleTasks::default();
             let guard = tasks.reserve("sizing-test").unwrap();
             let result = run_upscale_blocking(
@@ -7357,6 +7390,8 @@ mod tests {
             let restored = build_upscale_inspection(&result.run_directory).unwrap();
             assert_eq!(restored.result.geometry, geometry);
             assert_eq!(restored.result.scale, geometry.scale());
+            assert_eq!(restored.result.name_template, result.name_template);
+            assert_eq!(restored.result.output_path, plan.output_path);
         }
         fs::remove_dir_all(&root).unwrap();
     }
@@ -7375,6 +7410,7 @@ mod tests {
         fs::create_dir_all(&root).unwrap();
         let request = |hash| {
             UpscaleRequest {
+                name_template: None,
             input_path: repo_root().join("app/public/fixtures/evidence-root/benchmarks/macos-fixture/runs/macos-text-01/artifacts/output-preview.png").display().to_string(),
             output_root: root.display().to_string(), scale: None,
             geometry: Some(OutputGeometry::LongEdge { long_edge: 200 }), expected_plan_hash: hash,

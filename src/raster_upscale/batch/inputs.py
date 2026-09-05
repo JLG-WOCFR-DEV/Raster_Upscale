@@ -4,6 +4,7 @@ import glob
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
+from raster_upscale.batch.naming import render_output_name
 from raster_upscale.image.gainmap import GainMapObservation, observe_jpeg_gain_map
 from raster_upscale.image.io import inspect_image, sha256_file
 
@@ -95,6 +96,10 @@ def output_relative_path(
     *,
     name_suffix: str,
     extension: str = ".png",
+    name_template: str | None = None,
+    target_width: int = 0,
+    target_height: int = 0,
+    index: int = 1,
 ) -> PurePosixPath:
     if any(character in name_suffix for character in ("/", "\\", "\x00")):
         raise ValueError("name suffix cannot contain path separators or NUL")
@@ -104,6 +109,11 @@ def output_relative_path(
     ):
         raise ValueError("output extension must be a safe filename suffix")
     filename = f"{item.relative_source.stem}{name_suffix}{extension}"
+    if name_template is not None:
+        filename = render_output_name(
+            name_template, name=item.relative_source.stem, width=target_width,
+            height=target_height, index=index, extension=extension,
+        )
     relative = parent / filename
     _validate_relative(relative)
     return relative

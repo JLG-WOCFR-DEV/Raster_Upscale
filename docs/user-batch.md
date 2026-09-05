@@ -28,7 +28,7 @@ produit un run autonome sous `<batch>/runs/` ; son livrable dérivé est publié
 sous `--output-dir`. La politique de conflit porte uniquement sur ce livrable et ne modifie
 jamais le PNG canonique.
 
-`batch.json` version 5 conserve le plan, le dtype demandé et réel, l'identité runtime, le
+`batch.json` version 6 conserve le plan, le dtype demandé et réel, l'identité runtime, le
 statut et l'historique de chaque item, ainsi que les chemins et SHA-256 du PNG canonique et du
 livrable. Format, qualité, profondeur, mode, profil ICC, politique EXIF, paramètres d'encodeur
 et transformations sont enregistrés. La demande géométrique et sa résolution par image sont
@@ -36,7 +36,29 @@ figées séparément. Le bloc `gain_map` enregistre les marqueurs JPEG observés
 `strip`. `job.json` conserve les transitions du job. Les schémas publics sont
 `schemas/user-batch-v1.schema.json` et `schemas/user-batch-v2.schema.json` (historiques), puis
 `schemas/user-batch-v3.schema.json` et `schemas/user-batch-v4.schema.json` (historiques), puis
-`schemas/user-batch-v5.schema.json` (courant).
+`schemas/user-batch-v5.schema.json` (historique) et `schemas/user-batch-v6.schema.json` (courant).
+
+## Nommage par jetons
+
+`--name-template '{index}-{name}-{width}x{height}'` définit le nom sans extension et prend
+le pas sur `--name-suffix`. Les quatre jetons autorisés sont `{name}` (nom source sans
+extension), `{width}` et `{height}` (pixels finaux, après orientation et arrondi), et `{index}`
+(position dans le lot trié, sur quatre chiffres au minimum). L’encodeur ajoute son extension.
+Il n’y a ni expression, ni accès à un attribut, ni interpolation récursive du nom source.
+
+Le préflight résout le nom avant toute écriture et inclut la règle dans son empreinte.
+Il refuse les chemins, caractères de contrôle, noms réservés Windows, noms cachés, points
+ou espaces de fin, règles de plus de 200 octets UTF-8 et noms livrés de plus de 240 octets.
+Les nouveaux noms sont normalisés NFC ; les destinations du lot sont comparées sans casse
+et avec normalisation Unicode. Les collisions internes au lot échouent avant exécution.
+La politique de conflit existante s’applique aux fichiers déjà présents ; l’app conserve
+`rename` et n’expose pas d’écrasement implicite.
+
+Le desktop exige une prévisualisation confirmée pour tout nommage personnalisé, même à ×2/×4.
+Changer la règle ou occuper sa destination invalide le plan et exige une nouvelle vérification.
+Le `batch.json` v6 enregistre `name_template` ; les résultats v1–v5 restent lisibles en mémoire
+sans réécrire leurs preuves. Les empreintes des anciens plans ne sont pas réinterprétées :
+une exécution refusée après mise à jour doit être préparée à nouveau, pas forcée.
 
 ## Cibles géométriques
 

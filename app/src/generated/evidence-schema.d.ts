@@ -886,7 +886,7 @@ export interface Material {
 [k: string]: unknown
 }
 
-// Generated from user-batch-v5.schema.json. Do not edit.
+// Generated from user-batch-v6.schema.json. Do not edit.
 export type ActualDtype = (string | null)
 export type BatchId = string
 export type CompletedAt = (string | null)
@@ -1015,12 +1015,13 @@ export type BatchItemStatus = ("pending" | "running" | "succeeded" | "failed" | 
 export type Items = BatchItemRecord[]
 export type ModelId = string
 export type NameSuffix = string
+export type NameTemplate = (string | null)
 export type OutputDirectory = string
 export type OutputRoot = string
 export type PlanHash = string
 export type PreserveTree = boolean
 export type Scale1 = (number | null)
-export type SchemaVersion = 5
+export type SchemaVersion = 6
 export type Seed = (number | null)
 
 export interface BatchRecord {
@@ -1039,6 +1040,7 @@ items: Items
 model_id: ModelId
 model_session?: ModelSession
 name_suffix?: NameSuffix
+name_template?: NameTemplate
 output_directory: OutputDirectory
 output_root: OutputRoot
 parameters?: Parameters

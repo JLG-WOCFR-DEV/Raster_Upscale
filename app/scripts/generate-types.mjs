@@ -11,7 +11,7 @@ const schemas = [
   "job-journal-v1.schema.json",
   "run-record-v6.schema.json",
   "benchmark-session-v6.schema.json",
-  "user-batch-v5.schema.json",
+  "user-batch-v6.schema.json",
   "comparison-workspace-v2.schema.json",
 ];
 

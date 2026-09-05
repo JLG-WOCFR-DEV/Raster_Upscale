@@ -19,6 +19,7 @@ from raster_upscale.batch.geometry import (
     resolve_batch_geometry,
 )
 from raster_upscale.batch.inputs import output_relative_path, resolve_batch_inputs
+from raster_upscale.batch.naming import portable_name_key
 from raster_upscale.batch.schema import DeliveryFormat, DeliverySpec
 from raster_upscale.benchmark.schema import BenchmarkSessionRecord
 from raster_upscale.campaign.io import load_campaign, resolve_campaign_path
@@ -161,6 +162,7 @@ def build_batch_plan(
     delivery_spec: DeliverySpec,
     recipe: UpscaleRecipe,
     frozen_items: list[dict[str, Any]] | None = None,
+    name_template: str | None = None,
 ) -> PreflightPlan:
     if (
         geometry_request.mode is GeometryMode.PHYSICAL
@@ -232,11 +234,6 @@ def build_batch_plan(
         frozen = frozen_by_source.get(str(item.source)) if frozen_items is not None else None
         if frozen_items is not None and frozen is None:
             raise ValueError(f"resume batch contains a different source: {item.source}")
-        relative_output = output_relative_path(
-            item,
-            name_suffix=name_suffix,
-            extension=delivery_spec.extension,
-        )
         geometry = resolve_batch_geometry(
             geometry_request,
             source_width=item.width,
@@ -245,6 +242,11 @@ def build_batch_plan(
         _validate_model_geometry(manifest, geometry)
         target_width = geometry.target_width
         target_height = geometry.target_height
+        relative_output = output_relative_path(
+            item, name_suffix=name_suffix, extension=delivery_spec.extension,
+            name_template=name_template, target_width=target_width,
+            target_height=target_height, index=index,
+        )
         if frozen is not None:
             if (
                 frozen.get("source_sha256") != item.source_sha256
@@ -280,7 +282,7 @@ def build_batch_plan(
             destination.absolute().relative_to(delivery_root.absolute())
         except ValueError as exc:
             raise ValueError(f"Batch destination escapes output directory: {destination}") from exc
-        destination_key = str(destination).casefold()
+        destination_key = portable_name_key(str(destination))
         if destination_key in destinations:
             raise ValueError(f"Batch destination collision: {destination}")
         destinations.add(destination_key)
@@ -347,6 +349,7 @@ def build_batch_plan(
         "model_path": str(model_path.expanduser().resolve()) if model_path else None,
         "preserve_tree": preserve_tree,
         "name_suffix": name_suffix,
+        "name_template": name_template,
         "conflict_policy": conflict_policy.value,
         "continue_on_error": continue_on_error,
         "delivery": delivery_spec.model_dump(mode="json"),
@@ -359,7 +362,7 @@ def build_batch_plan(
         },
         "protocol_versions": {
             **_protocol_versions(manifest),
-            "batch_record": 5,
+            "batch_record": 6,
             "upscale_recipe": 1,
         },
     }

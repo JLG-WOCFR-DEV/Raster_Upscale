@@ -108,9 +108,10 @@ PY
 "$PYTHON" - "$OUTPUT" "$SMOKE_ROOT" "$CORE_VERSION" <<'PY'
 import json
 from pathlib import Path
-import select
+from queue import Empty, Queue
 import subprocess
 import sys
+from threading import Thread
 import time
 
 sidecar = Path(sys.argv[1])
@@ -183,12 +184,27 @@ process = subprocess.Popen(
 assert process.stdin is not None
 assert process.stdout is not None
 
+event_lines = Queue()
+
+
+def collect_event_lines():
+    try:
+        for line in process.stdout:
+            event_lines.put(line)
+    finally:
+        event_lines.put(None)
+
+
+Thread(target=collect_event_lines, daemon=True).start()
+
 
 def read_event(timeout: float) -> dict[str, object]:
-    ready, _, _ = select.select([process.stdout], [], [], timeout)
-    if not ready:
-        raise SystemExit("sidecar controller response timed out")
-    line = process.stdout.readline()
+    # TextIOWrapper can buffer several lines after the fd becomes unreadable.
+    # Wait on complete lines, not on select(fd) followed by a buffered readline.
+    try:
+        line = event_lines.get(timeout=max(0.0, timeout))
+    except Empty:
+        raise SystemExit("sidecar controller response timed out") from None
     if not line:
         raise SystemExit(f"sidecar controller exited before replying: {process.poll()}")
     return json.loads(line)

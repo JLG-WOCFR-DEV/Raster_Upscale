@@ -567,6 +567,7 @@ Usage: `raster-upscale batch run [OPTIONS] INPUT_SPECIFICATIONS`
 | `--param` | str, repeatable | optional | — |
 | `--preserve-tree, --flatten` | boolean | default: `false` | Preserve paths relative to each input directory or glob root. |
 | `--name-suffix` | str | default: `-upscaled` | Suffix inserted before the delivery format extension. |
+| `--name-template` | str | optional | Filename stem with {name}, {width}, {height}, {index}; overrides --name-suffix. Extension is automatic. |
 | `--output-format` | choice: png \| jpeg \| webp \| tiff | default: `png` | Derived delivery format: png, jpeg, webp, or tiff. |
 | `--quality` | int range (>= 1, <= 100) | optional | JPEG/WebP quality; defaults to 95 and is rejected for lossless formats. |
 | `--bit-depth` | int | default: `8` | Delivery bit depth. Only verified 8-bit delivery is currently enabled. |
