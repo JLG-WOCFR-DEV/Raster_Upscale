@@ -38,6 +38,10 @@
   while the packaged PyInstaller child is accepted only inside Tauri's dedicated process group;
   model refresh retains the last inventory, and moved comparison proofs expose explicit relocalize
   or forget actions instead of an unbounded activity state;
+- the macOS release now embeds a ready-to-run console helper bundle in `Contents/Helpers`;
+  it avoids repeated one-file extraction and checks three real Rust-owned startups after signing,
+  with no retry/repair and a five-second local release budget (the ten-second handshake limit is
+  unchanged). An incomplete app never silently selects a development Python;
 - the AE1 local gate passed on 4 September 2026 with 547 Python tests (2 allowed skips, 82.51%
   coverage), 40 Rust tests, 51 frontend tests, a 90/100 React Doctor scan, an ad-hoc signed app
   bundle, and a bundled-sidecar Lanczos 160×120 → 320×240 smoke.
@@ -836,6 +840,22 @@ Use `docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md` for the next product goals:
    scoped design detector reports no findings. This is an ad-hoc signed alpha, not notarized and
    not an MLX/Topaz quality or speed qualification. Multiple deliveries, colour qualification,
    per-image queue settings and the Linux GUI remain open.
+
+10. AE11.1 reproduces the one-file controller startup failure in the real Rust owner, rules out
+    the stdout reader and environment allowlist, and replaces runtime extraction with a macOS
+    console helper bundle. PyInstaller's BUNDLE layout separates signed code from sealed data;
+    both nested and outer ad-hoc signatures pass strict verification. The first three startups of
+    the final signed helper take 0.83/0.39/0.38 seconds without recovery. The app opens the prior
+    result, previews without creating files, delivers a new 600×450 JPEG with the same SHA-256 as
+    the prior package, then reopens both versions after a verified process shutdown and restart.
+    Source bytes remain unchanged. The permanent build gate exercises the final helper through
+    Rust, rejects retries and requires each startup to stay below five seconds. Full diagnostics
+    and qualification limits are in `docs/macos-runtime-startup.md`; first execution on a new
+    Mac/account, Developer ID signing, notarization, Intel and the rest of AE11 remain open.
+    The full local gate passes with 681 Python tests (2 allowed skips, 82.96% coverage),
+    49 Rust tests and 103 frontend tests. No frontend source or engine output contract changed.
+    A ditto ZIP roundtrip to another directory preserves the strict bundle signature and passes
+    three more Rust-owned startups in 0.99/0.40/0.47 seconds, without recovery.
 
 The Windows/RTX transfer history remains in `docs/NEXT_GOAL_LUNA_SOL.md`; Mac and RTX performance
 profiles are never merged.

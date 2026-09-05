@@ -10,7 +10,9 @@ pub fn run() {
         .manage(upscale::UpscaleTasks::default())
         .setup(|app| {
             let executable = std::env::current_exe()?;
-            if let Some(bundled_sidecar) = upscale::bundled_runtime_for_executable(&executable) {
+            if let Some(bundled_sidecar) = upscale::bundled_runtime_for_executable(&executable)
+                .map_err(std::io::Error::other)?
+            {
                 upscale::configure_bundled_runtime(bundled_sidecar)
                     .map_err(std::io::Error::other)?;
             }

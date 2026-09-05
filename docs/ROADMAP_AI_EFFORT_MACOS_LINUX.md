@@ -64,7 +64,7 @@ critères de sortie ; LUNA implémente ensuite sans élargir le périmètre.
 | AE8 | Bouclier de fidélité | `open` | très fort | P1 | ASTRA → LUNA + HUMAIN | `xhigh` → `high` | XL | AE4, AE5 |
 | AE9 | Dimensions et livraison professionnelles | `in_progress` | fort | P1 | LUNA | `high` | L | AE2, P3 |
 | AE10 | File d'attente par image | `open` | fort | P1 | ASTRA → LUNA | `high` → `high` | L | AE7, AE9 |
-| AE11 | Release macOS, accessibilité et intégrations | `open` | fort | P1 | LUNA + HUMAIN | `high` | L | AE1–AE4, AE9 |
+| AE11 | Release macOS, accessibilité et intégrations | `in_progress` | fort | P1 | LUNA + HUMAIN | `high` | L | AE1–AE4, AE9 |
 | AE12 | Application Linux locale | `open` | stratégique | P2 | ASTRA → LUNA | `xhigh` → `high` | XL + Linux | AE1, AE6, AE9, AE11 |
 
 Chemin critique produit : `AE0 → AE1 → AE2 → AE3 → AE4 → AE6 → AE7 → AE10 → AE11 → AE12`.
@@ -318,6 +318,19 @@ correctifs d'expérience. AE8 et AE9 peuvent avancer en parallèle après stabil
   image en échec ne perd ni les autres sorties ni leurs preuves.
 
 ### AE11 — Release macOS, accessibilité et intégrations
+
+- **AE11.1 le 5 septembre 2026 :** le démarrage à extraction répétée du paquet PyInstaller
+  reproduit le besoin de réparation (deux tentatives de dix secondes sans handshake). Le runtime
+  passe à un bundle auxiliaire `Contents/Helpers/Raster Runtime.app`, qui sépare code et ressources
+  macOS et conserve le protocole console. Le timeout reste inchangé. Le paquet final signé ad hoc
+  répond en 0,83 s, 0,39 s et 0,38 s sur trois processus indépendants sans retry ni réparation.
+  Le build teste désormais le runtime après intégration/signature avec le propriétaire Rust réel
+  et un budget local de cinq secondes. Les paquets incomplets ne retombent pas sur le Python de
+  développement. [Mesures et limites](macos-runtime-startup.md) : ni notarisation, ni qualification
+  sur un compte neuf ou un autre Mac ne sont acquises. **AE11 reste `in_progress`.**
+  Le gate complet passe : 681 tests Python (deux skips autorisés, couverture 82,96 %),
+  49 tests Rust et 103 frontend. L’app rend un nouveau JPEG 600 × 450 identique octet pour octet
+  au paquet précédent, puis rouvre les deux versions après arrêt et redémarrage sans réparation.
 
 - Unifier les versions core/app, produire une release universelle ou deux architectures
   explicites, signer/notariser et smoke-tester l'installation locale.

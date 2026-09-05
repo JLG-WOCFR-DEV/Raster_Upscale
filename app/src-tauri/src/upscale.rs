@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::env;
 #[cfg(target_os = "macos")]
 use std::ffi::CString;
-use std::ffi::OsString;
+use std::ffi::{OsStr, OsString};
 use std::fs::{self, OpenOptions};
 use std::io::{BufReader, Read, Write};
 #[cfg(unix)]
@@ -1231,9 +1231,35 @@ pub fn configure_bundled_runtime(path: PathBuf) -> Result<(), String> {
     }
 }
 
-pub fn bundled_runtime_for_executable(executable: &Path) -> Option<PathBuf> {
-    let candidate = executable.parent()?.join("raster-upscale-sidecar");
-    candidate.is_file().then_some(candidate)
+pub fn bundled_runtime_for_executable(executable: &Path) -> Result<Option<PathBuf>, String> {
+    let Some(directory) = executable.parent() else {
+        return Ok(None);
+    };
+    let contents = directory.parent().filter(|contents| {
+        directory.file_name() == Some(OsStr::new("MacOS"))
+            && contents.file_name() == Some(OsStr::new("Contents"))
+    });
+    if let Some(contents) = contents {
+        let runtime = contents.join("Helpers/Raster Runtime.app");
+        if runtime.exists() || runtime.is_symlink() {
+            let candidate = runtime.join("Contents/MacOS/raster-upscale-sidecar");
+            return if candidate.is_file() {
+                Ok(Some(candidate))
+            } else {
+                Err("runtime intégré incomplet ; reconstruisez ou réinstallez l’application".into())
+            };
+        }
+    }
+    // Existing one-file bundles remain readable, but an incomplete new bundle
+    // must never silently select a development Python or an older sidecar.
+    let legacy = directory.join("raster-upscale-sidecar");
+    if legacy.is_file() {
+        return Ok(Some(legacy));
+    }
+    if contents.is_some() {
+        return Err("runtime intégré absent ; reconstruisez ou réinstallez l’application".into());
+    }
+    Ok(None)
 }
 
 fn interpreter_working_directory(interpreter: &Interpreter) -> PathBuf {
@@ -6412,7 +6438,7 @@ mod tests {
         fs::write(&sidecar, b"sidecar").unwrap();
 
         assert_eq!(
-            bundled_runtime_for_executable(&executable),
+            bundled_runtime_for_executable(&executable).unwrap(),
             Some(sidecar.clone())
         );
         let interpreter = Interpreter {
@@ -6423,6 +6449,51 @@ mod tests {
         assert_eq!(interpreter_working_directory(&interpreter), root);
 
         fs::remove_dir_all(interpreter_working_directory(&interpreter)).unwrap();
+    }
+
+    #[test]
+    fn resolves_the_ready_to_run_macos_runtime() {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = env::temp_dir().join(format!("raster-upscale-onedir-resolution-{nonce}"));
+        let contents = root.join("Raster Upscale.app/Contents");
+        let macos = contents.join("MacOS");
+        let runtime = contents.join("Helpers/Raster Runtime.app");
+        fs::create_dir_all(&macos).unwrap();
+        fs::create_dir_all(runtime.join("Contents/MacOS")).unwrap();
+        let executable = macos.join("raster-upscale-evidence-app");
+        let sidecar = runtime.join("Contents/MacOS/raster-upscale-sidecar");
+        fs::write(&executable, b"app").unwrap();
+        fs::write(&sidecar, b"sidecar").unwrap();
+        let resolved = bundled_runtime_for_executable(&executable).unwrap();
+        // A stale old-layout binary cannot mask an incomplete new runtime.
+        fs::write(macos.join("raster-upscale-sidecar"), b"old sidecar").unwrap();
+        assert_eq!(
+            bundled_runtime_for_executable(&executable).unwrap(),
+            Some(sidecar.clone())
+        );
+        fs::remove_file(&sidecar).unwrap();
+        assert!(
+            bundled_runtime_for_executable(&executable)
+                .unwrap_err()
+                .contains("incomplet")
+        );
+        fs::remove_dir_all(&runtime).unwrap();
+        fs::remove_file(macos.join("raster-upscale-sidecar")).unwrap();
+        assert!(
+            bundled_runtime_for_executable(&executable)
+                .unwrap_err()
+                .contains("absent")
+        );
+        assert!(
+            bundled_runtime_for_executable(&root.join("target/debug/app"))
+                .unwrap()
+                .is_none()
+        );
+        fs::remove_dir_all(root).unwrap();
+        assert_eq!(resolved, Some(sidecar));
     }
 
     #[cfg(unix)]

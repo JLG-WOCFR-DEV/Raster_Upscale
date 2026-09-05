@@ -903,6 +903,49 @@ mod tests {
     }
 
     #[test]
+    fn runtime_controller_starts_without_repair() {
+        let (program, working_directory) = match env::var_os("RASTER_TEST_SIDECAR") {
+            Some(value) => {
+                let program = PathBuf::from(value);
+                assert!(program.is_absolute() && program.is_file());
+                let working_directory = program.parent().unwrap().to_path_buf();
+                (program, working_directory)
+            }
+            None => {
+                let Some(runtime) = project_runtime() else {
+                    return;
+                };
+                runtime
+            }
+        };
+        for attempt in 1..=3 {
+            let controller = DesktopController::default();
+            let state_root = controller.state_root.as_ref().clone();
+            let started = std::time::Instant::now();
+            let result = controller.probe(program.as_os_str(), &working_directory);
+            let elapsed = started.elapsed();
+            eprintln!("startup {attempt}: {elapsed:?}, {result:?}");
+            let shutdown = controller.shutdown_for_test();
+            drop(controller);
+            if state_root.exists() {
+                fs::remove_dir_all(state_root).unwrap();
+            }
+            let probe = result.expect("controller must start without manual repair");
+            assert!(probe.available);
+            assert!(!probe.recovered, "first launch must not require a retry");
+            assert_eq!(probe.generation, 1);
+            assert_eq!(probe.restart_count, 0);
+            shutdown.unwrap();
+            // Release gate: leave headroom below the owner's unchanged 10 s
+            // handshake limit, and catch extraction regressions even when warm.
+            assert!(
+                elapsed < Duration::from_secs(5),
+                "startup exceeded the local 5 s release budget"
+            );
+        }
+    }
+
+    #[test]
     fn handshakes_and_recovers_after_an_unexpected_controller_exit() {
         let Some((python, root)) = project_runtime() else {
             return;

@@ -46,34 +46,17 @@ cleanup() {
 trap cleanup EXIT
 
 OUTPUT_DIRECTORY="$ROOT/app/src-tauri/binaries"
-OUTPUT="$OUTPUT_DIRECTORY/raster-upscale-sidecar-$TARGET_TRIPLE"
+RUNTIME_DIRECTORY="$OUTPUT_DIRECTORY/Raster Runtime.app"
+OUTPUT="$BUILD_ROOT/dist/Raster Runtime.app/Contents/MacOS/raster-upscale-sidecar"
 mkdir -p "$OUTPUT_DIRECTORY"
 
+RASTER_BUILD_TARGET_ARCH="$TARGET_ARCH" RASTER_BUILD_CORE_VERSION="$CORE_VERSION" \
 PYINSTALLER_CONFIG_DIR="$BUILD_ROOT/config" "$PYTHON" -m PyInstaller \
   --clean \
   --noconfirm \
-  --onefile \
-  --console \
-  --name raster-upscale-sidecar \
-  --target-arch "$TARGET_ARCH" \
-  --paths "$ROOT/src" \
-  --collect-data raster_upscale \
-  --recursive-copy-metadata raster-upscale \
-  --exclude-module torch \
-  --exclude-module torchvision \
-  --exclude-module spandrel \
-  --exclude-module lpips \
-  --exclude-module DISTS_pytorch \
-  --exclude-module facenet_pytorch \
-  --exclude-module scipy \
-  --exclude-module pytest \
-  --exclude-module coverage \
   --distpath "$BUILD_ROOT/dist" \
   --workpath "$BUILD_ROOT/work" \
-  --specpath "$BUILD_ROOT/spec" \
-  "$ROOT/src/raster_upscale/desktop/sidecar.py"
-
-install -m 755 "$BUILD_ROOT/dist/raster-upscale-sidecar" "$OUTPUT"
+  "$ROOT/scripts/macos/runtime.spec"
 
 SMOKE_ROOT="$BUILD_ROOT/smoke"
 mkdir -p "$SMOKE_ROOT/output" "$SMOKE_ROOT/controller" "$SMOKE_ROOT/controller-output"
@@ -254,4 +237,15 @@ finally:
 PY
 
 codesign --verify --strict "$OUTPUT"
-echo "Portable macOS sidecar built and verified: $OUTPUT"
+codesign --verify --deep --strict "$BUILD_ROOT/dist/Raster Runtime.app"
+# Publish only the fully smoke-tested generated runtime. Preserve symlinks in
+# Python.framework and do not merge stale modules from an earlier build.
+if [[ -e "$RUNTIME_DIRECTORY" || -L "$RUNTIME_DIRECTORY" ]]; then
+  if [[ ! -d "$RUNTIME_DIRECTORY" || -L "$RUNTIME_DIRECTORY" ]]; then
+    echo "Refusing to replace a non-directory runtime: $RUNTIME_DIRECTORY" >&2
+    exit 2
+  fi
+  mv "$RUNTIME_DIRECTORY" "$BUILD_ROOT/previous-runtime"
+fi
+ditto "$BUILD_ROOT/dist/Raster Runtime.app" "$RUNTIME_DIRECTORY"
+echo "Portable macOS runtime built and verified ($TARGET_TRIPLE): $RUNTIME_DIRECTORY"

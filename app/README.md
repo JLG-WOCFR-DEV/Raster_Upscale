@@ -150,7 +150,10 @@ dans le dossier choisi, tandis que les preuves restent associées dans
 Le plan de contrôle U1 démarre désormais paresseusement le module fixe
 `raster_upscale.desktop.controller` avec un environnement vidé puis limité à `PATH` et aux trois
 drapeaux Python nécessaires. En développement, il utilise l’environnement du dépôt ; dans le
-paquet macOS, Tauri choisit d’abord le sidecar placé à côté de son propre exécutable. Le module
+paquet macOS, Tauri choisit le runtime prêt à l’emploi dans
+`Contents/Helpers/Raster Runtime.app`. Les anciens paquets à sidecar adjacent restent reconnus,
+mais un runtime intégré incomplet ou absent ne sélectionne jamais silencieusement le Python de
+développement. Le module
 annoncé, les commandes
 `ping`/`execute`/`pause`/`cancel`/`shutdown`, le schéma, les capacités et les tailles maximales sont
 vérifiés avant tout état `Actif`. Les listes de chemins restent dans le dossier privé de l’app :
@@ -169,9 +172,11 @@ celui-ci ne répond pas.
 npm run tauri:build
 ```
 
-Le script construit d’abord `raster-upscale-sidecar-<target-triple>` avec PyInstaller 6.22.2,
-exécute un vrai upscale Lanczos par le contrôleur figé, puis laisse Tauri renommer et embarquer ce
-binaire dans `Raster Upscale.app`. Il produit un binaire fin pour l’architecture du Mac de build
+Le script construit d’abord `Raster Runtime.app` avec PyInstaller 6.22.2 et
+`scripts/macos/runtime.spec`, exécute un vrai upscale Lanczos par le contrôleur figé, puis laisse
+Tauri embarquer ce bundle auxiliaire dans `Raster Upscale.app/Contents/Helpers`. Le contrôleur
+conserve ses entrées/sorties de console ; code, bibliothèques et données suivent la disposition
+macOS, sans réextraction à chaque lancement. Il produit un binaire fin pour l’architecture du Mac de build
 (`arm64` ou `x86_64`), puis applique une signature ad hoc locale au paquet complet. Cette signature
 n’est pas une notarisation de distribution. PyTorch n’est pas embarqué. Le moteur neural MLX/Metal
 est optionnel, hors ligne et explicitement expérimental ; Lanczos CPU reste le choix fidèle par
@@ -180,6 +185,11 @@ défaut, sans hypothèse NVIDIA sur macOS.
 Le source gate racine `scripts/check-local.sh` rejoue le contrôle frontend, `cargo check` et
 `cargo test`. Le bundle complet et son smoke sans `.venv` restent une vérification macOS explicite
 avec `npm run tauri:build`.
+Ce build vérifie aussi trois démarrages indépendants du runtime final signé avec le propriétaire
+Rust réel : aucun retry ni réparation et moins de cinq secondes par démarrage sur la machine de
+validation, sans allonger le timeout de handshake de dix secondes. Cela ne remplace pas une
+qualification d’installation sur un Mac ou un compte neuf. Diagnostic et limites :
+[`docs/macos-runtime-startup.md`](../docs/macos-runtime-startup.md).
 
 ## Contrats
 
