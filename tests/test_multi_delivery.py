@@ -250,7 +250,7 @@ def test_unsupported_targets_fail_without_mutation(tmp_path: Path, target: dict)
 def test_request_schema_is_bounded_and_fail_closed(tmp_path: Path, change: str) -> None:
     payload = request_for(tmp_path / "run.json", tmp_path / "deliveries").model_dump(mode="json")
     if change == "future":
-        payload["schema_version"] = 2
+        payload["schema_version"] = 3
     elif change == "unknown":
         payload["overwrite"] = True
     elif change == "empty":

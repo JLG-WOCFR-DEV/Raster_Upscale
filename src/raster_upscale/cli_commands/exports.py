@@ -118,7 +118,7 @@ def _emit_delivery_record(
 @export_app.command("deliveries")
 def export_deliveries(
     request: Path = typer.Option(
-        ..., "--request", help="Local delivery-set-request-v1 JSON document."
+        ..., "--request", help="Local delivery-set-request-v1 (8-bit) or v2 (native16) JSON document."
     ),
     dry_run: bool = typer.Option(
         False, "--dry-run", help="Preview exact outputs without writing files."

@@ -40,7 +40,7 @@ class DeliverySpec(StrictModel):
     format: DeliveryFormat = DeliveryFormat.PNG
     extension: Literal[".png", ".jpg", ".webp", ".tif"] = ".png"
     media_type: Literal["image/png", "image/jpeg", "image/webp", "image/tiff"] = "image/png"
-    bit_depth: Literal[8] = 8
+    bit_depth: Literal[8, 16] = 8
     quality: int | None = Field(default=None, ge=1, le=100)
     color_transform: Literal["none"] = "none"
     icc_profile_policy: Literal["preserve"] = "preserve"
@@ -76,6 +76,12 @@ class DeliverySpec(StrictModel):
         if self.alpha_policy != alpha_policy:
             raise ValueError("delivery alpha policy does not match its format contract")
         if self.metadata_policy == "copy-legacy" and self.format is not DeliveryFormat.PNG:
+            raise ValueError("legacy copied delivery can only describe PNG")
+        if self.bit_depth == 16 and self.format not in {
+            DeliveryFormat.PNG,
+            DeliveryFormat.TIFF,
+        }:
+            raise ValueError("16-bit delivery admits PNG and TIFF only")
             raise ValueError("legacy copied delivery can only describe PNG")
         if self.metadata_policy == "safe":
             if (
@@ -129,7 +135,7 @@ class DeliveryArtifact(StrictModel):
     height: int = Field(ge=1)
     mode: str | None = None
     has_alpha: bool | None = None
-    bit_depth: Literal[8] | None = None
+    bit_depth: Literal[8, 16] | None = None
     quality: int | None = Field(default=None, ge=1, le=100)
     color_transform: Literal["none"] = "none"
     icc_profile_policy: Literal["preserve"] = "preserve"
@@ -182,7 +188,7 @@ class DeliveryArtifact(StrictModel):
         if self.media_type != media_type:
             raise ValueError("delivery artifact media type does not match its format")
         if self.verification_status == "verified":
-            if self.mode is None or self.has_alpha is None or self.bit_depth != 8:
+            if self.mode is None or self.has_alpha is None or self.bit_depth not in {8, 16}:
                 raise ValueError("verified delivery requires mode, alpha, and bit depth")
             if self.exif_present is None or self.metadata_policy != "safe":
                 raise ValueError("verified delivery requires a checked safe metadata policy")
@@ -513,6 +519,8 @@ class BatchRecord(StrictModel):
 
     @model_validator(mode="after")
     def validate_items(self) -> BatchRecord:
+        if self.delivery_spec.bit_depth != 8:
+            raise ValueError("user-batch deliveries remain 8-bit")
         if self.name_template is not None:
             validate_name_template(self.name_template)
         identifiers = [item.input.item_id for item in self.items]

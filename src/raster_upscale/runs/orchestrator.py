@@ -12,11 +12,24 @@ from typing import Any, Literal
 
 import yaml
 
-from raster_upscale.adapters.base import InferenceRequest, ModelLoadRequest, RuntimeContext
+from raster_upscale.adapters.base import (
+    AdapterResult,
+    InferenceRequest,
+    ModelLoadRequest,
+    RuntimeContext,
+)
 from raster_upscale.adapters.registry import AdapterRegistry
+from raster_upscale.contracts.precision import (
+    ExecutionReadiness,
+    PrecisionPath,
+    PrecisionRequest,
+    admit_precision,
+    pixel_precision_from_admission,
+    select_run_precision_path,
+)
 from raster_upscale.env import getenv
 from raster_upscale.image.geometry import resolve_target_geometry
-from raster_upscale.image.io import inspect_image, prepare_input, sha256_file
+from raster_upscale.image.io import PreparedImage, inspect_image, prepare_input, sha256_file
 from raster_upscale.jobs.cancellation import CancellationToken, JobInterrupted
 from raster_upscale.jobs.journal import JobJournal
 from raster_upscale.jobs.schema import JobFingerprint, JobState
@@ -44,6 +57,10 @@ from raster_upscale.progress import ProgressCallback, ProgressTracker
 from raster_upscale.reporting.html import build_report
 from raster_upscale.runs.environment import collect_environment
 from raster_upscale.runs.memory import MemorySampler
+from raster_upscale.runs.native16_lanczos import (
+    execute_native16_lanczos_run,
+    load_native16_source,
+)
 from raster_upscale.runs.runtime import (
     RuntimeResolutionRecord,
     RuntimeResolutionStatus,
@@ -373,14 +390,64 @@ class RunOrchestrator:
             with memory_sampler:
                 prepare_start = time.perf_counter()
                 source_metadata = inspect_image(source_path)
-                prepared = prepare_input(source_path, artifacts_directory / "input-normalized.png")
-                geometry = resolve_target_geometry(
-                    prepared.metadata.width,
-                    prepared.metadata.height,
-                    scale=scale,
-                    target_width=target_width,
-                    target_height=target_height,
+                source_depth = 8 if source_metadata.bit_depth is None else source_metadata.bit_depth
+                precision_path = select_run_precision_path(model_id, source_depth)
+                admission = admit_precision(
+                    PrecisionRequest(
+                        engine_id=model_id,
+                        source_bit_depth=source_depth,
+                        requested_dtype=dtype,
+                        path=precision_path,
+                    )
                 )
+                if (
+                    not admission.admitted
+                    or admission.execution_readiness is not ExecutionReadiness.ACTIVE
+                ):
+                    raise ValueError("; ".join(admission.reasons))
+                record.pixel_precision = pixel_precision_from_admission(admission)
+                native16_result = None
+                result: AdapterResult | None = None
+                if precision_path is PrecisionPath.LANCZOS_NATIVE16:
+                    if model_session is not None:
+                        raise ValueError("native16 Lanczos runs do not reuse a model session")
+                    if reference_path is not None:
+                        raise ValueError("native16 Lanczos runs do not accept a reference image")
+                    if float(effective_parameters.get("sharpening") or 0) != 0:
+                        raise ValueError("native16 Lanczos does not apply uint8 unsharp masking")
+                    native_source = load_native16_source(source_path)
+                    geometry = resolve_target_geometry(
+                        native_source.pixels.shape[1],
+                        native_source.pixels.shape[0],
+                        scale=scale,
+                        target_width=target_width,
+                        target_height=target_height,
+                    )
+                    native16_result = execute_native16_lanczos_run(
+                        source_path,
+                        native_source,
+                        source_sha256=source_metadata.sha256,
+                        width=geometry.target_width,
+                        height=geometry.target_height,
+                        normalized_path=artifacts_directory / "input-normalized.png",
+                        output_png=artifacts_directory / "output.png",
+                        output_tiff=artifacts_directory / "output.tif",
+                    )
+                    prepared = PreparedImage(
+                        path=native16_result.normalized_path,
+                        metadata=native16_result.normalized_metadata,
+                    )
+                else:
+                    prepared = prepare_input(
+                        source_path, artifacts_directory / "input-normalized.png"
+                    )
+                    geometry = resolve_target_geometry(
+                        prepared.metadata.width,
+                        prepared.metadata.height,
+                        scale=scale,
+                        target_width=target_width,
+                        target_height=target_height,
+                    )
                 timings.prepare_seconds = time.perf_counter() - prepare_start
 
                 record.input = {
@@ -421,33 +488,87 @@ class RunOrchestrator:
                 progress_tracker.update(1, message="Input geometry resolved")
                 _check_cancellation(cancellation)
 
-                if model_session is not None:
-                    runtime_cache_directory = model_session.runtime_cache_directory
-                else:
-                    runtime_cache_directory = create_session_cache_directory(manifest)
-                runtime = RuntimeContext(
-                    device=device,
-                    dtype=dtype,
-                    run_directory=run_directory,
-                    cache_directory=runtime_cache_directory,
-                    cancellation=cancellation,
-                )
-                inference_request = InferenceRequest(
-                    input_path=prepared.path,
-                    output_path=artifacts_directory / "output.png",
-                    geometry=geometry,
-                    seed=seed,
-                    parameters=effective_parameters,
-                    model_path=model_path,
-                )
-
-                if model_session is not None:
-                    progress_tracker.begin(
-                        "model-load",
-                        total=1,
-                        unit="phase",
-                        message="Using the loaded model session",
+                if native16_result is not None:
+                    runtime = RuntimeContext(
+                        device=device,
+                        dtype=dtype,
+                        run_directory=run_directory,
+                        cancellation=cancellation,
                     )
+                    adapter = self.adapters.get(manifest.adapter)
+                    available, reason = adapter.availability(manifest, runtime)
+                    if not available:
+                        raise RuntimeError(f"Model '{model_id}' is unavailable: {reason}")
+                    loaded_model = adapter.load(
+                        manifest,
+                        runtime,
+                        ModelLoadRequest(
+                            seed=seed,
+                            parameters=effective_parameters,
+                            model_path=model_path,
+                        ),
+                    )
+                    record.runtime = resolve_loaded_runtime(
+                        manifest,
+                        loaded_model,
+                        requested_device=device,
+                        requested_dtype=dtype,
+                    )
+                    record.request.actual_dtype = (
+                        record.runtime.resolved.dtype
+                        if record.runtime.resolved is not None
+                        else "uint8"
+                    )
+                    record.precision_status = "verified"
+                    record.runtime_cache = resolve_runtime_cache_identity(
+                        manifest=manifest,
+                        runtime=record.runtime,
+                        provenance=record.provenance,
+                        parameters=effective_parameters,
+                        model_path_sha256=model_path_hash,
+                        hardware_receipt=record.hardware_receipt,
+                    )
+                    adapter.unload(loaded_model)
+                    loaded_model = None
+                    owns_loaded_model = False
+                    result = AdapterResult(
+                        output_path=native16_result.output_png,
+                        warnings=native16_result.warnings,
+                        artifacts={"output_tiff": native16_result.output_tiff},
+                        metrics={
+                            "actual_dtype": record.request.actual_dtype,
+                            "working_precision": native16_result.resized.working_precision,
+                            "clipped_color_samples": (
+                                native16_result.resized.clipped_color_samples
+                            ),
+                            "clipped_alpha_samples": (
+                                native16_result.resized.clipped_alpha_samples
+                            ),
+                        },
+                    )
+                    timings.infer_seconds = 0.0
+                else:
+                    if model_session is not None:
+                        runtime_cache_directory = model_session.runtime_cache_directory
+                    else:
+                        runtime_cache_directory = create_session_cache_directory(manifest)
+                    runtime = RuntimeContext(
+                        device=device,
+                        dtype=dtype,
+                        run_directory=run_directory,
+                        cache_directory=runtime_cache_directory,
+                        cancellation=cancellation,
+                    )
+                    inference_request = InferenceRequest(
+                        input_path=prepared.path,
+                        output_path=artifacts_directory / "output.png",
+                        geometry=geometry,
+                        seed=seed,
+                        parameters=effective_parameters,
+                        model_path=model_path,
+                    )
+
+                if native16_result is None and model_session is not None:
                     adapter = model_session.adapter
                     loaded_model = model_session.loaded_model
                     use_index = model_session.mark_used()
@@ -463,7 +584,7 @@ class RunOrchestrator:
                         message=_runtime_cache_message(model_session.runtime_cache),
                     )
                     _check_cancellation(cancellation)
-                else:
+                elif native16_result is None:
                     adapter = self.adapters.get(manifest.adapter)
                     available, reason = adapter.availability(manifest, runtime)
                     if not available:
@@ -547,19 +668,27 @@ class RunOrchestrator:
                         message=_runtime_cache_message(record.runtime_cache),
                     )
 
-                progress_tracker.begin(
-                    "inference",
-                    total=1,
-                    unit="image",
-                    message=f"Upscaling {source_path.name}",
-                )
-                infer_start = time.perf_counter()
-                result = adapter.infer(loaded_model, manifest, runtime, inference_request)
-                timings.infer_seconds = time.perf_counter() - infer_start
-                progress_tracker.update(1, message="Inference completed")
-                _check_cancellation(cancellation)
+                if native16_result is None:
+                    if adapter is None:
+                        raise RuntimeError("run has no model adapter")
+                    progress_tracker.begin(
+                        "inference",
+                        total=1,
+                        unit="image",
+                        message=f"Upscaling {source_path.name}",
+                    )
+                    infer_start = time.perf_counter()
+                    result = adapter.infer(loaded_model, manifest, runtime, inference_request)
+                    timings.infer_seconds = time.perf_counter() - infer_start
+                    progress_tracker.update(1, message="Inference completed")
+                    _check_cancellation(cancellation)
+
+                if result is None:
+                    raise RuntimeError("run produced no adapter result")
 
                 if owns_loaded_model:
+                    if adapter is None:
+                        raise RuntimeError("loaded model owner has no adapter")
                     unload_start = time.perf_counter()
                     adapter.unload(loaded_model)
                     loaded_model = None
@@ -574,7 +703,10 @@ class RunOrchestrator:
                     message="Validating output and computing requested metrics",
                 )
                 _check_cancellation(cancellation)
-                output_metadata = inspect_image(result.output_path)
+                if native16_result is not None:
+                    output_metadata = native16_result.output_metadata
+                else:
+                    output_metadata = inspect_image(result.output_path)
                 if (
                     output_metadata.width != geometry.target_width
                     or output_metadata.height != geometry.target_height
@@ -688,7 +820,7 @@ class RunOrchestrator:
                     record.warnings.append(
                         "The model output did not preserve the input ICC profile."
                     )
-                if prepared_reference is not None:
+                if native16_result is None and prepared_reference is not None:
                     record.quality_metrics.update(
                         compute_reference_metrics(
                             result.output_path,
@@ -719,7 +851,7 @@ class RunOrchestrator:
                 horizontal_boundaries = _integer_metric_list(
                     result.metrics.get("tile_horizontal_boundaries_px")
                 )
-                if vertical_boundaries or horizontal_boundaries:
+                if native16_result is None and (vertical_boundaries or horizontal_boundaries):
                     seam_metrics, seam_preview = compute_seam_metrics(
                         result.output_path,
                         vertical_boundaries=tuple(vertical_boundaries),
@@ -736,19 +868,20 @@ class RunOrchestrator:
                         record.artifacts["seam_analysis_preview"] = seam_preview.relative_to(
                             run_directory
                         ).as_posix()
-                try:
-                    build_postprocess_diagnostics(
-                        run_directory=run_directory,
-                        record=record,
-                        input_path=prepared.path,
-                        output_path=result.output_path,
-                        vertical_boundaries=tuple(vertical_boundaries),
-                        horizontal_boundaries=tuple(horizontal_boundaries),
-                    )
-                except (OSError, ValueError) as diagnostics_exc:
-                    record.warnings.append(
-                        f"Reference-free postprocess diagnostics skipped: {diagnostics_exc}"
-                    )
+                if native16_result is None:
+                    try:
+                        build_postprocess_diagnostics(
+                            run_directory=run_directory,
+                            record=record,
+                            input_path=prepared.path,
+                            output_path=result.output_path,
+                            vertical_boundaries=tuple(vertical_boundaries),
+                            horizontal_boundaries=tuple(horizontal_boundaries),
+                        )
+                    except (OSError, ValueError) as diagnostics_exc:
+                        record.warnings.append(
+                            f"Reference-free postprocess diagnostics skipped: {diagnostics_exc}"
+                        )
                 for name, artifact_path in result.artifacts.items():
                     record.artifacts[name] = artifact_path.relative_to(
                         run_directory

@@ -30,6 +30,7 @@ from raster_upscale.contracts.precision import (
     PrecisionPath,
     PrecisionRequest,
     admit_precision,
+    select_run_precision_path,
 )
 from raster_upscale.corpus.repository import load_corpus, validate_corpus_files
 from raster_upscale.debug.judge_readiness import probe_judge_readiness
@@ -113,7 +114,7 @@ def build_run_plan(
         device=device,
         dtype=dtype,
     )
-    checks.append(_bit_depth_check([("input", source_info.bit_depth)]))
+    checks.append(_run_bit_depth_check(model_id, [("input", source_info.bit_depth)]))
     checks.append(
         _precision_path_check(
             engine_id=model_id,
@@ -125,7 +126,17 @@ def build_run_plan(
     if reference is not None and not reference.is_file():
         raise ValueError(f"Reference image does not exist: {reference}")
     if reference is not None:
-        checks.append(_bit_depth_check([("reference", inspect_image(reference).bit_depth)]))
+        source_depth = 8 if source_info.bit_depth is None else source_info.bit_depth
+        if select_run_precision_path(model_id, source_depth) is PrecisionPath.LANCZOS_NATIVE16:
+            checks.append(
+                PreflightCheck(
+                    code="input.reference",
+                    status=CheckStatus.FAILED,
+                    detail="native16 Lanczos runs do not accept a reference image",
+                )
+            )
+        else:
+            checks.append(_bit_depth_check([("reference", inspect_image(reference).bit_depth)]))
     estimated = geometry.target_width * geometry.target_height * 4 * 3
     checks.append(_disk_check(output_root, estimated))
     checks.append(_output_root_check(output_root))
@@ -875,6 +886,41 @@ def _gain_map_check(entries: list[tuple[str, GainMapObservation]]) -> PreflightC
     )
 
 
+def _run_bit_depth_check(
+    engine_id: str, entries: list[tuple[str, int | None]]
+) -> PreflightCheck:
+    depths = [depth for _, depth in entries]
+    max_depth = max((depth for depth in depths if depth is not None), default=8)
+    if select_run_precision_path(engine_id, max_depth) is PrecisionPath.LANCZOS_NATIVE16:
+        offenders = [
+            {"id": label, "bit_depth": depth}
+            for label, depth in entries
+            if depth is not None and depth != 16
+        ]
+        if offenders:
+            detail = (
+                "lanczos-native16 admits 16-bit sources only: "
+                + ", ".join(f"{item['id']}={item['bit_depth']}" for item in offenders)
+            )
+            return PreflightCheck(
+                code="input.bit_depth",
+                status=CheckStatus.FAILED,
+                detail=detail,
+                data={
+                    "limit": 16,
+                    "path": PrecisionPath.LANCZOS_NATIVE16.value,
+                    "offenders": offenders,
+                },
+            )
+        return PreflightCheck(
+            code="input.bit_depth",
+            status=CheckStatus.PASSED,
+            detail="lanczos-native16 admits this 16-bit source; workers remain refused",
+            data={"limit": 16, "path": PrecisionPath.LANCZOS_NATIVE16.value},
+        )
+    return _bit_depth_check(entries)
+
+
 def _bit_depth_check(entries: list[tuple[str, int | None]]) -> PreflightCheck:
     offenders = [
         {"id": label, "bit_depth": depth}
@@ -905,12 +951,13 @@ def _precision_path_check(
     source_bit_depth: int | None,
     dtype: str,
 ) -> PreflightCheck:
+    depth = 8 if source_bit_depth is None else source_bit_depth
     admission = admit_precision(
         PrecisionRequest(
             engine_id=engine_id,
-            source_bit_depth=8 if source_bit_depth is None else source_bit_depth,
+            source_bit_depth=depth,
             requested_dtype=dtype,
-            path=PrecisionPath.PRODUCTION_EIGHT_BIT,
+            path=select_run_precision_path(engine_id, depth),
         )
     )
     active = admission.admitted and admission.execution_readiness is ExecutionReadiness.ACTIVE

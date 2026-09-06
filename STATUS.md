@@ -1,9 +1,8 @@
 # Current status · 0.5.0
 
 Development handoff, 6 September 2026: [Cursor / Grok 4.6](HANDOFF_GROK.md).
-AE9.4.3 and AE9.4.4 (R1 precision contract) are validated locally but remain uncommitted;
-the last confirmed commit is `c4f3a92`. Read the handoff before pulling or switching machines.
-The active next slice is the first native16 Lanczos run (R2), not a 16-bit GUI or a Topaz claim.
+AE9.4.5 (R2) wires the first Lanczos native16 run, v7 run records and lossless 16-bit
+deliveries. The active next slice is R3 (macOS 16-bit UI), not a neural HP engine or Topaz claim.
 
 ## Implemented and tested
 

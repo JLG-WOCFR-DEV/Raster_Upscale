@@ -240,7 +240,7 @@ def test_judge_plans_pin_exact_sessions_and_protocols(
     assert campaign.intent["judges"] == ["lpips", "matrix_slice", "summary"]
 
 
-def test_run_plan_refuses_sixteen_bit_source(tmp_path: Path) -> None:
+def test_run_plan_admits_sixteen_bit_lanczos_source(tmp_path: Path) -> None:
     source = write_color_chart(
         tmp_path / "sixteen.png",
         profile_name="srgb",
@@ -260,9 +260,9 @@ def test_run_plan_refuses_sixteen_bit_source(tmp_path: Path) -> None:
         model_path=None,
         reference_path=None,
     )
-    assert plan.can_execute is False
+    assert plan.can_execute is True
     assert any(
-        check.code == "input.bit_depth" and check.status == "failed" for check in plan.checks
+        check.code == "input.bit_depth" and check.status == "passed" for check in plan.checks
     )
 
 

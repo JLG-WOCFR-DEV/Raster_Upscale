@@ -8,8 +8,8 @@ réinterpréter les preuves historiques Windows/RTX ni fermer les gates scientif
 
 **Reprise actualisée le 6 septembre 2026 pour Cursor / Grok 4.6 :** commencer par
 [le handoff](../HANDOFF_GROK.md), puis [la séquence R0–R7](#7-reprise-active--cursor--grok-46).
-AE0–AE4 sont acquis ; AE9.4.3 et AE9.4.4 (R1) sont validés localement et encore non
-committés avec le worktree. La prochaine tâche est R2, pas une GUI 16 bits.
+AE0–AE4 sont acquis ; AE9.4.3, AE9.4.4 (R1) et AE9.4.5 (R2) sont dans ce worktree.
+La prochaine tâche est R3 (parcours macOS 16 bits), pas un moteur neural HP.
 Les paragraphes datés ci-dessous sont un historique : leur liste de restes à faire décrit
 la date du paragraphe, pas nécessairement l'état actuel. Ne pas refaire un lot livré depuis.
 
@@ -400,6 +400,13 @@ commerciale et les recommandations restent bloquées par leurs vraies preuves ma
   est conservé ; `precision.path` s'y ajoute. Pas de GUI, de moteur nouveau ni de dépendance.
   **AE9 reste ouvert :** le premier run Lanczos native16 (R2) n'est pas activé.
 
+- **AE9.4.5 / R2 le 6 septembre 2026 :** premier run Lanczos native16. Master PNG/TIFF uint16
+  relu nativement, `run.json` v7 avec `pixel_precision`, livraisons PNG/TIFF 16 bits en
+  schéma v2. JPEG/WebP 16 bits, workers uint16, batch 16 bits et GUI restent refusés.
+  `prepare_input` 8 bits refuse toujours le 16 bits. Le dtype neuronal reste distinct de
+  la profondeur pixel. Voir [precision-contract.md](precision-contract.md).
+  **AE9 reste ouvert :** pas de formulaire 16 bits, pas de moteur neural HP.
+
 - Exposer progressivement les capacités CLI existantes : largeur/hauteur, côté long, MP,
   taille physique/PPI, réparation 1×, qualité et politique de conflit.
 - Ajouter nommage par jetons, presets de destination et plusieurs livrables depuis un master.
@@ -465,7 +472,7 @@ commerciale et les recommandations restent bloquées par leurs vraies preuves ma
 
 ### Ordre recommandé et limite du prochain lot
 
-**Prochaine tâche : R2 uniquement.** R0 et R1 sont faits dans ce worktree. Ne pas enchaîner
+**Prochaine tâche : R3 uniquement.** R0–R2 sont faits dans ce worktree. Ne pas enchaîner
 toute la roadmap dans une modification massive. Les numéros AE9.4.5 et suivants ci-dessous sont des
 lots proposés, pas des travaux déjà commencés. Un jalon n'est terminé qu'avec ses preuves.
 
@@ -542,6 +549,8 @@ de lancer plusieurs agents, téléchargements ou inférences simultanées.
 - **Sortie :** run puis export PNG/TIFF inspectables, reprise et rétrocompatibilité 8 bits
   passantes ; gate complet, build et test du helper signé. Le succès technique ne qualifie
   toujours pas une amélioration de qualité IA ou un moteur neural haute précision.
+  **Fait le 6 septembre 2026 :** Lanczos native16 exécute un run v7, master PNG/TIFF uint16
+  relu nativement, livraisons lossless v2, refus JPEG/WebP et workers. La GUI reste 8 bits.
 
 ### R3 — Intégrer à l'application, sans tromper sur l'aperçu
 

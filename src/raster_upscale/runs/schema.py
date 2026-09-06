@@ -15,6 +15,7 @@ from pydantic import (
 )
 
 from raster_upscale.contracts.migrations import DocumentKind, migrate_evidence_document
+from raster_upscale.contracts.precision import PixelPrecisionRecord
 from raster_upscale.measurement import (
     AcceleratorMemoryMetricRecord,
     HardwareReceiptRecord,
@@ -107,13 +108,14 @@ class ErrorRecord(StrictModel):
 
 
 class RunRecord(StrictModel):
-    schema_version: Literal[6] = 6
+    schema_version: Literal[7] = 7
     document_type: Literal["run"] = "run"
     run_id: str
     created_at: datetime
     completed_at: datetime | None = None
     status: RunStatus
     precision_status: Literal["verified", "unverified"] = "unverified"
+    pixel_precision: PixelPrecisionRecord | None = None
     reproducibility_status: Literal["qualified", "unqualified"] = "unqualified"
     provenance: ReproducibilityRecord = Field(
         default_factory=lambda: unqualified_reproducibility(

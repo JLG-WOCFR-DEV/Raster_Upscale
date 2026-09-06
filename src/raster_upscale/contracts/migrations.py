@@ -17,7 +17,7 @@ class DocumentKind(StrEnum):
 
 
 CURRENT_EVIDENCE_SCHEMA_VERSIONS = {
-    DocumentKind.RUN: 6,
+    DocumentKind.RUN: 7,
     DocumentKind.BENCHMARK_SESSION: 6,
     DocumentKind.EVIDENCE_BUNDLE: 3,
 }
@@ -71,6 +71,10 @@ def migrate_evidence_document(value: Any, *, kind: DocumentKind) -> Any:
         if version == 5 and kind in {DocumentKind.RUN, DocumentKind.BENCHMARK_SESSION}:
             payload = _migrate_v5_to_v6(payload, kind=kind)
             version = 6
+            continue
+        if version == 6 and kind is DocumentKind.RUN:
+            payload = _migrate_v6_to_v7(payload)
+            version = 7
             continue
         raise SchemaMigrationError(
             f"no migration from {kind.value} schema_version {version}"
@@ -185,6 +189,19 @@ def _migrate_v5_to_v6(
         memory = dict(raw_memory) if isinstance(raw_memory, dict) else {}
         memory["accelerator_metrics"] = {}
         migrated["memory"] = memory
+    return migrated
+
+
+def _migrate_v6_to_v7(payload: dict[str, Any]) -> dict[str, Any]:
+    from raster_upscale.contracts.precision import legacy_eight_bit_pixel_precision
+
+    migrated = dict(payload)
+    migrated["schema_version"] = 7
+    request = migrated.get("request")
+    model_id = ""
+    if isinstance(request, dict):
+        model_id = str(request.get("model_id") or "")
+    migrated.setdefault("pixel_precision", legacy_eight_bit_pixel_precision(model_id))
     return migrated
 
 

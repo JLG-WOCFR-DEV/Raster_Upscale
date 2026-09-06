@@ -11,7 +11,7 @@ from raster_upscale.color.compare import compare_color_engine_roundtrips
 from raster_upscale.color.roundtrip import build_color_engine_roundtrip
 from raster_upscale.color.schema import ColorEngineRoundtrip, ColorEngineRoundtripComparison
 from raster_upscale.image.io import inspect_image, prepare_input
-from raster_upscale.runs.orchestrator import RunExecutionError, RunOrchestrator
+from raster_upscale.runs.orchestrator import RunOrchestrator
 
 
 def _lanczos_roundtrip(
@@ -101,7 +101,7 @@ def test_lanczos_adobe_rgb_scale2_preserves_interiors(tmp_path: Path) -> None:
     assert report.interior_delta_e_2000_max == 0
 
 
-def test_prepare_input_and_lanczos_run_refuse_sixteen_bit_sources(tmp_path: Path) -> None:
+def test_prepare_input_still_refuses_sixteen_bit_sources(tmp_path: Path) -> None:
     chart = write_color_chart(tmp_path / "sixteen.png", profile_name="srgb", bit_depth=16)
     with pytest.raises(ValueError, match="16-bit source pixels are not accepted"):
         prepare_input(chart.path, tmp_path / "normalized.png")
@@ -109,8 +109,6 @@ def test_prepare_input_and_lanczos_run_refuse_sixteen_bit_sources(tmp_path: Path
     Image.new("I;16", (4, 3), 32768).save(gray)
     with pytest.raises(ValueError, match="16-bit source pixels are not accepted"):
         prepare_input(gray, tmp_path / "gray-normalized.png")
-    with pytest.raises(RunExecutionError, match="16-bit source pixels are not accepted"):
-        _lanczos_roundtrip(tmp_path / "srgb16", profile_name="srgb", bit_depth=16, scale=2)
 
 
 def test_lanczos_scale1_patch_interiors_are_stable(tmp_path: Path) -> None:

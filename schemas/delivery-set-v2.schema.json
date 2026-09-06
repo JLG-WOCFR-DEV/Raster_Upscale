@@ -1,0 +1,1366 @@
+{
+  "$defs": {
+    "BatchGeometryRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "height": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Height"
+        },
+        "long_edge": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Long Edge"
+        },
+        "megapixels": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Megapixels"
+        },
+        "mode": {
+          "$ref": "#/$defs/GeometryMode"
+        },
+        "physical_height": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Physical Height"
+        },
+        "physical_unit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PhysicalUnit"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "physical_width": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Physical Width"
+        },
+        "ppi": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ppi"
+        },
+        "rounding": {
+          "const": "nearest-ties-to-even",
+          "default": "nearest-ties-to-even",
+          "title": "Rounding",
+          "type": "string"
+        },
+        "scale": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Scale"
+        },
+        "width": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Width"
+        }
+      },
+      "required": [
+        "mode"
+      ],
+      "title": "BatchGeometryRequest",
+      "type": "object"
+    },
+    "DeliveryArtifact": {
+      "additionalProperties": false,
+      "properties": {
+        "alpha_policy": {
+          "enum": [
+            "preserve",
+            "reject"
+          ],
+          "title": "Alpha Policy",
+          "type": "string"
+        },
+        "bit_depth": {
+          "anyOf": [
+            {
+              "enum": [
+                8,
+                16
+              ],
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bit Depth"
+        },
+        "color_transform": {
+          "const": "none",
+          "default": "none",
+          "title": "Color Transform",
+          "type": "string"
+        },
+        "encoding_parameters": {
+          "additionalProperties": true,
+          "title": "Encoding Parameters",
+          "type": "object"
+        },
+        "exif_policy": {
+          "enum": [
+            "strip",
+            "legacy-unverified"
+          ],
+          "title": "Exif Policy",
+          "type": "string"
+        },
+        "exif_present": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Exif Present"
+        },
+        "format": {
+          "$ref": "#/$defs/DeliveryFormat"
+        },
+        "gps_policy": {
+          "enum": [
+            "strip",
+            "legacy-unverified"
+          ],
+          "title": "Gps Policy",
+          "type": "string"
+        },
+        "has_alpha": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Has Alpha"
+        },
+        "height": {
+          "minimum": 1,
+          "title": "Height",
+          "type": "integer"
+        },
+        "icc_profile_policy": {
+          "const": "preserve",
+          "default": "preserve",
+          "title": "Icc Profile Policy",
+          "type": "string"
+        },
+        "media_type": {
+          "enum": [
+            "image/png",
+            "image/jpeg",
+            "image/webp",
+            "image/tiff"
+          ],
+          "title": "Media Type",
+          "type": "string"
+        },
+        "metadata_detail_status": {
+          "enum": [
+            "complete",
+            "legacy-unverified"
+          ],
+          "title": "Metadata Detail Status",
+          "type": "string"
+        },
+        "metadata_policy": {
+          "enum": [
+            "safe",
+            "copy-legacy"
+          ],
+          "title": "Metadata Policy",
+          "type": "string"
+        },
+        "mode": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mode"
+        },
+        "orientation_policy": {
+          "enum": [
+            "require-normalized-strip-tag",
+            "legacy-unverified"
+          ],
+          "title": "Orientation Policy",
+          "type": "string"
+        },
+        "output_gain_map": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GainMapObservation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "output_gps_present": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Output Gps Present"
+        },
+        "output_icc_profile_bytes": {
+          "minimum": 0,
+          "title": "Output Icc Profile Bytes",
+          "type": "integer"
+        },
+        "output_icc_profile_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Output Icc Profile Sha256"
+        },
+        "output_orientation": {
+          "anyOf": [
+            {
+              "maximum": 8,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Output Orientation"
+        },
+        "output_resolution_ppi": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Output Resolution Ppi"
+        },
+        "output_thumbnail_present": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Output Thumbnail Present"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "quality": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Quality"
+        },
+        "requested_resolution_ppi": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Requested Resolution Ppi"
+        },
+        "resolution_policy": {
+          "enum": [
+            "set-requested-only",
+            "legacy-unverified"
+          ],
+          "title": "Resolution Policy",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "source_bit_depth": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Bit Depth"
+        },
+        "source_exif_present": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Exif Present"
+        },
+        "source_gain_map": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GainMapObservation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "source_gps_present": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Gps Present"
+        },
+        "source_icc_profile_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Icc Profile Sha256"
+        },
+        "source_orientation": {
+          "anyOf": [
+            {
+              "maximum": 8,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Orientation"
+        },
+        "source_thumbnail_present": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Thumbnail Present"
+        },
+        "thumbnail_policy": {
+          "enum": [
+            "strip",
+            "legacy-unverified"
+          ],
+          "title": "Thumbnail Policy",
+          "type": "string"
+        },
+        "transformations": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Transformations",
+          "type": "array"
+        },
+        "verification_status": {
+          "default": "verified",
+          "enum": [
+            "verified",
+            "legacy-partial",
+            "legacy-unverified"
+          ],
+          "title": "Verification Status",
+          "type": "string"
+        },
+        "width": {
+          "minimum": 1,
+          "title": "Width",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "format",
+        "media_type",
+        "width",
+        "height",
+        "output_icc_profile_bytes",
+        "metadata_policy",
+        "exif_present",
+        "orientation_policy",
+        "exif_policy",
+        "gps_policy",
+        "thumbnail_policy",
+        "resolution_policy",
+        "metadata_detail_status",
+        "alpha_policy"
+      ],
+      "title": "DeliveryArtifact",
+      "type": "object"
+    },
+    "DeliveryFormat": {
+      "enum": [
+        "png",
+        "jpeg",
+        "webp",
+        "tiff"
+      ],
+      "title": "DeliveryFormat",
+      "type": "string"
+    },
+    "DeliveryIntent": {
+      "additionalProperties": false,
+      "properties": {
+        "disk_floor_bytes": {
+          "exclusiveMinimum": 0,
+          "title": "Disk Floor Bytes",
+          "type": "integer"
+        },
+        "inference": {
+          "const": "none",
+          "default": "none",
+          "title": "Inference",
+          "type": "string"
+        },
+        "master": {
+          "$ref": "#/$defs/MasterIdentity"
+        },
+        "pillow_version": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Pillow Version",
+          "type": "string"
+        },
+        "pixel_memory_floor_bytes": {
+          "exclusiveMinimum": 0,
+          "title": "Pixel Memory Floor Bytes",
+          "type": "integer"
+        },
+        "request": {
+          "$ref": "#/$defs/DeliverySetRequest"
+        },
+        "resampler": {
+          "default": "pillow-lanczos-no-reducing-gap-v1",
+          "enum": [
+            "pillow-lanczos-no-reducing-gap-v1",
+            "native16-planar-lanczos-v1"
+          ],
+          "title": "Resampler",
+          "type": "string"
+        },
+        "targets": {
+          "items": {
+            "$ref": "#/$defs/PlannedDelivery"
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "title": "Targets",
+          "type": "array"
+        }
+      },
+      "required": [
+        "request",
+        "master",
+        "targets",
+        "pixel_memory_floor_bytes",
+        "disk_floor_bytes",
+        "pillow_version"
+      ],
+      "title": "DeliveryIntent",
+      "type": "object"
+    },
+    "DeliveryItem": {
+      "additionalProperties": false,
+      "properties": {
+        "delivery": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DeliveryArtifact"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "error": {
+          "anyOf": [
+            {
+              "maxLength": 2048,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        },
+        "id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "status": {
+          "default": "pending",
+          "enum": [
+            "pending",
+            "succeeded",
+            "failed",
+            "cancelled"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "DeliveryItem",
+      "type": "object"
+    },
+    "DeliveryPlan": {
+      "additionalProperties": false,
+      "properties": {
+        "document_type": {
+          "const": "delivery-set-plan",
+          "default": "delivery-set-plan",
+          "title": "Document Type",
+          "type": "string"
+        },
+        "intent": {
+          "$ref": "#/$defs/DeliveryIntent"
+        },
+        "plan_hash": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Plan Hash",
+          "type": "string"
+        },
+        "schema_version": {
+          "default": 1,
+          "enum": [
+            1,
+            2
+          ],
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "plan_hash",
+        "intent"
+      ],
+      "title": "DeliveryPlan",
+      "type": "object"
+    },
+    "DeliverySetRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "conflict_policy": {
+          "default": "rename",
+          "enum": [
+            "fail",
+            "rename"
+          ],
+          "title": "Conflict Policy",
+          "type": "string"
+        },
+        "document_type": {
+          "const": "delivery-set-request",
+          "default": "delivery-set-request",
+          "title": "Document Type",
+          "type": "string"
+        },
+        "output_directory": {
+          "maxLength": 4096,
+          "minLength": 1,
+          "title": "Output Directory",
+          "type": "string"
+        },
+        "schema_version": {
+          "default": 1,
+          "enum": [
+            1,
+            2
+          ],
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "source_run": {
+          "maxLength": 4096,
+          "minLength": 1,
+          "title": "Source Run",
+          "type": "string"
+        },
+        "targets": {
+          "items": {
+            "$ref": "#/$defs/DeliveryTarget"
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "title": "Targets",
+          "type": "array"
+        }
+      },
+      "required": [
+        "source_run",
+        "output_directory",
+        "targets"
+      ],
+      "title": "DeliverySetRequest",
+      "type": "object"
+    },
+    "DeliverySpec": {
+      "additionalProperties": false,
+      "properties": {
+        "alpha_policy": {
+          "default": "preserve",
+          "enum": [
+            "preserve",
+            "reject"
+          ],
+          "title": "Alpha Policy",
+          "type": "string"
+        },
+        "bit_depth": {
+          "default": 8,
+          "enum": [
+            8,
+            16
+          ],
+          "title": "Bit Depth",
+          "type": "integer"
+        },
+        "color_transform": {
+          "const": "none",
+          "default": "none",
+          "title": "Color Transform",
+          "type": "string"
+        },
+        "encoding_parameters": {
+          "additionalProperties": true,
+          "title": "Encoding Parameters",
+          "type": "object"
+        },
+        "exif_policy": {
+          "default": "strip",
+          "enum": [
+            "strip",
+            "legacy-unverified"
+          ],
+          "title": "Exif Policy",
+          "type": "string"
+        },
+        "extension": {
+          "default": ".png",
+          "enum": [
+            ".png",
+            ".jpg",
+            ".webp",
+            ".tif"
+          ],
+          "title": "Extension",
+          "type": "string"
+        },
+        "format": {
+          "$ref": "#/$defs/DeliveryFormat",
+          "default": "png"
+        },
+        "gain_map_policy": {
+          "default": "strip",
+          "enum": [
+            "strip",
+            "legacy-unverified"
+          ],
+          "title": "Gain Map Policy",
+          "type": "string"
+        },
+        "gps_policy": {
+          "default": "strip",
+          "enum": [
+            "strip",
+            "legacy-unverified"
+          ],
+          "title": "Gps Policy",
+          "type": "string"
+        },
+        "icc_profile_policy": {
+          "const": "preserve",
+          "default": "preserve",
+          "title": "Icc Profile Policy",
+          "type": "string"
+        },
+        "media_type": {
+          "default": "image/png",
+          "enum": [
+            "image/png",
+            "image/jpeg",
+            "image/webp",
+            "image/tiff"
+          ],
+          "title": "Media Type",
+          "type": "string"
+        },
+        "metadata_policy": {
+          "default": "safe",
+          "enum": [
+            "safe",
+            "copy-legacy"
+          ],
+          "title": "Metadata Policy",
+          "type": "string"
+        },
+        "orientation_policy": {
+          "default": "require-normalized-strip-tag",
+          "enum": [
+            "require-normalized-strip-tag",
+            "legacy-unverified"
+          ],
+          "title": "Orientation Policy",
+          "type": "string"
+        },
+        "quality": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Quality"
+        },
+        "resolution_policy": {
+          "default": "set-requested-only",
+          "enum": [
+            "set-requested-only",
+            "legacy-unverified"
+          ],
+          "title": "Resolution Policy",
+          "type": "string"
+        },
+        "thumbnail_policy": {
+          "default": "strip",
+          "enum": [
+            "strip",
+            "legacy-unverified"
+          ],
+          "title": "Thumbnail Policy",
+          "type": "string"
+        }
+      },
+      "title": "DeliverySpec",
+      "type": "object"
+    },
+    "DeliveryTarget": {
+      "additionalProperties": false,
+      "properties": {
+        "bit_depth": {
+          "default": 8,
+          "enum": [
+            8,
+            16
+          ],
+          "title": "Bit Depth",
+          "type": "integer"
+        },
+        "format": {
+          "$ref": "#/$defs/DeliveryFormat"
+        },
+        "geometry": {
+          "$ref": "#/$defs/BatchGeometryRequest"
+        },
+        "id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name_template": {
+          "default": "{name}-{width}x{height}",
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name Template",
+          "type": "string"
+        },
+        "quality": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Quality"
+        }
+      },
+      "required": [
+        "id",
+        "format"
+      ],
+      "title": "DeliveryTarget",
+      "type": "object"
+    },
+    "GainMapMarker": {
+      "enum": [
+        "iso-21496-1",
+        "adobe-hdrgm",
+        "mpf-secondary-image"
+      ],
+      "title": "GainMapMarker",
+      "type": "string"
+    },
+    "GainMapObservation": {
+      "additionalProperties": false,
+      "properties": {
+        "markers": {
+          "items": {
+            "$ref": "#/$defs/GainMapMarker"
+          },
+          "title": "Markers",
+          "type": "array"
+        },
+        "policy": {
+          "const": "strip",
+          "default": "strip",
+          "title": "Policy",
+          "type": "string"
+        },
+        "present": {
+          "title": "Present",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "present"
+      ],
+      "title": "GainMapObservation",
+      "type": "object"
+    },
+    "GeometryMode": {
+      "enum": [
+        "scale",
+        "dimensions",
+        "long-edge",
+        "megapixels",
+        "physical",
+        "restore-1x"
+      ],
+      "title": "GeometryMode",
+      "type": "string"
+    },
+    "MasterIdentity": {
+      "additionalProperties": false,
+      "properties": {
+        "bit_depth": {
+          "default": 8,
+          "enum": [
+            8,
+            16
+          ],
+          "title": "Bit Depth",
+          "type": "integer"
+        },
+        "bytes": {
+          "exclusiveMinimum": 0,
+          "title": "Bytes",
+          "type": "integer"
+        },
+        "has_alpha": {
+          "title": "Has Alpha",
+          "type": "boolean"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "integer"
+        },
+        "icc_profile_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Icc Profile Sha256"
+        },
+        "mode": {
+          "enum": [
+            "L",
+            "LA",
+            "RGB",
+            "RGBA"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "path": {
+          "maxLength": 4096,
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "run_id": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "run_path": {
+          "maxLength": 4096,
+          "minLength": 1,
+          "title": "Run Path",
+          "type": "string"
+        },
+        "run_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Run Sha256",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "source_name": {
+          "maxLength": 255,
+          "minLength": 1,
+          "title": "Source Name",
+          "type": "string"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "run_path",
+        "run_sha256",
+        "run_id",
+        "path",
+        "sha256",
+        "source_name",
+        "width",
+        "height",
+        "mode",
+        "has_alpha",
+        "bytes"
+      ],
+      "title": "MasterIdentity",
+      "type": "object"
+    },
+    "PhysicalUnit": {
+      "enum": [
+        "in",
+        "cm",
+        "mm"
+      ],
+      "title": "PhysicalUnit",
+      "type": "string"
+    },
+    "PlannedDelivery": {
+      "additionalProperties": false,
+      "properties": {
+        "delivery_spec": {
+          "$ref": "#/$defs/DeliverySpec"
+        },
+        "destination": {
+          "maxLength": 4096,
+          "minLength": 1,
+          "title": "Destination",
+          "type": "string"
+        },
+        "geometry": {
+          "$ref": "#/$defs/ResolvedBatchGeometry"
+        },
+        "id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "transform": {
+          "enum": [
+            "unchanged-pixels",
+            "lanczos-resample"
+          ],
+          "title": "Transform",
+          "type": "string"
+        },
+        "warnings": {
+          "items": {
+            "enum": [
+              "larger-than-master",
+              "aspect-ratio-changed"
+            ],
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "destination",
+        "geometry",
+        "delivery_spec",
+        "transform"
+      ],
+      "title": "PlannedDelivery",
+      "type": "object"
+    },
+    "ResolvedBatchGeometry": {
+      "additionalProperties": false,
+      "properties": {
+        "actual_megapixels": {
+          "exclusiveMinimum": 0,
+          "title": "Actual Megapixels",
+          "type": "number"
+        },
+        "aspect_ratio_changed": {
+          "title": "Aspect Ratio Changed",
+          "type": "boolean"
+        },
+        "effective_scale_x": {
+          "exclusiveMinimum": 0,
+          "title": "Effective Scale X",
+          "type": "number"
+        },
+        "effective_scale_y": {
+          "exclusiveMinimum": 0,
+          "title": "Effective Scale Y",
+          "type": "number"
+        },
+        "mode": {
+          "$ref": "#/$defs/GeometryMode"
+        },
+        "physical_output": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Physical Output"
+        },
+        "requested": {
+          "additionalProperties": true,
+          "title": "Requested",
+          "type": "object"
+        },
+        "sizing_rule": {
+          "title": "Sizing Rule",
+          "type": "string"
+        },
+        "source_aspect_ratio": {
+          "exclusiveMinimum": 0,
+          "title": "Source Aspect Ratio",
+          "type": "number"
+        },
+        "source_height": {
+          "minimum": 1,
+          "title": "Source Height",
+          "type": "integer"
+        },
+        "source_width": {
+          "minimum": 1,
+          "title": "Source Width",
+          "type": "integer"
+        },
+        "target_aspect_ratio": {
+          "exclusiveMinimum": 0,
+          "title": "Target Aspect Ratio",
+          "type": "number"
+        },
+        "target_height": {
+          "minimum": 1,
+          "title": "Target Height",
+          "type": "integer"
+        },
+        "target_width": {
+          "minimum": 1,
+          "title": "Target Width",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "mode",
+        "source_width",
+        "source_height",
+        "target_width",
+        "target_height",
+        "effective_scale_x",
+        "effective_scale_y",
+        "source_aspect_ratio",
+        "target_aspect_ratio",
+        "aspect_ratio_changed",
+        "requested",
+        "sizing_rule",
+        "actual_megapixels"
+      ],
+      "title": "ResolvedBatchGeometry",
+      "type": "object"
+    }
+  },
+  "$id": "https://raster-upscale.local/schemas/delivery-set-v2.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "completed_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Completed At"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "document_type": {
+      "const": "delivery-set",
+      "default": "delivery-set",
+      "title": "Document Type",
+      "type": "string"
+    },
+    "error": {
+      "anyOf": [
+        {
+          "maxLength": 2048,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Error"
+    },
+    "items": {
+      "items": {
+        "$ref": "#/$defs/DeliveryItem"
+      },
+      "maxItems": 8,
+      "minItems": 1,
+      "title": "Items",
+      "type": "array"
+    },
+    "master_snapshot": {
+      "const": "artifacts/master.png",
+      "default": "artifacts/master.png",
+      "title": "Master Snapshot",
+      "type": "string"
+    },
+    "plan": {
+      "$ref": "#/$defs/DeliveryPlan"
+    },
+    "run_snapshot": {
+      "const": "artifacts/source-run.json",
+      "default": "artifacts/source-run.json",
+      "title": "Run Snapshot",
+      "type": "string"
+    },
+    "schema_version": {
+      "default": 1,
+      "enum": [
+        1,
+        2
+      ],
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "set_id": {
+      "pattern": "^delivery-[0-9a-f]{32}$",
+      "title": "Set Id",
+      "type": "string"
+    },
+    "snapshot_status": {
+      "default": "pending",
+      "enum": [
+        "pending",
+        "verified",
+        "failed"
+      ],
+      "title": "Snapshot Status",
+      "type": "string"
+    },
+    "status": {
+      "default": "running",
+      "enum": [
+        "running",
+        "succeeded",
+        "partial",
+        "failed",
+        "cancelled"
+      ],
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "set_id",
+    "created_at",
+    "plan",
+    "items"
+  ],
+  "title": "DeliverySetRecord",
+  "type": "object"
+}

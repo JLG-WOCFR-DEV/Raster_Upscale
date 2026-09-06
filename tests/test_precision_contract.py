@@ -175,7 +175,7 @@ def test_native16_jpeg_and_webp_are_refused() -> None:
     assert "JPEG/WebP" in joined or "jpeg" in joined
 
 
-def test_lanczos_native16_is_contracted_but_not_executable() -> None:
+def test_lanczos_native16_is_admitted_and_executable() -> None:
     admission = admit_precision(
         PrecisionRequest(
             engine_id="lanczos",
@@ -185,7 +185,7 @@ def test_lanczos_native16_is_contracted_but_not_executable() -> None:
         )
     )
     assert admission.admitted is True
-    assert admission.execution_readiness is ExecutionReadiness.CONTRACT_ONLY
+    assert admission.execution_readiness is ExecutionReadiness.ACTIVE
     assert admission.layers is not None
     assert admission.layers.compute_kind is ComputeKind.FLOAT32_PLANAR_LANCZOS
     assert admission.layers.delivery_lane is DeliveryLane.NATIVE16_LOSSLESS
@@ -248,6 +248,34 @@ def test_run_schema_rejects_smuggled_native16_pixel_fields() -> None:
         RunRecord.model_validate(current)
     with pytest.raises(ValueError, match="native16 pixel field"):
         historical_run_pixel_encoding(current)
+
+
+def test_native16_lanczos_preflight_can_execute_without_creating_output(tmp_path: Path) -> None:
+    source = _sixteen_bit_png(tmp_path / "source.png")
+    output_root = tmp_path / "runs"
+    plan = build_run_plan(
+        model_id="lanczos",
+        source_path=source,
+        output_root=output_root,
+        scale=2.0,
+        target_width=None,
+        target_height=None,
+        device="cpu",
+        dtype="uint8",
+        seed=0,
+        parameters={},
+        model_path=None,
+        reference_path=None,
+    )
+    assert plan.can_execute is True
+    assert any(
+        check.code == "input.bit_depth" and check.status == "passed" for check in plan.checks
+    )
+    assert any(
+        check.code == "precision.path" and check.status == "passed" for check in plan.checks
+    )
+    assert not output_root.exists()
+    assert source.read_bytes() == (tmp_path / "source.png").read_bytes()
 
 
 def test_production_preflight_still_executes_eight_bit_lanczos(tmp_path: Path) -> None:

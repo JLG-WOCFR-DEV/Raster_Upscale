@@ -565,12 +565,18 @@ def test_jpeg_preflight_rejects_alpha_and_unverified_bit_depth(tmp_path: Path) -
 
     with pytest.raises(ValueError, match="rejects alpha"):
         _batch_plan(tmp_path, delivery_spec=jpeg)
-    with pytest.raises(ValueError, match="16-bit delivery remains gated by S5"):
+    with pytest.raises(ValueError, match="refuses JPEG/WebP"):
         resolve_delivery_spec(
-            output_format=DeliveryFormat.PNG,
+            output_format=DeliveryFormat.JPEG,
             quality=None,
             bit_depth=16,
         )
+    lossless = resolve_delivery_spec(
+        output_format=DeliveryFormat.PNG,
+        quality=None,
+        bit_depth=16,
+    )
+    assert lossless.bit_depth == 16
 
 
 def test_user_batch_v1_migrates_without_claiming_delivery_verification(

@@ -8,7 +8,6 @@ from pydantic import BaseModel
 
 from raster_upscale.audition.schema import AuditionResult, AuditionRoiPlan
 from raster_upscale.backends.schema import BackendCatalog, BackendProbeReport
-from raster_upscale.batch.schema import BatchRecord
 from raster_upscale.benchmark.import_session import (
     CommercialChallengeDocument,
     CommercialImportReceipt,
@@ -67,7 +66,7 @@ def exported_json_schemas() -> dict[str, dict[str, Any]]:
         "audition-roi-result-v1.schema.json": AuditionResult,
         "backend-catalog-v1.schema.json": BackendCatalog,
         "backend-probe-report-v1.schema.json": BackendProbeReport,
-        "run-record-v6.schema.json": RunRecord,
+        "run-record-v7.schema.json": RunRecord,
         "benchmark-session-v6.schema.json": BenchmarkSessionRecord,
         "commercial-challenge-v2.schema.json": CommercialChallengeDocument,
         "commercial-import-v1.schema.json": CommercialImportReceipt,
@@ -97,10 +96,11 @@ def exported_json_schemas() -> dict[str, dict[str, Any]]:
         "image-io-benchmark-v1.schema.json": ImageIoBenchmarkRecord,
         "rtx-transfer-pack-v1.schema.json": TransferManifestRecord,
         "mac-transfer-verification-v1.schema.json": MacTransferVerificationRecord,
-        "user-batch-v6.schema.json": BatchRecord,
-        "delivery-set-request-v1.schema.json": DeliverySetRequest,
-        "delivery-set-plan-v1.schema.json": DeliveryPlan,
-        "delivery-set-v1.schema.json": DeliverySetRecord,
+        # user-batch-v6 stays frozen: DeliverySpec is shared with native16 deliveries, but
+        # batch execution remains 8-bit. Do not regenerate this file from BatchRecord.
+        "delivery-set-request-v2.schema.json": DeliverySetRequest,
+        "delivery-set-plan-v2.schema.json": DeliveryPlan,
+        "delivery-set-v2.schema.json": DeliverySetRecord,
         "degradation-distribution-spec-v1.schema.json": DegradationDistributionSpec,
         "upscale-recipe-v1.schema.json": UpscaleRecipe,
         "precision-admission-v1.schema.json": PrecisionAdmission,

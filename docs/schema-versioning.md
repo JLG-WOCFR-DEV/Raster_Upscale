@@ -4,7 +4,7 @@ Les preuves canoniques ont chacune leur propre contrat :
 
 | Document | Discriminant | Schéma exporté |
 | --- | --- | --- |
-| `run.json` | `document_type: run` | `schemas/run-record-v6.schema.json` |
+| `run.json` | `document_type: run` | `schemas/run-record-v7.schema.json` |
 | `session.json` | `document_type: benchmark-session` | `schemas/benchmark-session-v6.schema.json` |
 | `evidence-manifest.json` | `document_type: evidence-bundle` | `schemas/evidence-bundle-v3.schema.json` |
 | manifeste modèle | — | `schemas/model-manifest-v2.schema.json` |
@@ -104,6 +104,15 @@ qualification`, et un dictionnaire de métriques accélérateur vide. Le champ h
 `gpu_peak_memory_mb` reste lisible ; il ne représente pas la VRAM totale.
 Les scopes, hashes intrinsèques, exigences backend et limites de preuve sont détaillés dans
 [hardware-receipt-v1.md](hardware-receipt-v1.md).
+
+La migration des runs v6 → v7 ajoute `pixel_precision` (chemin, couches et
+`identity_sha256`). Une preuve v6 est lue comme un parcours 8 bits de production ; elle ne
+devient jamais native16. Le schéma `run-record-v6.schema.json` reste figé. Les sessions de
+benchmark restent en v6.
+
+Les livraisons 8 bits restent `delivery-set-*-v1`. Le schéma v2 admet PNG/TIFF 16 bits
+lossless depuis un master native16 ; JPEG/WebP 16 bits et les conversions silencieuses
+16→8 ou 8→16 sont refusés. Le formulaire GUI continue de consommer v1.
 
 Le manifeste `comparison-workspace-v1` est un document dérivé et immuable : il référence deux à
 quatre sessions par leur SHA-256, copie les images déclarées par leurs `run.json`, enregistre leurs

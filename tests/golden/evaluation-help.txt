@@ -5,8 +5,8 @@
 │ --help          Show this message and exit. │
 └─┘
 ┌─ Commands ─┐
-│ preregister  Freeze an exploratory voting protocol locally before │
-│              collecting blind submissions. │
+│ preregister  Freeze an exploratory voting protocol locally before collecting │
+│              blind submissions. │
 │ create       Create a portable, deterministic blind A/B evaluation from │
 │              benchmark sessions. │
 │ validate     Validate evaluation schemas, candidate mappings, images, │

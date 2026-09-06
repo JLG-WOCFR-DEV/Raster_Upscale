@@ -9,8 +9,8 @@
 │                                    smoke corpus. │
 │ import-funsd                       Import FUNSD scanned forms into a lab │
 │                                    corpus (research / non-commercial). │
-│ import-xfund-fr                    Import XFUND French validation forms │
-│                                    into a lab corpus (research). │
+│ import-xfund-fr                    Import XFUND French validation forms into │
+│                                    a lab corpus (research). │
 │ generate-degradation-matrix        Generate a controlled scale × JPEG │
 │                                    degradation matrix corpus. │
 │ generate-degradation-distribution  Generate the versioned composed │

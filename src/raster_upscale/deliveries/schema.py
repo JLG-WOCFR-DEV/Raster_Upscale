@@ -16,6 +16,7 @@ from raster_upscale.batch.geometry import (
 )
 from raster_upscale.batch.naming import portable_name_key, validate_name_template
 from raster_upscale.batch.schema import DeliveryArtifact, DeliveryFormat, DeliverySpec
+from raster_upscale.image.native import MAX_NATIVE_PIXELS
 
 MAX_DELIVERY_TARGETS = 8
 MAX_DELIVERY_PIXELS = 100_000_000
@@ -37,16 +38,25 @@ class DeliveryTarget(StrictModel):
     )
     name_template: str = Field(default="{name}-{width}x{height}", min_length=1, max_length=200)
     quality: int | None = Field(default=None, ge=1, le=100, strict=True)
-    bit_depth: Literal[8] = 8
+    bit_depth: Literal[8, 16] = 8
 
     @field_validator("name_template")
     @classmethod
     def validate_template(cls, value: str) -> str:
         return validate_name_template(value)
 
+    @model_validator(mode="after")
+    def lossless_when_sixteen_bit(self) -> DeliveryTarget:
+        if self.bit_depth == 16 and self.format not in {
+            DeliveryFormat.PNG,
+            DeliveryFormat.TIFF,
+        }:
+            raise ValueError("16-bit deliveries admit PNG and TIFF only")
+        return self
+
 
 class DeliverySetRequest(StrictModel):
-    schema_version: Literal[1] = 1
+    schema_version: Literal[1, 2] = 1
     document_type: Literal["delivery-set-request"] = "delivery-set-request"
     source_run: LocalPath
     output_directory: LocalPath
@@ -58,6 +68,9 @@ class DeliverySetRequest(StrictModel):
         identities = [portable_name_key(target.id) for target in self.targets]
         if len(identities) != len(set(identities)):
             raise ValueError("delivery target ids must be distinct")
+        native16 = any(target.bit_depth == 16 for target in self.targets)
+        if native16 and self.schema_version != 2:
+            raise ValueError("16-bit deliveries require delivery-set-request schema_version 2")
         return self
 
 
@@ -71,7 +84,7 @@ class MasterIdentity(StrictModel):
     width: int = Field(gt=0)
     height: int = Field(gt=0)
     mode: Literal["L", "LA", "RGB", "RGBA"]
-    bit_depth: Literal[8] = 8
+    bit_depth: Literal[8, 16] = 8
     has_alpha: bool
     icc_profile_sha256: Digest | None = None
     bytes: int = Field(gt=0)
@@ -80,8 +93,13 @@ class MasterIdentity(StrictModel):
     def verify_pixels(self) -> MasterIdentity:
         if self.has_alpha != (self.mode in {"LA", "RGBA"}):
             raise ValueError("master alpha differs from its mode")
-        if self.width * self.height > MAX_DELIVERY_PIXELS:
-            raise ValueError("master exceeds the current 100 MP local delivery budget")
+        pixel_limit = MAX_NATIVE_PIXELS if self.bit_depth == 16 else MAX_DELIVERY_PIXELS
+        if self.width * self.height > pixel_limit:
+            raise ValueError(
+                "native16 master exceeds 16,777,216 pixels"
+                if self.bit_depth == 16
+                else "master exceeds the current 100 MP local delivery budget"
+            )
         return self
 
 
@@ -101,7 +119,10 @@ class DeliveryIntent(StrictModel):
     pixel_memory_floor_bytes: int = Field(gt=0)
     disk_floor_bytes: int = Field(gt=0)
     inference: Literal["none"] = "none"
-    resampler: Literal["pillow-lanczos-no-reducing-gap-v1"] = "pillow-lanczos-no-reducing-gap-v1"
+    resampler: Literal[
+        "pillow-lanczos-no-reducing-gap-v1",
+        "native16-planar-lanczos-v1",
+    ] = "pillow-lanczos-no-reducing-gap-v1"
     pillow_version: str = Field(min_length=1, max_length=80)
 
 
@@ -127,7 +148,7 @@ def master_transformation(intent: DeliveryIntent, target: PlannedDelivery) -> di
 
 
 class DeliveryPlan(StrictModel):
-    schema_version: Literal[1] = 1
+    schema_version: Literal[1, 2] = 1
     document_type: Literal["delivery-set-plan"] = "delivery-set-plan"
     plan_hash: Digest
     intent: DeliveryIntent
@@ -142,6 +163,15 @@ class DeliveryPlan(StrictModel):
             raise ValueError("delivery plan targets differ from its request")
         master = self.intent.master
         request = self.intent.request
+        if self.schema_version != request.schema_version:
+            raise ValueError("delivery plan schema_version differs from its request")
+        expected_resampler = (
+            "native16-planar-lanczos-v1"
+            if master.bit_depth == 16
+            else "pillow-lanczos-no-reducing-gap-v1"
+        )
+        if self.intent.resampler != expected_resampler:
+            raise ValueError("delivery resampler does not match the master bit depth")
         root = Path(request.output_directory)
         if not root.is_absolute() or request.source_run != master.run_path:
             raise ValueError("delivery plan requires canonical local paths")
@@ -157,8 +187,17 @@ class DeliveryPlan(StrictModel):
             )
             if target.geometry != geometry or target.delivery_spec != spec:
                 raise ValueError("delivery plan geometry/encoding differs from its request")
-            if geometry.target_width * geometry.target_height > MAX_DELIVERY_PIXELS:
-                raise ValueError("target exceeds the current 100 MP local delivery budget")
+            if spec.bit_depth != master.bit_depth:
+                raise ValueError(
+                    "delivery bit depth must match the verified master; silent conversion is refused"
+                )
+            pixel_limit = MAX_NATIVE_PIXELS if master.bit_depth == 16 else MAX_DELIVERY_PIXELS
+            if geometry.target_width * geometry.target_height > pixel_limit:
+                raise ValueError(
+                    "native16 target exceeds 16,777,216 pixels"
+                    if master.bit_depth == 16
+                    else "target exceeds the current 100 MP local delivery budget"
+                )
             if (master.has_alpha and spec.alpha_policy == "reject") or (
                 geometry.physical_output and spec.format is DeliveryFormat.WEBP
             ):
@@ -203,7 +242,7 @@ class DeliveryItem(StrictModel):
 
 
 class DeliverySetRecord(StrictModel):
-    schema_version: Literal[1] = 1
+    schema_version: Literal[1, 2] = 1
     document_type: Literal["delivery-set"] = "delivery-set"
     set_id: str = Field(pattern=r"^delivery-[0-9a-f]{32}$")
     created_at: AwareDatetime
@@ -229,7 +268,7 @@ class DeliverySetRecord(StrictModel):
                 or item.delivery.format != target.delivery_spec.format
                 or item.delivery.encoding_parameters != target.delivery_spec.encoding_parameters
                 or item.delivery.verification_status != "verified"
-                or item.delivery.bit_depth != 8
+                or item.delivery.bit_depth != target.delivery_spec.bit_depth
                 or item.delivery.quality != target.delivery_spec.quality
                 or item.delivery.has_alpha != self.plan.intent.master.has_alpha
                 or item.delivery.transformations[:1]

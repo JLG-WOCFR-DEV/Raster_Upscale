@@ -228,7 +228,7 @@ def capability_matrix() -> tuple[PathCapability, ...]:
             path=PrecisionPath.LANCZOS_NATIVE16,
             engine_ids=("lanczos",),
             family="deterministic-resampler",
-            execution=ExecutionReadiness.CONTRACT_ONLY,
+            execution=ExecutionReadiness.ACTIVE,
             source_encodings=(PixelEncoding.UINT16,),
             working_spaces=(
                 WorkingColorSpace.PROFILE_ENCODED,
@@ -243,9 +243,80 @@ def capability_matrix() -> tuple[PathCapability, ...]:
             alpha=("none", "unassociated", "associated-normalized"),
             max_pixels=MAX_NATIVE_PIXELS,
             max_file_bytes=NATIVE16_MAX_FILE_BYTES,
-            notes="R2 candidate. Not wired to RunOrchestrator, recipes v1 or deliveries.",
+            notes="Deterministic run path. RGB/RGBA masters only; JPEG/WebP remain refused.",
         ),
     )
+
+
+class PixelPrecisionRecord(StrictModel):
+    path: PrecisionPath
+    source_encoding: PixelEncoding
+    working_space: WorkingColorSpace
+    compute_kind: ComputeKind
+    master_encoding: MasterEncoding
+    delivery_lane: DeliveryLane
+    identity_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+    @model_validator(mode="after")
+    def verify_identity(self) -> PixelPrecisionRecord:
+        expected = precision_identity_sha256(
+            PrecisionLayers(
+                source_encoding=self.source_encoding,
+                working_space=self.working_space,
+                compute_kind=self.compute_kind,
+                master_encoding=self.master_encoding,
+                delivery_lane=self.delivery_lane,
+            )
+        )
+        if self.identity_sha256 != expected:
+            raise ValueError("pixel precision identity does not match its layers")
+        return self
+
+
+def select_run_precision_path(engine_id: str, source_bit_depth: int) -> PrecisionPath:
+    if source_bit_depth <= 8:
+        return PrecisionPath.PRODUCTION_EIGHT_BIT
+    if engine_id == "lanczos":
+        return PrecisionPath.LANCZOS_NATIVE16
+    return PrecisionPath.PRODUCTION_EIGHT_BIT
+
+
+def pixel_precision_from_admission(admission: PrecisionAdmission) -> PixelPrecisionRecord:
+    if not admission.admitted or admission.layers is None or admission.identity_sha256 is None:
+        raise ValueError("refused precision admission has no pixel-precision record")
+    return PixelPrecisionRecord(
+        path=admission.path,
+        source_encoding=admission.layers.source_encoding,
+        working_space=admission.layers.working_space,
+        compute_kind=admission.layers.compute_kind,
+        master_encoding=admission.layers.master_encoding,
+        delivery_lane=admission.layers.delivery_lane,
+        identity_sha256=admission.identity_sha256,
+    )
+
+
+def legacy_eight_bit_pixel_precision(model_id: str) -> dict[str, str]:
+    compute = (
+        ComputeKind.UINT8_PILLOW_LANCZOS
+        if model_id == "lanczos"
+        else ComputeKind.NEURAL
+    )
+    layers = PrecisionLayers(
+        source_encoding=PixelEncoding.UINT8,
+        working_space=WorkingColorSpace.PROFILE_ENCODED,
+        compute_kind=compute,
+        master_encoding=MasterEncoding.PNG_UINT8,
+        delivery_lane=DeliveryLane.EIGHT_BIT_SAFE,
+    )
+    return {
+        "path": PrecisionPath.PRODUCTION_EIGHT_BIT.value,
+        "source_encoding": layers.source_encoding.value,
+        "working_space": layers.working_space.value,
+        "compute_kind": layers.compute_kind.value,
+        "master_encoding": layers.master_encoding.value,
+        "delivery_lane": layers.delivery_lane.value,
+        "identity_sha256": precision_identity_sha256(layers),
+    }
 
 
 def precision_identity_sha256(layers: PrecisionLayers) -> str:
@@ -271,7 +342,7 @@ def execution_identity_sha256(
 def historical_run_pixel_encoding(payload: Mapping[str, Any]) -> PixelEncoding:
     """Old runs stay 8-bit pixels even when neural dtype is fp16/bf16/uint8.
 
-    Native16 claims need a new versioned field. Extra keys are already forbidden
+    Native16 claims need a versioned field. Extra keys are already forbidden
     by RunRecord; this helper also rejects smuggled pixel-encoding aliases.
     """
     request = payload.get("request")
@@ -281,6 +352,18 @@ def historical_run_pixel_encoding(payload: Mapping[str, Any]) -> PixelEncoding:
             raise ValueError(
                 f"run claims {key!r}; current run schema has no native16 pixel field"
             )
+    precision = payload.get("pixel_precision")
+    if isinstance(precision, Mapping):
+        source = str(precision.get("source_encoding") or "")
+        master = str(precision.get("master_encoding") or "")
+        if source == PixelEncoding.UINT16.value or master in {
+            MasterEncoding.PNG_UINT16.value,
+            MasterEncoding.TIFF_UINT16.value,
+        }:
+            return PixelEncoding.UINT16
+        if source == PixelEncoding.UINT8.value or master == MasterEncoding.PNG_UINT8.value:
+            return PixelEncoding.UINT8
+        raise ValueError("pixel_precision does not declare a recognised pixel encoding")
     dtype = str(request_map.get("actual_dtype") or request_map.get("dtype") or "")
     if dtype.lower() in PIXEL_DTYPE_ALIASES:
         raise ValueError("neural dtype is not a native16 pixel-encoding proof")
@@ -352,7 +435,7 @@ def _admit(request: PrecisionRequest, *, icc_profile: bytes | None) -> Precision
     )
     if capability.execution is ExecutionReadiness.CONTRACT_ONLY:
         reasons.append(
-            "lanczos-native16 is contracted for R2 but is not wired to production execution"
+            "lanczos-native16 is contracted but not yet wired to production execution"
         )
     else:
         reasons.append(f"{request.path.value} is admitted for {request.engine_id}")
@@ -381,6 +464,24 @@ def _capability_for(engine_id: str, path: PrecisionPath) -> PathCapability | Non
     for item in capability_matrix():
         if item.path is path and engine_id in item.engine_ids:
             return item
+    if path is PrecisionPath.PRODUCTION_EIGHT_BIT:
+        return PathCapability(
+            path=PrecisionPath.PRODUCTION_EIGHT_BIT,
+            engine_ids=(engine_id,),
+            family="undeclared-eight-bit",
+            execution=ExecutionReadiness.ACTIVE,
+            source_encodings=(PixelEncoding.UINT8,),
+            working_spaces=(WorkingColorSpace.PROFILE_ENCODED,),
+            compute_kind=ComputeKind.NEURAL,
+            neural_dtypes=("auto", "uint8", "fp16", "fp32", "bf16"),
+            master_encodings=(MasterEncoding.PNG_UINT8,),
+            delivery_lane=DeliveryLane.EIGHT_BIT_SAFE,
+            input_formats=("png", "jpeg", "webp", "tiff"),
+            output_formats=("png", "jpeg", "webp", "tiff"),
+            alpha=("none", "unassociated"),
+            max_pixels=100_000_000,
+            notes="Undeclared local/test engines stay on the 8-bit production path.",
+        )
     return None
 
 

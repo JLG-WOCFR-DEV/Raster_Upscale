@@ -944,7 +944,7 @@ Usage: `raster-upscale export deliveries [OPTIONS]`
 
 | Parameter | Type | Requirement | Description |
 | --- | --- | --- | --- |
-| `--request` | path | required | Local delivery-set-request-v1 JSON document. |
+| `--request` | path | required | Local delivery-set-request-v1 (8-bit) or v2 (native16) JSON document. |
 | `--dry-run` | boolean | default: `false` | Preview exact outputs without writing files. |
 | `--expected-plan-hash` | str | optional | Required to execute the previously previewed plan. |
 | `--json` | boolean | default: `false` | Emit a machine-result envelope. |

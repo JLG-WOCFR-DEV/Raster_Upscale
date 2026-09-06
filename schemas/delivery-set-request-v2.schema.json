@@ -1,0 +1,278 @@
+{
+  "$defs": {
+    "BatchGeometryRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "height": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Height"
+        },
+        "long_edge": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Long Edge"
+        },
+        "megapixels": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Megapixels"
+        },
+        "mode": {
+          "$ref": "#/$defs/GeometryMode"
+        },
+        "physical_height": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Physical Height"
+        },
+        "physical_unit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PhysicalUnit"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "physical_width": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Physical Width"
+        },
+        "ppi": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ppi"
+        },
+        "rounding": {
+          "const": "nearest-ties-to-even",
+          "default": "nearest-ties-to-even",
+          "title": "Rounding",
+          "type": "string"
+        },
+        "scale": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Scale"
+        },
+        "width": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Width"
+        }
+      },
+      "required": [
+        "mode"
+      ],
+      "title": "BatchGeometryRequest",
+      "type": "object"
+    },
+    "DeliveryFormat": {
+      "enum": [
+        "png",
+        "jpeg",
+        "webp",
+        "tiff"
+      ],
+      "title": "DeliveryFormat",
+      "type": "string"
+    },
+    "DeliveryTarget": {
+      "additionalProperties": false,
+      "properties": {
+        "bit_depth": {
+          "default": 8,
+          "enum": [
+            8,
+            16
+          ],
+          "title": "Bit Depth",
+          "type": "integer"
+        },
+        "format": {
+          "$ref": "#/$defs/DeliveryFormat"
+        },
+        "geometry": {
+          "$ref": "#/$defs/BatchGeometryRequest"
+        },
+        "id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name_template": {
+          "default": "{name}-{width}x{height}",
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name Template",
+          "type": "string"
+        },
+        "quality": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Quality"
+        }
+      },
+      "required": [
+        "id",
+        "format"
+      ],
+      "title": "DeliveryTarget",
+      "type": "object"
+    },
+    "GeometryMode": {
+      "enum": [
+        "scale",
+        "dimensions",
+        "long-edge",
+        "megapixels",
+        "physical",
+        "restore-1x"
+      ],
+      "title": "GeometryMode",
+      "type": "string"
+    },
+    "PhysicalUnit": {
+      "enum": [
+        "in",
+        "cm",
+        "mm"
+      ],
+      "title": "PhysicalUnit",
+      "type": "string"
+    }
+  },
+  "$id": "https://raster-upscale.local/schemas/delivery-set-request-v2.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "conflict_policy": {
+      "default": "rename",
+      "enum": [
+        "fail",
+        "rename"
+      ],
+      "title": "Conflict Policy",
+      "type": "string"
+    },
+    "document_type": {
+      "const": "delivery-set-request",
+      "default": "delivery-set-request",
+      "title": "Document Type",
+      "type": "string"
+    },
+    "output_directory": {
+      "maxLength": 4096,
+      "minLength": 1,
+      "title": "Output Directory",
+      "type": "string"
+    },
+    "schema_version": {
+      "default": 1,
+      "enum": [
+        1,
+        2
+      ],
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "source_run": {
+      "maxLength": 4096,
+      "minLength": 1,
+      "title": "Source Run",
+      "type": "string"
+    },
+    "targets": {
+      "items": {
+        "$ref": "#/$defs/DeliveryTarget"
+      },
+      "maxItems": 8,
+      "minItems": 1,
+      "title": "Targets",
+      "type": "array"
+    }
+  },
+  "required": [
+    "source_run",
+    "output_directory",
+    "targets"
+  ],
+  "title": "DeliverySetRequest",
+  "type": "object"
+}

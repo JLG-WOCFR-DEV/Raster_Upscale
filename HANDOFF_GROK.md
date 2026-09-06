@@ -9,9 +9,8 @@ L'ancien handoff est [archivé](docs/archive/HANDOFF_GROK_2026-08-15.md) : ses i
 
 Continuer une application **déjà utilisable sur macOS**, entièrement locale : dépôt d'image,
 réglages, traitement, comparaison et livraisons vérifiables. Ne pas reconstruire l'interface,
-le contrôleur ou le laboratoire. La prochaine valeur visible est le premier run Lanczos
-native16 (R2), puis un moteur conservateur réellement qualifié sur Apple Silicon ; Linux
-vient ensuite.
+le contrôleur ou le laboratoire. Le premier run Lanczos native16 (R2) est câblé. La prochaine
+valeur visible est R3 : un parcours macOS 16 bits compréhensible, sans tromper sur l'aperçu.
 
 Lire dans cet ordre :
 
@@ -27,7 +26,7 @@ Hiérarchie : code/tests et preuves datées pour les faits ; roadmap active pour
 roadmap Terra/Luna et documents d'août pour les contraintes scientifiques et l'histoire.
 Les préfixes AE restent stables. R0–R7 découpent la reprise, pas une seconde roadmap produit.
 Le bloc généré de STATUS vient de `docs/roadmap-state.yaml` : ne pas l'éditer à la main.
-R0 et R1 sont faits dans ce worktree ; le prochain lot est R2.
+R0, R1 et R2 sont faits dans ce worktree ; le prochain lot est R3.
 
 ## 2. État exact à la remise
 
@@ -35,10 +34,9 @@ R0 et R1 sont faits dans ce worktree ; le prochain lot est R2.
 | --- | --- |
 | Dossier local | `/Volumes/Dev/Code/ChatGPT-Upscale_Lab` |
 | Branche | `codex/macos-local-workflow` |
-| Dernier commit local | `c4f3a92` — resampling native16 en RGB ICC linéarisé |
-| GitHub au dernier fetch | aucun commit entrant ni sortant par rapport à HEAD ; à revérifier |
-| Travail non committé | AE9.4.3 (TIFF/`export native16`) plus AE9.4.4 (contrat de précision R1) et ce handoff |
-| Publication | tentative groupée commit/push rejetée avant exécution par le contrôle de sécurité ; aucun nouveau commit/push confirmé |
+| Dernier commit local | à vérifier avec `git log -1` — R1 était `bb24f73` ; R2 s'ajoute ensuite |
+| Travail non committé | R2 (run Lanczos native16, run v7, livraisons v2) jusqu'au commit demandé |
+| Publication | R1 a été poussé ; republier R2 après le gate |
 | Versions | cœur `0.5.0`, app/Tauri `0.1.0` ; divergence connue, pas à masquer |
 | Plateforme qualifiée ici | Mac arm64 de développement ; signature ad hoc, pas notarisation |
 
@@ -72,9 +70,10 @@ Les autres changements attendus touchent `png16.py`, `precision.py`, `cli_comman
   alpha associé normalisés, publication exclusive avec reçu distinct. Pas de run IA,
   d'indexation Bibliothèque, de reprise après crash ni de réglage GUI pour cette commande.
 - AE9.4.4 / R1 : contrat et matrice de précision, tests négatifs, identité d'exécution
-  distincte du dtype neuronal. Lanczos native16 est contracté, pas exécuté. Le garde 8 bits
-  global des runs/batch/livraisons est conservé.
-- Les chemins habituels `run`/batch/livraisons depuis un master restent limités à 8 bits.
+  distincte du dtype neuronal.
+- AE9.4.5 / R2 : Lanczos native16 est **exécutable**. Master PNG/TIFF uint16 relu
+  nativement. Livraisons lossless v2. Workers, batch, JPEG/WebP et GUI restent 8 bits.
+- Les chemins habituels batch/benchmark/campagne restent limités à 8 bits.
   **Ne jamais supprimer leur garde globalement pour rendre un test vert.**
 - Préserver les octets ICC n'est ni convertir vers un profil cible, ni gérer tous les profils,
   ni garantir l'affichage wide gamut. Une TRC inversée n'est pas une reconstruction de lumière
@@ -176,8 +175,8 @@ docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md, docs/precision-contract.md et STATUS.md.
 Vérifie l'état Git avant tout changement. Le dernier commit connu est c4f3a92 ;
 AE9.4.3, R1 et le handoff peuvent encore être non committés. Préserve ce travail
 et tout autre diff ; ne fais ni pull aveugle, reset, ni contournement du refus de push.
-R0 et R1 sont faits. Réalise uniquement R2 : premier run Lanczos native16 vérifié,
-master et livraisons lossless, sans activer la GUI 16 bits ni un worker IA.
+R0, R1 et R2 sont faits. Réalise uniquement R3 : parcours macOS mono-image 16 bits
+compréhensible et vérifié, sans activer un worker IA ni un moteur neural HP.
 Réutilise Native16Image / resize_native16 / codecs PNG-TIFF ; inclus
 precision_identity_sha256 dans les clés de cache. L'interface Tauri existe déjà :
 ne la reconstruis pas. Utilise Portly pour les tests/builds sur ce Mac. Aucun job

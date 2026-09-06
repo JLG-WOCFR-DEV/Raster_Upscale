@@ -6,6 +6,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 from PIL import Image
 
 from raster_upscale.batch.schema import (
@@ -14,7 +15,9 @@ from raster_upscale.batch.schema import (
     DeliverySpec,
 )
 from raster_upscale.image.gainmap import GainMapObservation, observe_jpeg_gain_map
-from raster_upscale.image.io import inspect_image, sha256_file
+from raster_upscale.image.io import ImageMetadata, inspect_image, sha256_file
+from raster_upscale.image.png16 import read_png16, write_png16
+from raster_upscale.image.tiff16 import read_tiff16, write_tiff16
 from raster_upscale.storage import publish_file_atomic
 
 _FORMAT_PROPERTIES = {
@@ -52,9 +55,33 @@ def resolve_delivery_spec(
     quality: int | None,
     bit_depth: int,
 ) -> DeliverySpec:
+    if bit_depth == 16:
+        if output_format not in {DeliveryFormat.PNG, DeliveryFormat.TIFF}:
+            raise ValueError("native16 delivery refuses JPEG/WebP")
+        if quality is not None:
+            raise ValueError(f"--quality is not applicable to {output_format.value} delivery")
+        extension, media_type, _ = _FORMAT_PROPERTIES[output_format]
+        return DeliverySpec(
+            format=output_format,
+            extension=extension,
+            media_type=media_type,
+            bit_depth=16,
+            quality=None,
+            color_transform="none",
+            icc_profile_policy="preserve",
+            metadata_policy="safe",
+            orientation_policy="require-normalized-strip-tag",
+            exif_policy="strip",
+            gps_policy="strip",
+            thumbnail_policy="strip",
+            resolution_policy="set-requested-only",
+            gain_map_policy="strip",
+            alpha_policy="preserve",
+            encoding_parameters=_encoding_parameters(output_format, None),
+        )
     if bit_depth != 8:
         raise ValueError(
-            "Only verified 8-bit delivery is available; 16-bit delivery remains gated by S5"
+            "Only verified 8-bit or native16 lossless delivery is available"
         )
     if quality is not None and not 1 <= quality <= 100:
         raise ValueError("delivery quality must be between 1 and 100")
@@ -207,6 +234,18 @@ def _encode_delivery(
         raise ValueError(
             "delivery requires pixels normalized upstream and refuses a non-neutral EXIF orientation"
         )
+    if spec.bit_depth == 16:
+        return _encode_native16_delivery(
+            canonical,
+            destination,
+            spec,
+            recorded_path=recorded_path,
+            resolution_ppi=resolution_ppi,
+            source_gain_map=source_gain_map,
+            canonical_metadata=canonical_metadata,
+        )
+    if canonical_metadata.bit_depth not in {None, 8}:
+        raise ValueError("8-bit delivery refuses a 16-bit master; silent 16-to-8 is not admitted")
     with Image.open(canonical) as source:
         source.load()
         source_icc = source.info.get("icc_profile") or b""
@@ -318,6 +357,123 @@ def _encode_delivery(
         output_icc_profile_bytes=output.icc_profile_bytes,
         requested_resolution_ppi=resolution_ppi,
         output_resolution_ppi=output_resolution_ppi,
+        metadata_policy=spec.metadata_policy,
+        exif_present=application_exif_present,
+        orientation_policy=spec.orientation_policy,
+        exif_policy=spec.exif_policy,
+        gps_policy=spec.gps_policy,
+        thumbnail_policy=spec.thumbnail_policy,
+        resolution_policy=spec.resolution_policy,
+        source_bit_depth=canonical_metadata.bit_depth,
+        source_exif_present=canonical_metadata.exif_present,
+        source_orientation=canonical_metadata.exif_orientation,
+        source_gps_present=canonical_metadata.gps_present,
+        source_thumbnail_present=canonical_metadata.thumbnail_present,
+        output_orientation=output.exif_orientation,
+        output_gps_present=output.gps_present,
+        output_thumbnail_present=output.thumbnail_present,
+        source_gain_map=source_gain_map,
+        output_gain_map=output_gain_map,
+        metadata_detail_status="complete",
+        alpha_policy=spec.alpha_policy,
+        transformations=transformations,
+        encoding_parameters=spec.encoding_parameters,
+        verification_status="verified",
+    )
+
+
+def _encode_native16_delivery(
+    canonical: Path,
+    destination: Path,
+    spec: DeliverySpec,
+    *,
+    recorded_path: Path,
+    resolution_ppi: float | None,
+    source_gain_map: GainMapObservation | None,
+    canonical_metadata: ImageMetadata,
+) -> DeliveryArtifact:
+    if resolution_ppi is not None:
+        raise ValueError("native16 delivery does not yet carry verified PPI metadata")
+    if canonical_metadata.bit_depth != 16:
+        raise ValueError("native16 delivery requires a verified 16-bit master")
+    source = read_png16(canonical)
+    if spec.format is DeliveryFormat.PNG:
+        write_png16(destination, source.pixels, icc_profile=source.icc_profile)
+        decoded = read_png16(destination)
+    else:
+        destination.unlink(missing_ok=True)
+        write_tiff16(destination, source)
+        decoded = read_tiff16(destination)
+    if (
+        not np.array_equal(decoded.pixels, source.pixels)
+        or decoded.icc_profile != source.icc_profile
+    ):
+        raise RuntimeError("native16 delivery failed native sample/ICC verification")
+    output = inspect_image(destination)
+    if output.bit_depth != 16:
+        raise RuntimeError("native16 delivery encoder did not preserve 16-bit samples")
+    output_gain_map = observe_jpeg_gain_map(destination)
+    application_exif_present = _application_exif_present(destination, spec.format)
+    if (
+        output.width != canonical_metadata.width
+        or output.height != canonical_metadata.height
+    ):
+        raise RuntimeError("delivery encoder changed canonical geometry")
+    if source.icc_profile and output.icc_profile_sha256 != canonical_metadata.icc_profile_sha256:
+        raise RuntimeError("delivery encoder did not preserve the canonical ICC profile")
+    if spec.alpha_policy == "preserve" and output.has_alpha != canonical_metadata.has_alpha:
+        raise RuntimeError("delivery encoder did not preserve the canonical alpha channel")
+    if spec.metadata_policy == "safe" and application_exif_present:
+        raise RuntimeError("safe delivery unexpectedly retained EXIF metadata")
+    if output.exif_orientation is not None:
+        raise RuntimeError("safe delivery unexpectedly retained an EXIF orientation tag")
+    if output.gps_present:
+        raise RuntimeError("safe delivery unexpectedly retained GPS metadata")
+    if output.thumbnail_present:
+        raise RuntimeError("safe delivery unexpectedly retained an embedded thumbnail")
+    transformations = [
+        {
+            "operation": "encode",
+            "parameters": {
+                "format": spec.format.value,
+                "bit_depth": spec.bit_depth,
+                "quality": spec.quality,
+                **spec.encoding_parameters,
+            },
+        },
+        {
+            "operation": "metadata",
+            "parameters": {
+                "policy": spec.metadata_policy,
+                "orientation": spec.orientation_policy,
+                "exif": spec.exif_policy,
+                "gps": spec.gps_policy,
+                "thumbnail": spec.thumbnail_policy,
+                "icc_profile": spec.icc_profile_policy,
+                "resolution": spec.resolution_policy,
+                "gain_map": spec.gain_map_policy,
+                "resolution_ppi": resolution_ppi,
+            },
+        },
+    ]
+    return DeliveryArtifact(
+        path=str(recorded_path),
+        sha256=sha256_file(destination),
+        format=spec.format,
+        media_type=spec.media_type,
+        width=output.width,
+        height=output.height,
+        mode=output.mode,
+        has_alpha=output.has_alpha,
+        bit_depth=spec.bit_depth,
+        quality=spec.quality,
+        color_transform=spec.color_transform,
+        icc_profile_policy=spec.icc_profile_policy,
+        source_icc_profile_sha256=canonical_metadata.icc_profile_sha256,
+        output_icc_profile_sha256=output.icc_profile_sha256,
+        output_icc_profile_bytes=output.icc_profile_bytes,
+        requested_resolution_ppi=resolution_ppi,
+        output_resolution_ppi=None,
         metadata_policy=spec.metadata_policy,
         exif_present=application_exif_present,
         orientation_policy=spec.orientation_policy,

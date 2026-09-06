@@ -133,7 +133,7 @@ def test_big_endian_bigtiff_cannot_silently_enter_eight_bit_execution(
     assert not destination.parent.exists()
 
 
-def test_run_preflight_rejects_rgb16_tiff_without_creating_output(tmp_path: Path) -> None:
+def test_run_preflight_admits_rgb16_tiff_for_lanczos_without_creating_output(tmp_path: Path) -> None:
     source = write_precision_tiff(tmp_path / "native.tif")
     output = tmp_path / "runs"
     plan = build_run_plan(
@@ -150,16 +150,19 @@ def test_run_preflight_rejects_rgb16_tiff_without_creating_output(tmp_path: Path
         model_path=None,
         reference_path=None,
     )
-    assert not plan.can_execute
+    assert plan.can_execute
     assert any(
-        check.code == "input.bit_depth" and check.status == "failed" for check in plan.checks
+        check.code == "input.bit_depth" and check.status == "passed" for check in plan.checks
+    )
+    assert any(
+        check.code == "precision.path" and check.status == "passed" for check in plan.checks
     )
     assert not output.exists()
 
 
 @pytest.mark.parametrize("bigtiff", [False, True])
 @pytest.mark.parametrize("channels", [3, 4])
-def test_cli_refuses_native_tiff_precision_without_inference(
+def test_cli_runs_native_tiff_precision_without_quantizing(
     tmp_path: Path,
     bigtiff: bool,
     channels: int,
@@ -182,6 +185,7 @@ def test_cli_refuses_native_tiff_precision_without_inference(
         "--dtype",
         "uint8",
         "--json",
+        "--no-report",
     ]
     sidecar = os.environ.get("RASTER_TEST_SIDECAR")
     if sidecar:
@@ -196,13 +200,18 @@ def test_cli_refuses_native_tiff_precision_without_inference(
     else:
         invocation = CliRunner().invoke(app, arguments)
         exit_code, stdout = invocation.exit_code, invocation.stdout
-    assert exit_code == 2, stdout
+    assert exit_code == 0, stdout
     payload = json.loads(stdout)
-    assert payload["status"] == "failed"
-    assert "input.bit_depth" in stdout
-    assert "16-bit source pixels are not accepted" in stdout
-    assert not output.exists()
+    assert payload["status"] == "succeeded"
+    assert payload["result"]["status"] == "succeeded"
+    assert inspect_image(source).bit_depth == 16
     assert sha256_file(source) == before
+    record = json.loads(
+        (Path(payload["result"]["run_directory"]) / "run.json").read_text(encoding="utf-8")
+    )
+    assert record["schema_version"] == 7
+    assert record["pixel_precision"]["path"] == "lanczos-native16"
+    assert record["output"]["bit_depth"] == 16
 
 
 @pytest.mark.parametrize("channels", [1, 3, 4])

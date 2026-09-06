@@ -56,7 +56,7 @@ def test_v1_golden_evidence_migrates_to_current_without_mutating_source() -> Non
     session = BenchmarkSessionRecord.model_validate_json(session_text)
     bundle = EvidenceBundleManifest.model_validate_json(bundle_text)
 
-    assert (run.schema_version, run.document_type) == (6, "run")
+    assert (run.schema_version, run.document_type) == (7, "run")
     assert run.request.requested_dtype == "uint8"
     assert run.request.actual_dtype is None
     assert run.precision_status == "unverified"
@@ -78,7 +78,7 @@ def test_v2_runs_and_sessions_migrate_to_v6_as_unqualified() -> None:
         (_V2_FIXTURES / "session.json").read_text(encoding="utf-8")
     )
 
-    assert run.schema_version == 6
+    assert run.schema_version == 7
     assert session.schema_version == 6
     assert run.precision_status == session.precision_status == "verified"
     assert run.reproducibility_status == session.reproducibility_status == "unqualified"
@@ -94,7 +94,8 @@ def test_v3_runs_and_sessions_migrate_with_explicit_unverified_runtime() -> None
         (_V3_FIXTURES / "session.json").read_text(encoding="utf-8")
     )
 
-    assert run.schema_version == session.schema_version == 6
+    assert run.schema_version == 7
+    assert session.schema_version == 6
     assert run.runtime.requested.device == session.runtime.requested.device == "cpu"
     assert run.runtime.requested.dtype == session.runtime.requested.dtype == "uint8"
     assert run.runtime.resolved is session.runtime.resolved is None
@@ -109,7 +110,8 @@ def test_v4_runs_and_sessions_migrate_with_unverified_runtime_cache() -> None:
         (_V4_FIXTURES / "session.json").read_text(encoding="utf-8")
     )
 
-    assert run.schema_version == session.schema_version == 6
+    assert run.schema_version == 7
+    assert session.schema_version == 6
     assert run.runtime.status == session.runtime.status == "verified"
     assert run.runtime_cache.status == session.runtime_cache.status == "unverified"
     assert "predates" in run.runtime_cache.reasons[0]
@@ -133,7 +135,8 @@ def test_v5_runs_and_sessions_migrate_with_explicit_legacy_measurement_status() 
     run = RunRecord.model_validate(run_payload)
     session = BenchmarkSessionRecord.model_validate(session_payload)
 
-    assert run.schema_version == session.schema_version == 6
+    assert run.schema_version == 7
+    assert session.schema_version == 6
     assert run.runtime.status == session.runtime.status == "verified"
     assert run.provenance.assets == session.provenance.assets
     assert run.runtime_cache.key_version == session.runtime_cache.key_version == 1
@@ -338,6 +341,14 @@ def test_checked_in_json_schemas_match_models() -> None:
     for filename, expected in exported_json_schemas().items():
         actual = json.loads((root / filename).read_text(encoding="utf-8"))
         assert actual == expected
+
+
+def test_frozen_user_batch_v6_schema_stays_eight_bit() -> None:
+    root = Path(__file__).parents[1] / "schemas"
+    schema = json.loads((root / "user-batch-v6.schema.json").read_text(encoding="utf-8"))
+    spec = schema["$defs"]["DeliverySpec"]["properties"]["bit_depth"]
+    assert spec["const"] == 8
+    assert "user-batch-v6.schema.json" not in exported_json_schemas()
 
 
 def test_future_user_batch_version_fails_closed() -> None:

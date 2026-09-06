@@ -34,6 +34,9 @@ from raster_upscale.deliveries.schema import (
     master_transformation,
 )
 from raster_upscale.image.io import ImageMetadata, inspect_image, sha256_file
+from raster_upscale.image.native import MAX_NATIVE_PIXELS
+from raster_upscale.image.png16 import read_png16, write_png16
+from raster_upscale.image.precision import resize_native16
 from raster_upscale.jobs.cancellation import CancellationToken, JobInterrupted
 from raster_upscale.progress import ProgressCallback, ProgressTracker
 from raster_upscale.runs.schema import RunRecord, RunStatus
@@ -90,6 +93,8 @@ def _master_identity(run_path: Path) -> MasterIdentity:
     metadata = inspect_image(canonical)
     _validate_master_metadata(run, metadata)
     name = PurePosixPath(run.request.source_path.replace("\\", "/")).stem
+    if metadata.bit_depth not in {8, 16}:
+        raise ValueError("delivery master bit depth must be 8 or 16")
     return MasterIdentity(
         run_path=str(run_path),
         run_sha256=hashlib.sha256(payload).hexdigest(),
@@ -100,6 +105,7 @@ def _master_identity(run_path: Path) -> MasterIdentity:
         width=metadata.width,
         height=metadata.height,
         mode=cast(Literal["L", "LA", "RGB", "RGBA"], metadata.mode),
+        bit_depth=cast(Literal[8, 16], metadata.bit_depth),
         has_alpha=metadata.has_alpha,
         icc_profile_sha256=metadata.icc_profile_sha256,
         bytes=canonical.stat().st_size,
@@ -122,14 +128,21 @@ def _validate_master_metadata(run: RunRecord, metadata: ImageMetadata) -> None:
         raise ValueError("canonical master metadata differs from its run evidence")
     if (
         metadata.format != "PNG"
-        or metadata.bit_depth != 8
+        or metadata.bit_depth not in {8, 16}
         or metadata.mode not in {"L", "LA", "RGB", "RGBA"}
     ):
-        raise ValueError("delivery master must be a verified 8-bit L/LA/RGB/RGBA PNG")
+        raise ValueError("delivery master must be a verified 8-bit or 16-bit L/LA/RGB/RGBA PNG")
+    if metadata.bit_depth == 16 and metadata.mode not in {"RGB", "RGBA"}:
+        raise ValueError("native16 delivery master currently admits RGB/RGBA only")
     if metadata.exif_orientation not in {None, 1}:
         raise ValueError("delivery master requires normalized orientation")
-    if metadata.width * metadata.height > MAX_DELIVERY_PIXELS:
-        raise ValueError("master exceeds the current 100 MP local delivery budget")
+    pixel_limit = MAX_NATIVE_PIXELS if metadata.bit_depth == 16 else MAX_DELIVERY_PIXELS
+    if metadata.width * metadata.height > pixel_limit:
+        raise ValueError(
+            "native16 master exceeds 16,777,216 pixels"
+            if metadata.bit_depth == 16
+            else "master exceeds the current 100 MP local delivery budget"
+        )
 
 
 def _output_root(value: str) -> Path:
@@ -179,12 +192,23 @@ def build_delivery_plan(request: DeliverySetRequest) -> DeliveryPlan:
             target.geometry, source_width=master.width, source_height=master.height
         )
         pixels = geometry.target_width * geometry.target_height
-        if pixels > MAX_DELIVERY_PIXELS:
-            raise ValueError("target exceeds the current 100 MP local delivery budget")
-        max_pixels = max(max_pixels, pixels)
         spec = resolve_delivery_spec(
             output_format=target.format, quality=target.quality, bit_depth=target.bit_depth
         )
+        if spec.bit_depth != master.bit_depth:
+            raise ValueError(
+                "delivery bit depth must match the verified master; silent conversion is refused"
+            )
+        pixel_limit = MAX_NATIVE_PIXELS if master.bit_depth == 16 else MAX_DELIVERY_PIXELS
+        if pixels > pixel_limit:
+            raise ValueError(
+                "native16 target exceeds 16,777,216 pixels"
+                if master.bit_depth == 16
+                else "target exceeds the current 100 MP local delivery budget"
+            )
+        if master.bit_depth == 16 and geometry.physical_output:
+            raise ValueError("native16 delivery does not yet carry verified PPI metadata")
+        max_pixels = max(max_pixels, pixels)
         if master.has_alpha and spec.alpha_policy == "reject":
             raise ValueError("JPEG delivery rejects alpha; choose PNG, WebP, or TIFF")
         if geometry.physical_output and spec.format is DeliveryFormat.WEBP:
@@ -231,17 +255,26 @@ def build_delivery_plan(request: DeliverySetRequest) -> DeliveryPlan:
                 warnings=warnings,
             )
         )
-        disk_floor += pixels * 4
-    # Sequential resizing/encoding, with headroom for decoded and temporary images.
+        disk_floor += pixels * (8 if master.bit_depth == 16 else 4)
+    bytes_per_pixel = 8 if master.bit_depth == 16 else 4
     intent = DeliveryIntent(
         request=request,
         master=master,
         targets=targets,
-        pixel_memory_floor_bytes=max_pixels * 4 * 3,
-        disk_floor_bytes=disk_floor + max_pixels * 4 * 2,
+        pixel_memory_floor_bytes=max_pixels * bytes_per_pixel * 3,
+        disk_floor_bytes=disk_floor + max_pixels * bytes_per_pixel * 2,
+        resampler=(
+            "native16-planar-lanczos-v1"
+            if master.bit_depth == 16
+            else "pillow-lanczos-no-reducing-gap-v1"
+        ),
         pillow_version=pillow_version,
     )
-    return DeliveryPlan(plan_hash=intent_hash(intent), intent=intent)
+    return DeliveryPlan(
+        schema_version=request.schema_version,
+        plan_hash=intent_hash(intent),
+        intent=intent,
+    )
 
 
 def _private_directory(parent: Path, name: str) -> Path:
@@ -306,6 +339,7 @@ def execute_delivery_plan(
     directory.mkdir(mode=0o700)
     artifacts = _private_directory(directory, "artifacts")
     record = DeliverySetRecord(
+        schema_version=plan.schema_version,
         set_id=set_id,
         created_at=datetime.now(UTC),
         plan=plan,
@@ -338,18 +372,33 @@ def execute_delivery_plan(
             try:
                 canonical = master
                 if target.transform == "lanczos-resample":
-                    with Image.open(master) as image:
-                        image.load()
-                        profile = image.info.get("icc_profile")
-                        scaled = image.resize(
-                            (target.geometry.target_width, target.geometry.target_height),
-                            Image.Resampling.LANCZOS,
+                    if target.delivery_spec.bit_depth == 16:
+                        native = read_png16(master)
+                        scaled = resize_native16(
+                            native,
+                            width=target.geometry.target_width,
+                            height=target.geometry.target_height,
                         )
-                        scaled.info.clear()
-                        scaled.save(
-                            resized, format="PNG", **({"icc_profile": profile} if profile else {})
+                        write_png16(
+                            resized,
+                            scaled.image.pixels,
+                            icc_profile=scaled.image.icc_profile,
                         )
-                        scaled.close()
+                    else:
+                        with Image.open(master) as image:
+                            image.load()
+                            profile = image.info.get("icc_profile")
+                            pillow_scaled = image.resize(
+                                (target.geometry.target_width, target.geometry.target_height),
+                                Image.Resampling.LANCZOS,
+                            )
+                            pillow_scaled.info.clear()
+                            pillow_scaled.save(
+                                resized,
+                                format="PNG",
+                                **({"icc_profile": profile} if profile else {}),
+                            )
+                            pillow_scaled.close()
                     canonical = resized
                 token.raise_if_requested()
                 destination = Path(target.destination)
@@ -431,6 +480,7 @@ def inspect_delivery_set(directory: Path) -> DeliverySetRecord:
         or metadata.height != identity.height
         or metadata.mode != identity.mode
         or metadata.has_alpha != identity.has_alpha
+        or metadata.bit_depth != identity.bit_depth
         or metadata.icc_profile_sha256 != identity.icc_profile_sha256
         or master.stat().st_size != identity.bytes
         or PurePosixPath(parent.request.source_path.replace("\\", "/")).stem != identity.source_name
