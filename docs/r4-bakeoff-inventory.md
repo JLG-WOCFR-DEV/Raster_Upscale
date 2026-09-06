@@ -1,7 +1,8 @@
 # R4 / AE6 — Inventaire local, 6 septembre 2026
 
-Inventaire d’admission **avant** toute mesure de bakeoff. Aucun poids n’a été
-téléchargé pour ce document. Aucun moteur n’est retenu pour le produit.
+Inventaire d’admission **avant** toute mesure de bakeoff. Le fetch RealPLKSR
+Nomos et les mesures du 6 septembre 2026 sont dans
+[r4-bakeoff-results.md](r4-bakeoff-results.md). Ce fichier ne les anticipe pas.
 
 Hôte : Darwin arm64, Python 3.12.13. Commandes :
 
@@ -47,22 +48,12 @@ Aligné avec [seedvr2-licensing.md](seedvr2-licensing.md). Le 7B (~16,5 GiB)
 n’est pas dans le cache géré ; le snapshot HF local vu ce jour ne contient que
 le 3B. Ne pas le télécharger implicitement.
 
-## Décision à ce stade
+## Décision à ce stade (inventaire, avant fetch)
 
-**Preuves insuffisantes** pour retenir un moteur neural produit en plus de
-Lanczos.
-
-Raisons :
-
-1. SeedVR2-3B est installé et licencié, mais reste `experimental` / `probe-only`.
-   Les smokes M4 historiques (`docs/mac-m4-seedvr2-comparison.md`) ne sont pas
-   un bakeoff AE6 : deux cas, pas de p95, PSNR ≠ qualité perçue, chargement
-   q8 non comparable à froid.
-2. Aucun second candidat conservateur n’a d’actifs locaux. RealPLKSR Nomos est
-   le seul CNN à licence résolue + MPS, et ses poids manquent.
-3. Topaz n’est pas présent ; son absence n’autorise pas une conclusion
-   comparative.
-4. Aucun runtime portable n’est sélectionné.
+À l’inventaire : **preuves insuffisantes**. Après fetch et mesures, la
+décision produit est **non retenu** — voir
+[r4-bakeoff-results.md](r4-bakeoff-results.md). Ne pas relire le tableau
+ci-dessus comme l’état des poids après le fetch.
 
 Candidats **si** un bakeoff mesuré est autorisé ensuite, sans fetch 7B ni PiSA :
 

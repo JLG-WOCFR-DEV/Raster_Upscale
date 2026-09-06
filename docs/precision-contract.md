@@ -78,7 +78,7 @@ Câblé dans le formulaire Upscale existant : dépôt 16 bits → Lanczos PNG/TI
 préflight profondeur/ICC → master uint16 → aperçu écran annoncé 8 bits → livraisons
 v2. SeedVR2, JPEG/WebP et dimensions physiques restent refusés.
 
-Hors R3 : bakeoff local (**R4**, inventaire
-[r4-bakeoff-inventory.md](r4-bakeoff-inventory.md) le 6 septembre 2026 ;
-décision actuelle *preuves insuffisantes*, aucun fetch), moteur neural haute
-précision, transformation de profil destination, Linux/Intel, notarisation, Topaz.
+Hors R3 : bakeoff local **R4**
+([r4-bakeoff-results.md](r4-bakeoff-results.md) : **non retenu** pour un
+slot conservateur, 6 septembre 2026), moteur neural haute précision,
+transformation de profil destination, Linux/Intel, notarisation, Topaz.

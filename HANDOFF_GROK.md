@@ -15,10 +15,11 @@ E2E `7c2b105`, pont TIFF16 `9213335`) et poussé sur
 (source 16 bits simulée) et un rebuild `.app` ad hoc (sidecar sans
 réparation) sont verts. React Doctor reste 76/100. Le pont Tauri exécute un
 TIFF16 Lanczos vérifié (`run_upscale_blocking`) ; un clic dans l’`.app`
-empaquetée n’est pas encore une preuve UI. R4 a un inventaire d’admission
-([docs/r4-bakeoff-inventory.md](docs/r4-bakeoff-inventory.md)) : **preuves
-insuffisantes** pour retenir un moteur neural produit. Pas de fetch. Le
-bakeoff mesuré n’a pas commencé.
+empaquetée n’est pas encore une preuve UI. R4 est mesuré :
+[docs/r4-bakeoff-results.md](docs/r4-bakeoff-results.md). **Non retenu**
+pour un slot conservateur en plus de Lanczos ; **preuves insuffisantes**
+pour un ranking perçu. Pas de p95 ni de Topaz. Le p50 warm SeedVR2 n’a
+pas été obtenu. Ne pas enchaîner R5–R7 comme déjà joués.
 
 Lire dans cet ordre :
 
@@ -36,7 +37,8 @@ Les préfixes AE restent stables. R0–R7 découpent la reprise, pas une seconde
 Le bloc généré de STATUS vient de `docs/roadmap-state.yaml` : ne pas l'éditer à la main.
 R0, R1, R2 et R3 (câblage + gate + pont TIFF16) sont faits. La suite E2E
 historique est verte. Un clic TIFF16 dans l’`.app` empaquetée n’est pas
-prouvé. R4 est à l’inventaire : ne pas présenter un bakeoff mesuré comme joué.
+prouvé. R4 qualité n=1 et timings Lanczos/RealPLKSR sont documentés ;
+le p50 SeedVR2 warm n’est pas publié. Ne pas relancer 7B/PiSA.
 
 ## 2. État exact à la remise
 
@@ -44,8 +46,8 @@ prouvé. R4 est à l’inventaire : ne pas présenter un bakeoff mesuré comme j
 | --- | --- |
 | Dossier local | `/Volumes/Dev/Code/ChatGPT-Upscale_Lab` |
 | Branche | `codex/macos-local-workflow` |
-| Dernier commit local | `git log -1` — inventaire R4 après `9213335` |
-| Travail non committé | bakeoff mesuré R4 s’il a commencé ; pas l’inventaire d’admission |
+| Dernier commit local | `git log -1` — résultats R4 après `30e5861` |
+| Travail non committé | p50 SeedVR2 s’il arrive après ce commit ; pas les sessions qualité |
 | Publication | branche `codex/macos-local-workflow` |
 | Versions | cœur `0.5.0`, app/Tauri `0.1.0` ; divergence connue, pas à masquer |
 | Plateforme qualifiée ici | Mac arm64 de développement ; signature ad hoc, pas notarisation |
@@ -93,10 +95,10 @@ Les autres changements attendus touchent `png16.py`, `precision.py`, `cli_comman
   (`tmp_ee68554b`). `.app` ad hoc reconstruite (`tmp_0eaea873`). Pont
   TIFF16 `9213335` : `run_upscale_blocking` sur un TIFF16 synthétique,
   pas un clic bundle.
-- R4 / AE6 : inventaire d’admission seulement
-  ([docs/r4-bakeoff-inventory.md](docs/r4-bakeoff-inventory.md)). Décision
-  **preuves insuffisantes**. SeedVR2-3B hash-vérifié ; 7B absent ; RealPLKSR
-  Nomos licencié mais sans poids. Aucun fetch, aucun score de bakeoff.
+- R4 / AE6 : fetch RealPLKSR Nomos CC-BY-4.0, trois cas n=1, timings
+  Lanczos/RealPLKSR. Décision **non retenu** pour un slot conservateur ;
+  **preuves insuffisantes** pour un ranking perçu. Détail :
+  [docs/r4-bakeoff-results.md](docs/r4-bakeoff-results.md).
 - Les chemins habituels batch/benchmark/campagne restent limités à 8 bits.
   **Ne jamais supprimer leur garde globalement pour rendre un test vert.**
 - Préserver les octets ICC n'est ni convertir vers un profil cible, ni gérer tous les profils,
@@ -201,11 +203,10 @@ Vérifie l'état Git avant tout changement. Le dernier commit connu avant R3
 ni pull aveugle, reset, ni contournement du refus de push.
 R3 (formulaire native16) est commité (`c18c01c`, E2E `7c2b105`, pont TIFF16
 `9213335`) et poussé. Un clic TIFF16 dans l’`.app` n’est pas une preuve UI.
-R4 a un inventaire d’admission (`docs/r4-bakeoff-inventory.md`) : preuves
-insuffisantes. Continue uniquement le bakeoff mesuré borné si les actifs
-manquants sont autorisés explicitement (fetch RealPLKSR Nomos ~28 MiB),
-sans activer PiSA, 7B, Real-ESRGAN ni un moteur neural HP. Ne pas
-enchaîner R5–R7.
+R4 est mesuré (`docs/r4-bakeoff-results.md`) : **non retenu** pour un
+slot conservateur. Ne pas relancer 7B, PiSA, Real-ESRGAN ni un moteur
+neural HP. La prochaine tâche utile est R5 seulement si le propriétaire
+la demande. Ne pas enchaîner R5–R7 tout seuls.
 Réutilise Native16Image / resize_native16 / codecs PNG-TIFF ; inclus
 precision_identity_sha256 dans les clés de cache. L'interface Tauri existe déjà :
 ne la reconstruis pas. Utilise Portly pour les tests/builds sur ce Mac. Aucun job

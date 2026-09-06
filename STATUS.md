@@ -1016,20 +1016,23 @@ Use `docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md` for the next product goals:
     returns a verified TIFF16 delivery instead of `preuve runtime absente du
     batch`. A packaged-UI click is still not claimed.
 
-20. R4 / AE6 starts with a local admission inventory, not a bakeoff score.
-    On this Darwin arm64 host, 6 September 2026: Lanczos is the only `ready`
-    product reference. `mflux-seedvr2-3b` weights verify
-    (`2fd0e03a…` / `20678548…`) and Apache-2.0 is resolved; the isolated
-    `.venvs/mflux-seedvr2` has `mlx 0.31.2` / `mflux 0.18.0`, but the core
-    venv probe still reports mlx-metal `0/1` because those packages are not
-    in the core environment. `mflux-seedvr2-7b` is not present
-    (`models.verify` `valid: false`); catalog `verified` is an artefact of
-    `required: false` assets. RealPLKSR Nomos is CC-BY-4.0 with missing
-    weights. Real-ESRGAN, generic PLKSR, PiSA and planned diffusion slots
-    stay out (licence and/or CUDA/assets). Portable bakeoff remains
-    `pending-hardware`. Decision at this stage: **preuves insuffisantes**
-    to retain a product neural engine. See `docs/r4-bakeoff-inventory.md`.
-    No model was downloaded. No Topaz comparison is claimed.
+20. R4 / AE6 local bakeoff on Darwin arm64, 6 September 2026. Protocol
+    `docs/r4-bakeoff-protocol.md` was frozen before fetch. RealPLKSR Nomos
+    was fetched with `--accept-license CC-BY-4.0` (SHA-256 `9be0228f…`,
+    29_590_440 bytes). Same `smoke-v0.2` corpus
+    (`751f3a1d…`) for Lanczos, RealPLKSR MPS fp32, and SeedVR2-3B q8.
+    Quality n=1 on `clean-photo-01`, `text-ui-document-01`,
+    `technical-seams`: RealPLKSR beats Lanczos only on the photo case
+    (+1.01 dB) and loses on text and seams with much larger colour bias.
+    SeedVR2-3B q8 has higher photo/text PSNR and worse seams, at
+    118–188 s wall-clock. Timing `adapter-infer` on `clean-photo-01`
+    (warmup=2, n=5): Lanczos warm p50 8.49 ms; RealPLKSR load 3.87 s,
+    first 1.16 s, warm p50 0.150 s. SeedVR2 warm p50 was not obtained
+    (first measure session left `pending` after the 45-minute Portly job
+    died). p95 is not published. Decision: **non retenu** for a
+    conservative product slot besides Lanczos; **preuves insuffisantes**
+    for perceived-quality ranking. No catalogue addition, no Topaz, no
+    7B/PiSA/Real-ESRGAN. See `docs/r4-bakeoff-results.md`.
 
 The Windows/RTX transfer history remains in `docs/NEXT_GOAL_LUNA_SOL.md`; Mac and RTX performance
 profiles are never merged.

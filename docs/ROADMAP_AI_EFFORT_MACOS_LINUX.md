@@ -9,7 +9,7 @@ réinterpréter les preuves historiques Windows/RTX ni fermer les gates scientif
 **Reprise actualisée le 6 septembre 2026 pour Cursor / Grok 4.6 :** commencer par
 [le handoff](../HANDOFF_GROK.md), puis [la séquence R0–R7](#7-reprise-active--cursor--grok-46).
 AE0–AE4 sont acquis ; AE9.4.3, AE9.4.4 (R1) et AE9.4.5 (R2) sont dans ce worktree.
-La prochaine tâche est le bakeoff mesuré R4 (après inventaire), pas un moteur neural HP.
+La prochaine tâche est R5 seulement sur demande, pas un moteur neural HP.
 Les paragraphes datés ci-dessous sont un historique : leur liste de restes à faire décrit
 la date du paragraphe, pas nécessairement l'état actuel. Ne pas refaire un lot livré depuis.
 
@@ -472,8 +472,8 @@ commerciale et les recommandations restent bloquées par leurs vraies preuves ma
 
 ### Ordre recommandé et limite du prochain lot
 
-**Prochaine tâche : R4 (bakeoff local borné), après l’inventaire d’admission.**
-R0–R3 sont câblés, poussés, et le gate `check-local.sh` est vert. Le pont
+**Prochaine tâche : R5 seulement sur demande du propriétaire.**
+R0–R4 (inventaire + mesures bornées) sont documentés. Le pont
 TIFF16 `run_upscale_blocking` est dans `9213335` ; un clic dans l’`.app`
 empaquetée n’est toujours pas une preuve UI. Ne pas enchaîner
 toute la roadmap dans une modification massive. Les numéros AE9.4.5 et suivants ci-dessous sont des
@@ -593,11 +593,14 @@ de lancer plusieurs agents, téléchargements ou inférences simultanées.
   un p95 à partir de trois smokes. Qualité, OCR et identité restent des axes distincts.
   Sortie : décision motivée `retenu / non retenu / preuves insuffisantes`, pas ajout automatique
   de tous les candidats. Un slot produit exige ses gates ; un échec peut être un résultat utile.
-  **Inventaire le 6 septembre 2026 :** [r4-bakeoff-inventory.md](r4-bakeoff-inventory.md).
-  Décision actuelle **preuves insuffisantes**. SeedVR2-3B est le seul neural
-  déjà présent et hash-vérifié ; RealPLKSR Nomos n’a pas ses poids ; 7B/PiSA/
-  Real-ESRGAN hors jeu. Aucun fetch implicite. Le bakeoff mesuré n’a pas
-  commencé.
+  **Inventaire puis mesures le 6 septembre 2026 :**
+  [r4-bakeoff-inventory.md](r4-bakeoff-inventory.md),
+  [r4-bakeoff-protocol.md](r4-bakeoff-protocol.md),
+  [r4-bakeoff-results.md](r4-bakeoff-results.md).
+  Décision **non retenu** pour un slot conservateur en plus de Lanczos ;
+  **preuves insuffisantes** pour un ranking perçu. RealPLKSR Nomos fetché
+  (CC-BY-4.0). SeedVR2-3B q8 reste expérimental. p95 non publié. p50 warm
+  SeedVR2 non obtenu. Aucun ajout au catalogue.
 - **R5 / AE10 :** contrat figé par image avant UI de multi-sélection, ordre stable et annulation
   coopérative. Reprise avec recette et runtime exacts, conflit isolé par item, pause explicite
   après l'image active. Test de 200 éléments légers pour l'ordonnancement et sous-ensemble
