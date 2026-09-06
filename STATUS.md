@@ -897,5 +897,18 @@ Use `docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md` for the next product goals:
     An active encoder may finish before cancellation takes effect; immediate interruption is not
     claimed. Notarization and other-host qualification remain separate. See `docs/multiple-deliveries.md`.
 
+13. AE9.3.2 indexes delivery sets in the existing Library, with explicit recorded-state labels,
+    source/date/short-ID lookup and native reinspection before exposing verified file actions.
+    The macOS filesystem scope now grants only the known hidden evidence child of an already
+    user-authorized parent; direct selection, ungranted parents and symlinks are tested.
+    The signed arm64 bundle finds five delivery sets among 17 development-root records and
+    reinspects the partial set without inference: two successes and one cancelled target.
+    Light 1320×820 and dark 960×640 captures support the review verdict on three resolved fixes.
+    The final full local gate passes on 6 September 2026: 734 Python (2 allowed skips, 83.12%),
+    53 Rust, 121 Vitest; all 16 existing E2E paths pass. React Doctor remains 76/100 (35 warnings).
+    A prior run interrupted by the OS is not counted as a pass. Final Finder selection was not
+    confirmed after a delayed automation response. Linux/Intel, notarization and professional
+    color remain outside this qualification. Details: `docs/multiple-deliveries.md`.
+
 The Windows/RTX transfer history remains in `docs/NEXT_GOAL_LUNA_SOL.md`; Mac and RTX performance
 profiles are never merged.

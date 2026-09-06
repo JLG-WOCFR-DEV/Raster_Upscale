@@ -1,10 +1,11 @@
-export type EvidenceKind = "session" | "run" | "batch" | "job" | "workspace";
+export type EvidenceKind = "session" | "run" | "batch" | "job" | "workspace" | "delivery";
 
 export type EvidenceStatus =
   | "succeeded"
   | "failed"
   | "running"
   | "interrupted"
+  | "partial"
   | "pending"
   | "unknown";
 
@@ -19,6 +20,7 @@ export interface EvidenceSummary {
   device: string | null;
   dtype: string | null;
   itemCount: number | null;
+  delivery?: { sourceName: string; runId: string; succeededCount: number };
 }
 
 export interface EvidenceWarning {

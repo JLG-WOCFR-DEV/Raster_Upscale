@@ -1,4 +1,5 @@
 import { join } from "@tauri-apps/api/path";
+import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { readDir, readFile, readTextFile, stat } from "@tauri-apps/plugin-fs";
 
@@ -20,8 +21,13 @@ import type {
 const MAX_JSON_BYTES = 8 * 1024 * 1024;
 const MAX_IMAGE_BYTES = 24 * 1024 * 1024;
 
-const tauriFileSystem: EvidenceFileSystem = {
-  readDir,
+export const tauriFileSystem: EvidenceFileSystem = {
+  readDir: async (path) => {
+    if (path.replaceAll("\\", "/").split("/").pop() === ".raster-upscale-evidence") {
+      await invoke("allow_evidence_directory", { path });
+    }
+    return readDir(path);
+  },
   readTextFile,
   readFile,
   stat,

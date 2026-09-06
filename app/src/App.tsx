@@ -35,8 +35,11 @@ import {
   readArtifactBlob,
   readEvidenceDetail,
   readFixtureDetail,
+  tauriFileSystem,
 } from "./evidence/io";
 import { HistoryReplayActions } from "./evidence/HistoryReplayActions";
+import { LibraryDeliveryInspector } from "./evidence/LibraryDeliveryInspector";
+import { deliveryReference } from "./evidence/libraryDeliveries";
 import {
   type HistoryHandoff,
   type HistoryReplayAction,
@@ -44,8 +47,6 @@ import {
 } from "./evidence/historyReplay";
 import { useHistoryReplay } from "./evidence/useHistoryReplay";
 import { scanEvidenceRoot } from "./evidence/scanner";
-import { readDir, readFile, readTextFile, stat } from "@tauri-apps/plugin-fs";
-import { join } from "@tauri-apps/api/path";
 import type {
   EvidenceDetail,
   EvidenceIndex,
@@ -89,11 +90,11 @@ function rememberFirstRunGuide(): void {
 }
 
 const SCREEN_KINDS: Record<EvidenceScreen, readonly EvidenceKind[]> = {
-  library: ["session", "run", "batch", "job", "workspace"],
+  library: ["delivery", "session", "run", "batch", "job", "workspace"],
   sessions: ["session", "run", "batch"],
   jobs: ["job"],
   compare: ["workspace"],
-  history: ["session", "run", "batch", "job", "workspace"],
+  history: ["delivery", "session", "run", "batch", "job", "workspace"],
 };
 
 const SCREEN_COPY: Record<Screen, { title: string; empty: string }> = {
@@ -118,7 +119,7 @@ function statusStyle(status: EvidenceStatus) {
   if (status === "succeeded") return styles.statusSuccess;
   if (status === "failed") return styles.statusFailure;
   if (status === "running" || status === "pending") return styles.statusRunning;
-  if (status === "interrupted") return styles.statusInterrupted;
+  if (status === "interrupted" || status === "partial") return styles.statusInterrupted;
   return styles.statusUnknown;
 }
 
@@ -268,9 +269,15 @@ function EvidenceTable({
                   onClick={() => onSelect(record)}
                   onKeyDown={(event) => moveSelection(event, index)}
                 >
-                  <span {...stylex.props(styles.rowTitle)}>{record.id}</span>
-                  <span {...stylex.props(styles.rowMeta)}>
-                    {kindLabel(record.kind)} · {formatDate(record.createdAt)}
+                  <span {...stylex.props(styles.rowTitle)}>
+                    {record.delivery?.sourceName ?? record.id}
+                  </span>
+                  <span
+                    {...stylex.props(styles.rowMeta, record.delivery && styles.deliveryRowMeta)}
+                  >
+                    {record.delivery
+                      ? deliveryReference(record)
+                      : `${kindLabel(record.kind)} · ${formatDate(record.createdAt)}`}
                   </span>
                 </button>
               </td>
@@ -278,9 +285,15 @@ function EvidenceTable({
                 <Status status={record.status} />
               </td>
               <td {...stylex.props(styles.tableCell)}>
-                <span {...stylex.props(styles.rowTitle)}>{record.modelId ?? "—"}</span>
+                <span {...stylex.props(styles.rowTitle)}>
+                  {record.delivery
+                    ? `${record.delivery.succeededCount}/${record.itemCount} créés · état enregistré`
+                    : (record.modelId ?? "—")}
+                </span>
                 <span {...stylex.props(styles.rowMeta)}>
-                  {[record.device, record.dtype].filter(Boolean).join(" · ") || "Non enregistré"}
+                  {record.delivery
+                    ? "Sans nouvelle inférence"
+                    : [record.device, record.dtype].filter(Boolean).join(" · ") || "Non enregistré"}
                 </span>
               </td>
               <td {...stylex.props(styles.tableCell, styles.numeric)}>v{record.schemaVersion}</td>
@@ -293,6 +306,7 @@ function EvidenceTable({
 }
 
 function Inspector({
+  rootPath,
   canReplayHistory,
   detail,
   historyReplayState,
@@ -304,6 +318,7 @@ function Inspector({
   onHistoryReplay,
   onPreview,
 }: {
+  rootPath: string | null;
   canReplayHistory: boolean;
   detail: EvidenceDetail | null;
   historyReplayState: HistoryReplayState;
@@ -346,94 +361,121 @@ function Inspector({
   return (
     <aside {...stylex.props(styles.inspector)} aria-label="Détail de la preuve">
       <header {...stylex.props(styles.inspectorHeader)}>
-        <div {...stylex.props(styles.inspectorKind)}>
-          {kindLabel(summary.kind)} · schéma v{summary.schemaVersion}
-        </div>
-        <h2 {...stylex.props(styles.inspectorTitle)}>{summary.id}</h2>
+        {summary.delivery ? (
+          <>
+            <h2 {...stylex.props(styles.inspectorTitle)}>{summary.delivery.sourceName}</h2>
+            <p {...stylex.props(styles.deliveryInspectorMeta)}>
+              Livraison · {formatDate(summary.createdAt)} · schéma v{summary.schemaVersion}
+            </p>
+            <div {...stylex.props(styles.inspectorPath)}>{summary.id}</div>
+          </>
+        ) : (
+          <>
+            <div {...stylex.props(styles.inspectorKind)}>
+              {kindLabel(summary.kind)} · schéma v{summary.schemaVersion}
+            </div>
+            <h2 {...stylex.props(styles.inspectorTitle)}>{summary.id}</h2>
+          </>
+        )}
         <div {...stylex.props(styles.inspectorPath)}>{summary.relativePath}</div>
       </header>
-      <section {...stylex.props(styles.inspectorSection)}>
-        <h3 {...stylex.props(styles.sectionTitle)}>Faits enregistrés</h3>
-        <dl {...stylex.props(styles.facts)}>
-          <dt {...stylex.props(styles.factLabel)}>État</dt>
-          <dd {...stylex.props(styles.factValue)}>{statusLabel(summary.status)}</dd>
-          <dt {...stylex.props(styles.factLabel)}>Date</dt>
-          <dd {...stylex.props(styles.factValue)}>{formatDate(summary.createdAt)}</dd>
-          <dt {...stylex.props(styles.factLabel)}>Moteur</dt>
-          <dd {...stylex.props(styles.factValue)}>{summary.modelId ?? "Non enregistré"}</dd>
-          <dt {...stylex.props(styles.factLabel)}>Device</dt>
-          <dd {...stylex.props(styles.factValue)}>{summary.device ?? "Non enregistré"}</dd>
-          <dt {...stylex.props(styles.factLabel)}>Précision</dt>
-          <dd {...stylex.props(styles.factValue)}>{summary.dtype ?? "Non enregistrée"}</dd>
-        </dl>
-      </section>
-      <section {...stylex.props(styles.inspectorSection)}>
-        <h3 {...stylex.props(styles.sectionTitle)}>Mesures brutes</h3>
-        {metrics.length ? (
-          <div {...stylex.props(styles.metrics)}>
-            {metrics.map((metric) => (
-              <div {...stylex.props(styles.metricRow)} key={metric.key}>
-                <span {...stylex.props(styles.metricKey)}>{metric.key}</span>
-                <span {...stylex.props(styles.metricValue)}>{metric.value}</span>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p {...stylex.props(styles.stateText)}>Aucune mesure directement attachée à ce record.</p>
-        )}
-      </section>
-      <section {...stylex.props(styles.inspectorSection)}>
-        <h3 {...stylex.props(styles.sectionTitle)}>Artefacts</h3>
-        {detail.artifacts.length ? (
-          <div {...stylex.props(styles.artifactList)}>
-            {detail.artifacts.slice(0, 12).map((artifact) => (
-              <button
-                {...stylex.props(styles.artifactButton)}
-                aria-label={
-                  artifact.previewable
-                    ? artifact.key
-                    : `${artifact.key}, artefact non prévisualisable`
-                }
-                disabled={!artifact.previewable || previewLoading}
-                key={artifact.key}
-                onClick={() => onPreview(artifact.relativePath, artifact.key)}
-                title={
-                  artifact.previewable ? "Prévisualiser localement" : "Artefact non prévisualisable"
-                }
-              >
-                {artifact.previewable ? (
-                  <FileImage aria-hidden="true" size={15} />
-                ) : (
-                  <ArrowUpRight aria-hidden="true" size={15} />
-                )}
-                <span {...stylex.props(styles.artifactName)}>{artifact.key}</span>
-              </button>
-            ))}
-          </div>
-        ) : (
-          <p {...stylex.props(styles.stateText)}>Aucun artefact déclaré.</p>
-        )}
-        {previewLoading ? (
-          <output {...stylex.props(styles.previewLoading)} aria-live="polite" aria-busy="true">
-            <ActivitySpinner size={18} />
-            Lecture de l’aperçu local…
-          </output>
-        ) : previewUrl ? (
-          <img
-            {...stylex.props(styles.preview)}
-            src={previewUrl}
-            alt={`Prévisualisation de ${previewLabel ?? "l’artefact"}`}
-          />
-        ) : null}
-      </section>
-      {showHistoryReplay ? (
-        <HistoryReplayActions
-          canInspect={canReplayHistory}
-          onAction={onHistoryReplay}
-          state={historyReplayState}
+      {summary.kind === "delivery" ? (
+        <LibraryDeliveryInspector
+          key={`${rootPath}:${summary.relativePath}`}
+          rootPath={rootPath}
           summary={summary}
+          canInspect={canReplayHistory}
         />
-      ) : null}
+      ) : (
+        <>
+          <section {...stylex.props(styles.inspectorSection)}>
+            <h3 {...stylex.props(styles.sectionTitle)}>Faits enregistrés</h3>
+            <dl {...stylex.props(styles.facts)}>
+              <dt {...stylex.props(styles.factLabel)}>État</dt>
+              <dd {...stylex.props(styles.factValue)}>{statusLabel(summary.status)}</dd>
+              <dt {...stylex.props(styles.factLabel)}>Date</dt>
+              <dd {...stylex.props(styles.factValue)}>{formatDate(summary.createdAt)}</dd>
+              <dt {...stylex.props(styles.factLabel)}>Moteur</dt>
+              <dd {...stylex.props(styles.factValue)}>{summary.modelId ?? "Non enregistré"}</dd>
+              <dt {...stylex.props(styles.factLabel)}>Device</dt>
+              <dd {...stylex.props(styles.factValue)}>{summary.device ?? "Non enregistré"}</dd>
+              <dt {...stylex.props(styles.factLabel)}>Précision</dt>
+              <dd {...stylex.props(styles.factValue)}>{summary.dtype ?? "Non enregistrée"}</dd>
+            </dl>
+          </section>
+          <section {...stylex.props(styles.inspectorSection)}>
+            <h3 {...stylex.props(styles.sectionTitle)}>Mesures brutes</h3>
+            {metrics.length ? (
+              <div {...stylex.props(styles.metrics)}>
+                {metrics.map((metric) => (
+                  <div {...stylex.props(styles.metricRow)} key={metric.key}>
+                    <span {...stylex.props(styles.metricKey)}>{metric.key}</span>
+                    <span {...stylex.props(styles.metricValue)}>{metric.value}</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p {...stylex.props(styles.stateText)}>
+                Aucune mesure directement attachée à ce record.
+              </p>
+            )}
+          </section>
+          <section {...stylex.props(styles.inspectorSection)}>
+            <h3 {...stylex.props(styles.sectionTitle)}>Artefacts</h3>
+            {detail.artifacts.length ? (
+              <div {...stylex.props(styles.artifactList)}>
+                {detail.artifacts.slice(0, 12).map((artifact) => (
+                  <button
+                    {...stylex.props(styles.artifactButton)}
+                    aria-label={
+                      artifact.previewable
+                        ? artifact.key
+                        : `${artifact.key}, artefact non prévisualisable`
+                    }
+                    disabled={!artifact.previewable || previewLoading}
+                    key={artifact.key}
+                    onClick={() => onPreview(artifact.relativePath, artifact.key)}
+                    title={
+                      artifact.previewable
+                        ? "Prévisualiser localement"
+                        : "Artefact non prévisualisable"
+                    }
+                  >
+                    {artifact.previewable ? (
+                      <FileImage aria-hidden="true" size={15} />
+                    ) : (
+                      <ArrowUpRight aria-hidden="true" size={15} />
+                    )}
+                    <span {...stylex.props(styles.artifactName)}>{artifact.key}</span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p {...stylex.props(styles.stateText)}>Aucun artefact déclaré.</p>
+            )}
+            {previewLoading ? (
+              <output {...stylex.props(styles.previewLoading)} aria-live="polite" aria-busy="true">
+                <ActivitySpinner size={18} />
+                Lecture de l’aperçu local…
+              </output>
+            ) : previewUrl ? (
+              <img
+                {...stylex.props(styles.preview)}
+                src={previewUrl}
+                alt={`Prévisualisation de ${previewLabel ?? "l’artefact"}`}
+              />
+            ) : null}
+          </section>
+          {showHistoryReplay ? (
+            <HistoryReplayActions
+              canInspect={canReplayHistory}
+              onAction={onHistoryReplay}
+              state={historyReplayState}
+              summary={summary}
+            />
+          ) : null}
+        </>
+      )}
       <section {...stylex.props(styles.inspectorSection)}>
         <details {...stylex.props(styles.rawDetails)}>
           <summary {...stylex.props(styles.rawSummary)}>Afficher le JSON brut</summary>
@@ -686,6 +728,7 @@ function EvidenceToolbar({
 }
 
 function EvidenceWorkspace({
+  rootPath,
   canReplayHistory,
   detail,
   detailLoading,
@@ -704,6 +747,7 @@ function EvidenceWorkspace({
   onSearch,
   onSelect,
 }: {
+  rootPath: string | null;
   canReplayHistory: boolean;
   detail: EvidenceDetail | null;
   detailLoading: boolean;
@@ -735,6 +779,7 @@ function EvidenceWorkspace({
         <EvidenceTable records={records} selected={selected} onSelect={onSelect} />
       </div>
       <Inspector
+        rootPath={rootPath}
         canReplayHistory={canReplayHistory}
         detail={detail}
         historyReplayState={historyReplayState}
@@ -815,6 +860,7 @@ function ViewerContent(props: ViewerContentProps) {
         />
       ) : (
         <EvidenceWorkspace
+          rootPath={index?.rootPath ?? null}
           canReplayHistory={props.canReplayHistory}
           detail={props.detail}
           detailLoading={props.detailLoading}
@@ -997,8 +1043,7 @@ export default function App() {
     try {
       if (tauri) {
         const root = await chooseEvidenceRoot();
-        if (root)
-          applyIndex(await scanEvidenceRoot(root, { readDir, readTextFile, readFile, stat, join }));
+        if (root) applyIndex(await scanEvidenceRoot(root, tauriFileSystem));
       } else {
         applyIndex(await loadFixtureIndex());
       }
@@ -1017,7 +1062,15 @@ export default function App() {
       if (!allowed.has(record.kind)) return false;
       if (kindFilter !== "all" && record.kind !== kindFilter) return false;
       if (!needle) return true;
-      return [record.id, record.relativePath, record.modelId, record.device, record.dtype]
+      return [
+        record.id,
+        record.relativePath,
+        record.modelId,
+        record.device,
+        record.dtype,
+        record.delivery?.sourceName,
+        record.delivery?.runId,
+      ]
         .filter(Boolean)
         .some((value) => value?.toLocaleLowerCase("fr").includes(needle));
     });
@@ -1072,7 +1125,10 @@ export default function App() {
       sessions: all.filter((record) => record.kind === "session").length,
       succeeded: all.filter((record) => record.status === "succeeded").length,
       attention: all.filter(
-        (record) => record.status === "failed" || record.status === "interrupted",
+        (record) =>
+          record.status === "failed" ||
+          record.status === "interrupted" ||
+          record.status === "partial",
       ).length,
     };
   }, [index]);

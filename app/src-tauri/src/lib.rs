@@ -1,4 +1,5 @@
 mod controller;
+mod evidence;
 mod output_geometry;
 mod upscale;
 
@@ -26,6 +27,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .invoke_handler(tauri::generate_handler![
+            evidence::allow_evidence_directory,
             upscale::prepare_image,
             upscale::probe_upscale_runtime,
             upscale::repair_upscale_runtime,

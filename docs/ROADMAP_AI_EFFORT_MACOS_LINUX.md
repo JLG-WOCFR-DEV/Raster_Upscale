@@ -329,6 +329,15 @@ correctifs d'expérience. AE8 et AE9 peuvent avancer en parallèle après stabil
   **AE9 reste ouvert :** Bibliothèque autonome, couleur professionnelle et qualification
   au-delà du Mac courant. L’arrêt n’interrompt pas immédiatement un encodeur actif.
 
+- **AE9.3.2 intégré et vérifié localement le 6 septembre 2026 :** la Bibliothèque indexe les
+  journaux de livraison, distingue leurs dates/identifiants et propose une revérification
+  native avant les actions sur les fichiers. L’accès aux preuves cachées reste limité aux
+  dossiers accordés par l’utilisateur. Un vrai reçu partiel est retrouvé et réinspecté sans
+  inférence. Les trois corrections de finition sont validées en clair et sombre à 960×640.
+  Gate final : 734 Python (2 skips, 83,12 %), 53 Rust, 121 Vitest ; 16 E2E existants passants.
+  La sélection finale dans le Finder n’a pas été confirmée après une attente de l’automatisation.
+  **AE9 reste ouvert :** couleur professionnelle et qualification hors du Mac courant.
+
 - Exposer progressivement les capacités CLI existantes : largeur/hauteur, côté long, MP,
   taille physique/PPI, réparation 1×, qualité et politique de conflit.
 - Ajouter nommage par jetons, presets de destination et plusieurs livrables depuis un master.

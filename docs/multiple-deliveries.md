@@ -8,7 +8,46 @@ jamais d’un JPEG/WebP déjà compressé. L’original et le run parent restent
 AE9.3.0 fournit le contrat moteur/CLI. AE9.3.1 raccorde maintenant le contrôleur desktop,
 Tauri et le panneau du résultat macOS. Ce second lot est **intégré et vérifié sur le Mac
 de développement**, sans constituer une qualification générale de distribution.
-La Bibliothèque n’indexe pas encore ces journaux comme une collection autonome.
+AE9.3.2 ajoute leur indexation dans la Bibliothèque, avec revérification explicite.
+
+## Retrouver les livraisons dans la Bibliothèque
+
+Choisir le dossier de destination (ou une racine qui le contient), puis filtrer
+**Livraisons**. Le tableau indique l’image source, la date, le nombre de fichiers déclarés
+créés et l’état enregistré, dont **Partiel**. La recherche accepte aussi l’identifiant du
+run parent et le chemin du journal. Aucun fichier image n’est lu pendant l’indexation.
+
+Sélectionner un ensemble puis **Revérifier les livrables** : le moteur relit le journal et
+les preuves, sans export ni nouvelle inférence. Les fichiers réussis ne proposent
+**Afficher dans le Finder** qu’après cette inspection. Un résultat annulé reste annulé ;
+une erreur de relecture reste visible et permet un nouvel essai. L’horodatage indique
+une vérification à cet instant, pas une surveillance continue des fichiers.
+
+Sur macOS, l’autorisation récursive du dialogue système exclut normalement les dossiers
+cachés. La Bibliothèque accorde uniquement le sous-dossier connu `.raster-upscale-evidence`
+d’un parent déjà autorisé ; sélectionner directement ce dossier fonctionne aussi.
+Les liens symboliques et les parents non accordés sont refusés, sans autorisation globale
+des dossiers cachés ni capacité d’écriture supplémentaire. Les limites existantes de scan
+restent actives : profondeur 12, 12 000 entrées, 750 journaux, JSON de 8 Mio maximum.
+Les éléments illisibles restent signalés, sans empêcher de consulter les autres preuves.
+
+Qualification AE9.3.2 les 5–6 septembre 2026 : le bundle arm64 signé ad-hoc indexe
+17 preuves, dont cinq livraisons, dans la racine de développement `output`. Huit autres
+éléments restent explicitement écartés ; cette racine contient aussi des diagnostics et
+artefacts de test. La livraison partielle est retrouvée par recherche d’identifiant et
+réinspectée : deux fichiers réussis vérifiés, un troisième annulé sans action Finder.
+Les captures clair 1320×820 et sombre 960×640 ont conduit à trois corrections validées
+par revue : référence date/identifiant visible, retour de vérification sous le bouton,
+nom source comme titre de l’inspecteur. Aucun export ni nouveau calcul IA n’a été lancé.
+
+Le gate complet final passe avec **734 Python**, deux skips autorisés, **83,12 %** de
+couverture, **53 Rust** et **121 Vitest** ; les **16 parcours E2E existants** passent.
+Une première exécution avait subi un `InterruptedError` système pendant une lecture de
+dossier ; elle n’a pas été comptée comme passante. React Doctor reste à **76/100** avec
+35 avertissements, notamment la complexité de l’inspecteur partagé. La revue ne constitue
+pas une qualification Linux/Intel, notarisation ou couleur professionnelle. Le clic Finder
+a été déclenché, mais la sélection finale n’a pas été confirmée après une longue attente
+de l’automatisation macOS ; ce contrôle n’est pas revendiqué comme réussi.
 
 ## Parcours macOS en validation
 

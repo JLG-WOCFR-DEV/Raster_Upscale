@@ -21,6 +21,7 @@ export const RECORD_CONTRACTS: Readonly<Record<string, RecordContract>> = {
   "run.json": { kind: "run", maximumVersion: 6, idFields: ["run_id"] },
   "batch.json": { kind: "batch", maximumVersion: 6, idFields: ["batch_id"] },
   "job.json": { kind: "job", maximumVersion: 1, idFields: ["job_id"] },
+  "delivery-set.json": { kind: "delivery", maximumVersion: 1, idFields: ["set_id"] },
   "workspace.json": {
     kind: "workspace",
     maximumVersion: 2,
@@ -33,6 +34,7 @@ const STATUS_VALUES = new Set<EvidenceStatus>([
   "failed",
   "running",
   "interrupted",
+  "partial",
   "pending",
   "unknown",
 ]);
@@ -76,6 +78,41 @@ function countItems(record: Record<string, unknown>): number | null {
   return null;
 }
 
+function deliveryMetadata(record: Record<string, unknown>): EvidenceSummary["delivery"] {
+  const plan = asRecord(record.plan);
+  const intent = plan && asRecord(plan.intent);
+  const master = intent && asRecord(intent.master);
+  const items = Array.isArray(record.items) ? record.items.map(asRecord) : [];
+  const targets = intent && Array.isArray(intent.targets) ? intent.targets.map(asRecord) : [];
+  const sourceName = master && stringValue(master, ["source_name"]);
+  const runId = master && stringValue(master, ["run_id"]);
+  if (
+    record.schema_version !== 1 ||
+    record.document_type !== "delivery-set" ||
+    !["running", "succeeded", "partial", "failed", "cancelled"].includes(String(record.status)) ||
+    !sourceName ||
+    !runId ||
+    items.length < 1 ||
+    items.length > 8 ||
+    targets.length !== items.length ||
+    items.some(
+      (item, index) =>
+        !item ||
+        typeof item.id !== "string" ||
+        !item.id ||
+        item.id !== targets[index]?.id ||
+        !["pending", "succeeded", "failed", "cancelled"].includes(String(item.status)),
+    ) ||
+    new Set(items.map((item) => item?.id)).size !== items.length
+  )
+    throw new Error("journal de livraisons v1 invalide ou incomplet");
+  return {
+    sourceName,
+    runId,
+    succeededCount: items.filter((item) => item?.status === "succeeded").length,
+  };
+}
+
 export function summarizeEvidenceRecord(
   fileName: string,
   relativePath: string,
@@ -96,6 +133,7 @@ export function summarizeEvidenceRecord(
 
   const request = asRecord(record.request);
   const state = contract.kind === "job" ? record.state : record.status;
+  const delivery = contract.kind === "delivery" ? deliveryMetadata(record) : undefined;
   return {
     id,
     kind: contract.kind,
@@ -108,6 +146,7 @@ export function summarizeEvidenceRecord(
     device: stringValue(record, ["device"]) ?? (request ? stringValue(request, ["device"]) : null),
     dtype: stringValue(record, ["dtype"]) ?? (request ? stringValue(request, ["dtype"]) : null),
     itemCount: countItems(record),
+    ...(delivery ? { delivery } : {}),
   };
 }
 

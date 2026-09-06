@@ -26,6 +26,11 @@ sans nouvelle inférence. Il fait confirmer les noms exacts, distingue réussite
 annulation, puis conserve un raccourci vers le reçu. Il ne constitue pas une nouvelle
 collection autonome dans la Bibliothèque.
 
+AE9.3.2 étend ensuite la Bibliothèque existante : les journaux de livraison sont retrouvés
+par source, date et identifiant, puis explicitement réinspectés avant les actions sur les
+fichiers. Cette lecture ne lance ni export ni inférence. La composition locale est décrite
+dans `.ui-craft/surfaces/library-deliveries.md`, sans changement d’identité.
+
 La direction visuelle existante reste dans `.ui-craft/tokens.md` ; la composition du
 panneau appartient à `.impeccable/surfaces/app-src-upscale-deliverysetaction-tsx.md`.
 L’état de qualification et ses réserves sont tenus dans `docs/multiple-deliveries.md` et

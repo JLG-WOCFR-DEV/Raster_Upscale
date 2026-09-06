@@ -18,6 +18,7 @@ export function kindLabel(kind: EvidenceKind): string {
     batch: "Batch",
     job: "Job",
     workspace: "Comparaison",
+    delivery: "Livraisons",
   }[kind];
 }
 
@@ -27,6 +28,7 @@ export function statusLabel(status: EvidenceStatus): string {
     failed: "Échec",
     running: "En cours",
     interrupted: "Interrompu",
+    partial: "Partiel",
     pending: "En attente",
     unknown: "Non renseigné",
   }[status];
