@@ -9,7 +9,7 @@ réinterpréter les preuves historiques Windows/RTX ni fermer les gates scientif
 **Reprise actualisée le 6 septembre 2026 pour Cursor / Grok 4.6 :** commencer par
 [le handoff](../HANDOFF_GROK.md), puis [la séquence R0–R7](#7-reprise-active--cursor--grok-46).
 AE0–AE4 sont acquis ; AE9.4.3, AE9.4.4 (R1) et AE9.4.5 (R2) sont dans ce worktree.
-La prochaine tâche est R4 (bakeoff local borné), pas un moteur neural HP.
+La prochaine tâche est le bakeoff mesuré R4 (après inventaire), pas un moteur neural HP.
 Les paragraphes datés ci-dessous sont un historique : leur liste de restes à faire décrit
 la date du paragraphe, pas nécessairement l'état actuel. Ne pas refaire un lot livré depuis.
 
@@ -472,8 +472,10 @@ commerciale et les recommandations restent bloquées par leurs vraies preuves ma
 
 ### Ordre recommandé et limite du prochain lot
 
-**Prochaine tâche : finir les preuves visibles R3 (E2E, Doctor, `.app`) avant R4.**
-R0–R3 sont câblés et le gate `check-local.sh` est vert. Ne pas enchaîner
+**Prochaine tâche : R4 (bakeoff local borné), après l’inventaire d’admission.**
+R0–R3 sont câblés, poussés, et le gate `check-local.sh` est vert. Le pont
+TIFF16 `run_upscale_blocking` est dans `9213335` ; un clic dans l’`.app`
+empaquetée n’est toujours pas une preuve UI. Ne pas enchaîner
 toute la roadmap dans une modification massive. Les numéros AE9.4.5 et suivants ci-dessous sont des
 lots proposés, pas des travaux déjà commencés. Un jalon n'est terminé qu'avec ses preuves.
 
@@ -577,6 +579,10 @@ de lancer plusieurs agents, téléchargements ou inférences simultanées.
   Doctor 76/100, 35 avertissements, pas de régression de score. `.app` ad hoc
   reconstruite (`tmp_0eaea873`), sidecar 1,36 / 0,58 / 0,56 s sans réparation.
   Un dépôt TIFF16 réel dans cette UI n’est pas revendiqué.
+  **Pont TIFF16 le 6 septembre 2026 (`9213335`) :** un run Lanczos native16
+  sans session modèle déclare le runtime Pillow ; `run_upscale_blocking` sur un
+  TIFF 8×6 RGB uint16 produit 16×12, `output_bit_depth == 16`. Ce n’est pas un
+  parcours cliqué dans le bundle.
 
 ### R4–R7 — Décisions et preuves avant extension
 
@@ -587,6 +593,11 @@ de lancer plusieurs agents, téléchargements ou inférences simultanées.
   un p95 à partir de trois smokes. Qualité, OCR et identité restent des axes distincts.
   Sortie : décision motivée `retenu / non retenu / preuves insuffisantes`, pas ajout automatique
   de tous les candidats. Un slot produit exige ses gates ; un échec peut être un résultat utile.
+  **Inventaire le 6 septembre 2026 :** [r4-bakeoff-inventory.md](r4-bakeoff-inventory.md).
+  Décision actuelle **preuves insuffisantes**. SeedVR2-3B est le seul neural
+  déjà présent et hash-vérifié ; RealPLKSR Nomos n’a pas ses poids ; 7B/PiSA/
+  Real-ESRGAN hors jeu. Aucun fetch implicite. Le bakeoff mesuré n’a pas
+  commencé.
 - **R5 / AE10 :** contrat figé par image avant UI de multi-sélection, ordre stable et annulation
   coopérative. Reprise avec recette et runtime exacts, conflit isolé par item, pause explicite
   après l'image active. Test de 200 éléments légers pour l'ordonnancement et sous-ensemble

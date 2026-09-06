@@ -9,13 +9,16 @@ L'ancien handoff est [archivé](docs/archive/HANDOFF_GROK_2026-08-15.md) : ses i
 
 Continuer une application **déjà utilisable sur macOS**, entièrement locale : dépôt d'image,
 réglages, traitement, comparaison et livraisons vérifiables. Ne pas reconstruire l'interface,
-le contrôleur ou le laboratoire. Le premier run Lanczos native16 (R2) est `c60fb22`. R3 est commité (`c18c01c`)
-et poussé sur `codex/macos-local-workflow`. Le gate local, un E2E d’annonce
-8 bits (source 16 bits simulée) et un rebuild `.app` ad hoc (sidecar sans
+le contrôleur ou le laboratoire. Le premier run Lanczos native16 (R2) est `c60fb22`. R3 est commité (`c18c01c`,
+E2E `7c2b105`, pont TIFF16 `9213335`) et poussé sur
+`codex/macos-local-workflow`. Le gate local, un E2E d’annonce 8 bits
+(source 16 bits simulée) et un rebuild `.app` ad hoc (sidecar sans
 réparation) sont verts. React Doctor reste 76/100. Le pont Tauri exécute un
 TIFF16 Lanczos vérifié (`run_upscale_blocking`) ; un clic dans l’`.app`
-empaquetée n’est pas encore une preuve UI. Ensuite R4 : bakeoff local borné,
-pas un moteur neural HP.
+empaquetée n’est pas encore une preuve UI. R4 a un inventaire d’admission
+([docs/r4-bakeoff-inventory.md](docs/r4-bakeoff-inventory.md)) : **preuves
+insuffisantes** pour retenir un moteur neural produit. Pas de fetch. Le
+bakeoff mesuré n’a pas commencé.
 
 Lire dans cet ordre :
 
@@ -31,9 +34,9 @@ Hiérarchie : code/tests et preuves datées pour les faits ; roadmap active pour
 roadmap Terra/Luna et documents d'août pour les contraintes scientifiques et l'histoire.
 Les préfixes AE restent stables. R0–R7 découpent la reprise, pas une seconde roadmap produit.
 Le bloc généré de STATUS vient de `docs/roadmap-state.yaml` : ne pas l'éditer à la main.
-R0, R1, R2 et R3 (câblage + gate local) sont faits. La suite E2E historique
-est verte ; Doctor, `.app` et un dépôt TIFF16 réel restent ouverts. Ne pas
-enchaîner R4 en les présentant comme joués.
+R0, R1, R2 et R3 (câblage + gate + pont TIFF16) sont faits. La suite E2E
+historique est verte. Un clic TIFF16 dans l’`.app` empaquetée n’est pas
+prouvé. R4 est à l’inventaire : ne pas présenter un bakeoff mesuré comme joué.
 
 ## 2. État exact à la remise
 
@@ -41,8 +44,8 @@ enchaîner R4 en les présentant comme joués.
 | --- | --- |
 | Dossier local | `/Volumes/Dev/Code/ChatGPT-Upscale_Lab` |
 | Branche | `codex/macos-local-workflow` |
-| Dernier commit local | `git log -1` — pont TIFF16 native16 après `7c2b105` |
-| Travail non committé | R4 (bakeoff) s’il a commencé ; pas le pont TIFF16 |
+| Dernier commit local | `git log -1` — inventaire R4 après `9213335` |
+| Travail non committé | bakeoff mesuré R4 s’il a commencé ; pas l’inventaire d’admission |
 | Publication | branche `codex/macos-local-workflow` |
 | Versions | cœur `0.5.0`, app/Tauri `0.1.0` ; divergence connue, pas à masquer |
 | Plateforme qualifiée ici | Mac arm64 de développement ; signature ad hoc, pas notarisation |
@@ -86,7 +89,14 @@ Les autres changements attendus touchent `png16.py`, `precision.py`, `cli_comman
   `tmp_16900255` : **983 pytest** / 2 skips, couverture **83,63 %**, **55 Rust**,
   Vitest+build frontend verts. E2E Playwright existant : **16 passed** (Portly
   `tmp_8a3742d7`, navigateurs déjà présents dans `~/Library/Caches/ms-playwright`).
-  Cette suite ne joue pas le dépôt TIFF16 natif. React Doctor et `.app` restent ouverts.
+  Cette suite ne joue pas le dépôt TIFF16 natif. React Doctor 76/100
+  (`tmp_ee68554b`). `.app` ad hoc reconstruite (`tmp_0eaea873`). Pont
+  TIFF16 `9213335` : `run_upscale_blocking` sur un TIFF16 synthétique,
+  pas un clic bundle.
+- R4 / AE6 : inventaire d’admission seulement
+  ([docs/r4-bakeoff-inventory.md](docs/r4-bakeoff-inventory.md)). Décision
+  **preuves insuffisantes**. SeedVR2-3B hash-vérifié ; 7B absent ; RealPLKSR
+  Nomos licencié mais sans poids. Aucun fetch, aucun score de bakeoff.
 - Les chemins habituels batch/benchmark/campagne restent limités à 8 bits.
   **Ne jamais supprimer leur garde globalement pour rendre un test vert.**
 - Préserver les octets ICC n'est ni convertir vers un profil cible, ni gérer tous les profils,
@@ -189,11 +199,13 @@ docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md, docs/precision-contract.md et STATUS.md.
 Vérifie l'état Git avant tout changement. Le dernier commit connu avant R3
 était `c60fb22` (R2). Préserve le travail local et tout autre diff ; ne fais
 ni pull aveugle, reset, ni contournement du refus de push.
-R3 (formulaire native16) est commité (`c18c01c`) et poussé. Il manque encore un
-E2E/manuel TIFF16 dans l’`.app`. Termine cette preuve R3 avant R4, sinon
-réalise uniquement R4 : bakeoff local borné et décision retenu/non retenu/
-preuves insuffisantes, sans activer un worker IA ni un moteur neural HP. Ne
-pas enchaîner R5–R7.
+R3 (formulaire native16) est commité (`c18c01c`, E2E `7c2b105`, pont TIFF16
+`9213335`) et poussé. Un clic TIFF16 dans l’`.app` n’est pas une preuve UI.
+R4 a un inventaire d’admission (`docs/r4-bakeoff-inventory.md`) : preuves
+insuffisantes. Continue uniquement le bakeoff mesuré borné si les actifs
+manquants sont autorisés explicitement (fetch RealPLKSR Nomos ~28 MiB),
+sans activer PiSA, 7B, Real-ESRGAN ni un moteur neural HP. Ne pas
+enchaîner R5–R7.
 Réutilise Native16Image / resize_native16 / codecs PNG-TIFF ; inclus
 precision_identity_sha256 dans les clés de cache. L'interface Tauri existe déjà :
 ne la reconstruis pas. Utilise Portly pour les tests/builds sur ce Mac. Aucun job

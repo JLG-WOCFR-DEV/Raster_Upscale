@@ -1011,6 +1011,25 @@ Use `docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md` for the next product goals:
     same score as the last documented AE9.3.2 baseline (`tmp_ee68554b`). Ad-hoc
     `.app` rebuilt and sidecar start verified (`tmp_0eaea873`, 1.36 / 0.58 /
     0.56 s). A native TIFF16 walkthrough in that packaged UI is not claimed.
+    Follow-up commit `9213335`: `BatchRunner` declares the Pillow runtime when a
+    native16 Lanczos batch skips the model session, so `run_upscale_blocking`
+    returns a verified TIFF16 delivery instead of `preuve runtime absente du
+    batch`. A packaged-UI click is still not claimed.
+
+20. R4 / AE6 starts with a local admission inventory, not a bakeoff score.
+    On this Darwin arm64 host, 6 September 2026: Lanczos is the only `ready`
+    product reference. `mflux-seedvr2-3b` weights verify
+    (`2fd0e03a…` / `20678548…`) and Apache-2.0 is resolved; the isolated
+    `.venvs/mflux-seedvr2` has `mlx 0.31.2` / `mflux 0.18.0`, but the core
+    venv probe still reports mlx-metal `0/1` because those packages are not
+    in the core environment. `mflux-seedvr2-7b` is not present
+    (`models.verify` `valid: false`); catalog `verified` is an artefact of
+    `required: false` assets. RealPLKSR Nomos is CC-BY-4.0 with missing
+    weights. Real-ESRGAN, generic PLKSR, PiSA and planned diffusion slots
+    stay out (licence and/or CUDA/assets). Portable bakeoff remains
+    `pending-hardware`. Decision at this stage: **preuves insuffisantes**
+    to retain a product neural engine. See `docs/r4-bakeoff-inventory.md`.
+    No model was downloaded. No Topaz comparison is claimed.
 
 The Windows/RTX transfer history remains in `docs/NEXT_GOAL_LUNA_SOL.md`; Mac and RTX performance
 profiles are never merged.
