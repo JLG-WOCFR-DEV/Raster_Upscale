@@ -21,10 +21,7 @@ impl SourcePrecision {
             if matches!(mode, "RGB" | "RGBA") {
                 (true, None)
             } else {
-                (
-                    false,
-                    Some("Lanczos native16 n’admet que RGB ou RGBA."),
-                )
+                (false, Some("Lanczos native16 n’admet que RGB ou RGBA."))
             }
         } else {
             (false, None)
@@ -52,7 +49,9 @@ pub fn inspect_source_precision(path: &Path, extension: &str) -> Result<SourcePr
             native16_admissible: false,
             native16_unavailable_reason: None,
         }),
-        other => Err(format!("format .{other} non pris en charge pour la profondeur native")),
+        other => Err(format!(
+            "format .{other} non pris en charge pour la profondeur native"
+        )),
     }
 }
 
@@ -82,7 +81,9 @@ fn inspect_png(path: &Path) -> Result<SourcePrecision, String> {
     if bit_depth == 0 || bit_depth > 16 {
         return Err("profondeur PNG non prise en charge".into());
     }
-    Ok(SourcePrecision::from_samples(width, height, bit_depth, mode))
+    Ok(SourcePrecision::from_samples(
+        width, height, bit_depth, mode,
+    ))
 }
 
 fn inspect_tiff(path: &Path) -> Result<SourcePrecision, String> {
@@ -178,7 +179,9 @@ fn inspect_tiff(path: &Path) -> Result<SourcePrecision, String> {
         (1, 1, 0) => "L",
         _ => "unknown",
     };
-    Ok(SourcePrecision::from_samples(width, height, bit_depth, mode))
+    Ok(SourcePrecision::from_samples(
+        width, height, bit_depth, mode,
+    ))
 }
 
 fn tiff_scalar(field_type: u16, count: u64, inline: u64, little: bool) -> Result<u32, String> {

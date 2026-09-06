@@ -12,9 +12,10 @@ réglages, traitement, comparaison et livraisons vérifiables. Ne pas reconstrui
 le contrôleur ou le laboratoire. Le premier run Lanczos native16 (R2) est `c60fb22`. R3 est commité (`c18c01c`)
 et poussé sur `codex/macos-local-workflow`. Le gate local, un E2E d’annonce
 8 bits (source 16 bits simulée) et un rebuild `.app` ad hoc (sidecar sans
-réparation) sont verts. React Doctor reste 76/100. Un vrai dépôt TIFF16 dans
-l’UI empaquetée reste ouvert. Ensuite R4 : bakeoff local borné, pas un moteur
-neural HP.
+réparation) sont verts. React Doctor reste 76/100. Le pont Tauri exécute un
+TIFF16 Lanczos vérifié (`run_upscale_blocking`) ; un clic dans l’`.app`
+empaquetée n’est pas encore une preuve UI. Ensuite R4 : bakeoff local borné,
+pas un moteur neural HP.
 
 Lire dans cet ordre :
 
@@ -40,8 +41,8 @@ enchaîner R4 en les présentant comme joués.
 | --- | --- |
 | Dossier local | `/Volumes/Dev/Code/ChatGPT-Upscale_Lab` |
 | Branche | `codex/macos-local-workflow` |
-| Dernier commit local | `git log -1` — preuves R3 (E2E d’annonce 16 bits, Doctor, `.app`) s’ajoutent après `c18c01c` |
-| Travail non committé | dépôt TIFF16 réel dans l’UI empaquetée, s’il n’est pas encore fait |
+| Dernier commit local | `git log -1` — pont TIFF16 native16 après `7c2b105` |
+| Travail non committé | R4 (bakeoff) s’il a commencé ; pas le pont TIFF16 |
 | Publication | branche `codex/macos-local-workflow` |
 | Versions | cœur `0.5.0`, app/Tauri `0.1.0` ; divergence connue, pas à masquer |
 | Plateforme qualifiée ici | Mac arm64 de développement ; signature ad hoc, pas notarisation |

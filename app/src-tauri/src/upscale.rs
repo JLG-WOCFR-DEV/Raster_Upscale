@@ -3440,11 +3440,9 @@ fn describe_prepared_image(
         native16_admissible: precision
             .as_ref()
             .is_some_and(|value| value.native16_admissible),
-        native16_unavailable_reason: precision.as_ref().and_then(|value| {
-            value
-                .native16_unavailable_reason
-                .map(str::to_string)
-        }),
+        native16_unavailable_reason: precision
+            .as_ref()
+            .and_then(|value| value.native16_unavailable_reason.map(str::to_string)),
     }
 }
 
@@ -4594,27 +4592,26 @@ fn build_single_upscale_execution(
     let source_bit_depth = precision.as_ref().map(|value| value.bit_depth).unwrap_or(8);
     if source_bit_depth == 16 {
         if request.engine_id != LANCZOS_ENGINE_ID {
-            return Err(
-                "SeedVR2 refuse les sources 16 bits ; choisis Lanczos fidèle.".into(),
-            );
+            return Err("SeedVR2 refuse les sources 16 bits ; choisis Lanczos fidèle.".into());
         }
         if !matches!(output_format.as_str(), "png" | "tiff") {
             return Err("Le master 16 bits n’admet que PNG et TIFF.".into());
         }
-        if matches!(geometry, crate::output_geometry::OutputGeometry::Physical { .. }) {
+        if matches!(
+            geometry,
+            crate::output_geometry::OutputGeometry::Physical { .. }
+        ) {
             return Err("Le master 16 bits n’admet pas de dimensions physiques / PPI.".into());
         }
         if precision
             .as_ref()
             .is_some_and(|value| !value.native16_admissible)
         {
-            return Err(
-                precision
-                    .as_ref()
-                    .and_then(|value| value.native16_unavailable_reason)
-                    .unwrap_or("cette source 16 bits n’est pas admise")
-                    .into(),
-            );
+            return Err(precision
+                .as_ref()
+                .and_then(|value| value.native16_unavailable_reason)
+                .unwrap_or("cette source 16 bits n’est pas admise")
+                .into());
         }
     }
     let bit_depth = if precision
@@ -7454,6 +7451,124 @@ mod tests {
                 .unwrap_err()
                 .contains("empreinte de preuve")
         );
+
+        fs::remove_dir_all(output_root).unwrap();
+    }
+
+    fn write_tiny_native16_tiff(path: &Path) {
+        let python = repo_root().join(".venv/bin/python");
+        let script = format!(
+            "from pathlib import Path\n\
+             import numpy as np\n\
+             from raster_upscale.image.native import Native16Image\n\
+             from raster_upscale.image.tiff16 import write_tiff16\n\
+             pixels = np.zeros((6, 8, 3), dtype=np.uint16)\n\
+             pixels[..., 0] = 257\n\
+             pixels[..., 1] = 32768\n\
+             pixels[..., 2] = 65534\n\
+             write_tiff16(Path({path:?}), Native16Image(pixels, None))\n"
+        );
+        let status = Command::new(python)
+            .current_dir(repo_root())
+            .arg("-c")
+            .arg(script)
+            .status()
+            .expect("python native16 writer");
+        assert!(status.success(), "failed to write native16 TIFF fixture");
+    }
+
+    #[test]
+    fn executes_the_real_lanczos_native16_lane_from_a_tiff16_source() {
+        if !repo_root().join(".venv/bin/python").is_file() {
+            return;
+        }
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let output_root = env::temp_dir().join(format!("raster-upscale-ui-native16-{nonce}"));
+        fs::create_dir_all(&output_root).unwrap();
+        let input_path = output_root.join("chart16.tif");
+        write_tiny_native16_tiff(&input_path);
+        let source = crate::image_header::inspect_source_precision(&input_path, "tif").unwrap();
+        assert_eq!(source.bit_depth, 16);
+        assert!(source.native16_admissible);
+
+        let jpeg = UpscaleRequest {
+            name_template: None,
+            input_path: input_path.display().to_string(),
+            output_root: output_root.display().to_string(),
+            scale: Some(2),
+            geometry: None,
+            expected_plan_hash: None,
+            output_format: "jpeg".into(),
+            engine_id: LANCZOS_ENGINE_ID.into(),
+            domain: "photo".into(),
+            treatment_profile: "lanczos-faithful".into(),
+        };
+        assert!(
+            match build_single_upscale_execution(&jpeg) {
+                Err(message) => message.contains("PNG et TIFF"),
+                Ok(_) => false,
+            },
+            "native16 JPEG should be refused"
+        );
+
+        let seedvr = UpscaleRequest {
+            output_format: "tiff".into(),
+            engine_id: "mflux-seedvr2-3b".into(),
+            treatment_profile: "seedvr2-balanced".into(),
+            ..jpeg
+        };
+        assert!(
+            match build_single_upscale_execution(&seedvr) {
+                Err(message) => message.contains("SeedVR2 refuse"),
+                Ok(_) => false,
+            },
+            "native16 SeedVR2 should be refused"
+        );
+
+        let tasks = UpscaleTasks::default();
+        let task_guard = tasks.reserve("test-native16-operation").unwrap();
+        let response = run_upscale_blocking(
+            UpscaleRequest {
+                name_template: None,
+                input_path: input_path.display().to_string(),
+                output_root: output_root.display().to_string(),
+                scale: Some(2),
+                geometry: None,
+                expected_plan_hash: None,
+                output_format: "tiff".into(),
+                engine_id: LANCZOS_ENGINE_ID.into(),
+                domain: "photo".into(),
+                treatment_profile: "lanczos-faithful".into(),
+            },
+            "test-native16-operation".into(),
+            Channel::new(|_| Ok(())),
+            tasks,
+            DesktopController::default(),
+            task_guard,
+        )
+        .unwrap();
+
+        assert_eq!(response.status, "succeeded");
+        assert_eq!(response.output_bit_depth, 16);
+        assert_eq!(response.output_format, "tiff");
+        assert_eq!((response.output_width, response.output_height), (16, 12));
+        assert!(
+            response
+                .delivery_verification_status
+                .starts_with("verified")
+        );
+        let delivered =
+            crate::image_header::inspect_source_precision(Path::new(&response.output_path), "tif")
+                .unwrap();
+        assert_eq!(delivered.bit_depth, 16);
+        assert!(delivered.native16_admissible);
+        let inspected = build_upscale_inspection(&response.run_directory).unwrap();
+        assert_eq!(inspected.source.bit_depth, Some(16));
+        assert!(inspected.source.native16_admissible);
+        assert_eq!(inspected.result.output_bit_depth, 16);
 
         fs::remove_dir_all(output_root).unwrap();
     }

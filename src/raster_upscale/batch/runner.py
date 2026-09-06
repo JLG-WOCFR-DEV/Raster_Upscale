@@ -177,6 +177,28 @@ class BatchRunner:
                             "reuse_count": 0,
                             "unload_seconds": 0.0,
                             "reproducibility_status": "qualified",
+                            "runtime": {
+                                "status": "verified",
+                                "requested": {
+                                    "provider": "auto",
+                                    "device": record.device,
+                                    "dtype": record.dtype,
+                                },
+                                "resolved": {
+                                    "runtime_id": "pillow-lanczos",
+                                    "framework": "Pillow",
+                                    "execution": "in-process",
+                                    "provider": "pillow-cpu",
+                                    "device": record.device,
+                                    "dtype": record.dtype,
+                                    "conversion": {"mode": "none"},
+                                    "cache": {"mode": "none"},
+                                },
+                                "reasons": [
+                                    "native16 Lanczos does not load a shared model session"
+                                ],
+                                "fallbacks": [],
+                            },
                         }
                     )
                     _write_batch(batch_directory, record)
