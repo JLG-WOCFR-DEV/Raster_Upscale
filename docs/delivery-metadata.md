@@ -38,6 +38,11 @@ La détection v1 est JPEG uniquement : APP2 `urn:iso:std:iso:ts:21496:-1` + NUL,
 `hdrgm:Version`, et APP2 `MPF` + NUL (image secondaire, pas une certitude de gain map).
 La politique actuelle est `strip`. La préservation d'une gain map est différée, comme le 16 bits.
 
+Depuis AE9.4.0, la profondeur native d'un TIFF est lue dans `BitsPerSample`, pas déduite du
+mode de pixels décodé. Un TIFF RGB/RGBA 16 bits ne peut donc plus passer pour une source
+8 bits : le préflight et la normalisation le refusent. Ce garde-fou n'ajoute pas de traitement
+ni de livraison 16 bits ; voir la [qualification couleur](color-pipeline.md).
+
 Le mode `safe` est actuellement le seul mode nouvellement émis. Les anciennes copies PNG v1
 restent lisibles sous `copy-legacy`, avec toutes les politiques détaillées marquées
 `legacy-unverified`. Une option utilisateur `copy` n'est pas exposée : recopier EXIF, GPS ou

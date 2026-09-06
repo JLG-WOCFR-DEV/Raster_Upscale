@@ -910,5 +910,18 @@ Use `docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md` for the next product goals:
     confirmed after a delayed automation response. Linux/Intel, notarization and professional
     color remain outside this qualification. Details: `docs/multiple-deliveries.md`.
 
+14. AE9.4.0 closes a native TIFF precision guard bypass: RGB/RGBA 16-bit sources decoded into
+    Pillow's 8-bit modes were incorrectly reported as 8-bit. Inspection now reads TIFF
+    BitsPerSample before normalization, so preflight refuses execution without output or source
+    mutation. Twenty-four new tests cover classic TIFF, BigTIFF, endian/compression variants,
+    actual CLI rejection and unchanged 8-bit grayscale/RGB/RGBA normalization. Big-endian
+    BigTIFF remains decoder-rejected on this host, not supported; four warnings record that limit.
+    The complete 6 September local gate passes: 758 Python (2 allowed skips), 53 Rust and
+    121 frontend tests. Four CLI cases also pass against the rebuilt ad-hoc signed macOS arm64
+    helper; three Rust-owned startups take 1.12/0.52/0.42 seconds without repair. No new GUI,
+    Linux/Intel, notarization or AI quality qualification is claimed. True 16-bit execution,
+    native TIFF colour evaluation and professional ICC/alpha processing remain open.
+    See `docs/color-pipeline.md` for the reproduction, evidence and next boundary.
+
 The Windows/RTX transfer history remains in `docs/NEXT_GOAL_LUNA_SOL.md`; Mac and RTX performance
 profiles are never merged.

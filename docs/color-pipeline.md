@@ -100,6 +100,36 @@ existent localement.
 S5 reste ouvert pour CUDA, une calibration adaptée au domaine, et la livraison 16 bits.
 `--color preserve|srgb` n'est pas activé.
 
+## Profondeur native des TIFF — AE9.4.0
+
+Le 6 septembre 2026, une fixture TIFF RGB 16 bits indépendante du writer Pillow a reproduit
+une perte de précision silencieuse : le décodeur expose un mode RGB 8 bits, et l'inspection
+fondée sur ce mode déclarait à tort la source en 8 bits. La garde existante était donc contournée.
+L'inspection lit désormais le tag TIFF `BitsPerSample` avant normalisation et refuse une
+déclaration incohérente. Le préflight et `prepare_input` rejettent les sources 16 bits sans
+créer de dossier de sortie ni modifier les octets source. **Ce correctif n'active pas le
+traitement 16 bits.** Les TIFF 8 bits gris, RGB et RGBA restent normalisés sans changer leurs pixels.
+
+La matrice de régression couvre RGB/RGBA, TIFF classique little/big-endian et BigTIFF
+little-endian, sans compression ou en Deflate. Les valeurs source contiennent des bits faibles
+non nuls. Pillow 12.3 sur le Mac de développement refuse les quatre variantes BigTIFF
+big-endian testées : les tests vérifient ce refus sans sortie, pas une prise en charge du format,
+et ne sont pas ignorés. Le protocole couleur natif 16 bits reste limité au **PNG RGB** ;
+l'évaluation TIFF 16 bits n'est pas qualifiée.
+
+Validation locale : 24 nouveaux tests ; gate complet à 758 Python (2 skips autorisés,
+4 avertissements du décodeur BigTIFF), 53 Rust et 121 Vitest. Le runtime du bundle macOS arm64
+reconstruit et signé ad hoc refuse aussi les quatre commandes d'exécution TIFF/BigTIFF couleur
+testées, avant inférence. Trois démarrages via le contrôleur Rust passent en 1,12/0,52/0,42 s
+sans réparation. Aucun nouveau parcours graphique ni qualification Linux/Intel n'est revendiqué.
+
+La suite nécessite un contrat de pixels haute précision, un codec et un redimensionnement
+adaptés, puis une qualification ICC/alpha par format et moteur. Copier un profil ou réencoder
+des pixels 8 bits dans un conteneur 16 bits ne suffirait pas.
+
+Références du correctif : [modes et profondeur Pillow](https://pillow.readthedocs.io/en/stable/handbook/concepts.html)
+et [métadonnées TIFF `tag_v2`](https://pillow.readthedocs.io/en/stable/handbook/image-file-formats.html#tiff).
+
 Références : [jeu de données CIEDE2000 de Gaurav Sharma](https://hajim.rochester.edu/ece/sites/gsharma/ciede2000/),
 [ICC.1:2010 matrix shapers](https://www.color.org/specification/ICC1v43_2010-12.pdf) et
 [IEC 61966-2-1](https://webstore.iec.ch/en/publication/6169).

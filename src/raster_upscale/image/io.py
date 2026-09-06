@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from PIL import ExifTags, Image, ImageOps
+from PIL import ExifTags, Image, ImageOps, TiffImagePlugin
 
 from raster_upscale.image.png16 import declared_png_bit_depth
 
@@ -115,6 +115,19 @@ def _ifd_present(exif: Image.Exif, ifd: ExifTags.IFD) -> bool:
 
 
 def _inspect_bit_depth(path: Path, image: Image.Image) -> int | None:
+    if isinstance(image, TiffImagePlugin.TiffImageFile):
+        # RGB/RGBA TIFF can decode to Pillow's 8-bit modes despite 16-bit source
+        # samples. Inspect the file declaration before any pixel normalization.
+        declared = image.tag_v2.get(258, (1,))  # TIFF BitsPerSample defaults to 1.
+        samples = (declared,) if isinstance(declared, int) else declared
+        if (
+            not isinstance(samples, tuple)
+            or not samples
+            or any(type(value) is not int or not 1 <= value <= 64 for value in samples)
+            or len(set(samples)) != 1
+        ):
+            raise ValueError("unsupported or inconsistent TIFF BitsPerSample")
+        return int(samples[0])
     try:
         declared = declared_png_bit_depth(path)
     except ValueError:
@@ -144,7 +157,7 @@ def assert_execution_bit_depth(bit_depth: int | None, *, path: Path | None = Non
         return
     location = f" ({path})" if path is not None else ""
     raise ValueError(
-        "16-bit source pixels are not accepted on the execution path"
+        f"{bit_depth}-bit source pixels are not accepted on the execution path"
         f"{location}; the current pipeline would silently quantize them to 8-bit"
     )
 

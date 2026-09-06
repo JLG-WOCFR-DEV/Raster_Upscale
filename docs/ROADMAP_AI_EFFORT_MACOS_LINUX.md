@@ -338,6 +338,16 @@ correctifs d'expérience. AE8 et AE9 peuvent avancer en parallèle après stabil
   La sélection finale dans le Finder n’a pas été confirmée après une attente de l’automatisation.
   **AE9 reste ouvert :** couleur professionnelle et qualification hors du Mac courant.
 
+- **AE9.4.0 le 6 septembre 2026 :** la lecture de `BitsPerSample` ferme un contournement
+  du refus 16 bits : le décodage TIFF RGB/RGBA en mode 8 bits masquait la profondeur native.
+  Vingt-quatre régressions couvrent TIFF/BigTIFF, compression, ordre des octets, préflight,
+  commandes réelles et conservation du chemin 8 bits. Les variantes BigTIFF big-endian
+  non décodées restent explicitement refusées, pas déclarées compatibles.
+  Gate complet : 758 Python (2 skips), 53 Rust, 121 Vitest. Quatre refus avant inférence sont
+  aussi confirmés dans le runtime du bundle signé ; trois démarrages passent sans réparation.
+  **AE9 reste ouvert :** ce garde-fou précède le vrai pipeline haute précision et ne le remplace
+  pas. Détails et limites dans [le protocole couleur](color-pipeline.md).
+
 - Exposer progressivement les capacités CLI existantes : largeur/hauteur, côté long, MP,
   taille physique/PPI, réparation 1×, qualité et politique de conflit.
 - Ajouter nommage par jetons, presets de destination et plusieurs livrables depuis un master.
