@@ -6,6 +6,13 @@
 Il complète la roadmap normative [`ROADMAP_TERRA_LUNA.md`](ROADMAP_TERRA_LUNA.md) sans
 réinterpréter les preuves historiques Windows/RTX ni fermer les gates scientifiques ouverts.
 
+**Reprise actualisée le 6 septembre 2026 pour Cursor / Grok 4.6 :** commencer par
+[le handoff](../HANDOFF_GROK.md), puis [la séquence R0–R7](#7-reprise-active--cursor--grok-46).
+AE0–AE4 sont acquis ; AE9.4.3 et AE9.4.4 (R1) sont validés localement et encore non
+committés avec le worktree. La prochaine tâche est R2, pas une GUI 16 bits.
+Les paragraphes datés ci-dessous sont un historique : leur liste de restes à faire décrit
+la date du paragraphe, pas nécessairement l'état actuel. Ne pas refaire un lot livré depuis.
+
 ## 1. Objectif produit
 
 Construire le meilleur **upscaler local, explicable et auditable** pour macOS puis Linux,
@@ -37,6 +44,13 @@ tests et documentation, pas le temps d'inférence ni l'attente humaine.
 À partir d’AE5, Astra remplace Sol. Quand un lot associe `ASTRA → LUNA`, Astra fige d'abord le contrat et les
 critères de sortie ; LUNA implémente ensuite sans élargir le périmètre.
 
+**Relais Cursor :** les affectations ci-dessus conservent l'historique, elles n'imposent plus
+un changement d'outil ou de modèle. Grok 4.6 reprend les lots restants **séquentiellement**,
+avec une passe de conception/tests avant l'implémentation sur les contrats sensibles.
+`high`/`xhigh` décrivent la profondeur attendue, pas des réglages Cursor vérifiés ni des
+garanties de capacité du modèle. Les charges S/M/L/XL sont des estimations de découpage,
+pas des délais calendaires ni un engagement de coût.
+
 ## 3. Invariants
 
 - aucun job GitHub, runner distant, GPU loué, cloud payant ou upload implicite ;
@@ -67,9 +81,12 @@ critères de sortie ; LUNA implémente ensuite sans élargir le périmètre.
 | AE11 | Release macOS, accessibilité et intégrations | `in_progress` | fort | P1 | LUNA + HUMAIN | `high` | L | AE1–AE4, AE9 |
 | AE12 | Application Linux locale | `open` | stratégique | P2 | ASTRA → LUNA | `xhigh` → `high` | XL + Linux | AE1, AE6, AE9, AE11 |
 
-Chemin critique produit : `AE0 → AE1 → AE2 → AE3 → AE4 → AE6 → AE7 → AE10 → AE11 → AE12`.
+Chemin critique produit initial : `AE0 → AE1 → AE2 → AE3 → AE4 → AE6 → AE7 → AE10 → AE11 → AE12`.
 AE5 démarre après AE0 en parallèle du travail UI ; il bloque les recommandations, pas les
 correctifs d'expérience. AE8 et AE9 peuvent avancer en parallèle après stabilisation des contrats.
+Pour la reprise actuelle, suivre la section 7 : la préparation technique d'AE6 et les réglages
+explicites d'AE10 peuvent avancer sans attendre les votes Topaz ou l'Advisor. La sélection
+commerciale et les recommandations restent bloquées par leurs vraies preuves manquantes.
 
 ## 5. Lots détaillés
 
@@ -367,6 +384,22 @@ correctifs d'expérience. AE8 et AE9 peuvent avancer en parallèle après stabil
   **AE9 reste ouvert :** TIFF, gestion couleur complète, qualification moteur et intégration
   aux runs/livraisons/bundle ; ce socle expérimental n'active pas le 16 bits dans l'application.
 
+- **AE9.4.3 le 6 septembre 2026 :** [conversion native16 locale](native16-conversion.md)
+  via `export native16`, TIFF/BigTIFF natifs, orientation et alpha associé normalisés, sortie
+  PNG/TIFF vérifiée avant publication exclusive. La dépendance tifffile est verrouillée pour
+  conserver Python 3.11 ; un smoke macOS natif est ajouté au build local.
+  Validation : 957 tests Python, 53 Rust, 121 frontend ; huit conversions et quatre refus
+  des parcours ordinaires passent aussi sur le helper du bundle macOS signé.
+  **AE9 reste ouvert :** cette commande expérimentale ne crée pas de run IA et ne remplace
+  pas l'intégration 16 bits aux moteurs, au formulaire, à la file et aux livraisons depuis un master.
+
+- **AE9.4.4 le 6 septembre 2026 :** [contrat de précision](precision-contract.md) entrée/calcul/
+  master/livraison, matrice réelle des chemins et tests négatifs. Le dtype neuronal n'est plus
+  utilisable comme preuve native16. Lanczos native16 est contracté pour R2, pas câblé.
+  Les recettes v1, runs v6 et livraisons 8 bits restent inchangés. Le garde `input.bit_depth`
+  est conservé ; `precision.path` s'y ajoute. Pas de GUI, de moteur nouveau ni de dépendance.
+  **AE9 reste ouvert :** le premier run Lanczos native16 (R2) n'est pas activé.
+
 - Exposer progressivement les capacités CLI existantes : largeur/hauteur, côté long, MP,
   taille physique/PPI, réparation 1×, qualité et politique de conflit.
 - Ajouter nommage par jetons, presets de destination et plusieurs livrables depuis un master.
@@ -428,14 +461,139 @@ correctifs d'expérience. AE8 et AE9 peuvent avancer en parallèle après stabil
 | H3 — Outil professionnel | AE9–AE11 | Batch par image, livraison couleur/métadonnées et release Mac accessible. |
 | H4 — Différenciation plateforme | AE12 | Même produit local sur Linux, avec preuves compatibles. |
 
-## 7. Premier enchaînement exécutable
+## 7. Reprise active — Cursor / Grok 4.6
 
-1. ~~AE0 : réconciliation documentaire et baseline propre.~~ **done**
-2. ~~AE1 : contrat des états runtime par SOL, puis implémentation et tests par LUNA.~~ **done**
-3. ~~AE2 : simplification du parcours macOS sur le contrat stabilisé.~~ **done**
-4. ~~AE3 : vrai 1:1 avant toute nouvelle fonction IA visible.~~ **done**
-5. ~~AE4 : audition ROI, aveugle, vues d’inspection et préparation explicite.~~ **done**
-6. AE5 : importer et rejouer le challenge Topaz ; AE6 attend ce corpus commun.
+### Ordre recommandé et limite du prochain lot
 
-Après chaque lot : gate local, mise à jour honnête de `STATUS.md`, commit atomique et push sur
-la branche courante. Aucun lot ne ferme un gate matériel, humain ou commercial par inférence.
+**Prochaine tâche : R2 uniquement.** R0 et R1 sont faits dans ce worktree. Ne pas enchaîner
+toute la roadmap dans une modification massive. Les numéros AE9.4.5 et suivants ci-dessous sont des
+lots proposés, pas des travaux déjà commencés. Un jalon n'est terminé qu'avec ses preuves.
+
+| Reprise | Rattachement | Résultat attendu | Dépendance réelle | Charge / profondeur |
+| --- | --- | --- | --- | --- |
+| R0 | remise | état local préservé, base de tests identifiée, publication clarifiée | accès au dossier contenant le diff AE9.4.3 | S / standard |
+| R1 | AE9.4.4 | contrat explicite entrée/calcul/master/livraison et capacités moteur | R0 | M / approfondie |
+| R2 | AE9.4.5 proposé | premier vrai run Lanczos native16 avec master et livraisons vérifiés | R1 | L / approfondie |
+| R3 | AE9.4.6 proposé | parcours macOS mono-image 16 bits compréhensible et vérifié | R2 | L / approfondie |
+| R4 | AE6 | bakeoff local borné, décision sur un moteur Mac rapide/conservateur | protocole commun et actifs autorisés ; Topaz requis seulement pour conclusion comparative | XL / approfondie + matériel |
+| R5 | AE10 | paramètres explicites par image, reprise sans dérive de recette | contrats R2/R3 ; l'Advisor n'est pas requis pour les overrides manuels | L / approfondie |
+| R6 | AE11 | release Mac accessible et testée hors environnement de développement | périmètre publié stabilisé ; signature commerciale avec propriétaire | L + humain |
+| R7 | AE12 | même parcours et preuves sur une vraie machine Linux | R6, contrat moteur qualifié et hôte Linux disponible | XL + matériel |
+
+AE5 (challenge Topaz), AE7 (Advisor) et AE8 (garde-fous calibrés) restent des pistes distinctes.
+Collecter leurs prérequis quand disponibles, sans inventer les données ni interrompre un lot
+local indépendant. « En parallèle » signifie ici indépendance des travaux, pas autorisation
+de lancer plusieurs agents, téléchargements ou inférences simultanées.
+
+### R0 — Sécuriser la reprise
+
+- Lire `HANDOFF_GROK.md`, inspecter branche, diff et fichiers non suivis. Le dernier commit
+  connu est `c4f3a92` ; AE9.4.3 reste dans le worktree. Un clone distant seul est incomplet.
+- Identifier les modifications du propriétaire et conserver les échecs, modèles et preuves
+  hors du commit. Ne pas inclure `.venv`, `.app`, images, corpus, poids ou journaux privés.
+- Vérifier la baseline locale et les générés via les commandes du handoff. Si les fichiers
+  sont inchangés, distinguer la preuve existante d'un nouveau run ; ne pas compter deux fois.
+- Résoudre le refus de publication avec le propriétaire et la politique de l'environnement.
+  Pas de contournement. Si le push reste indisponible, poursuivre R1 dans ce même dossier,
+  mais ne pas déclarer un relais sur une autre machine prêt.
+- **Sortie :** inventaire exact, base testée identifiée et état `local / committé / poussé`
+  explicite. Le nettoyage destructif du worktree n'est jamais un critère de sortie.
+  **Fait le 6 septembre 2026 :** branche `codex/macos-local-workflow`, HEAD `c4f3a92`,
+  AE9.4.3 local non committé ; GitHub à jour de HEAD donc **sans** AE9.4.3.
+  Publication toujours bloquée ; R1 poursuivi dans ce même dossier.
+
+### R1 — Figer le contrat de précision, sans activation prématurée
+
+- Cartographier `image/io.py`, `adapters/base.py`, `adapters/lanczos.py`,
+  `runs/orchestrator.py`, `runs/schema.py`, `batch/delivery.py` et `deliveries/{schema,service}.py`.
+- Définir séparément profondeur source, espace couleur de travail, précision de calcul,
+  profondeur du master et profondeur de livraison. Ne pas réutiliser le champ de dtype
+  neuronal comme preuve de conservation native16 ; ne pas changer silencieusement son sens.
+- Établir une matrice de capacités réelle : formats/alpha/profils/tailles admis par chaque
+  chemin. Lanczos native16 peut être une voie déterministe explicite ; les workers IA actuels
+  restent refusés pour les entrées non qualifiées. Aucun fallback ni conversion 16→8 implicite.
+- Décider la compatibilité des anciens runs, des recettes, des caches et des reçus avant
+  d'ajouter des champs : schémas stricts/versionnés, migration ou rejet explicite des nouveautés.
+- Tests attendus : ancien run 8 bits toujours lisible, combinaison native16/worker non admise
+  refusée avant création de sortie, profil non pris en charge refusé, variantes de précision
+  ne partageant pas à tort la même recette/cache. Aucun changement de garde globale.
+- **Sortie :** contrat documenté, matrice et tests de compatibilité/négatifs passants ; dossier
+  R2 précis. Pas de toggle GUI, nouveau moteur, nouvelle dépendance ou grande refonte dans R1.
+  **Fait le 6 septembre 2026 :** voir [precision-contract.md](precision-contract.md).
+  La garde 8 bits globale est conservée. Pytest 971 verts (2 skips, 83,64 %). R2 n'est pas
+  enchaîné ici.
+
+### R2 — Un parcours native16 utile de bout en bout
+
+- Réutiliser `Native16Image`, `resize_native16`, `read/write_png16` et `read/write_tiff16` ;
+  ne pas dupliquer les codecs ou traiter `export native16` comme un faux run IA.
+- Intégrer une voie Lanczos native16 au cycle normal de run, master, preuve et livraison.
+  Étendre les contrats de livraison explicitement : PNG/TIFF admis, JPEG/WebP 16 bits refusés
+  tant qu'une politique de quantification volontaire n'est pas spécifiée.
+- Réutiliser journaux et publication protégée existants : collision tardive, source modifiée,
+  disque insuffisant, échec encodeur, interruption et reprise. Conserver les succès partiels
+  sans écraser un fichier étranger ni refaire un calcul déjà vérifié.
+- Qualifier séparément 1) l'identité des échantillons au transport ; 2) l'erreur numérique
+  du filtre ; 3) les octets ICC ; 4) orientation/alpha ; 5) l'absence de source mutée.
+  Relire réellement les sorties natives, pas via le mode RGB 8 bits de Pillow.
+- Ajouter au minimum un smoke mégapixel du chemin complet sur le Mac avec temps et pic RSS,
+  un cas proche de la limite autorisée selon la mémoire disponible et un refus au-delà.
+  Ne pas relever 16,78 MP avant un budget mémoire/disque et une qualification séparée.
+- **Sortie :** run puis export PNG/TIFF inspectables, reprise et rétrocompatibilité 8 bits
+  passantes ; gate complet, build et test du helper signé. Le succès technique ne qualifie
+  toujours pas une amélioration de qualité IA ou un moteur neural haute précision.
+
+### R3 — Intégrer à l'application, sans tromper sur l'aperçu
+
+- Étendre les commandes typées de `desktop/protocol.py`, le contrôleur et les ponts Tauri
+  `upscale.rs` / `deliveries.rs` ; garder les commandes allowlistées, sans shell ni chemin libre.
+- Exposer dans Upscale une option progressive dépendant des capacités, avec préflight exact,
+  nom/dimensions/profondeur/ICC/mémoire et raison d'indisponibilité. Ne pas inventer un écran
+  autonome quand le formulaire et le panneau de livraison existants suffisent.
+- Distinguer le master 16 bits de sa prévisualisation : affichage, sonde et différence écran
+  ne doivent pas être présentés comme une mesure native16. Aucun aperçu ne remplace le master.
+- Bibliothèque : réouverture et revérification depuis le vrai run ; ne pas requalifier les
+  reçus expérimentaux `native16-conversion` en résultats IA rétroactivement.
+- **Sortie visible :** dépôt d'un TIFF16 → plan explicite → Lanczos → comparaison → livraison
+  native16 → fermeture complète → réouverture/revérification, sans terminal ni fichier écrasé.
+  Échec/profil refusé/annulation, `Espace + glisser`, clavier/focus, clair/sombre et 960×640
+  testés ; E2E, React Doctor et vraie `.app` qualifiés. Pas de promesse HDR/ColorSync globale.
+
+### R4–R7 — Décisions et preuves avant extension
+
+- **R4 / AE6 :** commencer par inventorier ce qui est réellement installé et licencié.
+  Comparer au plus deux candidats admissibles plus Lanczos sur le même corpus stratifié,
+  paramètres figés et tailles comparables. Séparer démarrage/chargement/premier rendu/warm,
+  mémoire et coutures ; annoncer répétitions et protocole avant les mesures. Ne pas publier
+  un p95 à partir de trois smokes. Qualité, OCR et identité restent des axes distincts.
+  Sortie : décision motivée `retenu / non retenu / preuves insuffisantes`, pas ajout automatique
+  de tous les candidats. Un slot produit exige ses gates ; un échec peut être un résultat utile.
+- **R5 / AE10 :** contrat figé par image avant UI de multi-sélection, ordre stable et annulation
+  coopérative. Reprise avec recette et runtime exacts, conflit isolé par item, pause explicite
+  après l'image active. Test de 200 éléments légers pour l'ordonnancement et sous-ensemble
+  réel pour le coût moteur ; ne pas confondre les deux preuves ni lancer 200 inférences lourdes
+  sans budget. L'Advisor peut enrichir plus tard les réglages manuels déjà corrects.
+- **R6 / AE11 :** versions cohérentes dans les futurs artefacts, dépendances isolées, installation
+  depuis archive propre, compte neuf, dialogue natif, VoiceOver/clavier/reduced motion,
+  arrêt/reprise et désinstallation documentés. Séparer gates locaux ad hoc des opérations
+  Developer ID/notarisation nécessitant l'autorité du propriétaire. Quick Look/Services/Partager
+  viennent après la fiabilité ; aucun plugin Adobe, RAW ou redesign global prioritaire.
+- **R7 / AE12 :** audit des frontières macOS puis choix motivé d'un seul paquet Linux.
+  La CLI historique ne qualifie pas la GUI Linux. Rejouer imports, Lanczos, moteur disponible,
+  preuves, dialogues, comparaison, file/reprise et exports sur Linux réel. Pas de schéma divergent,
+  de CUDA présumé ou de validation Linux déduite du build Mac. L'organisation locale des processus
+  doit être adaptée à cet hôte, pas installer l'application Portly macOS sur Linux.
+
+### Dépendances humaines et définition de fin de lot
+
+AE5 reste ouvert tant que corpus réel licencié, sorties Topaz authentiques/versionnées et
+évaluateurs indépendants manquent. AE7 exige une calibration du domaine et un comportement
+prudent hors domaine ; AE8 exige faux positifs mesurés et consentement pour l'identité visage.
+Ne pas promouvoir les métriques exploratoires en recommandations produit pour contourner cela.
+
+Chaque livraison de lot contient : périmètre et hors-périmètre, fichiers modifiés, version
+de base/diff testé, commandes et résultats exacts, preuves conservées sans images privées
+dans Git, risques ouverts et une seule prochaine action. Mettre à jour STATUS et le paragraphe
+AE concerné ; ne pas cocher les gates humains ou matériels par inférence. Commit atomique puis
+push seulement avec autorisation résolue, sur la branche vérifiée. Pour un lot documentaire,
+contrôles de cohérence/liens suffisent : ne pas annoncer un nouveau test de l'application.

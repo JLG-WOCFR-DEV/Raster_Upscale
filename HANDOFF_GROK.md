@@ -1,604 +1,188 @@
-# Handoff Grok — Upscale Lab 0.5.0 (historique)
+# Reprise Cursor / Grok 4.6 — Raster Upscale
 
-> **État au 15 août 2026.** Ce handoff conserve le contexte de reprise 0.5.0, mais ses
-> missions matérielles initiales ne sont plus l'état courant. Le smoke Real-PLKSR BF16 sur
-> RTX 4080 a réussi et les parcours Mac SeedVR2 ont été exécutés. Utiliser `STATUS.md` pour
-> les faits actuels et `docs/NEXT_GOAL_LUNA_SOL.md` pour le prochain goal LUNA/SOL.
+Passage de relais préparé le **6 septembre 2026**. Ce document guide la reprise, sans prétendre
+configurer le modèle de Cursor. Le propriétaire choisit Grok 4.6 dans son environnement.
+L'ancien handoff est [archivé](docs/archive/HANDOFF_GROK_2026-08-15.md) : ses instructions
+« CLI uniquement », « ne pas commencer Tauri » et « CUDA avant Mac » ne sont plus actives.
 
-## 1. Mission
+## 1. Mission et ordre de lecture
 
-Construire progressivement une application locale et open source de super-résolution/restauration d’images, avec une qualité potentiellement supérieure aux solutions propriétaires sur des familles de contenu ciblées.
+Continuer une application **déjà utilisable sur macOS**, entièrement locale : dépôt d'image,
+réglages, traitement, comparaison et livraisons vérifiables. Ne pas reconstruire l'interface,
+le contrôleur ou le laboratoire. La prochaine valeur visible est le premier run Lanczos
+native16 (R2), puis un moteur conservateur réellement qualifié sur Apple Silicon ; Linux
+vient ensuite.
 
-Le projet ne cherche pas encore à reproduire une interface de type Topaz. Il construit d’abord un **laboratoire reproductible** capable de répondre objectivement à quatre questions :
+Lire dans cet ordre :
 
-1. quel moteur est le plus fidèle à la source ;
-2. quel moteur produit le meilleur détail perçu ;
-3. quels artefacts ou hallucinations il introduit ;
-4. quel coût matériel, temporel et juridique il impose.
+1. ce document, puis l'état Git réel, avant toute modification ;
+2. [roadmap active, §7](docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md#7-reprise-active--cursor--grok-46)
+   pour les lots R0–R7, leurs dépendances et leurs critères de sortie ;
+3. [STATUS.md](STATUS.md), notamment les entrées AE9.3 et AE9.4 en fin de document ;
+4. [contrat de précision](docs/precision-contract.md), [contrat native16](docs/native16-conversion.md),
+   [couleur](docs/color-pipeline.md), [livraisons multiples](docs/multiple-deliveries.md) ;
+5. [application macOS](app/README.md) et [runtime embarqué](docs/macos-runtime-startup.md).
 
-Le positionnement à conserver est :
+Hiérarchie : code/tests et preuves datées pour les faits ; roadmap active pour les priorités ;
+roadmap Terra/Luna et documents d'août pour les contraintes scientifiques et l'histoire.
+Les préfixes AE restent stables. R0–R7 découpent la reprise, pas une seconde roadmap produit.
+Le bloc généré de STATUS vient de `docs/roadmap-state.yaml` : ne pas l'éditer à la main.
+R0 et R1 sont faits dans ce worktree ; le prochain lot est R2.
 
-> Upscaling local, reproductible et contrôlable, avec mesure de fidélité, distinction entre information reconstruite et information plausible, et exécution hors ligne.
+## 2. État exact à la remise
 
-Ne pas reformuler le projet en « clone de Topaz meilleur partout ». Topaz n’est pas requis dans le benchmark v0. Les résultats externes pourront être importés plus tard, sans créer de dépendance au logiciel propriétaire.
+| Élément | Fait vérifié, pas promesse |
+| --- | --- |
+| Dossier local | `/Volumes/Dev/Code/ChatGPT-Upscale_Lab` |
+| Branche | `codex/macos-local-workflow` |
+| Dernier commit local | `c4f3a92` — resampling native16 en RGB ICC linéarisé |
+| GitHub au dernier fetch | aucun commit entrant ni sortant par rapport à HEAD ; à revérifier |
+| Travail non committé | AE9.4.3 (TIFF/`export native16`) plus AE9.4.4 (contrat de précision R1) et ce handoff |
+| Publication | tentative groupée commit/push rejetée avant exécution par le contrôle de sécurité ; aucun nouveau commit/push confirmé |
+| Versions | cœur `0.5.0`, app/Tauri `0.1.0` ; divergence connue, pas à masquer |
+| Plateforme qualifiée ici | Mac arm64 de développement ; signature ad hoc, pas notarisation |
 
----
+**Cursor sur ce même dossier verra les changements non committés. Un clone GitHub ne les
+contiendra pas.** Ne pas recommencer AE9.4.3 ou R1 à partir de `c4f3a92` sans récupérer le
+travail local. Ne pas faire de reset, clean, stash global, checkout destructif ou pull aveugle.
+Un éventuel push nécessite de résoudre l'autorisation et la confiance du dépôt ; ne pas
+contourner le refus par une autre URL, un ZIP, un outil ou un autre agent.
 
-## 2. Ordre de vérité non négociable
+Inventorier notamment les nouveaux fichiers avant un commit :
 
-```text
-qualité mesurée
-→ sélection des moteurs
-→ portage/optimisation matérielle
-→ hybridation et garde-fous
-→ interface produit
-```
+- `src/raster_upscale/image/{native,tiff16,conversion16}.py` ;
+- `src/raster_upscale/contracts/precision.py` ;
+- `tests/test_tiff16.py`, `tests/test_native16_conversion.py`, `tests/test_precision_contract.py` ;
+- `docs/native16-conversion.md`, `docs/precision-contract.md`, ce handoff et son archive.
 
-Conséquences :
+Les autres changements attendus touchent `png16.py`, `precision.py`, `cli_commands/exports.py`,
+`pyproject.toml`, `uv.lock`, les deux scripts de validation/build, l'aide CLI et les docs.
+`git status --short` reste l'inventaire autoritatif : préserver toute modification supplémentaire.
 
-- pas de GUI Tauri/React avant les premiers classements stables ;
-- pas de port MLX/Core ML de plusieurs modèles avant leur sélection sur CUDA ;
-- pas de best-of-n avant d’avoir validé qu’un scorer ne récompense pas l’invention séduisante ;
-- pas de nouveau modèle parce qu’il est récent ou populaire ;
-- aucune affirmation « meilleur que Topaz » sans protocole nommé, corpus verrouillé et préférence humaine stable ;
-- aucune licence déduite de la seule licence du dépôt : code, checkpoints, modèles de base et actifs externes sont distincts ;
-- **aucune dépense** : pas de GPU loué, pas de cloud payant, pas d'API payante. CUDA uniquement sur le RTX 4080 local, et seulement à la fin.
+## 3. Acquis et limites à ne pas confondre
 
----
+- UI macOS : dépôt, dimensions, presets, comparaison 1:1, `Espace + glisser`, audition ROI,
+  file reprenable, Bibliothèque et livraisons multiples existent. Les réglages par image
+  et la qualification complète de la release ne sont pas terminés.
+- Lanczos est déterministe. SeedVR2 MLX/Metal est une voie créative expérimentale ; les
+  smokes historiques ne prouvent pas une supériorité universelle sur Topaz.
+- AE9.4.0–.2 : protections contre la perte silencieuse 16→8 bits, PNG natif uint16,
+  filtrage planaire float32, TRC ICC float64 et alpha prémultiplié.
+- AE9.4.3 local : conversion PNG/TIFF native16 vérifiée, ICC conservé, orientations et
+  alpha associé normalisés, publication exclusive avec reçu distinct. Pas de run IA,
+  d'indexation Bibliothèque, de reprise après crash ni de réglage GUI pour cette commande.
+- AE9.4.4 / R1 : contrat et matrice de précision, tests négatifs, identité d'exécution
+  distincte du dtype neuronal. Lanczos native16 est contracté, pas exécuté. Le garde 8 bits
+  global des runs/batch/livraisons est conservé.
+- Les chemins habituels `run`/batch/livraisons depuis un master restent limités à 8 bits.
+  **Ne jamais supprimer leur garde globalement pour rendre un test vert.**
+- Préserver les octets ICC n'est ni convertir vers un profil cible, ni gérer tous les profils,
+  ni garantir l'affichage wide gamut. Une TRC inversée n'est pas une reconstruction de lumière
+  de scène. Un TIFF de sortie 16 bits ne prouve pas une inférence neuronale 16 bits.
+- TIFF natif : 16,78 MP maximum, 256 MiB/fichier, codecs et profils bornés ; RAW/DNG/HEIC,
+  piles et CMYK hors contrat. `tifffile==2026.3.3` conserve Python 3.11 ; ses avertissements
+  avec NumPy 2.5 restent visibles. Ne pas mettre les dépendances à jour sans requalification.
 
-## 3. État exact du projet
+## 4. Preuves disponibles au départ
 
-### Version actuelle
+- Gate complet AE9.4.3 : **957 Python**, 2 skips autorisés, couverture **83,56 %**, 152
+  avertissements ; **53 Rust**, **121 Vitest**, Ruff/mypy et vérifications des générés verts.
+- Les 152 avertissements sont 148 dépréciations tifffile/NumPy et quatre avertissements
+  Pillow BigTIFF existants. Les deux skips concernent la normalisation Unicode du volume
+  et l'absence de Python 3.10 pour un worker optionnel ; aucun skip arbitraire à ajouter.
+- Bundle final : signatures strictes vérifiées, trois démarrages par le vrai contrôleur Rust
+  en 1,12 / 0,38 / 0,40 seconde sans réparation. Huit conversions native16 et quatre refus
+  des chemins habituels testés contre son helper signé.
+- Les 16 E2E navigateur et la revue UI datent d'AE9.3.2 ; **pas de nouvelle preuve visuelle
+  pour AE9.4.3**. Dernier React Doctor documenté : 76/100, 35 avertissements.
+- Ces tests de conversion embarquée portent sur de petites images synthétiques. Aucune
+  qualification grandes images, Linux/Intel, compte Mac neuf ou qualité IA ajoutée ici.
 
-```text
-Upscale Lab 0.5.0
-Python core: >=3.11,<3.14
-Licence du cœur: Apache-2.0
-Interface: CLI uniquement
-Poids distribués: aucun
-Résultats neuronaux: smokes matériels documentés; aucune allégation générale de qualité
-```
+Bundle local, régénérable et non versionné :
+`app/src-tauri/target/release/bundle/macos/Raster Upscale.app`.
+Les logs Portly peuvent expirer ; le successeur doit conserver ses propres sorties et
+identifier le commit ou le diff exact testé, sans présenter ces nombres comme un nouveau run.
 
-### Ce qui fonctionne réellement dans l’environnement de release CPU
+## 5. Runbook local pour Cursor
 
-- package installable et CLI multiplateforme ;
-- manifestes de modèles stricts et versionnés ;
-- exécution unitaire et batch ;
-- modèle Lanczos déterministe ;
-- workers externes one-shot et persistants ;
-- une seule charge du modèle par session de benchmark ;
-- corpus smoke synthétique déterministe ;
-- huit familles de contenu et quatre sentinelles techniques ;
-- traitement plein cadre avant extraction des ROI ;
-- rapports HTML individuels et agrégés ;
-- JSON/CSV, hashes, timings, mémoire et environnement ;
-- import de résultat externe unitaire ;
-- cache de checkpoints avec acceptation de licence, taille et SHA-256 ;
-- adapter Spandrel et tiling contexte/cœur ;
-- diagnostic résiduel de coutures ;
-- diagnostics RGB encodé, luminance, chrominance et écrêtage ;
-- bridge PiSA-SR CUDA persistant ;
-- worker MFLUX SeedVR2 3B persistant ;
-- évaluation A/B aveugle statique ;
-- export et agrégation de votes ;
-- bundles de preuves ZIP vérifiés et sans poids ;
-- rejet des archives falsifiées ou à chemins dangereux.
-
-### Limites de l’environnement de release d’origine
-
-L’environnement de release d'origine était Linux x86-64 avec PyTorch CPU. Il ne disposait
-ni de CUDA ni de MLX. La liste ci-dessous est historique ; les exécutions actuelles sont dans
-`STATUS.md` :
-
-- de sortie Real-PLKSR réelle ;
-- de sortie PiSA-SR réelle ;
-- de sortie SeedVR2 réelle ;
-- de timing ou pic VRAM RTX 4080 ;
-- de mesure mémoire unifiée M4 ;
-- de classement humain significatif entre moteurs neuronaux.
-
-Ne jamais présenter les tests avec les workers de référence comme une preuve de qualité d’upscale. Ils valident uniquement le transport et les schémas.
-
----
-
-## 4. Architecture utile
-
-```text
-CLI Typer
-│
-├── corpus/
-│   ├── génération synthétique déterministe
-│   ├── recettes de dégradation
-│   └── manifestes, hashes et ROI
-│
-├── benchmark/
-│   ├── session commune
-│   ├── exécution plein cadre
-│   ├── extraction ROI post-inférence
-│   ├── métriques
-│   └── rapport HTML / JSON / CSV
-│
-├── adapters/
-│   ├── Lanczos
-│   ├── Spandrel
-│   └── workers externes
-│
-├── workers/
-│   ├── PiSA-SR CUDA
-│   ├── MFLUX SeedVR2 MLX
-│   └── fixtures de protocole
-│
-├── models/
-│   ├── cache administré
-│   ├── provenance
-│   └── licence + SHA-256
-│
-├── evaluation/
-│   ├── planning A/B aveugle
-│   ├── UI HTML statique
-│   ├── answer key séparée
-│   └── agrégation des votes
-│
-└── bundles/
-    ├── audit de session
-    ├── redaction structurée
-    ├── manifeste de fichiers
-    ├── ZIP vérifié
-    └── extraction sûre
-```
-
-### Contrat d’un moteur
-
-Le cœur conserve la normalisation des images, la géométrie cible, les runs, les métriques et les rapports. Un adapter doit se limiter à :
-
-```text
-availability
-→ load
-→ infer
-→ unload
-```
-
-Les dépôts de recherche incompatibles restent dans des environnements Python isolés et communiquent par JSON/JSONL. Ne pas fusionner les dépendances PiSA-SR, MFLUX et du cœur dans un environnement unique.
-
----
-
-## 5. Fichiers à lire en premier
-
-| Fichier | Rôle |
-|---|---|
-| `README.md` | commandes et périmètre public |
-| `STATUS.md` | état réellement validé et limites |
-| `ROADMAP.md` | jalons et ordre d’exécution |
-| `docs/architecture.md` | architecture du laboratoire |
-| `docs/benchmark-v0.md` | protocole de corpus et benchmark |
-| `docs/worker-protocol.md` | protocoles worker v1/v2 |
-| `docs/model-licensing.md` | séparation des licences |
-| `docs/diagnostics-0.4.md` | coutures et couleur |
-| `docs/blind-evaluation.md` | A/B aveugle et votes |
-| `docs/evidence-bundles.md` | transfert vérifié des runs matériels |
-| `docs/pisasr-setup.md` | environnement PiSA-SR CUDA |
-| `docs/mflux-setup.md` | environnement SeedVR2/MLX |
-| `src/raster_upscale/runs/orchestrator.py` | cycle d’un run |
-| `src/raster_upscale/benchmark/runner.py` | cycle d’une session |
-| `src/raster_upscale/adapters/external.py` | transport des workers persistants |
-| `src/raster_upscale/adapters/spandrel.py` | Real-PLKSR et tiling |
-| `src/raster_upscale/workers/pisasr_persistent.py` | bridge PiSA-SR |
-| `src/raster_upscale/workers/mflux_seedvr2_persistent.py` | bridge SeedVR2 |
-| `src/raster_upscale/evaluation/builder.py` | génération du protocole A/B |
-| `src/raster_upscale/bundles/archive.py` | audit et archive de preuve |
-
----
-
-## 6. Modèles et règles de licence
-
-### Real-PLKSR
-
-Slot actuellement prêt :
-
-```text
-model id: realplksr-nomos-webphoto-4x
-checkpoint: 4xNomosWebPhoto_RealPLKSR.safetensors
-runtime: Spandrel
-scale natif: ×4
-licence checkpoint enregistrée: CC-BY-4.0
-```
-
-Le téléchargement est soumis à acceptation explicite de la licence et vérification SHA-256.
-
-### PiSA-SR
-
-```text
-model id: pisasr
-upstream revision: 9c76e12e261d1980148738a0cff41e5e27d18c9f
-runtime: Python 3.10 / CUDA / worker persistant
-mode produit potentiel: fidélité pixel ↔ reconstruction sémantique
-```
-
-Bloquants juridiques avant distribution :
-
-- hash et licence exacte du checkpoint PiSA ;
-- révision/hash et conditions du modèle SD 2.1 local ;
-- dépendances/actifs auxiliaires réellement chargés.
-
-Le code Apache-2.0 du dépôt ne suffit pas à déclarer l’ensemble distribuable.
-
-### MFLUX SeedVR2 3B
-
-```text
-model id: mflux-seedvr2-3b
-mflux pin: 0.18.0
-runtime: MLX / Apple Silicon
-modes prévus: non quantifié et 8 bits
-```
-
-Les actifs téléchargés par MFLUX/Hugging Face ne sont pas encore gérés par le cache Upscale Lab. Il faut enregistrer les révisions exactes, fichiers, tailles, hashes et licences après la première exécution réelle.
-
-### Modèles exclus ou différés
-
-- SUPIR : hors cœur permissif à cause de sa restriction non commerciale ;
-- HYPIR : hors cœur permissif pour la même raison ;
-- OSEDiff : seulement si PiSA-SR ne le remplace pas ou s’il gagne une famille mesurée ;
-- VOSR : second lot, après stabilisation du protocole et résultats matériels ;
-- DiffBIR : filet de compatibilité éventuel, pas priorité qualité ;
-- HAT : candidat fidèle plus lourd, second lot ;
-- Core ML/ANE/port MLX maison : après sélection, jamais avant.
-
----
-
-## 7. Corpus et évaluation
-
-### Familles du corpus
-
-1. photo propre ;
-2. téléphone/JPEG dégradé ;
-3. portrait/visage ;
-4. texte/UI/document ;
-5. illustration/anime/line art ;
-6. archive/scan/grain ;
-7. image déjà agrandie ou suraccentuée ;
-8. image IA/CGI/rendu 3D.
-
-Le corpus smoke est une validation d’infrastructure. Pour une conclusion produit, conserver trois niveaux :
-
-```text
-smoke technique
-→ développement visible
-→ validation verrouillée non utilisée pour régler les presets
-```
-
-### Questions humaines séparées
-
-- fidélité à la source ;
-- détail perçu ;
-- absence d’artefacts ;
-- préférence d’export globale.
-
-Ne jamais fusionner automatiquement ces questions en un score unique. Une sortie peut gagner le détail et perdre la fidélité.
-
-### A/B aveugle
-
-Le viewer n’intègre aucun nom de modèle. Distribuer `evaluator-package.zip`, qui exclut physiquement `answer-key.json`; conserver la clé séparée jusqu’à la fin des votes.
+Avant de travailler, lire les instructions applicables de l'environnement. Sur ce Mac,
+**Portly supervise serveurs persistants, builds, tests et génération**. Ne pas remplacer les
+serveurs d'autres projets ni installer une nouvelle infrastructure distante.
 
 ```bash
-raster-upscale evaluation create \
-  --session SESSION_A \
-  --session SESSION_B \
-  --output evaluations/A-vs-B
-
-raster-upscale evaluation validate evaluations/A-vs-B
+git status --short
+git branch --show-current
+git log -5 --oneline
+git diff --stat
+git diff --check
+portly status
 ```
 
-Après export des votes :
+Depuis la racine, un job temporaire renvoie un identifiant immédiatement :
 
 ```bash
-raster-upscale evaluation summarize \
-  --evaluation evaluations/A-vs-B \
-  --votes votes/01.json \
-  --votes votes/02.json \
-  --output evaluations/A-vs-B-summary
+portly temp 'scripts/check-local.sh' --path "$PWD" --name 'Raster source gate' --timeout 20m
+# Remplacer JOB_ID par l'identifiant réellement renvoyé :
+portly logs JOB_ID --tail 30
+portly wait JOB_ID
 ```
 
-Le score actuel est descriptif : victoires + moitié des égalités. Il n’implique aucune significativité statistique.
+Ne pas relancer un job encore actif parce qu'un appel d'observation a expiré. Ne pas éditer
+un script ou les sources pendant leur validation ; un ancien gate a dû être rejoué à cause
+d'un script shell modifié en cours d'exécution. Avec un agent interactif, préférer une lecture
+des logs à une attente bloquante longue.
 
----
+Commandes supplémentaires, à lancer chacune dans un job temporaire Portly :
 
-## 8. Mission RTX 4080 — Real-PLKSR exécuté, vérification externe ouverte
+| Portée modifiée | Commande / preuve |
+| --- | --- |
+| Documents de reprise | `.venv/bin/python scripts/generate_roadmap_state.py --check` et `git diff --check` |
+| CLI ou schémas | générateurs existants de l'aide, des snapshots et JSON schemas ; vérifier le diff, ne pas écrire les générés à la main |
+| Interface | `npm --prefix app run test:e2e`, React Doctor selon les instructions disponibles et inspection native clair/sombre/clavier |
+| Runtime / dépendances | `scripts/macos/build-app.sh`, puis qualification contre le helper final signé |
+| Artefact de release Python | `scripts/release-local.sh` selon son contrat, pas de version/tag inventé |
 
-### Installation du cœur
+`scripts/check-local.sh` inclut le gate frontend, Rust et Python, mais **pas** les E2E,
+React Doctor ou la validation visuelle native. Un test navigateur ne remplace pas les dialogues,
+permissions, relance et imports réels de l'application empaquetée.
 
-```powershell
-cd raster-upscale
-python -m venv .venv
-.\.venv\Scripts\python -m pip install --upgrade pip
-.\.venv\Scripts\python -m pip install -e ".[dev,spandrel,metrics]"
-.\scripts\rtx\install-pytorch-cuda.ps1
-.\.venv\Scripts\python -m raster_upscale doctor --require-cuda
-.\.venv\Scripts\python -m raster_upscale models validate
+La variable `RASTER_TEST_SIDECAR` permet de rejouer les tests CLI contre le helper final :
+
+```bash
+portly temp 'RASTER_TEST_SIDECAR="app/src-tauri/target/release/bundle/macos/Raster Upscale.app/Contents/Helpers/Raster Runtime.app/Contents/MacOS/raster-upscale-sidecar" .venv/bin/python -m pytest tests/test_native16_conversion.py -k real_cli_converts' --path "$PWD" --name 'Raster bundled native16' --timeout 5m
 ```
 
-Vérifier impérativement que `doctor` voit CUDA et la RTX 4080.
+Ne pas installer la `.app` à la place d'une version utilisée sans vérifier la cible. L'automatisation
+native a connu des attentes anormalement longues : borner l'essai et garder une validation
+manuelle manquante explicite au lieu de fabriquer une capture ou une preuve de clic.
 
-### Exécution Real-PLKSR
+## 6. Limites d'autonomie
 
-```powershell
-Set-ExecutionPolicy -Scope Process Bypass
-.\scripts\rtx\rtx-4080-day.ps1 -SkipPiSA
-```
+Travail local et tests bornés autorisés par la mission de reprise ; un lot à la fois.
+Pas de GitHub Actions, GPU distant, achat, upload d'images, poids distribués ou téléchargement
+de modèle implicite. Les environnements cœur, MLX/MFLUX et PiSA restent isolés. Sur macOS,
+pas de RTX 4080/CUDA ; temps et mémoire restent séparés des résultats Windows/Linux.
 
-Le script doit produire :
+Demander une décision pour : licence/acquisition de poids, images privées ou corpus externe,
+vrais exports Topaz et évaluateurs, Developer ID/notarisation, machine Linux ou permission
+GitHub manquante. L'absence de Topaz ne bloque pas les corrections locales indépendantes.
+Ne jamais remplacer un refus de permission par une autre voie de publication.
+
+## 7. Prompt à coller dans Cursor
 
 ```text
-benchmarks/rtx-4080/realplksr-smoke/full-frame/SESSION/
-benchmarks/rtx-4080/realplksr-smoke/tiled/SESSION/
-evidence/rtx-4080/realplksr-full-frame.zip
-evidence/rtx-4080/realplksr-tiled.zip
-evaluations/rtx-4080/realplksr-full-vs-tiled/index.html
+Tu reprends Raster Upscale avec Grok 4.6. Lis HANDOFF_GROK.md, la section 7 de
+docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md, docs/precision-contract.md et STATUS.md.
+Vérifie l'état Git avant tout changement. Le dernier commit connu est c4f3a92 ;
+AE9.4.3, R1 et le handoff peuvent encore être non committés. Préserve ce travail
+et tout autre diff ; ne fais ni pull aveugle, reset, ni contournement du refus de push.
+R0 et R1 sont faits. Réalise uniquement R2 : premier run Lanczos native16 vérifié,
+master et livraisons lossless, sans activer la GUI 16 bits ni un worker IA.
+Réutilise Native16Image / resize_native16 / codecs PNG-TIFF ; inclus
+precision_identity_sha256 dans les clés de cache. L'interface Tauri existe déjà :
+ne la reconstruis pas. Utilise Portly pour les tests/builds sur ce Mac. Aucun job
+GitHub, téléchargement de modèle, GPU distant ou upload implicite. macOS n'a pas
+de RTX 4080. Pas d'allégation Topaz sans preuves communes. Après le lot, donne le
+diff, les commandes et résultats effectivement obtenus, les limites et la prochaine
+action ; mets à jour les docs. Ne déclare pas toute la roadmap terminée.
 ```
-
-### Critères d’acceptation Real-PLKSR
-
-- les deux sessions terminent sans erreur ;
-- le modèle n’est chargé qu’une fois dans chaque session ;
-- les dimensions de sortie sont exactes ;
-- `technical-alpha` conserve un alpha cohérent ;
-- le run tiled déclare ses frontières ;
-- le diagnostic de coutures produit une carte et des métriques ;
-- les deux bundles passent `raster-upscale bundle verify` sur une autre machine ;
-- l’évaluation full-frame/tiled est remplie avant lecture de l’answer key ;
-- aucun seuil de couture n’est proclamé « bon » avant comparaison visuelle.
-
-### En cas d’échec
-
-Conserver le run échoué et le traceback. Créer un bundle avec :
-
-```powershell
-raster-upscale bundle create \
-  --session SESSION_EN_ECHEC \
-  --output evidence/failure.zip \
-  --allow-incomplete
-```
-
-Corriger d’abord :
-
-1. installation CUDA/PyTorch ;
-2. disponibilité Spandrel ;
-3. détection du checkpoint ;
-4. dtype BF16 (le descripteur PLKSR testé refuse FP16) ;
-5. OOM plein cadre ;
-6. géométrie des tuiles ;
-7. transport alpha/couleur.
-
-Ne pas masquer un OOM en diminuant arbitrairement la taille de toutes les images sans enregistrer le changement.
-
----
-
-## 9. Deuxième mission Grok — Mac mini M4 24 Go
-
-```bash
-cd raster-upscale
-chmod +x scripts/mflux/setup.sh scripts/mflux/run-smoke.sh
-./scripts/mflux/setup.sh
-export RASTER_UPSCALE_MFLUX_PYTHON="$PWD/.venvs/mflux-seedvr2/bin/python"
-./scripts/mflux/run-smoke.sh
-```
-
-Attendus :
-
-```text
-benchmarks/mflux-seedvr2-smoke/SESSION/
-evidence/mflux-seedvr2-smoke/mflux-seedvr2-3b.zip
-```
-
-### Critères d’acceptation SeedVR2
-
-- plateforme `arm64`/Apple Silicon détectée ;
-- MFLUX exactement en 0.18.0, sauf dérogation documentée ;
-- un seul chargement du modèle pour les deux cas ;
-- pic mémoire MLX enregistré si l’API le permet ;
-- correction de taille finale explicitement enregistrée si appliquée ;
-- bundle vérifiable sur la machine Windows/Linux ;
-- provenance complète des actifs téléchargés archivée séparément.
-
-Après le run non quantifié, mesurer le mode 8 bits dans une session séparée. Ne pas mélanger les deux configurations dans un même identifiant de session.
-
----
-
-## 10. Troisième mission Grok — PiSA-SR
-
-Installer l’environnement isolé selon `docs/pisasr-setup.md`, puis définir :
-
-```powershell
-$env:RASTER_UPSCALE_PISASR_PYTHON = "C:\...\python.exe"
-$env:RASTER_UPSCALE_PISASR_REPO = "C:\...\PiSA-SR"
-$env:RASTER_UPSCALE_PISASR_SD21 = "C:\...\stable-diffusion-2-1-base"
-$env:RASTER_UPSCALE_PISASR_CHECKPOINT = "C:\...\pisa_sr.pkl"
-```
-
-Exécuter :
-
-```powershell
-.\scripts\pisasr\run-smoke.ps1
-```
-
-### Critères d’acceptation PiSA-SR
-
-- révision Git exacte vérifiée ;
-- modèle chargé une fois, deux images traitées ;
-- paramètres `lambda_pix=1.0` et `lambda_sem=1.0` enregistrés ;
-- correction couleur enregistrée ;
-- temps interne et pic VRAM présents ;
-- pas de modification silencieuse du prompt ou des tailles de tuiles ;
-- bundle `pisasr-balanced.zip` vérifiable ;
-- checkpoint et SD 2.1 identifiés par hashes avant toute redistribution.
-
-Ensuite seulement, lancer une petite grille de contrôle, par exemple :
-
-```text
-pixel 0.8 / semantic 0.6
-pixel 1.0 / semantic 1.0
-pixel 1.2 / semantic 0.8
-```
-
-Chaque configuration doit être une session distincte. Utiliser l’A/B aveugle pour déterminer si les curseurs apportent une préférence stable.
-
----
-
-## 11. Collecte et transfert des preuves
-
-Chaque session matérielle doit être auditée et empaquetée :
-
-```bash
-raster-upscale bundle audit SESSION
-raster-upscale bundle create --session SESSION --output evidence/SESSION.zip
-raster-upscale bundle verify evidence/SESSION.zip
-```
-
-Le bundle contient les images, métriques, manifests et logs, mais pas les poids. Les chemins structurés absolus sont redacted par défaut. Les logs libres peuvent toujours contenir des chemins locaux.
-
-Pour examiner un bundle reçu :
-
-```bash
-raster-upscale bundle extract \
-  --bundle evidence/SESSION.zip \
-  --output imported/SESSION
-```
-
-Ne jamais se contenter de captures d’écran ou d’un résumé verbal. Le bundle vérifié est la
-source structurée du run et prouve sa cohérence interne ; son origine exige en plus une
-empreinte transférée séparément, une signature ou une attestation indépendante.
-
----
-
-## 12. Prochaine décision après les runs
-
-Après réception des bundles :
-
-1. vérifier les archives ;
-2. comparer dimensions, hashes, environnements, temps et mémoire ;
-3. inspecter les rapports et les ROI ;
-4. corriger les erreurs de transport avant la qualité ;
-5. créer une A/B commune sur les cas réussis ;
-6. recueillir au moins plusieurs votes aveugles ;
-7. classer par famille et par question ;
-8. décider si OSEDiff ou un autre modèle apporte une valeur mesurable.
-
-La décision des slots produit reste hypothétique :
-
-| Slot | Critère |
-|---|---|
-| Rapide | latence, mémoire, absence de diffusion |
-| Fidèle | cohérence source, faible invention |
-| Qualité | compromis humain entre fidélité, détail et artefacts |
-| Mac natif | qualité et coût réellement mesurés sur M4 |
-| Max | multi-step ou multi-candidat permissif, seulement après validation |
-| Visage/texte | spécialistes dédiés, pas moteur général forcé |
-
----
-
-## 13. Travaux interdits pendant la reprise
-
-Ne pas :
-
-- commencer Tauri, React ou un design system ;
-- ajouter OSEDiff, VOSR, DiffBIR et HAT simultanément ;
-- entraîner un modèle ;
-- porter PiSA-SR vers MLX ;
-- ajouter MANIQA/CLIPIQA comme arbitre unique ;
-- réinjecter globalement les hautes fréquences de la source ;
-- déclarer un score de coutures comme seuil universel ;
-- supprimer les runs échoués ;
-- intégrer des checkpoints de provenance ou licence imprécise ;
-- publier des poids dans les bundles de preuves ;
-- appeler « benchmark Topaz » une comparaison sans version, modèle et réglages nommés.
-
----
-
-## 14. Style de code et contraintes produit futures
-
-### Cœur actuel
-
-- Python typé ;
-- Pydantic strict avec `extra="forbid"` ;
-- erreurs explicites ;
-- chemins confinés aux répertoires déclarés ;
-- hashes et provenance avant commodité ;
-- tests sans dépendre de CUDA/MLX ;
-- workers réels simulés par fixtures uniquement pour la logique de transport.
-
-### Interface future, seulement après sélection
-
-- Tauri 2 ;
-- React + Vite ;
-- npm ;
-- Base UI ;
-- StyleX ;
-- mode clair/sombre ;
-- esthétique sobre de type shadcn, sans dégradés décoratifs ni « AI slop » ;
-- oxlint, oxfmt et React Doctor ;
-- queue, comparaison avant/après, batch, presets et gestion de modèles.
-
----
-
-## 15. Validation locale avant modification
-
-Depuis le dépôt :
-
-```bash
-python -m compileall -q src tests
-PYTHONPATH=src pytest -q
-PYTHONPATH=src python -m raster_upscale models validate
-PYTHONPATH=src python -m raster_upscale --help
-```
-
-Après modification :
-
-1. incrémenter la version si un artefact de release est produit ;
-2. construire le wheel ;
-3. l’installer hors du répertoire source ;
-4. exécuter au moins un run et un benchmark depuis le wheel installé ;
-5. valider une évaluation A/B ;
-6. créer, vérifier et extraire un bundle ;
-7. vérifier les liens locaux des rapports HTML ;
-8. documenter honnêtement ce qui n’a pas été exécuté.
-
----
-
-## 16. Prompt de reprise historique
-
-Ce prompt est remplacé par celui de `docs/NEXT_GOAL_LUNA_SOL.md`.
-
-```text
-Tu reprends Upscale Lab 0.5.0, un laboratoire local et reproductible de super-résolution. Lis d’abord HANDOFF_GROK.md, STATUS.md, ROADMAP.md, docs/benchmark-v0.md, docs/worker-protocol.md, docs/blind-evaluation.md et docs/evidence-bundles.md.
-
-Priorité absolue : exécuter les parcours matériels déjà préparés, pas ajouter de nouveaux modèles ni commencer la GUI.
-
-Ordre :
-1. valider le dépôt et les tests ;
-2. exécuter scripts/rtx/realplksr-smoke.ps1 sur la RTX 4080 ;
-3. vérifier et conserver les bundles full-frame/tiled ;
-4. compléter l’A/B aveugle full-frame/tiled avant d’ouvrir l’answer key ;
-5. exécuter scripts/mflux/run-smoke.sh sur le Mac mini M4 24 Go ;
-6. archiver les versions et actifs MFLUX/SeedVR2 exacts ;
-7. exécuter scripts/pisasr/run-smoke.ps1 après résolution des chemins, hashes et licences ;
-8. créer une première comparaison A/B inter-moteurs sur les cas communs ;
-9. corriger les incompatibilités réelles avant tout nouvel adapter.
-
-Ne revendique aucun résultat que les bundles et rapports ne prouvent pas. Ne distribue aucun poids. Ne confonds pas licence du code, du checkpoint et du modèle de base. Ne commence ni Tauri/React, ni MLX custom, ni best-of-n.
-
-À chaque correction : ajoute un test CPU lorsque possible, conserve les runs échoués, mets à jour STATUS/ROADMAP et fournis les commandes exactes ainsi que les preuves produites.
-```
-
----
-
-## 17. Définition d’une reprise réussie
-
-La reprise est réussie lorsque :
-
-- Real-PLKSR a produit deux bundles vérifiés sur RTX 4080 ;
-- SeedVR2 a produit un bundle vérifié sur M4 ;
-- PiSA-SR a produit un bundle vérifié ou un diagnostic d’échec reproductible ;
-- les modèles ont au moins un cas commun exploitable ;
-- une évaluation A/B aveugle a été remplie ;
-- les résultats sont séparés par fidélité, détail et artefacts ;
-- les licences et hashes non résolus sont explicitement listés ;
-- aucune nouvelle couche produit n’a été construite avant cette décision.

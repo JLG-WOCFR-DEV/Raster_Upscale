@@ -30,6 +30,10 @@ Aucun moteur neural n’est déclaré « meilleur que Topaz » (ou équivalent) 
 
 ## État du projet (0.5.x)
 
+Pour reprendre le développement avec Cursor / Grok 4.6 :
+[handoff actif, état local et prompt de reprise](HANDOFF_GROK.md), puis
+[roadmap macOS → Linux](docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md).
+
 | Couche | Statut |
 |--------|--------|
 | Noyau benchmark + CLI | ✅ `pip install -e .` |
@@ -170,6 +174,8 @@ et son gate Pillow/libvips sont documentés dans
 [docs/delivery-metadata.md](docs/delivery-metadata.md).
 Le protocole ICC/Delta-E encore exploratoire et ses limites de précision sont documentés dans
 [docs/color-pipeline.md](docs/color-pipeline.md).
+Le [contrat de précision R1](docs/precision-contract.md) sépare profondeur source, espace de
+travail, calcul, master et livraison ; il n'active pas encore de run native16.
 
 Une recette explicite peut être exportée, auditée puis réimportée sans sélection silencieuse
 du moteur :

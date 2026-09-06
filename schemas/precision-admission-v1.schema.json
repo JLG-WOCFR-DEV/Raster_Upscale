@@ -1,0 +1,170 @@
+{
+  "$defs": {
+    "ComputeKind": {
+      "enum": [
+        "uint8-pillow-lanczos",
+        "float32-planar-lanczos",
+        "neural"
+      ],
+      "title": "ComputeKind",
+      "type": "string"
+    },
+    "DeliveryLane": {
+      "enum": [
+        "eight-bit-safe",
+        "native16-lossless"
+      ],
+      "title": "DeliveryLane",
+      "type": "string"
+    },
+    "ExecutionReadiness": {
+      "enum": [
+        "active",
+        "contract-only",
+        "refused"
+      ],
+      "title": "ExecutionReadiness",
+      "type": "string"
+    },
+    "MasterEncoding": {
+      "enum": [
+        "png-uint8",
+        "png-uint16",
+        "tiff-uint16"
+      ],
+      "title": "MasterEncoding",
+      "type": "string"
+    },
+    "PixelEncoding": {
+      "enum": [
+        "uint8",
+        "uint16"
+      ],
+      "title": "PixelEncoding",
+      "type": "string"
+    },
+    "PrecisionLayers": {
+      "additionalProperties": false,
+      "properties": {
+        "compute_kind": {
+          "$ref": "#/$defs/ComputeKind"
+        },
+        "delivery_lane": {
+          "$ref": "#/$defs/DeliveryLane"
+        },
+        "master_encoding": {
+          "$ref": "#/$defs/MasterEncoding"
+        },
+        "source_encoding": {
+          "$ref": "#/$defs/PixelEncoding"
+        },
+        "working_space": {
+          "$ref": "#/$defs/WorkingColorSpace"
+        }
+      },
+      "required": [
+        "source_encoding",
+        "working_space",
+        "compute_kind",
+        "master_encoding",
+        "delivery_lane"
+      ],
+      "title": "PrecisionLayers",
+      "type": "object"
+    },
+    "PrecisionPath": {
+      "enum": [
+        "production-eight-bit",
+        "export-native16",
+        "lanczos-native16"
+      ],
+      "title": "PrecisionPath",
+      "type": "string"
+    },
+    "WorkingColorSpace": {
+      "enum": [
+        "profile-encoded",
+        "profile-linear-rgb"
+      ],
+      "title": "WorkingColorSpace",
+      "type": "string"
+    }
+  },
+  "$id": "https://raster-upscale.local/schemas/precision-admission-v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "admitted": {
+      "title": "Admitted",
+      "type": "boolean"
+    },
+    "document_type": {
+      "const": "precision-admission",
+      "default": "precision-admission",
+      "title": "Document Type",
+      "type": "string"
+    },
+    "engine_id": {
+      "title": "Engine Id",
+      "type": "string"
+    },
+    "execution_readiness": {
+      "$ref": "#/$defs/ExecutionReadiness"
+    },
+    "identity_sha256": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Identity Sha256"
+    },
+    "layers": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PrecisionLayers"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "path": {
+      "$ref": "#/$defs/PrecisionPath"
+    },
+    "reasons": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Reasons",
+      "type": "array"
+    },
+    "requested_dtype": {
+      "title": "Requested Dtype",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "admitted",
+    "execution_readiness",
+    "path",
+    "engine_id",
+    "requested_dtype",
+    "reasons"
+  ],
+  "title": "PrecisionAdmission",
+  "type": "object"
+}

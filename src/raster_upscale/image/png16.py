@@ -8,9 +8,10 @@ from pathlib import Path
 import numpy as np
 from numpy.typing import NDArray
 
+from raster_upscale.image.native import MAX_NATIVE_PIXELS, Native16Image
+
 _PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 _PNG_COLOR_RGB = 2
-MAX_NATIVE_PIXELS = 4096 * 4096
 _MAX_FILE_BYTES = 256 * 1024 * 1024
 _MAX_ICC_BYTES = 4 * 1024 * 1024
 
@@ -44,16 +45,8 @@ class Rgb16Png:
     icc_profile: bytes | None
 
 
-@dataclass(frozen=True)
-class Native16Png:
-    """Straight-alpha, profile-encoded uint16 samples; no implicit colour conversion."""
-
-    pixels: NDArray[np.uint16]
-    icc_profile: bytes | None
-
-    @property
-    def has_alpha(self) -> bool:
-        return self.pixels.shape[2] in {2, 4}
+# Compatibility name for the original PNG-only precision API.
+Native16Png = Native16Image
 
 
 def read_png_header(path: Path) -> PngHeader | None:

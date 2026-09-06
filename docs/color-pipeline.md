@@ -259,6 +259,22 @@ le bundle. Aucun run de production, export, interface ou bundle installé n'est 
 Références : [courbes et matrices ICC](https://www.color.org/specification/ICC1v43_2010-12.pdf)
 et [alpha linéaire PNG](https://www.w3.org/TR/png-3/).
 
+## TIFF et conversion CLI — AE9.4.3
+
+Le [contrat de conversion native16](native16-conversion.md) ajoute TIFF/BigTIFF au conteneur
+commun uint16 et une commande `export native16`. Les deux espaces de calcul sont disponibles
+explicitement, avec sorties PNG/TIFF relues et reçu distinct d'un run IA. Orientation et alpha
+associé sont normalisés et tracés. Ce transport TIFF ne remplace pas automatiquement le lecteur
+RGB PNG du protocole Delta-E : l'évaluation TIFF couleur directe reste à intégrer.
+Les contrôles 16 bits des runs IA, du batch et des livraisons depuis un master restent actifs.
+
+## Contrat de précision — AE9.4.4 / R1
+
+Le [contrat de précision](precision-contract.md) sépare profondeur source, espace de travail,
+calcul, master et livraison. `request.dtype` reste une précision neuronale. Lanczos native16
+est admis comme voie déterministe **future** (R2), pas comme exécution actuelle. Les workers
+IA et le préflight `run` refusent toujours une source uint16 avant toute sortie.
+
 Références : [jeu de données CIEDE2000 de Gaurav Sharma](https://hajim.rochester.edu/ece/sites/gsharma/ciede2000/),
 [ICC.1:2010 matrix shapers](https://www.color.org/specification/ICC1v43_2010-12.pdf) et
 [IEC 61966-2-1](https://webstore.iec.ch/en/publication/6169).

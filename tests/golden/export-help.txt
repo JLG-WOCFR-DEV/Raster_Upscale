@@ -5,6 +5,8 @@
 │ --help          Show this message and exit. │
 └─┘
 ┌─ Commands ─┐
+│ native16              Experimentally convert/resample native16 pixels │
+│                       without an AI engine. │
 │ deliveries            Export 1–8 deliveries from a verified run master, │
 │                       without inference. │
 │ inspect-deliveries    Inspect a delivery journal and verify completed files │

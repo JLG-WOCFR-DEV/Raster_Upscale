@@ -25,6 +25,12 @@ from raster_upscale.benchmark.schema import BenchmarkSessionRecord
 from raster_upscale.campaign.io import load_campaign, resolve_campaign_path
 from raster_upscale.campaign.judge_runner import KNOWN_JUDGES
 from raster_upscale.conflicts import ConflictPolicy, resolve_destination
+from raster_upscale.contracts.precision import (
+    ExecutionReadiness,
+    PrecisionPath,
+    PrecisionRequest,
+    admit_precision,
+)
 from raster_upscale.corpus.repository import load_corpus, validate_corpus_files
 from raster_upscale.debug.judge_readiness import probe_judge_readiness
 from raster_upscale.image.gainmap import GainMapObservation
@@ -108,6 +114,13 @@ def build_run_plan(
         dtype=dtype,
     )
     checks.append(_bit_depth_check([("input", source_info.bit_depth)]))
+    checks.append(
+        _precision_path_check(
+            engine_id=model_id,
+            source_bit_depth=source_info.bit_depth,
+            dtype=dtype,
+        )
+    )
     reference = reference_path.expanduser().resolve() if reference_path else None
     if reference is not None and not reference.is_file():
         raise ValueError(f"Reference image does not exist: {reference}")
@@ -318,6 +331,16 @@ def build_batch_plan(
         )
     )
     checks.append(
+        _precision_path_check(
+            engine_id=model_id,
+            source_bit_depth=max(
+                (item.bit_depth for item in inputs if item.bit_depth is not None),
+                default=8,
+            ),
+            dtype=dtype,
+        )
+    )
+    checks.append(
         _gain_map_check(
             [
                 (f"item-{index:06d}", item.gain_map)
@@ -440,6 +463,19 @@ def build_benchmark_plan(
                 (case.id, inspect_image(case.resolve_input(manifest_path)).bit_depth)
                 for case in selected
             ]
+        )
+    )
+    checks.append(
+        _precision_path_check(
+            engine_id=model_id,
+            source_bit_depth=max(
+                (
+                    inspect_image(case.resolve_input(manifest_path)).bit_depth or 8
+                    for case in selected
+                ),
+                default=8,
+            ),
+            dtype=dtype,
         )
     )
     checks.append(_disk_check(output_root, estimated))
@@ -860,6 +896,29 @@ def _bit_depth_check(entries: list[tuple[str, int | None]]) -> PreflightCheck:
         status=CheckStatus.PASSED,
         detail="all execution inputs are 8-bit or lower",
         data={"limit": 8},
+    )
+
+
+def _precision_path_check(
+    *,
+    engine_id: str,
+    source_bit_depth: int | None,
+    dtype: str,
+) -> PreflightCheck:
+    admission = admit_precision(
+        PrecisionRequest(
+            engine_id=engine_id,
+            source_bit_depth=8 if source_bit_depth is None else source_bit_depth,
+            requested_dtype=dtype,
+            path=PrecisionPath.PRODUCTION_EIGHT_BIT,
+        )
+    )
+    active = admission.admitted and admission.execution_readiness is ExecutionReadiness.ACTIVE
+    return PreflightCheck(
+        code="precision.path",
+        status=CheckStatus.PASSED if active else CheckStatus.FAILED,
+        detail="; ".join(admission.reasons),
+        data=admission.model_dump(mode="json"),
     )
 
 

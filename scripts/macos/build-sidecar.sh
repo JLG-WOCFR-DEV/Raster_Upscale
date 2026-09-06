@@ -65,8 +65,18 @@ from pathlib import Path
 import sys
 
 from PIL import Image
+import numpy as np
+
+from raster_upscale.color.chart import profile_bytes
+from raster_upscale.image.native import Native16Image
+from raster_upscale.image.tiff16 import write_tiff16
 
 Image.new("RGB", (4, 3), (18, 36, 72)).save(Path(sys.argv[1]))
+pixels = np.array([
+    [[257, 258, 32769, 65535], [32770, 65534, 65535, 32769], [12345, 12346, 258, 1]],
+    [[0, 0, 0, 0], [258, 32769, 65535, 65535], [65535, 257, 258, 32769]],
+], dtype=np.uint16)
+write_tiff16(Path(sys.argv[1]).with_name("source16.tif"), Native16Image(pixels, profile_bytes("display-p3")), bigtiff=True, byteorder=">")
 PY
 
 "$OUTPUT" -m raster_upscale version --json >"$SMOKE_ROOT/version.json"
@@ -88,6 +98,12 @@ PY
   >"$SMOKE_ROOT/result.json" \
   2>"$SMOKE_ROOT/progress.jsonl"
 
+"$OUTPUT" -m raster_upscale export native16 \
+  --input "$SMOKE_ROOT/source16.tif" \
+  --output-dir "$SMOKE_ROOT/native16" \
+  --width 6 --height 4 --working-space profile-linear-rgb --json \
+  >"$SMOKE_ROOT/native16-result.json"
+
 "$PYTHON" - "$OUTPUT" "$SMOKE_ROOT" "$CORE_VERSION" <<'PY'
 import json
 from pathlib import Path
@@ -96,6 +112,10 @@ import subprocess
 import sys
 from threading import Thread
 import time
+import numpy as np
+
+from raster_upscale.image.png16 import read_png16
+from raster_upscale.image.tiff16 import read_tiff16
 
 sidecar = Path(sys.argv[1])
 root = Path(sys.argv[2])
@@ -108,6 +128,15 @@ if result.get("status") != "succeeded" or result.get("result", {}).get("succeede
     raise SystemExit("sidecar Lanczos smoke failed")
 if not (root / "output/source-upscaled-2x.png").is_file():
     raise SystemExit("sidecar output smoke failed")
+native16 = json.loads((root / "native16-result.json").read_text(encoding="utf-8"))
+if native16.get("status") != "succeeded" or native16.get("result", {}).get("working_space") != "profile-linear-rgb":
+    raise SystemExit("sidecar native16 TIFF conversion smoke failed")
+native_png = read_png16(root / "native16/output.png")
+native_tiff = read_tiff16(root / "native16/output.tif")
+if native_png.pixels.shape != (4, 6, 4) or not np.array_equal(native_png.pixels, native_tiff.pixels):
+    raise SystemExit("sidecar native16 outputs disagree")
+if native_png.icc_profile != read_tiff16(root / "source16.tif").icc_profile or native_tiff.icc_profile != native_png.icc_profile:
+    raise SystemExit("sidecar native16 ICC transport smoke failed")
 
 request_id = "sidecar-execute-smoke"
 operation_id = "sidecar-operation-smoke"

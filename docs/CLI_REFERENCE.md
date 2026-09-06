@@ -67,6 +67,7 @@ This file is generated from the Typer command tree. Do not edit it manually; run
 | `raster-upscale judge evaluators` | List versioned evaluator protocols, pins, and qualification status. |
 | `raster-upscale judge run` | Unified automatic judge runner over completed sessions. |
 | `raster-upscale export` | — |
+| `raster-upscale export native16` | Experimentally convert/resample native16 pixels without an AI engine. |
 | `raster-upscale export deliveries` | Export 1–8 deliveries from a verified run master, without inference. |
 | `raster-upscale export inspect-deliveries` | Inspect a delivery journal and verify completed files and source snapshots. |
 | `raster-upscale export commercial-challenge` | Export corpus inputs for Topaz/Adobe/Upscayl; re-import with import-session. |
@@ -918,7 +919,22 @@ No description.
 
 Usage: `raster-upscale export COMMAND`
 
-Subcommands: `deliveries`, `inspect-deliveries`, `commercial-challenge`, `nvidia`, `rtx-transfer`
+Subcommands: `native16`, `deliveries`, `inspect-deliveries`, `commercial-challenge`, `nvidia`, `rtx-transfer`
+
+## `raster-upscale export native16`
+
+Experimentally convert/resample native16 pixels without an AI engine.
+
+Usage: `raster-upscale export native16 [OPTIONS]`
+
+| Parameter | Type | Requirement | Description |
+| --- | --- | --- | --- |
+| `--input` | path | required | Native 16-bit PNG or ordinary TIFF/BigTIFF source. |
+| `--output-dir` | path | required | New directory for verified PNG/TIFF and a conversion receipt; never overwritten. |
+| `--width` | int range (>= 1) | required | Exact target width in pixels. |
+| `--height` | int range (>= 1) | required | Exact target height in pixels. |
+| `--working-space` | choice: profile-encoded \| profile-linear-rgb | default: `profile-encoded` | Experimental encoded or admitted same-profile linear RGB resampling. |
+| `--json` | boolean | default: `false` | Emit a machine-result envelope. |
 
 ## `raster-upscale export deliveries`
 

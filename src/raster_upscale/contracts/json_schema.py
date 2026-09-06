@@ -22,6 +22,7 @@ from raster_upscale.color.schema import (
 )
 from raster_upscale.comparison.schema import ComparisonWorkspaceRecord
 from raster_upscale.contracts.machine import MACHINE_EVENT_ADAPTER, MachineResultEnvelope
+from raster_upscale.contracts.precision import PrecisionAdmission
 from raster_upscale.corpus.distribution import DegradationDistributionSpec
 from raster_upscale.deliveries.schema import DeliveryPlan, DeliverySetRecord, DeliverySetRequest
 from raster_upscale.desktop.protocol import (
@@ -102,6 +103,7 @@ def exported_json_schemas() -> dict[str, dict[str, Any]]:
         "delivery-set-v1.schema.json": DeliverySetRecord,
         "degradation-distribution-spec-v1.schema.json": DegradationDistributionSpec,
         "upscale-recipe-v1.schema.json": UpscaleRecipe,
+        "precision-admission-v1.schema.json": PrecisionAdmission,
         "support-diagnostic-v1.schema.json": SupportDiagnosticRecord,
         "metric-catalog-v1.schema.json": MetricCatalog,
     }

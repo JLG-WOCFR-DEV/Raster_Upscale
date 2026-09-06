@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+from typing import Literal
 
 import typer
 
@@ -27,10 +28,52 @@ from raster_upscale.deliveries.service import (
 )
 from raster_upscale.export.nvidia import build_nvidia_export
 from raster_upscale.export.transfer import build_rtx_transfer_pack
+from raster_upscale.image.conversion16 import convert_native16
 from raster_upscale.jobs.cancellation import CancellationToken, JobInterrupted, capture_sigint
 from raster_upscale.progress import ProgressMode, resolve_plain_progress
 
 export_app = typer.Typer(no_args_is_help=True)
+
+
+@export_app.command("native16")
+def export_native16(
+    input_path: Path = typer.Option(
+        ..., "--input", help="Native 16-bit PNG or ordinary TIFF/BigTIFF source."
+    ),
+    output_dir: Path = typer.Option(
+        ...,
+        "--output-dir",
+        help="New directory for verified PNG/TIFF and a conversion receipt; never overwritten.",
+    ),
+    width: int = typer.Option(..., "--width", min=1, help="Exact target width in pixels."),
+    height: int = typer.Option(..., "--height", min=1, help="Exact target height in pixels."),
+    working_space: Literal["profile-encoded", "profile-linear-rgb"] = typer.Option(
+        "profile-encoded",
+        "--working-space",
+        help="Experimental encoded or admitted same-profile linear RGB resampling.",
+    ),
+    as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
+) -> None:
+    """Experimentally convert/resample native16 pixels without an AI engine."""
+    try:
+        report = convert_native16(
+            input_path, output_dir, width=width, height=height, working_space=working_space
+        )
+    except (OSError, ValueError, RuntimeError) as exc:
+        exit_with_error(
+            as_json=as_json,
+            command="export.native16",
+            code="native16.convert",
+            message=str(exc),
+            exit_code=2,
+        )
+    if as_json:
+        emit_machine_result("export.native16", report)
+    else:
+        typer.echo(
+            f"Experimental native16 conversion verified: {output_dir / 'native16-conversion.json'}"
+        )
+        typer.echo("PNG/TIFF only; no AI run, Library entry or destination ICC conversion.")
 
 
 def _emit_delivery_record(

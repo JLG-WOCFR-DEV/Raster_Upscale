@@ -9,6 +9,10 @@ Le [contrat d’exports multiples](multiple-deliveries.md) réutilise ce master 
 avec confirmation d’un plan exact et publication sans écrasement. Son journal v1 est séparé
 des preuves de calcul IA.
 
+Une [conversion native16 expérimentale](native16-conversion.md) distincte existe pour une
+source PNG/TIFF 16 bits : elle produit PNG/TIFF et un reçu séparé sans inférence. Elle ne
+modifie pas le contrat de livraison 8 bits depuis les runs décrit ci-dessous.
+
 ## Contrat sûr v1
 
 | Élément | Politique émise | Vérification |

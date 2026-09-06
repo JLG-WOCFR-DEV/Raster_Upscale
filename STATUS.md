@@ -1,5 +1,10 @@
 # Current status · 0.5.0
 
+Development handoff, 6 September 2026: [Cursor / Grok 4.6](HANDOFF_GROK.md).
+AE9.4.3 and AE9.4.4 (R1 precision contract) are validated locally but remain uncommitted;
+the last confirmed commit is `c4f3a92`. Read the handoff before pulling or switching machines.
+The active next slice is the first native16 Lanczos run (R2), not a 16-bit GUI or a Topaz claim.
+
 ## Implemented and tested
 
 ### Practical macOS upscale alpha and evidence viewer
@@ -955,6 +960,38 @@ Use `docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md` for the next product goals:
     integration remain open. Details: `docs/color-pipeline.md`.
     The final frozen-source local gate passes with 880 Python (2 allowed skips, 83.54% coverage,
     4 existing BigTIFF warnings), 53 Rust and 121 frontend tests; Ruff and mypy pass as well.
+
+17. AE9.4.3 adds an experimental `export native16` CLI with bounded native TIFF/BigTIFF
+    transport, alongside the existing PNG codec. RGB/grayscale, declared alpha, both endian
+    orders, strips/tiles and separate planes are covered. Orientation and associated alpha
+    are normalized and recorded; no missing premultiplied precision is invented. TIFF and
+    PNG outputs are reread and compared to computed uint16 samples and original ICC bytes
+    before exclusive publication with a separate conversion receipt. Failure cleanup preserves
+    concurrent or modified files. The tifffile pin retains the project's Python 3.11 floor;
+    NumPy 2.5 deprecation warnings remain visible. See `docs/native16-conversion.md`.
+    The frozen-source local gate passes with 957 Python tests (2 allowed skips, 83.56% coverage,
+    152 warnings), 53 Rust and 121 frontend tests. The rebuilt ad-hoc signed arm64 bundle
+    passes strict signature checks and three Rust-owned startups in 1.12/0.38/0.40 seconds
+    without repair. Eight native conversion cases and four ordinary-run precision refusals
+    pass against the exact final signed helper. A BigTIFF/P3 conversion smoke is now permanent
+    in the local sidecar build. This is not a new GUI or AI engine feature: Library, queue,
+    production 16-bit engine/master integration, destination ICC transforms and real-image
+    qualification remain open, as do Linux/Intel and notarization. No GitHub jobs were added.
+
+18. AE9.4.4 freezes the end-to-end precision contract without activating 16-bit execution.
+    Source depth, working space, compute precision, master encoding and delivery lane are
+    separate from neural `dtype`. The capability matrix admits current 8-bit engines,
+    experimental `export native16`, and a contract-only Lanczos native16 path. Historical
+    v1/v5 runs remain readable; smuggled native16 fields are rejected; native16 plus an
+    unqualified worker is refused before any output directory exists. Recipe v1 hashes are
+    unchanged; execution identity includes a dedicated precision digest so uint8 and native16
+    cannot share a cache key. See `docs/precision-contract.md`. No GUI toggle, new engine or
+    dependency is included. The production 8-bit bit-depth guard is preserved.
+    Local evidence, 6 September 2026: ruff, mypy contracts slice, generated schema/roadmap
+    checks, 121 Vitest and 53 Rust (the commercial-challenge test timed out at 20s during a
+    loaded `check-local.sh` run, then passed in 13.13s when replayed alone). Pytest:
+    971 passed, 2 allowed skips, 83.64% coverage. Fourteen new contract tests. This is not a
+    16-bit GUI, AI engine or Topaz qualification.
 
 The Windows/RTX transfer history remains in `docs/NEXT_GOAL_LUNA_SOL.md`; Mac and RTX performance
 profiles are never merged.

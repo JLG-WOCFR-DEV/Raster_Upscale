@@ -8,12 +8,12 @@ from numpy.typing import NDArray
 from PIL import Image
 
 from raster_upscale.color.linear import parse_linear_rgb_profile
-from raster_upscale.image.png16 import MAX_NATIVE_PIXELS, Native16Png
+from raster_upscale.image.native import MAX_NATIVE_PIXELS, Native16Image
 
 
 @dataclass(frozen=True)
 class PrecisionResize:
-    image: Native16Png
+    image: Native16Image
     working_precision: str
     alpha_policy: str
     clipped_color_samples: int
@@ -24,7 +24,7 @@ class PrecisionResize:
 
 
 def resize_native16(
-    source: Native16Png,
+    source: Native16Image,
     *,
     width: int,
     height: int,
@@ -57,7 +57,7 @@ def resize_native16(
     curve_error = linear_profile.curve_roundtrip_max_codes if linear_profile else None
     if (height, width) == pixels.shape[:2]:
         return PrecisionResize(
-            Native16Png(pixels.copy(), source.icc_profile),
+            Native16Image(pixels.copy(), source.icc_profile, source.normalizations),
             "uint16-identity",
             "unchanged",
             0,
@@ -107,7 +107,7 @@ def resize_native16(
             clipped_color += int(np.count_nonzero((resized < 0) | (resized > 65535)))
             output[..., channel] = np.rint(np.clip(resized, 0, 65535)).astype(np.uint16)
     return PrecisionResize(
-        Native16Png(output, source.icc_profile),
+        Native16Image(output, source.icc_profile, source.normalizations),
         "float32-planar-lanczos",
         "premultiplied-filter-straight-output" if source.has_alpha else "none",
         clipped_color,

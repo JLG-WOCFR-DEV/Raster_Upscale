@@ -1,9 +1,14 @@
 # Roadmap
 
-Le plan d'exécution actif post-U6, avec affectation par IA (`LUNA` / `SOL`), effort de
+**Reprise Cursor / Grok 4.6 :** lire d'abord [HANDOFF_GROK.md](HANDOFF_GROK.md), qui indique
+le travail local non publié, les preuves et le prompt de démarrage. La séquence active R0–R7
+est dans la section 7 de la roadmap ci-dessous ; les séquences M0–M5 de cette page sont historiques.
+R0 et R1 sont faits dans le worktree local ; le prochain lot est R2.
+
+Le plan d'exécution actif post-U6, avec affectations IA historiques et relais Cursor, effort de
 raisonnement, charge, dépendances et critères de sortie, est disponible dans
 [`docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md`](docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md).
-Il ordonne la suite macOS puis Linux à partir du 4 septembre 2026.
+Il ordonne la suite macOS puis Linux ; reprise actualisée le 6 septembre 2026.
 
 La roadmap normative historique, avec affectation `Terra` / `Luna`, effort de raisonnement,
 charge de réalisation et gates produit, est disponible dans
