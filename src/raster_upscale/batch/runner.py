@@ -164,49 +164,66 @@ class BatchRunner:
                 inference_items.append(item)
 
         model_session: ModelSession | None = None
+        skip_model_session = record.delivery_spec.bit_depth == 16
         pause_request = _requested_pause(pause) if inference_items else None
         try:
             _check_cancellation(cancellation)
             if inference_items and pause_request is None:
-                tracker.begin(
-                    "model-load",
-                    total=1,
-                    unit="model",
-                    message=f"Loading {record.model_id} once for {len(inference_items)} files",
-                )
-                model_session = self.orchestrator.open_session(
-                    model_id=record.model_id,
-                    session_directory=batch_directory
-                    / f"model-session-attempt-{len(journal.record.attempts)}",
-                    device=record.device,
-                    dtype=record.dtype,
-                    seed=record.seed,
-                    parameters=record.parameters,
-                    model_path=(
-                        Path(str(intent["model_path"])) if intent.get("model_path") else None
-                    ),
-                    cancellation=cancellation,
-                )
-                record.parameters = model_session.parameters
-                record.actual_dtype = model_session.actual_dtype
-                record.model_session.update(
-                    {
-                        "session_id": model_session.session_id,
-                        "load_seconds": model_session.load_seconds,
-                        "reuse_count": 0,
-                        "unload_seconds": 0.0,
-                        "reproducibility_status": model_session.reproducibility_status,
-                        "runtime": model_session.runtime.model_dump(mode="json"),
-                        "runtime_cache": model_session.runtime_cache.model_dump(mode="json"),
-                    }
-                )
-                _write_batch(batch_directory, record)
-                tracker.update(1, message=f"{record.model_id} ready")
+                if skip_model_session:
+                    record.model_session.update(
+                        {
+                            "session_id": None,
+                            "load_seconds": 0.0,
+                            "reuse_count": 0,
+                            "unload_seconds": 0.0,
+                            "reproducibility_status": "qualified",
+                        }
+                    )
+                    _write_batch(batch_directory, record)
+                else:
+                    tracker.begin(
+                        "model-load",
+                        total=1,
+                        unit="model",
+                        message=f"Loading {record.model_id} once for {len(inference_items)} files",
+                    )
+                    model_session = self.orchestrator.open_session(
+                        model_id=record.model_id,
+                        session_directory=batch_directory
+                        / f"model-session-attempt-{len(journal.record.attempts)}",
+                        device=record.device,
+                        dtype=record.dtype,
+                        seed=record.seed,
+                        parameters=record.parameters,
+                        model_path=(
+                            Path(str(intent["model_path"])) if intent.get("model_path") else None
+                        ),
+                        cancellation=cancellation,
+                    )
+                    record.parameters = model_session.parameters
+                    record.actual_dtype = model_session.actual_dtype
+                    record.model_session.update(
+                        {
+                            "session_id": model_session.session_id,
+                            "load_seconds": model_session.load_seconds,
+                            "reuse_count": 0,
+                            "unload_seconds": 0.0,
+                            "reproducibility_status": model_session.reproducibility_status,
+                            "runtime": model_session.runtime.model_dump(mode="json"),
+                            "runtime_cache": model_session.runtime_cache.model_dump(mode="json"),
+                        }
+                    )
+                    _write_batch(batch_directory, record)
+                    tracker.update(1, message=f"{record.model_id} ready")
                 tracker.begin(
                     "batch-files",
                     total=len(record.items),
                     unit="files",
-                    message=f"Running {len(inference_items)} inference items sequentially",
+                    message=(
+                        "Running one native16 Lanczos item without a shared model session"
+                        if skip_model_session
+                        else f"Running {len(inference_items)} inference items sequentially"
+                    ),
                 )
                 if completed:
                     tracker.update(completed, message=f"{completed} outcomes already durable")
@@ -217,7 +234,8 @@ class BatchRunner:
             for item in inference_items:
                 if pause_request is not None:
                     break
-                assert model_session is not None
+                if not skip_model_session:
+                    assert model_session is not None
                 _check_cancellation(cancellation)
                 pause_request = _requested_pause(pause)
                 if pause_request is not None:
@@ -250,8 +268,14 @@ class BatchRunner:
                         device=record.device,
                         dtype=record.dtype,
                         seed=record.seed,
-                        parameters=model_session.parameters,
-                        model_path=model_session.model_path,
+                        parameters=(
+                            model_session.parameters
+                            if model_session is not None
+                            else record.parameters
+                        ),
+                        model_path=(
+                            model_session.model_path if model_session is not None else None
+                        ),
                         context={
                             "batch_id": record.batch_id,
                             "batch_item_id": item.input.item_id,

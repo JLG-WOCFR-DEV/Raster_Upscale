@@ -5,6 +5,10 @@ export interface PreparedImage {
   sizeBytes: number;
   width?: number;
   height?: number;
+  bitDepth?: number;
+  mode?: string;
+  native16Admissible?: boolean;
+  native16UnavailableReason?: string | null;
 }
 
 export interface RuntimeProbe {
@@ -126,6 +130,7 @@ export interface UpscaleResult {
   engineId: UpscaleEngineId;
   intent: UpscaleIntent | null;
   domain: UpscaleDomain | null;
+  outputBitDepth?: 8 | 16;
 }
 
 export interface UpscaleVariant {
@@ -190,6 +195,8 @@ export interface UpscaleOutputPlan {
     requested: OutputGeometry;
   };
   checks: Array<{ code: string; status: string; detail: string }>;
+  sourceBitDepth?: number | null;
+  sourceIccProfileSha256?: string | null;
 }
 
 export interface UpscaleRequest {

@@ -84,12 +84,14 @@ export function UpscalePresetPicker({
   labMode,
   onSelect,
   presetId,
+  native16Source = false,
 }: {
   disabled: boolean;
   engineProbes: readonly UpscaleEngineProbe[];
   labMode: boolean;
   onSelect: (presetId: UpscalePresetId) => void;
   presetId: UpscalePresetId;
+  native16Source?: boolean;
 }) {
   const selectedPreset = UPSCALE_PRESETS.find((preset) => preset.id === presetId);
   const selectedProbe = selectedPreset ? presetEngineProbe(selectedPreset, engineProbes) : null;
@@ -100,11 +102,13 @@ export function UpscalePresetPicker({
         {UPSCALE_PRESETS.map((preset) => {
           const Icon = presetIcons[preset.id];
           const probe = presetEngineProbe(preset, engineProbes);
-          const available = Boolean(probe?.available);
+          const available = Boolean(probe?.available) && !(native16Source && preset.experimental);
           const selected = preset.id === presetId;
           const availability = probe
             ? probe.available
-              ? preset.technicalLabel
+              ? native16Source && preset.experimental
+                ? "Refusé sur une source 16 bits"
+                : preset.technicalLabel
               : "Indisponible sur ce Mac"
             : "Vérification du moteur…";
           return (

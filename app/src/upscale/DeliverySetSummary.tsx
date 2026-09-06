@@ -28,8 +28,11 @@ export function DeliverySetSummary({
     <>
       <p {...stylex.props(styles.hint)}>
         Master : {plan.intent.master.width} × {plan.intent.master.height} px ·{" "}
-        {plan.intent.master.mode} · 8 bits. Les noms ci-dessous sont fixés dans le plan, sans
-        écrasement d’un fichier existant.
+        {plan.intent.master.mode} · {plan.intent.master.bit_depth ?? 8} bits. Les noms ci-dessous
+        sont fixés dans le plan, sans écrasement d’un fichier existant
+        {plan.intent.master.bit_depth === 16
+          ? ". L’aperçu écran n’est pas une mesure native16."
+          : "."}
       </p>
       <ol {...stylex.props(styles.list)} aria-label="Noms et dimensions confirmés">
         {plan.intent.targets.map((target) => {

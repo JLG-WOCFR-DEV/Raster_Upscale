@@ -9,8 +9,11 @@ L'ancien handoff est [archivé](docs/archive/HANDOFF_GROK_2026-08-15.md) : ses i
 
 Continuer une application **déjà utilisable sur macOS**, entièrement locale : dépôt d'image,
 réglages, traitement, comparaison et livraisons vérifiables. Ne pas reconstruire l'interface,
-le contrôleur ou le laboratoire. Le premier run Lanczos native16 (R2) est câblé. La prochaine
-valeur visible est R3 : un parcours macOS 16 bits compréhensible, sans tromper sur l'aperçu.
+le contrôleur ou le laboratoire. Le premier run Lanczos native16 (R2) est commité (`c60fb22`). R3 est câblé et le
+gate `scripts/check-local.sh` est vert dans ce worktree ; la suite E2E navigateur
+historique (16 tests) est verte. React Doctor et qualification `.app` restent à
+jouer, et aucun E2E ne dépose encore un TIFF16 réel. La valeur suivante après
+ces preuves est R4 : un bakeoff local borné, pas un moteur neural HP.
 
 Lire dans cet ordre :
 
@@ -26,7 +29,9 @@ Hiérarchie : code/tests et preuves datées pour les faits ; roadmap active pour
 roadmap Terra/Luna et documents d'août pour les contraintes scientifiques et l'histoire.
 Les préfixes AE restent stables. R0–R7 découpent la reprise, pas une seconde roadmap produit.
 Le bloc généré de STATUS vient de `docs/roadmap-state.yaml` : ne pas l'éditer à la main.
-R0, R1 et R2 sont faits dans ce worktree ; le prochain lot est R3.
+R0, R1, R2 et R3 (câblage + gate local) sont faits. La suite E2E historique
+est verte ; Doctor, `.app` et un dépôt TIFF16 réel restent ouverts. Ne pas
+enchaîner R4 en les présentant comme joués.
 
 ## 2. État exact à la remise
 
@@ -34,9 +39,9 @@ R0, R1 et R2 sont faits dans ce worktree ; le prochain lot est R3.
 | --- | --- |
 | Dossier local | `/Volumes/Dev/Code/ChatGPT-Upscale_Lab` |
 | Branche | `codex/macos-local-workflow` |
-| Dernier commit local | à vérifier avec `git log -1` — R1 était `bb24f73` ; R2 s'ajoute ensuite |
-| Travail non committé | R2 (run Lanczos native16, run v7, livraisons v2) jusqu'au commit demandé |
-| Publication | R1 a été poussé ; republier R2 après le gate |
+| Dernier commit local | `git log -1` — R3 s’ajoute après `c60fb22` (R2) |
+| Travail non committé | preuves R3 restantes (Doctor, `.app`, parcours TIFF16) ; pas le câblage |
+| Publication | R3 est destiné à la branche `codex/macos-local-workflow` |
 | Versions | cœur `0.5.0`, app/Tauri `0.1.0` ; divergence connue, pas à masquer |
 | Plateforme qualifiée ici | Mac arm64 de développement ; signature ad hoc, pas notarisation |
 
@@ -72,7 +77,14 @@ Les autres changements attendus touchent `png16.py`, `precision.py`, `cli_comman
 - AE9.4.4 / R1 : contrat et matrice de précision, tests négatifs, identité d'exécution
   distincte du dtype neuronal.
 - AE9.4.5 / R2 : Lanczos native16 est **exécutable**. Master PNG/TIFF uint16 relu
-  nativement. Livraisons lossless v2. Workers, batch, JPEG/WebP et GUI restent 8 bits.
+  nativement. Livraisons lossless v2. Workers, JPEG/WebP et files multi restent 8 bits.
+- AE9.4.6 / R3 : le formulaire Upscale existant admet une source 16 bits Lanczos PNG/TIFF,
+  avec préflight profondeur/ICC et un aperçu écran annoncé comme 8 bits. Les reçus
+  `native16-conversion` ne sont pas des runs de Bibliothèque. Gate local Portly
+  `tmp_16900255` : **983 pytest** / 2 skips, couverture **83,63 %**, **55 Rust**,
+  Vitest+build frontend verts. E2E Playwright existant : **16 passed** (Portly
+  `tmp_8a3742d7`, navigateurs déjà présents dans `~/Library/Caches/ms-playwright`).
+  Cette suite ne joue pas le dépôt TIFF16 natif. React Doctor et `.app` restent ouverts.
 - Les chemins habituels batch/benchmark/campagne restent limités à 8 bits.
   **Ne jamais supprimer leur garde globalement pour rendre un test vert.**
 - Préserver les octets ICC n'est ni convertir vers un profil cible, ni gérer tous les profils,
@@ -172,11 +184,14 @@ Ne jamais remplacer un refus de permission par une autre voie de publication.
 ```text
 Tu reprends Raster Upscale avec Grok 4.6. Lis HANDOFF_GROK.md, la section 7 de
 docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md, docs/precision-contract.md et STATUS.md.
-Vérifie l'état Git avant tout changement. Le dernier commit connu est c4f3a92 ;
-AE9.4.3, R1 et le handoff peuvent encore être non committés. Préserve ce travail
-et tout autre diff ; ne fais ni pull aveugle, reset, ni contournement du refus de push.
-R0, R1 et R2 sont faits. Réalise uniquement R3 : parcours macOS mono-image 16 bits
-compréhensible et vérifié, sans activer un worker IA ni un moteur neural HP.
+Vérifie l'état Git avant tout changement. Le dernier commit connu avant R3
+était `c60fb22` (R2). Préserve le travail local et tout autre diff ; ne fais
+ni pull aveugle, reset, ni contournement du refus de push.
+R3 (formulaire native16) est commité et poussé si le remote l’accepte. Il
+manque encore React Doctor, la `.app`, et un E2E/manuel TIFF16. Termine ces
+preuves R3 avant R4, sinon réalise uniquement R4 : bakeoff local borné et
+décision retenu/non retenu/preuves insuffisantes, sans activer un worker IA
+ni un moteur neural HP. Ne pas enchaîner R5–R7.
 Réutilise Native16Image / resize_native16 / codecs PNG-TIFF ; inclus
 precision_identity_sha256 dans les clés de cache. L'interface Tauri existe déjà :
 ne la reconstruis pas. Utilise Portly pour les tests/builds sur ce Mac. Aucun job

@@ -25,4 +25,10 @@ describe("macOS upscale resource projection", () => {
   it("omits the projection until image dimensions are known", () => {
     expect(upscaleResourceProjection(0, 16 * 1024 ** 3)).toBeNull();
   });
+
+  it("uses eight bytes per pixel for native16 working-set floors", () => {
+    expect(upscaleResourceProjection(1_000_000, 8 * 1024 ** 3, 16)).toMatchObject({
+      pixelWorkingSetBytes: 24_000_000,
+    });
+  });
 });

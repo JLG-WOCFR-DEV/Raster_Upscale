@@ -1,9 +1,11 @@
 # Plusieurs livrables depuis un master — AE9.3
 
-Le cœur et la CLI exportent **1 à 8 livrables depuis le PNG canonique d’un run réussi**,
-sans relancer de moteur ni charger de modèle. Le PNG et son `run.json` sont vérifiés puis
-copiés une seule fois dans les preuves de l’export. Chaque format repart de cette copie,
+Le cœur et la CLI exportent **1 à 8 livrables depuis le master d’un run réussi**,
+sans relancer de moteur ni charger de modèle. Un master 8 bits reste le PNG canonique ;
+un master Lanczos native16 est PNG/TIFF uint16. Le master et son `run.json` sont vérifiés
+puis copiés une seule fois dans les preuves de l’export. Chaque format repart de cette copie,
 jamais d’un JPEG/WebP déjà compressé. L’original et le run parent restent intacts.
+Les livraisons 16 bits exigent `schema_version: 2` et n’admettent que PNG/TIFF.
 
 AE9.3.0 fournit le contrat moteur/CLI. AE9.3.1 raccorde maintenant le contrôleur desktop,
 Tauri et le panneau du résultat macOS. Ce second lot est **intégré et vérifié sur le Mac

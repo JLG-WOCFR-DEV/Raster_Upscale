@@ -12,6 +12,7 @@ from raster_upscale.audition.schema import (
     AuditionExecutionCandidate,
     PixelRect,
 )
+from raster_upscale.batch.geometry import GeometryMode
 from raster_upscale.batch.naming import validate_name_template
 from raster_upscale.contracts.machine import ProgressEvent, StartedEvent
 from raster_upscale.desktop.geometry import validate_desktop_geometry
@@ -224,6 +225,19 @@ class DesktopExecutionRequest(StrictModel):
         if values["--progress"] != ["jsonl"]:
             raise ValueError("desktop execution progress must use JSONL")
         geometry = validate_desktop_geometry(values, flags)
+        if "--bit-depth" in values:
+            bit_depth = values["--bit-depth"][0]
+            if bit_depth == "16":
+                if len(inputs) != 1:
+                    raise ValueError("desktop native16 execution admits one source image")
+                if values["--model"] != ["lanczos"]:
+                    raise ValueError("desktop native16 execution requires Lanczos")
+                if values["--output-format"] not in (["png"], ["tiff"]):
+                    raise ValueError("desktop native16 execution admits PNG and TIFF only")
+                if geometry.mode is GeometryMode.PHYSICAL:
+                    raise ValueError("desktop native16 execution refuses physical PPI geometry")
+            elif bit_depth != "8":
+                raise ValueError("desktop execution bit depth must be 8 or 16")
         if (
             (geometry.mode != "scale" or "--name-template" in values)
             and "--dry-run" not in flags
@@ -276,8 +290,6 @@ class DesktopExecutionRequest(StrictModel):
                 raise ValueError("desktop execution quality must be an integer") from error
             if not 1 <= quality <= 100:
                 raise ValueError("desktop execution quality must be between 1 and 100")
-        if "--bit-depth" in values and values["--bit-depth"] != ["8"]:
-            raise ValueError("desktop execution bit depth must be 8")
         if "--seed" in values:
             try:
                 int(values["--seed"][0])

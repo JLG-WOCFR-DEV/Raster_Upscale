@@ -128,8 +128,9 @@ export function ResourcePreflight({
             </div>
           </dl>
           <p {...stylex.props(styles.note)}>
-            Plancher géométrique pour trois surfaces RGBA. Il exclut le moteur, ses caches et les
-            autres apps.
+            Plancher géométrique pour trois surfaces{" "}
+            {engineId === "lanczos" ? "dont uint16 si la source est native16" : "RGBA"}. Il exclut
+            le moteur, ses caches et les autres apps.
           </p>
           {engineId === "mflux-seedvr2-3b" ? (
             <p {...stylex.props(styles.note)}>

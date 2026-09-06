@@ -10,6 +10,7 @@ export interface DeliveryTargetDraft {
   geometry: GeometryDraft;
   nameTemplate: string;
   quality: string;
+  bitDepth: 8 | 16;
 }
 export interface DeliveryRequest {
   batchDirectory: string;
@@ -21,6 +22,7 @@ export interface DeliveryRequest {
     geometry: OutputGeometry;
     name_template: string;
     quality: number | null;
+    bit_depth: 8 | 16;
   }>;
 }
 export interface DeliveryReceipt {
@@ -29,13 +31,14 @@ export interface DeliveryReceipt {
   inspection_error?: string;
 }
 
-export function newDeliveryTarget(): DeliveryTargetDraft {
+export function newDeliveryTarget(bitDepth: 8 | 16 = 8): DeliveryTargetDraft {
   return {
     id: crypto.randomUUID(),
     format: "png",
     geometry: geometryDraft({ mode: "restore-1x" }),
     nameTemplate: "{name}-{width}x{height}-{index}",
     quality: "95",
+    bitDepth,
   };
 }
 
@@ -50,6 +53,12 @@ export function targetErrors(target: DeliveryTargetDraft) {
       (!target.quality.trim() || !Number.isInteger(quality) || quality < 1 || quality > 100)
         ? "Indique une qualité entière de 1 à 100."
         : null,
+    format:
+      target.bitDepth === 16 && ["jpeg", "webp"].includes(target.format)
+        ? "Les livraisons 16 bits n’admettent que PNG et TIFF."
+        : target.bitDepth === 16 && target.geometry.mode === "physical"
+          ? "Les livraisons 16 bits n’admettent pas de dimensions physiques / PPI."
+          : null,
   };
 }
 
@@ -75,6 +84,7 @@ export function deliveryRequest(
       geometry: parseGeometryDraft(target.geometry).geometry!,
       name_template: target.nameTemplate,
       quality: ["jpeg", "webp"].includes(target.format) ? Number(target.quality) : null,
+      bit_depth: target.bitDepth,
     })),
   };
 }
@@ -89,8 +99,8 @@ export function deliveryError(reason: unknown): string {
     return "WebP ne conserve pas les PPI vérifiés. Choisis PNG, TIFF ou JPEG pour l’impression.";
   if (/preserve.*alpha/.test(message))
     return "L’encodeur n’a pas conservé le canal alpha. Aucun livrable n’a été publié pour cette cible ; choisis PNG ou TIFF.";
-  if (/100 MP/.test(message))
-    return "Le master et chaque livrable doivent rester sous la limite actuelle de 100 mégapixels.";
+  if (/100 MP/.test(message) || /16,777,216/.test(message) || /16777216/.test(message))
+    return "Le master 8 bits reste sous 100 mégapixels ; le master 16 bits sous 16,78 mégapixels.";
   if (/insufficient free disk/.test(message))
     return "L’espace disque disponible est insuffisant. Libère de la place ou choisis un autre dossier.";
   return message;

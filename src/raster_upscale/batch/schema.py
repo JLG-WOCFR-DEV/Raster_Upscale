@@ -519,7 +519,19 @@ class BatchRecord(StrictModel):
 
     @model_validator(mode="after")
     def validate_items(self) -> BatchRecord:
-        if self.delivery_spec.bit_depth != 8:
+        if self.delivery_spec.bit_depth == 16:
+            source_depth = self.items[0].input.source_bit_depth if self.items else None
+            if (
+                self.model_id != "lanczos"
+                or len(self.items) != 1
+                or self.delivery_spec.format
+                not in {DeliveryFormat.PNG, DeliveryFormat.TIFF}
+                or source_depth != 16
+            ):
+                raise ValueError(
+                    "native16 user-batch admits one Lanczos PNG/TIFF item from a 16-bit source"
+                )
+        elif self.delivery_spec.bit_depth != 8:
             raise ValueError("user-batch deliveries remain 8-bit")
         if self.name_template is not None:
             validate_name_template(self.name_template)

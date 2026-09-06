@@ -264,10 +264,67 @@ def valid_audition_request() -> dict[str, Any]:
     }
 
 
+def _with_execution_option(payload: dict[str, Any], option: str, value: str) -> dict[str, Any]:
+    clone = {**payload, "arguments": list(payload["arguments"])}
+    clone["arguments"][-3:-3] = [option, value]
+    return clone
+
+
 def test_execution_request_accepts_only_the_bounded_batch_contract() -> None:
     request = DesktopExecutionRequest.model_validate(valid_execution_request())
     assert request.operation_id == "upscale-1"
     assert request.arguments[:2] == ["batch", "run"]
+
+    invalid = valid_execution_request()
+    invalid["arguments"] = list(invalid["arguments"])
+    invalid["arguments"][-3:-3] = ["--dry-run"]
+    assert DesktopExecutionRequest.model_validate(invalid).arguments == invalid["arguments"]
+    invalid["arguments"][-3:-3] = ["--model-path", "/tmp/unapproved-model"]
+    with pytest.raises(ValidationError, match="not allowlisted"):
+        DesktopExecutionRequest.model_validate(invalid)
+
+
+def test_execution_request_admits_single_lanczos_native16_png() -> None:
+    payload = _with_execution_option(valid_execution_request(), "--bit-depth", "16")
+    request = DesktopExecutionRequest.model_validate(payload)
+    assert request.arguments[request.arguments.index("--bit-depth") + 1] == "16"
+
+
+def test_execution_request_refuses_native16_outside_single_lanczos_lossless() -> None:
+    jpeg = _with_execution_option(valid_execution_request(), "--bit-depth", "16")
+    jpeg["arguments"][jpeg["arguments"].index("--output-format") + 1] = "jpeg"
+    with pytest.raises(ValidationError, match="PNG and TIFF"):
+        DesktopExecutionRequest.model_validate(jpeg)
+
+    worker = _with_execution_option(valid_execution_request(), "--bit-depth", "16")
+    worker["arguments"][worker["arguments"].index("--model") + 1] = "mflux-seedvr2-3b"
+    worker["arguments"][worker["arguments"].index("--device") + 1] = "mlx"
+    worker["arguments"][worker["arguments"].index("--dtype") + 1] = "fp16"
+    with pytest.raises(ValidationError, match="requires Lanczos"):
+        DesktopExecutionRequest.model_validate(worker)
+
+    multi = _with_execution_option(valid_execution_request(), "--bit-depth", "16")
+    multi["arguments"].insert(3, "/tmp/other.png")
+    with pytest.raises(ValidationError, match="one source image"):
+        DesktopExecutionRequest.model_validate(multi)
+
+    physical = _with_execution_option(valid_execution_request(), "--bit-depth", "16")
+    scale_at = physical["arguments"].index("--scale")
+    physical["arguments"][scale_at : scale_at + 2] = [
+        "--physical-width",
+        "10",
+        "--physical-unit",
+        "cm",
+        "--ppi",
+        "300",
+    ]
+    with pytest.raises(ValidationError, match="physical PPI"):
+        DesktopExecutionRequest.model_validate(physical)
+
+    with pytest.raises(ValidationError, match="must be 8 or 16"):
+        DesktopExecutionRequest.model_validate(
+            _with_execution_option(valid_execution_request(), "--bit-depth", "32")
+        )
 
     invalid = valid_execution_request()
     invalid["arguments"] = list(invalid["arguments"])

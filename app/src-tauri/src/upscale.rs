@@ -390,6 +390,17 @@ pub struct PreparedImage {
     file_name: String,
     extension: String,
     size_bytes: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    width: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    height: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    bit_depth: Option<u8>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    mode: Option<String>,
+    native16_admissible: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    native16_unavailable_reason: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -847,6 +858,7 @@ pub struct UpscaleResponse {
     engine_id: String,
     intent: Option<String>,
     domain: Option<String>,
+    output_bit_depth: u8,
 }
 
 #[derive(Debug, Serialize)]
@@ -3401,12 +3413,39 @@ pub fn prepare_image(path: String, app: tauri::AppHandle) -> Result<PreparedImag
         .and_then(|value| value.to_str())
         .ok_or_else(|| "nom de fichier non UTF-8".to_string())?
         .to_string();
-    Ok(PreparedImage {
+    Ok(describe_prepared_image(
+        canonical,
+        file_name,
+        extension,
+        metadata.len(),
+    ))
+}
+
+fn describe_prepared_image(
+    canonical: PathBuf,
+    file_name: String,
+    extension: String,
+    size_bytes: u64,
+) -> PreparedImage {
+    let precision = crate::image_header::inspect_source_precision(&canonical, &extension).ok();
+    PreparedImage {
         path: canonical.display().to_string(),
         file_name,
         extension,
-        size_bytes: metadata.len(),
-    })
+        size_bytes,
+        width: precision.as_ref().and_then(|value| value.width),
+        height: precision.as_ref().and_then(|value| value.height),
+        bit_depth: precision.as_ref().map(|value| value.bit_depth),
+        mode: precision.as_ref().map(|value| value.mode.to_string()),
+        native16_admissible: precision
+            .as_ref()
+            .is_some_and(|value| value.native16_admissible),
+        native16_unavailable_reason: precision.as_ref().and_then(|value| {
+            value
+                .native16_unavailable_reason
+                .map(str::to_string)
+        }),
+    }
 }
 
 fn build_runtime_probe_with_action(controller: &DesktopController, repair: bool) -> RuntimeProbe {
@@ -4294,6 +4333,7 @@ struct SingleUpscaleExecution {
     output_root: PathBuf,
     evidence_root: PathBuf,
     output_format: String,
+    bit_depth: u8,
     geometry: crate::output_geometry::OutputGeometry,
 }
 
@@ -4340,6 +4380,10 @@ pub struct UpscaleOutputPlan {
     conflict_action: String,
     geometry: PlannedOutputGeometry,
     checks: Vec<OutputPlanCheck>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    source_bit_depth: Option<u8>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    source_icc_profile_sha256: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -4373,6 +4417,10 @@ struct OutputPreflightInput {
     destination: String,
     conflict_action: String,
     geometry: PlannedOutputGeometry,
+    #[serde(default)]
+    source_bit_depth: Option<u8>,
+    #[serde(default)]
+    source_icc_profile_sha256: Option<String>,
 }
 
 fn preview_upscale_blocking(
@@ -4453,6 +4501,8 @@ fn preview_upscale_blocking(
         conflict_action: input.conflict_action,
         geometry: input.geometry,
         checks: plan.checks,
+        source_bit_depth: input.source_bit_depth,
+        source_icc_profile_sha256: input.source_icc_profile_sha256,
     })
 }
 
@@ -4489,7 +4539,7 @@ fn build_single_upscale_execution(
     {
         return Err("empreinte du plan de sortie invalide".into());
     }
-    let (input_path, _, _) = canonical_image(&request.input_path)?;
+    let (input_path, extension, _) = canonical_image(&request.input_path)?;
     let output_root = canonical_output_root(&request.output_root)?;
     let output_format = validated_output_format(&request.output_format)?;
     let evidence_root = output_root.join(".raster-upscale-evidence");
@@ -4540,6 +4590,41 @@ fn build_single_upscale_execution(
             return Err("le moteur doit être Lanczos fidèle ou SeedVR2/MLX expérimental".into());
         }
     };
+    let precision = crate::image_header::inspect_source_precision(&input_path, &extension).ok();
+    let source_bit_depth = precision.as_ref().map(|value| value.bit_depth).unwrap_or(8);
+    if source_bit_depth == 16 {
+        if request.engine_id != LANCZOS_ENGINE_ID {
+            return Err(
+                "SeedVR2 refuse les sources 16 bits ; choisis Lanczos fidèle.".into(),
+            );
+        }
+        if !matches!(output_format.as_str(), "png" | "tiff") {
+            return Err("Le master 16 bits n’admet que PNG et TIFF.".into());
+        }
+        if matches!(geometry, crate::output_geometry::OutputGeometry::Physical { .. }) {
+            return Err("Le master 16 bits n’admet pas de dimensions physiques / PPI.".into());
+        }
+        if precision
+            .as_ref()
+            .is_some_and(|value| !value.native16_admissible)
+        {
+            return Err(
+                precision
+                    .as_ref()
+                    .and_then(|value| value.native16_unavailable_reason)
+                    .unwrap_or("cette source 16 bits n’est pas admise")
+                    .into(),
+            );
+        }
+    }
+    let bit_depth = if precision
+        .as_ref()
+        .is_some_and(|value| value.native16_admissible)
+    {
+        16u8
+    } else {
+        8u8
+    };
     let mut arguments = vec![
         "batch".to_string(),
         "run".to_string(),
@@ -4583,6 +4668,10 @@ fn build_single_upscale_execution(
         "--progress".into(),
         "jsonl".into(),
     ]);
+    if bit_depth == 16 {
+        let json_at = arguments.len() - 3;
+        arguments.splice(json_at..json_at, ["--bit-depth".into(), "16".into()]);
+    }
     Ok(SingleUpscaleExecution {
         arguments,
         interpreter,
@@ -4591,6 +4680,7 @@ fn build_single_upscale_execution(
         output_root,
         evidence_root,
         output_format,
+        bit_depth,
         geometry,
     })
 }
@@ -4611,6 +4701,7 @@ fn run_upscale_blocking(
         output_root,
         evidence_root,
         output_format,
+        bit_depth,
         geometry,
     } = build_single_upscale_execution(&request)?;
     if (geometry.scale().is_none() || request.name_template.is_some())
@@ -4652,6 +4743,9 @@ fn run_upscale_blocking(
     }
     if result.delivery_spec.format != output_format {
         return Err("le format livré diffère du format demandé".into());
+    }
+    if result.delivery_spec.bit_depth.unwrap_or(8) != bit_depth {
+        return Err("la profondeur livrée diffère de la profondeur demandée".into());
     }
 
     let canonical_evidence_root = evidence_root
@@ -4790,6 +4884,7 @@ fn run_upscale_blocking(
         engine_id: request.engine_id,
         intent: recipe_intent,
         domain: recipe_domain,
+        output_bit_depth: bit_depth,
     })
 }
 
@@ -4907,12 +5002,12 @@ fn build_upscale_inspection(path: &str) -> Result<UpscaleInspection, String> {
         .ok_or_else(|| "statut de reproductibilité absent du run".to_string())?;
 
     Ok(UpscaleInspection {
-        source: PreparedImage {
-            path: source_path.display().to_string(),
-            file_name: source_file_name,
+        source: describe_prepared_image(
+            source_path,
+            source_file_name,
             extension,
-            size_bytes: source_metadata.len(),
-        },
+            source_metadata.len(),
+        ),
         output_root: output_root.display().to_string(),
         result: UpscaleResponse {
             name_template: batch.name_template,
@@ -4936,6 +5031,7 @@ fn build_upscale_inspection(path: &str) -> Result<UpscaleInspection, String> {
             engine_id: batch.model_id,
             intent: Some(recipe.intent.clone()),
             domain: Some(recipe.domain.clone()),
+            output_bit_depth: batch.delivery_spec.bit_depth.unwrap_or(8),
         },
     })
 }

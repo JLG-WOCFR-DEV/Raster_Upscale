@@ -9,7 +9,7 @@ réinterpréter les preuves historiques Windows/RTX ni fermer les gates scientif
 **Reprise actualisée le 6 septembre 2026 pour Cursor / Grok 4.6 :** commencer par
 [le handoff](../HANDOFF_GROK.md), puis [la séquence R0–R7](#7-reprise-active--cursor--grok-46).
 AE0–AE4 sont acquis ; AE9.4.3, AE9.4.4 (R1) et AE9.4.5 (R2) sont dans ce worktree.
-La prochaine tâche est R3 (parcours macOS 16 bits), pas un moteur neural HP.
+La prochaine tâche est R4 (bakeoff local borné), pas un moteur neural HP.
 Les paragraphes datés ci-dessous sont un historique : leur liste de restes à faire décrit
 la date du paragraphe, pas nécessairement l'état actuel. Ne pas refaire un lot livré depuis.
 
@@ -472,7 +472,8 @@ commerciale et les recommandations restent bloquées par leurs vraies preuves ma
 
 ### Ordre recommandé et limite du prochain lot
 
-**Prochaine tâche : R3 uniquement.** R0–R2 sont faits dans ce worktree. Ne pas enchaîner
+**Prochaine tâche : finir les preuves visibles R3 (E2E, Doctor, `.app`) avant R4.**
+R0–R3 sont câblés et le gate `check-local.sh` est vert. Ne pas enchaîner
 toute la roadmap dans une modification massive. Les numéros AE9.4.5 et suivants ci-dessous sont des
 lots proposés, pas des travaux déjà commencés. Un jalon n'est terminé qu'avec ses preuves.
 
@@ -567,6 +568,13 @@ de lancer plusieurs agents, téléchargements ou inférences simultanées.
   native16 → fermeture complète → réouverture/revérification, sans terminal ni fichier écrasé.
   Échec/profil refusé/annulation, `Espace + glisser`, clavier/focus, clair/sombre et 960×640
   testés ; E2E, React Doctor et vraie `.app` qualifiés. Pas de promesse HDR/ColorSync globale.
+  **Câblé le 6 septembre 2026 :** formulaire Upscale existant, `--bit-depth 16` desktop
+  (un fichier, Lanczos, PNG/TIFF), livraisons v2, run.json v7 en Bibliothèque. L’aperçu
+  ImageIO reste 8 bits et l’annonce. File multi, workers et `user-batch-v6` JSON restent
+  8 bits. Gate local Portly `tmp_16900255` : 983 pytest, 2 skips, 83,63 % de couverture,
+  55 tests Rust, `npm run check` vert. E2E navigateur historique : 16 passed
+  (Portly `tmp_8a3742d7`) ; ce n’est pas un dépôt TIFF16. React Doctor et
+  qualification `.app` restent à jouer.
 
 ### R4–R7 — Décisions et preuves avant extension
 

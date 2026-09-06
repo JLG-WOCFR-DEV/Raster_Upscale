@@ -69,7 +69,10 @@ export function useComparisonPreviews(variants: readonly UpscaleVariant[]) {
         if (activityTimer !== null) window.clearTimeout(activityTimer);
         setState({
           status: "ready",
-          notice: comparisonPreviewNotice(previews),
+          notice: comparisonPreviewNotice(
+            previews,
+            variants.some((variant) => variant.result.outputBitDepth === 16),
+          ),
           previews,
           variants: preparedVariants,
         });

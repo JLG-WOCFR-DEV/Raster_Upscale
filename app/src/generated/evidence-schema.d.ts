@@ -102,7 +102,7 @@ export interface Details1 {
 [k: string]: unknown
 }
 
-// Generated from run-record-v6.schema.json. Do not edit.
+// Generated from run-record-v7.schema.json. Do not edit.
 export type CompletedAt = (string | null)
 export type CreatedAt = string
 export type DocumentType = "run"
@@ -201,6 +201,13 @@ export type RssStartMb = (number | null)
 export type Output = ({
 [k: string]: unknown
 } | null)
+export type ComputeKind = ("uint8-pillow-lanczos" | "float32-planar-lanczos" | "neural")
+export type DeliveryLane = ("eight-bit-safe" | "native16-lossless")
+export type IdentitySha256 = string
+export type MasterEncoding = ("png-uint8" | "png-uint16" | "tiff-uint16")
+export type PrecisionPath = ("production-eight-bit" | "export-native16" | "lanczos-native16")
+export type PixelEncoding = ("uint8" | "uint16")
+export type WorkingColorSpace = ("profile-encoded" | "profile-linear-rgb")
 export type PrecisionStatus = ("verified" | "unverified")
 export type DeclaredSha256 = (string | null)
 export type DigestKind = (("file" | "tree") | null)
@@ -258,7 +265,7 @@ export type Mode = string
 export type Reasons5 = string[]
 export type Scope2 = string
 export type RuntimeCacheStatus = ("disabled" | "verified" | "unverified")
-export type SchemaVersion2 = 6
+export type SchemaVersion2 = 7
 export type RunStatus = ("running" | "succeeded" | "failed")
 export type InferSeconds = number
 export type LoadSeconds = number
@@ -284,6 +291,7 @@ measurement_qualification?: MeasurementQualificationRecord
 memory?: MemoryRecord
 model_manifest: ModelManifest
 output?: Output
+pixel_precision?: (PixelPrecisionRecord | null)
 precision_status?: PrecisionStatus
 provenance?: ReproducibilityRecord
 quality_metrics?: QualityMetrics
@@ -442,6 +450,15 @@ value_bytes: ValueBytes
 }
 export interface ModelManifest {
 [k: string]: unknown
+}
+export interface PixelPrecisionRecord {
+compute_kind: ComputeKind
+delivery_lane: DeliveryLane
+identity_sha256: IdentitySha256
+master_encoding: MasterEncoding
+path: PrecisionPath
+source_encoding: PixelEncoding
+working_space: WorkingColorSpace
 }
 export interface ReproducibilityRecord {
 assets?: Assets

@@ -792,13 +792,15 @@ function useUpscalePresentation({
           : null,
     [outputPlan, scale, inputDimensions],
   );
+  const sourceBitDepth = source?.image.bitDepth === 16 ? 16 : 8;
   const resourceProjection = useMemo(
     () =>
       upscaleResourceProjection(
         expectedDimensions ? expectedDimensions.width * expectedDimensions.height : 0,
         runtime.status === "ready" ? runtime.probe.totalMemoryBytes : null,
+        sourceBitDepth,
       ),
-    [expectedDimensions, runtime],
+    [expectedDimensions, runtime, sourceBitDepth],
   );
   const engineProbes = runtime.status === "ready" ? runtime.probe.engines : [];
   const selectedEngine = engineProbes.find((engine) => engine.engineId === engineId);
@@ -913,6 +915,13 @@ export function UpscaleScreen({
         }
       : null;
   const outputPlanning = useOutputPlan(outputRequest, session.status);
+  useEffect(() => {
+    const image = activeSource?.image;
+    if (!image || image.bitDepth !== 16) return;
+    if (engineId !== "lanczos") selectEngine("lanczos");
+    if (outputFormat === "jpeg" || outputFormat === "webp") setOutputFormat("png");
+    if (sizing.mode === "physical") setSizing(geometryDraft({ mode: "scale", scale: 2 }));
+  }, [activeSource, engineId, outputFormat, selectEngine, setOutputFormat, setSizing, sizing.mode]);
   const applyRestoredComparison = useApplyRestoredComparison({
     setNameTemplate,
     selectRecipe,
@@ -1223,6 +1232,10 @@ export function UpscaleScreen({
             treatmentProfile={treatmentProfile}
             variantCount={variants.length}
             workspaceMode={workspaceMode}
+            sourceBitDepth={source?.image.bitDepth ?? outputPlanning.plan?.sourceBitDepth ?? null}
+            sourceIcc={outputPlanning.plan?.sourceIccProfileSha256 ?? null}
+            native16Admissible={Boolean(source?.image.native16Admissible)}
+            native16Reason={source?.image.native16UnavailableReason ?? null}
           />
         </section>
       )}

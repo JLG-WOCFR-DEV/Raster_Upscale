@@ -4,10 +4,17 @@
 from __future__ import annotations
 
 import argparse
+import os
 import re
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+
+# Portly and some CI shells export FORCE_COLOR=1; Rich then wraps help one token
+# earlier than a plain terminal. Snapshots must not depend on that.
+os.environ["NO_COLOR"] = "1"
+os.environ.pop("FORCE_COLOR", None)
+os.environ["COLUMNS"] = "79"
 
 import typer.rich_utils
 from typer.testing import CliRunner

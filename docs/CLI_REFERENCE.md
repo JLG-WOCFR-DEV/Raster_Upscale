@@ -573,7 +573,7 @@ Usage: `raster-upscale batch run [OPTIONS] INPUT_SPECIFICATIONS`
 | `--name-template` | str | optional | Filename stem with {name}, {width}, {height}, {index}; overrides --name-suffix. Extension is automatic. |
 | `--output-format` | choice: png \| jpeg \| webp \| tiff | default: `png` | Derived delivery format: png, jpeg, webp, or tiff. |
 | `--quality` | int range (>= 1, <= 100) | optional | JPEG/WebP quality; defaults to 95 and is rejected for lossless formats. |
-| `--bit-depth` | int | default: `8` | Delivery bit depth. Only verified 8-bit delivery is currently enabled. |
+| `--bit-depth` | int | default: `8` | Delivery bit depth. 8-bit is the default. 16 is Lanczos PNG/TIFF from one 16-bit source. |
 | `--on-conflict` | choice: fail \| skip \| rename \| overwrite | default: `fail` | Destination policy: fail, skip, rename, or overwrite. |
 | `--continue-on-error, --fail-fast` | boolean | default: `true` | — |
 | `--resume` | directory | optional | Resume a batch evidence directory after exact fingerprint verification. |

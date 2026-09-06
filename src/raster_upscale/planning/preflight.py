@@ -18,7 +18,11 @@ from raster_upscale.batch.geometry import (
     ResolvedBatchGeometry,
     resolve_batch_geometry,
 )
-from raster_upscale.batch.inputs import output_relative_path, resolve_batch_inputs
+from raster_upscale.batch.inputs import (
+    ResolvedBatchInput,
+    output_relative_path,
+    resolve_batch_inputs,
+)
 from raster_upscale.batch.naming import portable_name_key
 from raster_upscale.batch.schema import DeliveryFormat, DeliverySpec
 from raster_upscale.benchmark.schema import BenchmarkSessionRecord
@@ -193,6 +197,8 @@ def build_batch_plan(
         and delivery_spec.format is DeliveryFormat.WEBP
     ):
         raise ValueError("Physical sizing requires PNG, JPEG, or TIFF delivery with PPI metadata")
+    if delivery_spec.bit_depth == 16 and geometry_request.mode is GeometryMode.PHYSICAL:
+        raise ValueError("native16 delivery refuses physical PPI metadata")
     inputs = resolve_batch_inputs(
         input_specifications,
         preserve_tree=preserve_tree,
@@ -310,7 +316,8 @@ def build_batch_plan(
         if destination_key in destinations:
             raise ValueError(f"Batch destination collision: {destination}")
         destinations.add(destination_key)
-        estimated += target_width * target_height * 4 * 3
+        bytes_per_pixel = 8 if delivery_spec.bit_depth == 16 else 4
+        estimated += target_width * target_height * bytes_per_pixel * 3
         planned_items.append(
             {
                 "item_id": f"item-{index:06d}",
@@ -336,11 +343,27 @@ def build_batch_plan(
                 "conflict_action": conflict_action,
             }
         )
-    checks.append(
-        _bit_depth_check(
-            [(f"item-{index:06d}", item.bit_depth) for index, item in enumerate(inputs, start=1)]
-        )
-    )
+    depth_entries = [
+        (f"item-{index:06d}", item.bit_depth) for index, item in enumerate(inputs, start=1)
+    ]
+    if _admits_single_lanczos_native16(
+        model_id=model_id, inputs=inputs, delivery_spec=delivery_spec
+    ):
+        checks.append(_run_bit_depth_check(model_id, depth_entries))
+    else:
+        checks.append(_bit_depth_check(depth_entries))
+        if delivery_spec.bit_depth == 16:
+            checks.append(
+                PreflightCheck(
+                    code="delivery.bit_depth",
+                    status=CheckStatus.FAILED,
+                    detail=(
+                        "native16 batch delivery admits one Lanczos PNG/TIFF item "
+                        "from a 16-bit source"
+                    ),
+                    data={"limit": 16, "item_count": len(inputs), "model_id": model_id},
+                )
+            )
     checks.append(
         _precision_path_check(
             engine_id=model_id,
@@ -883,6 +906,21 @@ def _gain_map_check(entries: list[tuple[str, GainMapObservation]]) -> PreflightC
         status=CheckStatus.PASSED,
         detail="no JPEG gain-map markers were observed on batch sources",
         data={"policy": "strip"},
+    )
+
+
+def _admits_single_lanczos_native16(
+    *,
+    model_id: str,
+    inputs: list[ResolvedBatchInput],
+    delivery_spec: DeliverySpec,
+) -> bool:
+    return (
+        model_id == "lanczos"
+        and delivery_spec.bit_depth == 16
+        and delivery_spec.format in {DeliveryFormat.PNG, DeliveryFormat.TIFF}
+        and len(inputs) == 1
+        and inputs[0].bit_depth == 16
     )
 
 

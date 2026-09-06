@@ -71,5 +71,8 @@ describe("bounded comparison previews", () => {
         preview("/outputs/b.png", "/outputs/b.png", false),
       ]),
     ).toBeNull();
+    expect(
+      comparisonPreviewNotice([preview("/outputs/a.png", "/outputs/a.png", false)], true),
+    ).toBe("Aperçu écran 8 bits · le master reste 16 bits");
   });
 });

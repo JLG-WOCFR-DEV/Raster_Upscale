@@ -48,7 +48,15 @@ export function applyComparisonPreviews(
   });
 }
 
-export function comparisonPreviewNotice(previews: readonly ComparisonPreview[]): string | null {
-  if (!previews.some(({ optimized }) => optimized)) return null;
-  return "Aperçus optimisés · 3 072 px max · originaux et preuves inchangés";
+export function comparisonPreviewNotice(
+  previews: readonly ComparisonPreview[],
+  native16 = false,
+): string | null {
+  const optimized = previews.some(({ optimized }) => optimized);
+  if (!optimized && !native16) return null;
+  const parts = [
+    native16 ? "Aperçu écran 8 bits · le master reste 16 bits" : null,
+    optimized ? "Aperçus optimisés · 3 072 px max · originaux et preuves inchangés" : null,
+  ].filter((part): part is string => Boolean(part));
+  return parts.join(" · ");
 }

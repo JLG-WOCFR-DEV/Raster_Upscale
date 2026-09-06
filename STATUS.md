@@ -1,8 +1,11 @@
 # Current status · 0.5.0
 
 Development handoff, 6 September 2026: [Cursor / Grok 4.6](HANDOFF_GROK.md).
-AE9.4.5 (R2) wires the first Lanczos native16 run, v7 run records and lossless 16-bit
-deliveries. The active next slice is R3 (macOS 16-bit UI), not a neural HP engine or Topaz claim.
+AE9.4.6 (R3) admits Lanczos native16 in the existing macOS Upscale form without treating
+the screen preview as 16-bit proof. Local `check-local.sh` is green and the existing
+browser E2E suite (16 tests) passed; that suite does not deposit a native TIFF16.
+React Doctor and packaged `.app` qualification are still open. Do not start R4 as if
+the visible 16-bit walkthrough were fully proven. Not a neural HP engine or Topaz claim.
 
 ## Implemented and tested
 
@@ -991,6 +994,18 @@ Use `docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md` for the next product goals:
     loaded `check-local.sh` run, then passed in 13.13s when replayed alone). Pytest:
     971 passed, 2 allowed skips, 83.64% coverage. Fourteen new contract tests. This is not a
     16-bit GUI, AI engine or Topaz qualification.
+
+19. AE9.4.6 / R3 admits a single-image Lanczos native16 path in the existing macOS Upscale
+    form and delivery panel. Desktop `--bit-depth 16` is allowlisted for one Lanczos PNG/TIFF
+    source; SeedVR2, JPEG/WebP and physical PPI stay refused. Screen preview, probe and diff
+    are labelled 8-bit and are not native16 proof. Library reads run.json v7 and
+    delivery-set v2, and refuses `native16-conversion` receipts as AI runs. Multi-image
+    queues and the frozen user-batch-v6 JSON Schema remain 8-bit. Local evidence,
+    6 September 2026, Portly job `tmp_16900255`: ruff/mypy/generated checks, frontend
+    `npm run check`, 55 Rust tests and pytest 983 passed / 2 allowed skips, 83.63%
+    coverage. Existing browser E2E: 16 passed (Portly `tmp_8a3742d7`). That suite
+    does not deposit a native TIFF16. React Doctor and signed `.app` qualification
+    are not claimed here.
 
 The Windows/RTX transfer history remains in `docs/NEXT_GOAL_LUNA_SOL.md`; Mac and RTX performance
 profiles are never merged.

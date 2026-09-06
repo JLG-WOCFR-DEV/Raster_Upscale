@@ -1,5 +1,6 @@
 mod controller;
 mod evidence;
+mod image_header;
 mod output_geometry;
 mod upscale;
 

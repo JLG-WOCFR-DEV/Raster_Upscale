@@ -25,6 +25,20 @@ describe("evidence contracts", () => {
       }),
     ).toThrow(/version future 7 refusée/u);
   });
+  it.each([6, 7])("reads run schema v%i in the library", (version) => {
+    const summary = summarizeEvidenceRecord("run.json", "runs/run.json", {
+      schema_version: version,
+      run_id: "named-run",
+    });
+    expect(summary).toMatchObject({ id: "named-run", kind: "run", schemaVersion: version });
+  });
+  it("refuses native16-conversion receipts as library runs", () => {
+    expect(() =>
+      summarizeEvidenceRecord("native16-conversion.json", "native16-conversion.json", {
+        document_type: "native16-conversion",
+      }),
+    ).toThrow(/pas un run IA/);
+  });
   it("reads a supported historical record", () => {
     const summary = summarizeEvidenceRecord("session.json", "benchmarks/demo/session.json", {
       schema_version: 1,
@@ -40,8 +54,8 @@ describe("evidence contracts", () => {
 
   it("refuses an unknown future schema", () => {
     expect(() =>
-      summarizeEvidenceRecord("run.json", "run.json", { schema_version: 7, run_id: "future" }),
-    ).toThrow(/version future 7 refusée/);
+      summarizeEvidenceRecord("run.json", "run.json", { schema_version: 8, run_id: "future" }),
+    ).toThrow(/version future 8 refusée/);
   });
 
   it("normalizes legacy Windows separators without allowing traversal", () => {
@@ -76,7 +90,7 @@ describe("bounded scanner", () => {
   it("retains valid records and reports future versions", async () => {
     const files: Record<string, string> = {
       "/root/session.json": JSON.stringify({ schema_version: 1, session_id: "local" }),
-      "/root/runs/run.json": JSON.stringify({ schema_version: 7, run_id: "future" }),
+      "/root/runs/run.json": JSON.stringify({ schema_version: 8, run_id: "future" }),
     };
     const directories: Record<string, DirectoryEntryLike[]> = {
       "/root": [
@@ -95,6 +109,6 @@ describe("bounded scanner", () => {
 
     const result = await scanEvidenceRoot("/root", fs);
     expect(result.records.map((record) => record.id)).toEqual(["local"]);
-    expect(result.warnings[0]?.message).toMatch(/version future 7 refusée/);
+    expect(result.warnings[0]?.message).toMatch(/version future 8 refusée/);
   });
 });

@@ -89,6 +89,10 @@ interface UpscaleSettingsProps {
   treatmentProfile: UpscaleTreatmentProfile;
   variantCount: number;
   workspaceMode: WorkspaceMode;
+  sourceBitDepth: number | null;
+  sourceIcc: string | null;
+  native16Admissible: boolean;
+  native16Reason: string | null;
 }
 
 function UpscaleResultBlock({
@@ -125,7 +129,9 @@ function UpscaleResultBlock({
         </dd>
         <dt {...stylex.props(styles.resultTerm)}>Fichier</dt>
         <dd {...stylex.props(styles.resultValue)}>
-          {result.outputFormat.toUpperCase()} · {formatBytes(result.outputSizeBytes)}
+          {result.outputFormat.toUpperCase()}
+          {result.outputBitDepth ? ` · ${result.outputBitDepth} bits` : ""} ·{" "}
+          {formatBytes(result.outputSizeBytes)}
         </dd>
         <dt {...stylex.props(styles.resultTerm)}>Durée</dt>
         <dd {...stylex.props(styles.resultValue)}>{formatDuration(result.durationMs)}</dd>
@@ -143,6 +149,12 @@ function UpscaleResultBlock({
           {result.reproducibilityStatus} · {result.deliveryVerificationStatus}
         </dd>
       </dl>
+      {result.outputBitDepth === 16 ? (
+        <p {...stylex.props(styles.settingHint)}>
+          Master 16 bits. L’aperçu et la sonde écran restent 8 bits et ne prouvent pas les
+          échantillons uint16.
+        </p>
+      ) : null}
       {result.conflictAction === "rename" ? (
         <p {...stylex.props(styles.settingHint)}>
           Un fichier portait déjà ce nom ; la nouvelle version a été renommée sans écrasement.
@@ -234,10 +246,15 @@ export function UpscaleSettings({
   treatmentProfile,
   variantCount,
   workspaceMode,
+  sourceBitDepth,
+  sourceIcc,
+  native16Admissible,
+  native16Reason,
 }: UpscaleSettingsProps) {
   const locked = isRunning || Boolean(result) || recipeBusy;
   const selectedEngine = engineProbes.find((engine) => engine.engineId === engineId);
   const mlxEngine = engineProbes.find((engine) => engine.engineId === "mflux-seedvr2-3b");
+  const native16Source = sourceBitDepth === 16;
 
   return (
     <aside {...stylex.props(styles.settings)} aria-label="Réglages de l’upscale">
@@ -310,6 +327,7 @@ export function UpscaleSettings({
           disabled={locked}
           engineProbes={engineProbes}
           labMode={workspaceMode === "lab"}
+          native16Source={native16Source}
           onSelect={onPresetSelect}
           presetId={presetId}
         />
@@ -391,7 +409,8 @@ export function UpscaleSettings({
                 ] as const
               ).map(({ id, name, meta, Icon }) => {
                 const probe = engineProbes.find((engine) => engine.engineId === id);
-                const unavailable = !probe?.available;
+                const unavailable =
+                  !probe?.available || (id === "mflux-seedvr2-3b" && native16Source);
                 return (
                   <Button
                     key={id}
@@ -420,6 +439,14 @@ export function UpscaleSettings({
                 MLX indisponible sur cette session : {mlxEngine.detail}
               </p>
             ) : null}
+            {native16Source ? (
+              <p {...stylex.props(styles.engineUnavailable)}>
+                {native16Admissible
+                  ? "Source 16 bits : SeedVR2 reste refusé. Lanczos native16 produit un master PNG/TIFF uint16."
+                  : (native16Reason ??
+                    "Cette source 16 bits n’est pas admise sur le chemin d’exécution.")}
+              </p>
+            ) : null}
           </fieldset>
         </details>
       ) : null}
@@ -446,6 +473,7 @@ export function UpscaleSettings({
                 outputFormat === format && styles.segmentActive,
               )}
               aria-pressed={outputFormat === format}
+              disabled={native16Source && (format === "jpeg" || format === "webp")}
               onClick={() => setOutputFormat(format)}
             >
               {format === "jpeg" ? "JPEG" : format.toUpperCase()}
@@ -453,7 +481,9 @@ export function UpscaleSettings({
           ))}
         </div>
         <p {...stylex.props(styles.settingHint)}>
-          PNG et TIFF sont sans perte. JPEG et WebP utilisent une qualité élevée de 95.
+          {native16Source
+            ? "Master 16 bits : PNG et TIFF seulement. JPEG et WebP restent refusés tant qu’une quantification volontaire n’existe pas."
+            : "PNG et TIFF sont sans perte. JPEG et WebP utilisent une qualité élevée de 95."}
         </p>
       </fieldset>
 
@@ -468,6 +498,8 @@ export function UpscaleSettings({
                 {expectedDimensions
                   ? `${expectedDimensions.width} × ${expectedDimensions.height} px · ${expectedDimensions.megapixels.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} MP`
                   : "Dimensions calculées dès que l’aperçu est prêt"}
+                {sourceBitDepth ? ` · ${sourceBitDepth} bits` : ""}
+                {sourceIcc ? ` · ICC ${sourceIcc.slice(0, 8)}` : ""}
               </span>
             </span>
           </div>

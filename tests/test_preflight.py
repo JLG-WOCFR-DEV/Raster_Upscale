@@ -312,3 +312,88 @@ def test_batch_plan_refuses_sixteen_bit_source(tmp_path: Path) -> None:
     assert any(
         check.code == "input.bit_depth" and check.status == "failed" for check in plan.checks
     )
+
+
+def _lanczos_batch_plan_args(
+    tmp_path: Path,
+    source: Path,
+    *,
+    bit_depth: int,
+    output_format: DeliveryFormat = DeliveryFormat.PNG,
+) -> dict[str, object]:
+    return {
+        "input_specifications": [str(source)],
+        "model_id": "lanczos",
+        "output_root": tmp_path / "batch-runs",
+        "output_directory": tmp_path / "outputs",
+        "geometry_request": build_geometry_request(
+            scale=2,
+            width=None,
+            height=None,
+            long_edge=None,
+            megapixels=None,
+            physical_width=None,
+            physical_height=None,
+            physical_unit=None,
+            ppi=None,
+            restore_1x=False,
+        ),
+        "device": "cpu",
+        "dtype": "uint8",
+        "seed": 0,
+        "parameters": {},
+        "model_path": None,
+        "preserve_tree": False,
+        "name_suffix": "-upscaled",
+        "conflict_policy": ConflictPolicy.FAIL,
+        "continue_on_error": True,
+        "delivery_spec": resolve_delivery_spec(
+            output_format=output_format,
+            quality=None,
+            bit_depth=bit_depth,
+        ),
+        "recipe": resolve_recipe(
+            model_id="lanczos",
+            intent=UpscaleIntent.RESTORE,
+            domain=RecipeDomain.PHOTO,
+            parameters={},
+        ),
+    }
+
+
+def test_batch_plan_admits_single_lanczos_native16_png(tmp_path: Path) -> None:
+    source = tmp_path / "sixteen.png"
+    write_color_chart(source, profile_name="srgb", bit_depth=16)
+    plan = build_batch_plan(**_lanczos_batch_plan_args(tmp_path, source, bit_depth=16))
+    assert plan.can_execute is True
+    assert any(
+        check.code == "input.bit_depth"
+        and check.status == "passed"
+        and check.data.get("limit") == 16
+        for check in plan.checks
+    )
+    assert plan.intent["delivery"]["bit_depth"] == 16
+    assert plan.intent["inputs"][0]["source_bit_depth"] == 16
+    assert plan.intent["inputs"][0]["source_icc_profile_sha256"]
+
+
+def test_batch_plan_refuses_native16_for_a_directory_of_sixteen_bit_sources(
+    tmp_path: Path,
+) -> None:
+    inputs = tmp_path / "inputs"
+    inputs.mkdir()
+    write_color_chart(inputs / "one.png", profile_name="srgb", bit_depth=16)
+    write_color_chart(inputs / "two.png", profile_name="srgb", bit_depth=16)
+    plan = build_batch_plan(
+        **{
+            **_lanczos_batch_plan_args(tmp_path, inputs, bit_depth=16),
+            "input_specifications": [str(inputs)],
+        }
+    )
+    assert plan.can_execute is False
+    assert any(
+        check.code == "input.bit_depth" and check.status == "failed" for check in plan.checks
+    )
+    assert any(
+        check.code == "delivery.bit_depth" and check.status == "failed" for check in plan.checks
+    )

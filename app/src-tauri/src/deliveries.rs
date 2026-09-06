@@ -12,6 +12,12 @@ pub struct DeliveryTarget {
     geometry: OutputGeometry,
     name_template: String,
     quality: Option<u8>,
+    #[serde(default = "eight_bit")]
+    bit_depth: u8,
+}
+
+fn eight_bit() -> u8 {
+    8
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -147,15 +153,25 @@ fn build_request(request: &DeliveryRequest) -> Result<Value, String> {
             || target
                 .quality
                 .is_some_and(|quality| !(1..=100).contains(&quality))
+            || !matches!(target.bit_depth, 8 | 16)
+            || (target.bit_depth == 16 && !matches!(target.format.as_str(), "png" | "tiff"))
         {
             return Err(
-                "un livrable contient un identifiant, un nom ou une qualité invalide".into(),
+                "un livrable contient un identifiant, un nom, une qualité ou une profondeur invalide".into(),
             );
         }
     }
-    Ok(
-        json!({"source_run": source, "output_directory": root, "conflict_policy": "rename", "targets": request.targets}),
-    )
+    let native16 = request.targets.iter().any(|target| target.bit_depth == 16);
+    if native16 && request.targets.iter().any(|target| target.bit_depth != 16) {
+        return Err("tous les livrables 16 bits doivent partager la profondeur du master".into());
+    }
+    Ok(json!({
+        "schema_version": if native16 { 2 } else { 1 },
+        "source_run": source,
+        "output_directory": root,
+        "conflict_policy": "rename",
+        "targets": request.targets
+    }))
 }
 
 fn checked_result(output: &Output, command: &str) -> Result<Value, String> {
@@ -203,13 +219,14 @@ fn checked_result(output: &Output, command: &str) -> Result<Value, String> {
 fn validate_plan(plan: &Value, document: &Value) -> Result<(), String> {
     let intent = &plan["intent"];
     let requested = &intent["request"];
-    if plan["schema_version"] != 1
+    if !matches!(plan["schema_version"].as_u64(), Some(1 | 2))
         || plan["document_type"] != "delivery-set-plan"
         || !plan["plan_hash"].as_str().is_some_and(is_sha256)
         || intent["inference"] != "none"
         || requested["conflict_policy"] != "rename"
         || requested["source_run"] != document["source_run"]
         || requested["output_directory"] != document["output_directory"]
+        || requested["schema_version"] != document["schema_version"]
     {
         return Err("le plan de livraison contredit la demande".into());
     }
@@ -236,7 +253,7 @@ fn validate_plan(plan: &Value, document: &Value) -> Result<(), String> {
             || confirmed["format"] != asked["format"]
             || confirmed["quality"] != asked["quality"]
             || confirmed["name_template"] != asked["name_template"]
-            || confirmed["bit_depth"] != 8
+            || confirmed["bit_depth"] != asked["bit_depth"]
             || target["delivery_spec"]["format"] != asked["format"]
             || OutputGeometry::from_core(confirmed["geometry"].clone())?
                 != OutputGeometry::from_core(asked["geometry"].clone())?
@@ -306,7 +323,7 @@ fn inspect_blocking(directory: &Path) -> Result<Value, String> {
             .ok_or("journal d’export absent")?,
     );
     if recorded != directory.join("delivery-set.json")
-        || result["record"]["schema_version"] != 1
+        || !matches!(result["record"]["schema_version"].as_u64(), Some(1 | 2))
         || result["record"]["document_type"] != "delivery-set"
     {
         return Err("le journal d’export contredit son dossier".into());

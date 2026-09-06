@@ -112,6 +112,7 @@ export function UpscaleStage({
           <span {...stylex.props(styles.stageFileName)}>{source.image.fileName}</span>
           <span {...stylex.props(styles.stageFileMeta)}>
             {source.image.extension.toUpperCase()} · {formatBytes(source.image.sizeBytes)}
+            {source.image.bitDepth ? ` · ${source.image.bitDepth} bits` : ""}
           </span>
         </div>
         <div {...stylex.props(styles.stageHeaderActions)}>
@@ -157,6 +158,12 @@ export function UpscaleStage({
           />
         )}
       </div>
+      {source.image.bitDepth === 16 ? (
+        <p {...stylex.props(styles.settingHint)}>
+          Aperçu écran 8 bits. Le master reste 16 bits pour Lanczos PNG/TIFF ; ce n’est ni une
+          preuve HDR ni une mesure native16.
+        </p>
+      ) : null}
       {isRunning ? (
         <div {...stylex.props(styles.runningOverlay)}>
           <div {...stylex.props(styles.runningPanel)}>

@@ -18,10 +18,10 @@ export const RECORD_CONTRACTS: Readonly<Record<string, RecordContract>> = {
     maximumVersion: 6,
     idFields: ["session_id"],
   },
-  "run.json": { kind: "run", maximumVersion: 6, idFields: ["run_id"] },
+  "run.json": { kind: "run", maximumVersion: 7, idFields: ["run_id"] },
   "batch.json": { kind: "batch", maximumVersion: 6, idFields: ["batch_id"] },
   "job.json": { kind: "job", maximumVersion: 1, idFields: ["job_id"] },
-  "delivery-set.json": { kind: "delivery", maximumVersion: 1, idFields: ["set_id"] },
+  "delivery-set.json": { kind: "delivery", maximumVersion: 2, idFields: ["set_id"] },
   "workspace.json": {
     kind: "workspace",
     maximumVersion: 2,
@@ -87,7 +87,7 @@ function deliveryMetadata(record: Record<string, unknown>): EvidenceSummary["del
   const sourceName = master && stringValue(master, ["source_name"]);
   const runId = master && stringValue(master, ["run_id"]);
   if (
-    record.schema_version !== 1 ||
+    (record.schema_version !== 1 && record.schema_version !== 2) ||
     record.document_type !== "delivery-set" ||
     !["running", "succeeded", "partial", "failed", "cancelled"].includes(String(record.status)) ||
     !sourceName ||
@@ -118,6 +118,9 @@ export function summarizeEvidenceRecord(
   relativePath: string,
   rawValue: unknown,
 ): EvidenceSummary {
+  if (fileName === "native16-conversion.json") {
+    throw new Error("reçu de conversion native16, pas un run IA ni une preuve de Bibliothèque");
+  }
   const contract = RECORD_CONTRACTS[fileName];
   if (!contract) throw new Error(`type de preuve non pris en charge : ${fileName}`);
   const record = asRecord(rawValue);

@@ -337,10 +337,10 @@ export function VariantComparisonDialog({
             <footer {...stylex.props(styles.footer)}>
               <p {...stylex.props(styles.footerNote)}>
                 {displayMode === "differences"
-                  ? "Les différences RVB comparent le rendu écran à la version 1. Ce n’est ni un score qualité ni une mesure de performance. "
+                  ? "Les différences RVB comparent le rendu écran à la version 1. Ce n’est ni un score qualité ni une mesure native16. "
                   : "Comparaison visuelle locale. Les axes du Lab restent séparés, sans score global. "}
-                Les temps et la mémoire sont propres à ce Mac, jamais une équivalence avec un GPU
-                NVIDIA.
+                L’aperçu ImageIO n’est pas le master. Les temps et la mémoire sont propres à ce Mac,
+                jamais une équivalence avec un GPU NVIDIA.
               </p>
               <Dialog.Close {...stylex.props(styles.footerClose)}>Fermer</Dialog.Close>
             </footer>

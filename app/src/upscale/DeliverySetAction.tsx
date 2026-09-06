@@ -31,7 +31,9 @@ export function DeliverySetAction({
   onOpenChange: (open: boolean) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [targets, setTargets] = useState(() => [newDeliveryTarget()]);
+  const [targets, setTargets] = useState(() => [
+    newDeliveryTarget(result.outputBitDepth === 16 ? 16 : 8),
+  ]);
   const [expanded, setExpanded] = useState(targets[0].id);
   const [directory, setDirectory] = useState(() => result.outputPath.replace(/[\\/][^\\/]+$/, ""));
   const [picking, setPicking] = useState(false);
@@ -218,8 +220,9 @@ export function DeliverySetAction({
                       </Button>
                     </div>
                     <p {...stylex.props(styles.hint)}>
-                      PNG, JPEG, WebP et TIFF · 8 bits · 100 mégapixels maximum par image. Les
-                      dimensions partent du master, pas de l’original.
+                      {result.outputBitDepth === 16
+                        ? "PNG et TIFF · 16 bits · 16,78 mégapixels maximum. JPEG et WebP restent refusés. L’aperçu écran n’est pas une preuve native16."
+                        : "PNG, JPEG, WebP et TIFF · 8 bits · 100 mégapixels maximum par image. Les dimensions partent du master, pas de l’original."}
                     </p>
                   </>
                 ) : null}

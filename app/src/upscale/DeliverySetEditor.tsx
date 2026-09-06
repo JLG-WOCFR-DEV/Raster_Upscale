@@ -37,8 +37,8 @@ function TargetFields({
             }
           >
             <option value="png">PNG — sans perte</option>
-            <option value="jpeg">JPEG</option>
-            <option value="webp">WebP</option>
+            {target.bitDepth === 16 ? null : <option value="jpeg">JPEG</option>}
+            {target.bitDepth === 16 ? null : <option value="webp">WebP</option>}
             <option value="tiff">TIFF — sans perte</option>
           </select>
           <ChevronDown aria-hidden="true" size={16} {...stylex.props(styles.selectIcon)} />
@@ -64,6 +64,7 @@ function TargetFields({
           ) : null}
         </label>
       ) : null}
+      {errors.format ? <p {...stylex.props(styles.error)}>{errors.format}</p> : null}
       <OutputGeometryControls
         context="delivery"
         draft={target.geometry}
@@ -162,7 +163,7 @@ export function DeliverySetEditor({
         {...stylex.props(upscaleStyles.secondaryAction, styles.secondary)}
         disabled={targets.length === 8}
         onClick={() => {
-          const target = newDeliveryTarget();
+          const target = newDeliveryTarget(targets[0]?.bitDepth ?? 8);
           onChange([...targets, target]);
           setExpanded(target.id);
         }}

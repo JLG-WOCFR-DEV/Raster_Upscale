@@ -131,7 +131,7 @@ def run_batch(
     bit_depth: int = typer.Option(
         8,
         "--bit-depth",
-        help="Delivery bit depth. Only verified 8-bit delivery is currently enabled.",
+        help="Delivery bit depth. 8-bit is the default. 16 is Lanczos PNG/TIFF from one 16-bit source.",
     ),
     conflict_policy: ConflictPolicy = typer.Option(
         ConflictPolicy.FAIL,

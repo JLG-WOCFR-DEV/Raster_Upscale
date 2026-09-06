@@ -227,3 +227,73 @@ def test_native16_megapixel_smoke_records_time_and_rss(tmp_path: Path) -> None:
     native = read_png16(run_directory / record.artifacts["output"])
     assert native.pixels.shape == (1024, 1024, 3)
     assert native.pixels.dtype == np.uint16
+
+
+def test_single_item_lanczos_native16_batch_delivers_verified_png16(tmp_path: Path) -> None:
+    from raster_upscale.batch.delivery import resolve_delivery_spec
+    from raster_upscale.batch.geometry import build_geometry_request
+    from raster_upscale.batch.runner import BatchRunner
+    from raster_upscale.batch.schema import BatchItemStatus, DeliveryFormat
+    from raster_upscale.conflicts import ConflictPolicy
+    from raster_upscale.jobs.fingerprint import build_job_fingerprint
+    from raster_upscale.planning import build_batch_plan
+    from raster_upscale.recipes.repository import resolve_recipe
+    from raster_upscale.recipes.schema import RecipeDomain, UpscaleIntent
+
+    source = _rgb16(tmp_path / "source.png")
+    before = source.read_bytes()
+    plan = build_batch_plan(
+        input_specifications=[str(source)],
+        model_id="lanczos",
+        output_root=tmp_path / "batch-runs",
+        output_directory=tmp_path / "outputs",
+        geometry_request=build_geometry_request(
+            scale=2,
+            width=None,
+            height=None,
+            long_edge=None,
+            megapixels=None,
+            physical_width=None,
+            physical_height=None,
+            physical_unit=None,
+            ppi=None,
+            restore_1x=False,
+        ),
+        device="cpu",
+        dtype="uint8",
+        seed=0,
+        parameters={},
+        model_path=None,
+        preserve_tree=False,
+        name_suffix="-upscaled",
+        conflict_policy=ConflictPolicy.FAIL,
+        continue_on_error=False,
+        delivery_spec=resolve_delivery_spec(
+            output_format=DeliveryFormat.PNG,
+            quality=None,
+            bit_depth=16,
+        ),
+        recipe=resolve_recipe(
+            model_id="lanczos",
+            intent=UpscaleIntent.RESTORE,
+            domain=RecipeDomain.PHOTO,
+            parameters={},
+        ),
+    )
+    assert plan.can_execute is True
+    record, batch_directory = BatchRunner().run(
+        plan=plan,
+        job_fingerprint=build_job_fingerprint(plan),
+    )
+    assert record.delivery_spec.bit_depth == 16
+    assert record.items[0].status is BatchItemStatus.SUCCEEDED
+    delivered = Path(record.items[0].delivery.path)  # type: ignore[union-attr]
+    native = read_png16(delivered)
+    assert native.pixels.dtype == np.uint16
+    assert native.pixels.shape == (12, 16, 3)
+    assert source.read_bytes() == before
+    run = json.loads(
+        (batch_directory / record.items[0].run_directory / "run.json").read_text(encoding="utf-8")
+    )
+    assert run["schema_version"] == 7
+    assert run["pixel_precision"]["path"] == "lanczos-native16"

@@ -16,10 +16,11 @@ const HIGH_SHARE = 0.25;
 export function upscaleResourceProjection(
   targetPixels: number,
   totalMemoryBytes: number | null,
+  bitDepth: 8 | 16 = 8,
 ): UpscaleResourceProjection | null {
   if (!Number.isFinite(targetPixels) || targetPixels <= 0) return null;
-  const pixelWorkingSetBytes =
-    targetPixels * RGBA_BYTES_PER_PIXEL * MINIMUM_CONCURRENT_PIXEL_SURFACES;
+  const bytesPerPixel = bitDepth === 16 ? 8 : RGBA_BYTES_PER_PIXEL;
+  const pixelWorkingSetBytes = targetPixels * bytesPerPixel * MINIMUM_CONCURRENT_PIXEL_SURFACES;
   const memoryShare =
     totalMemoryBytes && totalMemoryBytes > 0 ? pixelWorkingSetBytes / totalMemoryBytes : null;
   const pressure =

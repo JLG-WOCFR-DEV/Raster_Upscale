@@ -9,7 +9,7 @@ export type Error = (string | null)
  */
 export type Items = [DeliveryItem]|[DeliveryItem, DeliveryItem]|[DeliveryItem, DeliveryItem, DeliveryItem]|[DeliveryItem, DeliveryItem, DeliveryItem, DeliveryItem]|[DeliveryItem, DeliveryItem, DeliveryItem, DeliveryItem, DeliveryItem]|[DeliveryItem, DeliveryItem, DeliveryItem, DeliveryItem, DeliveryItem, DeliveryItem]|[DeliveryItem, DeliveryItem, DeliveryItem, DeliveryItem, DeliveryItem, DeliveryItem, DeliveryItem]|[DeliveryItem, DeliveryItem, DeliveryItem, DeliveryItem, DeliveryItem, DeliveryItem, DeliveryItem, DeliveryItem]
 export type AlphaPolicy = ("preserve" | "reject")
-export type BitDepth = (8 | null)
+export type BitDepth = ((8 | 16) | null)
 export type ColorTransform = "none"
 export type ExifPolicy = ("strip" | "legacy-unverified")
 export type ExifPresent = (boolean | null)
@@ -57,7 +57,7 @@ export type MasterSnapshot = "artifacts/master.png"
 export type DocumentType1 = "delivery-set-plan"
 export type DiskFloorBytes = number
 export type Inference = "none"
-export type BitDepth1 = 8
+export type BitDepth1 = (8 | 16)
 export type Bytes = number
 export type HasAlpha1 = boolean
 export type Height1 = number
@@ -75,14 +75,14 @@ export type PixelMemoryFloorBytes = number
 export type ConflictPolicy = ("fail" | "rename")
 export type DocumentType2 = "delivery-set-request"
 export type OutputDirectory = string
-export type SchemaVersion = 1
+export type SchemaVersion = (1 | 2)
 export type SourceRun = string
 /**
  * @minItems 1
  * @maxItems 8
  */
 export type Targets = [DeliveryTarget]|[DeliveryTarget, DeliveryTarget]|[DeliveryTarget, DeliveryTarget, DeliveryTarget]|[DeliveryTarget, DeliveryTarget, DeliveryTarget, DeliveryTarget]|[DeliveryTarget, DeliveryTarget, DeliveryTarget, DeliveryTarget, DeliveryTarget]|[DeliveryTarget, DeliveryTarget, DeliveryTarget, DeliveryTarget, DeliveryTarget, DeliveryTarget]|[DeliveryTarget, DeliveryTarget, DeliveryTarget, DeliveryTarget, DeliveryTarget, DeliveryTarget, DeliveryTarget]|[DeliveryTarget, DeliveryTarget, DeliveryTarget, DeliveryTarget, DeliveryTarget, DeliveryTarget, DeliveryTarget, DeliveryTarget]
-export type BitDepth2 = 8
+export type BitDepth2 = (8 | 16)
 export type Height2 = (number | null)
 export type LongEdge = (number | null)
 export type Megapixels = (number | null)
@@ -97,14 +97,14 @@ export type Width2 = (number | null)
 export type Id1 = string
 export type NameTemplate = string
 export type Quality1 = (number | null)
-export type Resampler = "pillow-lanczos-no-reducing-gap-v1"
+export type Resampler = ("pillow-lanczos-no-reducing-gap-v1" | "native16-planar-lanczos-v1")
 /**
  * @minItems 1
  * @maxItems 8
  */
 export type Targets1 = [PlannedDelivery]|[PlannedDelivery, PlannedDelivery]|[PlannedDelivery, PlannedDelivery, PlannedDelivery]|[PlannedDelivery, PlannedDelivery, PlannedDelivery, PlannedDelivery]|[PlannedDelivery, PlannedDelivery, PlannedDelivery, PlannedDelivery, PlannedDelivery]|[PlannedDelivery, PlannedDelivery, PlannedDelivery, PlannedDelivery, PlannedDelivery, PlannedDelivery]|[PlannedDelivery, PlannedDelivery, PlannedDelivery, PlannedDelivery, PlannedDelivery, PlannedDelivery, PlannedDelivery]|[PlannedDelivery, PlannedDelivery, PlannedDelivery, PlannedDelivery, PlannedDelivery, PlannedDelivery, PlannedDelivery, PlannedDelivery]
 export type AlphaPolicy1 = ("preserve" | "reject")
-export type BitDepth3 = 8
+export type BitDepth3 = (8 | 16)
 export type ColorTransform1 = "none"
 export type ExifPolicy1 = ("strip" | "legacy-unverified")
 export type Extension = (".png" | ".jpg" | ".webp" | ".tif")
@@ -137,9 +137,9 @@ export type Id2 = string
 export type Transform = ("unchanged-pixels" | "lanczos-resample")
 export type Warnings = ("larger-than-master" | "aspect-ratio-changed")[]
 export type PlanHash = string
-export type SchemaVersion1 = 1
+export type SchemaVersion1 = (1 | 2)
 export type RunSnapshot = "artifacts/source-run.json"
-export type SchemaVersion2 = 1
+export type SchemaVersion2 = (1 | 2)
 export type SetId = string
 export type SnapshotStatus = ("pending" | "verified" | "failed")
 export type Status1 = ("running" | "succeeded" | "partial" | "failed" | "cancelled")

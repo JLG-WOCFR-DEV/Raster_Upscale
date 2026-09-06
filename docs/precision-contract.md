@@ -1,11 +1,13 @@
-# Contrat de précision — AE9.4.4 / R1, exécution Lanczos native16 en R2 / AE9.4.5
+# Contrat de précision — AE9.4.4 / R1, exécution Lanczos native16 en R2 / AE9.4.5,
+# parcours macOS en R3 / AE9.4.6
 
 Ce document fige les couches de précision et décrit le chemin Lanczos native16 **actif**.
-Il n'active pas de GUI 16 bits, n'ouvre pas les workers IA aux sources uint16, et ne
-transforme pas `request.dtype` en preuve de conservation des échantillons.
+Les workers IA restent refusés sur une source uint16. `request.dtype` n'est pas une
+preuve de conservation des échantillons. L'aperçu écran n'est pas une mesure native16.
 
 Implémentation : `src/raster_upscale/contracts/precision.py`,
-`src/raster_upscale/runs/native16_lanczos.py`.
+`src/raster_upscale/runs/native16_lanczos.py`,
+`src/raster_upscale/desktop/protocol.py`.
 Schémas : `schemas/precision-admission-v1.schema.json`, `schemas/run-record-v7.schema.json`,
 `schemas/delivery-set-request-v2.schema.json`.
 
@@ -44,10 +46,14 @@ entrée uint16. Aucun repli 16→8 silencieux.
   `extra=forbid`. Un dtype `bf16`/`fp16`/`uint8` ne signifie pas des pixels 16 bits.
 - **Runs v7 :** ajoutent `pixel_precision`. Lanczos native16 y inscrit
   `precision_identity_sha256`. Le cache runtime Lanczos reste `mode: none`.
-- **Livraisons v1 :** `bit_depth: 8` reste le contrat GUI/batch 8 bits.
+- **Livraisons v1 :** `bit_depth: 8` reste le contrat file/batch 8 bits.
 - **Livraisons v2 :** PNG/TIFF 16 bits depuis un master native16. JPEG/WebP 16 bits
-  refusés. Pas de conversion silencieuse 16→8 ni 8→16.
-- **Reçus `native16-conversion` :** document distinct, pas un `run.json`.
+  refusés. Pas de conversion silencieuse 16→8 ni 8→16. L'app macOS envoie v2 quand le
+  master du run est 16 bits.
+- **Reçus `native16-conversion` :** document distinct, pas un `run.json`. La Bibliothèque
+  refuse de les indexer comme résultat IA.
+- **user-batch v6 JSON Schema :** figé à 8 bits. Un batch Python d'un seul item Lanczos
+  PNG/TIFF 16 bits est admis pour le parcours desktop ; les files multi restent refusées.
 
 Les nouveautés sans schéma versionné sont refusées. Pas de migration inventée.
 
@@ -62,12 +68,15 @@ Les nouveautés sans schéma versionné sont refusées. Pas de migration invent�
 - même recette Lanczos : identités d'exécution uint8 et native16 distinctes.
 
 Le préflight `run` saute le garde 8 bits **uniquement** pour Lanczos + source 16 bits
-admise. Batch, benchmark, campagne et workers conservent `input.bit_depth` à 8 bits.
+admise. Un `batch run` d'**une** image Lanczos avec `--bit-depth 16` suit le même
+chemin. Les files multi, benchmark, campagne et workers conservent `input.bit_depth`
+à 8 bits.
 
-## Dossier R2
+## Dossier R3
 
-Câblé : `lanczos-native16` dans le cycle run → master PNG/TIFF uint16 relu nativement →
-livraisons lossless v2. `export native16` reste une conversion CLI, pas un run IA.
+Câblé dans le formulaire Upscale existant : dépôt 16 bits → Lanczos PNG/TIFF →
+préflight profondeur/ICC → master uint16 → aperçu écran annoncé 8 bits → livraisons
+v2. SeedVR2, JPEG/WebP et dimensions physiques restent refusés.
 
-Hors R2 (prochaine tâche **R3**) : GUI 16 bits, moteur neural haute précision,
+Hors R3 (prochaine tâche **R4**) : bakeoff local, moteur neural haute précision,
 transformation de profil destination, Linux/Intel, notarisation, Topaz.

@@ -34,6 +34,14 @@ const receipt = () =>
   ({ record_path: `/root/${relativePath}`, record: record() }) as unknown as DeliveryReceipt;
 
 describe("library delivery records", () => {
+  it("indexes delivery-set schema v2 without treating conversion receipts as runs", () => {
+    const v2 = summarizeEvidenceRecord("delivery-set.json", relativePath, {
+      ...record(),
+      schema_version: 2,
+    });
+    expect(v2.schemaVersion).toBe(2);
+    expect(v2.delivery?.runId).toBe("run-test");
+  });
   it("distinguishes same-source deliveries by date and compact set identity", () => {
     const first = { ...summary(), id: "delivery-12345678aaaa" };
     const second = { ...summary(), id: "delivery-87654321bbbb" };
@@ -57,7 +65,7 @@ describe("library delivery records", () => {
     ).toBe("interrupted");
   });
   it.each([
-    { schema_version: 2 },
+    { schema_version: 3 },
     { schema_version: undefined },
     { document_type: "batch" },
     { set_id: "" },

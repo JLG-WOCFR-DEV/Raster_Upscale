@@ -32,6 +32,7 @@ describe("multiple deliveries", () => {
           geometry: { mode: "restore-1x" },
           name_template: target.nameTemplate,
           quality: null,
+          bit_depth: 8,
         },
       ],
     });
@@ -52,6 +53,14 @@ describe("multiple deliveries", () => {
     expect(
       deliveryRequest(result, "/tmp", [{ ...newDeliveryTarget(), nameTemplate: "../escape" }]),
     ).toBeNull();
+  });
+  it("refuses jpeg and physical geometry for 16-bit deliveries", () => {
+    const target = newDeliveryTarget(16);
+    expect(target.bitDepth).toBe(16);
+    expect(targetErrors({ ...target, format: "jpeg" }).format).toMatch(/PNG et TIFF/);
+    expect(
+      targetErrors({ ...target, geometry: { ...target.geometry, mode: "physical" } }).format,
+    ).toMatch(/physiques/);
   });
   it("stores only journal pointers, isolated by run and batch, and bounds the index", () => {
     let raw: string | null = null;
