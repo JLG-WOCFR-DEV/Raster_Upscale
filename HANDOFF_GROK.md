@@ -9,11 +9,12 @@ L'ancien handoff est [archivé](docs/archive/HANDOFF_GROK_2026-08-15.md) : ses i
 
 Continuer une application **déjà utilisable sur macOS**, entièrement locale : dépôt d'image,
 réglages, traitement, comparaison et livraisons vérifiables. Ne pas reconstruire l'interface,
-le contrôleur ou le laboratoire. Le premier run Lanczos native16 (R2) est commité (`c60fb22`). R3 est câblé et le
-gate `scripts/check-local.sh` est vert dans ce worktree ; la suite E2E navigateur
-historique (16 tests) est verte. React Doctor et qualification `.app` restent à
-jouer, et aucun E2E ne dépose encore un TIFF16 réel. La valeur suivante après
-ces preuves est R4 : un bakeoff local borné, pas un moteur neural HP.
+le contrôleur ou le laboratoire. Le premier run Lanczos native16 (R2) est `c60fb22`. R3 est commité (`c18c01c`)
+et poussé sur `codex/macos-local-workflow`. Le gate local, un E2E d’annonce
+8 bits (source 16 bits simulée) et un rebuild `.app` ad hoc (sidecar sans
+réparation) sont verts. React Doctor reste 76/100. Un vrai dépôt TIFF16 dans
+l’UI empaquetée reste ouvert. Ensuite R4 : bakeoff local borné, pas un moteur
+neural HP.
 
 Lire dans cet ordre :
 
@@ -39,9 +40,9 @@ enchaîner R4 en les présentant comme joués.
 | --- | --- |
 | Dossier local | `/Volumes/Dev/Code/ChatGPT-Upscale_Lab` |
 | Branche | `codex/macos-local-workflow` |
-| Dernier commit local | `git log -1` — R3 s’ajoute après `c60fb22` (R2) |
-| Travail non committé | preuves R3 restantes (Doctor, `.app`, parcours TIFF16) ; pas le câblage |
-| Publication | R3 est destiné à la branche `codex/macos-local-workflow` |
+| Dernier commit local | `git log -1` — preuves R3 (E2E d’annonce 16 bits, Doctor, `.app`) s’ajoutent après `c18c01c` |
+| Travail non committé | dépôt TIFF16 réel dans l’UI empaquetée, s’il n’est pas encore fait |
+| Publication | branche `codex/macos-local-workflow` |
 | Versions | cœur `0.5.0`, app/Tauri `0.1.0` ; divergence connue, pas à masquer |
 | Plateforme qualifiée ici | Mac arm64 de développement ; signature ad hoc, pas notarisation |
 
@@ -187,11 +188,11 @@ docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md, docs/precision-contract.md et STATUS.md.
 Vérifie l'état Git avant tout changement. Le dernier commit connu avant R3
 était `c60fb22` (R2). Préserve le travail local et tout autre diff ; ne fais
 ni pull aveugle, reset, ni contournement du refus de push.
-R3 (formulaire native16) est commité et poussé si le remote l’accepte. Il
-manque encore React Doctor, la `.app`, et un E2E/manuel TIFF16. Termine ces
-preuves R3 avant R4, sinon réalise uniquement R4 : bakeoff local borné et
-décision retenu/non retenu/preuves insuffisantes, sans activer un worker IA
-ni un moteur neural HP. Ne pas enchaîner R5–R7.
+R3 (formulaire native16) est commité (`c18c01c`) et poussé. Il manque encore un
+E2E/manuel TIFF16 dans l’`.app`. Termine cette preuve R3 avant R4, sinon
+réalise uniquement R4 : bakeoff local borné et décision retenu/non retenu/
+preuves insuffisantes, sans activer un worker IA ni un moteur neural HP. Ne
+pas enchaîner R5–R7.
 Réutilise Native16Image / resize_native16 / codecs PNG-TIFF ; inclus
 precision_identity_sha256 dans les clés de cache. L'interface Tauri existe déjà :
 ne la reconstruis pas. Utilise Portly pour les tests/builds sur ce Mac. Aucun job

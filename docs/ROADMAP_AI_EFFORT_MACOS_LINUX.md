@@ -572,9 +572,11 @@ de lancer plusieurs agents, téléchargements ou inférences simultanées.
   (un fichier, Lanczos, PNG/TIFF), livraisons v2, run.json v7 en Bibliothèque. L’aperçu
   ImageIO reste 8 bits et l’annonce. File multi, workers et `user-batch-v6` JSON restent
   8 bits. Gate local Portly `tmp_16900255` : 983 pytest, 2 skips, 83,63 % de couverture,
-  55 tests Rust, `npm run check` vert. E2E navigateur historique : 16 passed
-  (Portly `tmp_8a3742d7`) ; ce n’est pas un dépôt TIFF16. React Doctor et
-  qualification `.app` restent à jouer.
+  55 tests Rust, `npm run check` vert. E2E navigateur historique 16 passed
+  (`tmp_8a3742d7`) plus un cas source 16 bits simulée (`tmp_c6656e80`). React
+  Doctor 76/100, 35 avertissements, pas de régression de score. `.app` ad hoc
+  reconstruite (`tmp_0eaea873`), sidecar 1,36 / 0,58 / 0,56 s sans réparation.
+  Un dépôt TIFF16 réel dans cette UI n’est pas revendiqué.
 
 ### R4–R7 — Décisions et preuves avant extension
 

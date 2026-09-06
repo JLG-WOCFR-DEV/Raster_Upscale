@@ -124,6 +124,111 @@ test("prepares an image through the practical upscale surface", async ({ page })
   await expect(naming).toHaveValue("{name}-{width}x{height}");
 });
 
+test("announces an 8-bit screen preview for a 16-bit Lanczos source", async ({ page }) => {
+  const fixtureUrl =
+    "/fixtures/evidence-root/benchmarks/macos-fixture/runs/macos-text-01/artifacts/output-preview.png";
+  await page.addInitScript((assetUrl) => {
+    window.localStorage.setItem("raster-upscale:first-run-guide:v1", "completed");
+    Object.defineProperty(window, "__TAURI_INTERNALS__", {
+      configurable: true,
+      value: {
+        metadata: {
+          currentWindow: { label: "main" },
+          currentWebview: { label: "main" },
+        },
+        convertFileSrc: () => assetUrl,
+        transformCallback: () => 1,
+        unregisterCallback: () => {},
+        invoke: async (command: string, args?: { options?: { directory?: boolean } }) => {
+          if (command === "probe_upscale_runtime") {
+            return {
+              available: true,
+              version: "0.5.0-test",
+              interpreter: "/mock/python",
+              source: "fixture Playwright",
+              totalMemoryBytes: 24 * 1024 ** 3,
+              detail: "Runtime local simulé.",
+              engines: [
+                {
+                  engineId: "lanczos",
+                  label: "Lanczos local",
+                  available: true,
+                  experimental: false,
+                  runtimeId: "pillow-lanczos",
+                  provider: "pillow-cpu",
+                  device: "cpu",
+                  dtype: "uint8",
+                  detail: "Disponible",
+                },
+                {
+                  engineId: "mflux-seedvr2-3b",
+                  label: "SeedVR2 expérimental",
+                  available: true,
+                  experimental: true,
+                  runtimeId: "mlx",
+                  provider: "mlx",
+                  device: "mlx",
+                  dtype: "fp16",
+                  detail: "Disponible",
+                },
+              ],
+            };
+          }
+          if (command === "discover_latest_upscale_run") return null;
+          if (command === "plugin:event|listen") return 1;
+          if (command === "plugin:event|unlisten") return null;
+          if (command === "plugin:dialog|open") {
+            return args?.options?.directory ? "/mock/output" : "/mock/source/chart16.png";
+          }
+          if (command === "prepare_image") {
+            return {
+              path: "/mock/source/chart16.png",
+              fileName: "chart16.png",
+              extension: "png",
+              sizeBytes: 48_000,
+              width: 160,
+              height: 120,
+              bitDepth: 16,
+              mode: "RGB",
+              native16Admissible: true,
+            };
+          }
+          throw new Error(`Commande Tauri inattendue : ${command}`);
+        },
+      },
+    });
+    Object.defineProperty(window, "__TAURI_EVENT_PLUGIN_INTERNALS__", {
+      configurable: true,
+      value: { unregisterListener: () => {} },
+    });
+  }, fixtureUrl);
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Déposer ou choisir une image à agrandir" }).click();
+  await expect(page.getByText("chart16.png").first()).toBeVisible();
+  await expect(page.getByText(/PNG · .+ · 16 bits/)).toBeVisible();
+  await expect(
+    page.getByText(
+      "Aperçu écran 8 bits. Le master reste 16 bits pour Lanczos PNG/TIFF ; ce n’est ni une preuve HDR ni une mesure native16.",
+    ),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "JPEG", exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "WEBP", exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "PNG", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.getByRole("button", { name: "Lab", exact: true }).click();
+  await page.locator("summary").filter({ hasText: "Moteur exact" }).click();
+  await expect(
+    page.getByText(
+      "Source 16 bits : SeedVR2 reste refusé. Lanczos native16 produit un master PNG/TIFF uint16.",
+    ),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: /Détails IA/ })).toBeDisabled();
+  await expect(page.getByText("Refusé sur une source 16 bits")).toBeVisible();
+});
+
 test("manages verified macOS model downloads and local files", async ({ page }) => {
   await page.addInitScript(() => {
     window.localStorage.setItem("raster-upscale:first-run-guide:v1", "completed");

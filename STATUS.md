@@ -2,10 +2,12 @@
 
 Development handoff, 6 September 2026: [Cursor / Grok 4.6](HANDOFF_GROK.md).
 AE9.4.6 (R3) admits Lanczos native16 in the existing macOS Upscale form without treating
-the screen preview as 16-bit proof. Local `check-local.sh` is green and the existing
-browser E2E suite (16 tests) passed; that suite does not deposit a native TIFF16.
-React Doctor and packaged `.app` qualification are still open. Do not start R4 as if
-the visible 16-bit walkthrough were fully proven. Not a neural HP engine or Topaz claim.
+the screen preview as 16-bit proof. Commit `c18c01c` is on `codex/macos-local-workflow`.
+Local `check-local.sh` is green. Browser E2E includes a mocked 16-bit source that keeps the
+8-bit preview disclaimer; it still does not deposit a real TIFF16. React Doctor remains
+76/100 with 35 pre-existing warnings. An ad-hoc signed `.app` was rebuilt (Portly
+`tmp_0eaea873`); the sidecar started three times without repair. That does not
+qualify a native TIFF16 walkthrough inside the packaged UI.
 
 ## Implemented and tested
 
@@ -1003,9 +1005,12 @@ Use `docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md` for the next product goals:
     queues and the frozen user-batch-v6 JSON Schema remain 8-bit. Local evidence,
     6 September 2026, Portly job `tmp_16900255`: ruff/mypy/generated checks, frontend
     `npm run check`, 55 Rust tests and pytest 983 passed / 2 allowed skips, 83.63%
-    coverage. Existing browser E2E: 16 passed (Portly `tmp_8a3742d7`). That suite
-    does not deposit a native TIFF16. React Doctor and signed `.app` qualification
-    are not claimed here.
+    coverage. Browser E2E: historical 16 passed (`tmp_8a3742d7`) plus one mocked
+    16-bit source that keeps the 8-bit preview disclaimer (`tmp_c6656e80`; not a
+    real TIFF16 deposit). React Doctor 6 September 2026: 76/100, 35 warnings,
+    same score as the last documented AE9.3.2 baseline (`tmp_ee68554b`). Ad-hoc
+    `.app` rebuilt and sidecar start verified (`tmp_0eaea873`, 1.36 / 0.58 /
+    0.56 s). A native TIFF16 walkthrough in that packaged UI is not claimed.
 
 The Windows/RTX transfer history remains in `docs/NEXT_GOAL_LUNA_SOL.md`; Mac and RTX performance
 profiles are never merged.
