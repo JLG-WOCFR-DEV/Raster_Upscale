@@ -233,11 +233,14 @@ def xyz_d50_to_linear_srgb(xyz: NDArray[np.float64]) -> NDArray[np.float64]:
         ((0.64, 0.33), (0.30, 0.60), (0.15, 0.06)),
         _D65_XYZ,
     )
-    d65 = _bradford_adapt(
-        np.eye(3, dtype=np.float64),
-        source_white=_D50_XYZ,
-        destination_white=_D65_XYZ,
-    ) @ np.asarray(xyz, dtype=np.float64).reshape(-1, 3).T
+    d65 = (
+        _bradford_adapt(
+            np.eye(3, dtype=np.float64),
+            source_white=_D50_XYZ,
+            destination_white=_D65_XYZ,
+        )
+        @ np.asarray(xyz, dtype=np.float64).reshape(-1, 3).T
+    )
     linear = (np.linalg.inv(srgb_to_d65) @ d65).T
     return linear.reshape(np.asarray(xyz).shape)
 
@@ -288,6 +291,14 @@ def _encode_parametric(
         low = samples < linear_threshold
         encoded[low] = samples[low] / c
         encoded[~low] = (np.power(np.clip(samples[~low], 0.0, None), 1.0 / gamma) - b) / a
+        return np.clip(encoded, 0.0, 1.0)
+    if function_type == 4:
+        gamma, a, b, c, threshold, e, f = coeffs
+        linear_threshold = c * threshold + f
+        encoded = np.empty_like(samples)
+        low = samples < linear_threshold
+        encoded[low] = (samples[low] - f) / c
+        encoded[~low] = (np.power(np.clip(samples[~low] - e, 0.0, None), 1.0 / gamma) - b) / a
         return np.clip(encoded, 0.0, 1.0)
     raise ValueError(f"unsupported ICC parametric curve type {function_type}")
 

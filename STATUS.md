@@ -941,5 +941,20 @@ Use `docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md` for the next product goals:
     393 MiB maximum RSS; clipping on random transparent samples is reported, not hidden.
     Details and replay command: `docs/color-pipeline.md`.
 
+16. AE9.4.2 adds explicit same-profile linear-RGB resampling: float64 ICC TRC decode/encode
+    surrounds float32 planar filtering; alpha is premultiplied after colour decoding and is
+    never gamma-transformed. The existing encoded mode remains the default. Profile admission
+    bounds metadata and checks all 65,536 uint16 codes for finite monotonic decoding and an
+    inverse within one code; unsupported LUT pipelines, device links and invalid profiles fail.
+    Forty-two new regressions include independent light averages, float64 2D Lanczos, unequal
+    coverage, hidden colour, tabulated curves and ICC type-4 offsets. A separate 18-case local
+    protocol passes for sRGB/P3/Adobe RGB with RGB/RGBA and three sizes. The 3.69 MP RGBA/P3
+    smoke reopens the computed samples and ICC in 1.63 seconds; clipping is explicitly reported.
+    This remains experimental core work, not a general ICC CMM, AI benchmark or production
+    16-bit activation. TIFF, destination transforms/BPC, real-image qualification and bundle
+    integration remain open. Details: `docs/color-pipeline.md`.
+    The final frozen-source local gate passes with 880 Python (2 allowed skips, 83.54% coverage,
+    4 existing BigTIFF warnings), 53 Rust and 121 frontend tests; Ruff and mypy pass as well.
+
 The Windows/RTX transfer history remains in `docs/NEXT_GOAL_LUNA_SOL.md`; Mac and RTX performance
 profiles are never merged.

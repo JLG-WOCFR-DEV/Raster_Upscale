@@ -194,6 +194,71 @@ Références d'implémentation : [PNG, filtres et alpha non associé](https://ww
 [mode F de Pillow](https://pillow.readthedocs.io/en/stable/handbook/concepts.html) et
 [redimensionnement Pillow](https://pillow.readthedocs.io/en/stable/reference/Image.html#PIL.Image.Image.resize).
 
+## RGB linéarisé dans le profil source — AE9.4.2
+
+Le mode expérimental explicite `profile-linear-rgb` décode les trois courbes de tonalité ICC
+en float64, filtre les plans RGB linéarisés en float32, puis réencode avec les mêmes courbes
+en float64 avant l'unique arrondi uint16. Le mode `profile-encoded` reste le défaut inchangé.
+Comme le profil de destination est identique au profil source, les primaires ne changent pas :
+il n'est pas nécessaire d'effectuer une conversion vers un autre RGB ou XYZ pour ce filtrage.
+Ce calcul n'est **pas** une récupération de radiance de scène ni une conversion entre profils.
+
+L'alpha n'est jamais passé dans une courbe gamma. Il prémultiplie les couleurs **après** leur
+linéarisation ; le résultat est désassocié avant réencodage. Une couleur cachée sous alpha nul
+ne contribue donc pas au filtre. L'identité conserve toujours les codes exacts, mais n'évite
+pas la validation du profil demandé. Les dépassements Lanczos sont comptés puis écrêtés dans
+l'intervalle linéaire déclaré par chaque courbe, avant l'inverse.
+
+L'admission `color.linear` est volontairement un contrat numérique borné, pas un validateur
+ICC universel :
+
+- profil embarqué obligatoire, RGB/XYZ, version 2 ou 4, classe écran ou entrée ;
+- taille déclarée exacte, 4 MiB maximum, table et offsets bornés/alignés, signatures uniques ;
+- refus des pipelines LUT A2B/B2A/D2B/B2D et des profils device-link ; une TRC tabulée monotone
+  est distincte d'un pipeline LUT et peut être admise ;
+- matrice finie, conditionnement au plus 10⁶ ;
+- décodage des **65 536 codes** de chaque canal : fini, strictement croissant, borne basse
+  positive ou nulle et borne haute au plus 1,0001 (tolérance de représentation ICC) ;
+- inverse mesuré à un code uint16 près sur tout ce domaine. Les courbes plates, inverses
+  absents et paramètres invalides sont refusés, sans hypothèse sRGB de remplacement.
+
+L'inverse des courbes paramétriques ICC type 4 traite désormais ses deux offsets. Les types
+paramétriques 0, 3 et 4, gamma, identité et TRC tabulées restent soumis aux contrôles ci-dessus ;
+les types 1 et 2 ne sont pas implémentés sur ce chemin. Les profils gris ne sont pas admis
+dans ce mode RGB, même si le transport PNG gris 16 bits existe.
+
+```bash
+python scripts/evaluate_native_precision.py \
+  --working-space profile-linear-rgb \
+  --output-dir evaluations/native16-linear-local
+```
+
+Le protocole distinct `native16-linear-icc-resample-v1` reste `experimental-core-only`.
+Il produit 18 cas RGB/RGBA × sRGB/Display P3/Adobe RGB × identité/agrandissement/réduction,
+avec espace de travail et erreur maximale d'inversion des courbes dans chaque observation.
+Les 18 cas de `evaluations/native16-linear-ae942-20260906/native-precision.json` passent
+le 6 septembre 2026. Les tests vérifient aussi les moyennes noir/blanc contre les fonctions
+gamma et sRGB indépendantes, le filtrage 2D contre une référence float64, la couverture alpha
+inégale, les couleurs cachées et les refus de profils. Aucune meilleure note perceptuelle
+n'est déduite d'une différence entre moyenne linéaire et moyenne encodée.
+
+Validation finale sur sources figées : **880 tests Python** (2 skips autorisés, couverture
+83,54 %), 53 Rust et 121 Vitest ; Ruff et mypy passent. Les quatre avertissements Pillow
+restent ceux des BigTIFF big-endian refusés. Les 42 nouvelles régressions passent après
+correction d'une erreur de construction de fixture TRC tabulée, sans modifier le calcul testé.
+
+Un smoke Display P3 RGBA 1280×720 → 2560×1440 vérifie les pixels calculés et l'ICC après
+réécriture/relecture : 1,63 s pour ce seul essai, RSS maximal 508 198 912 octets sur le Mac de
+développement. L'erreur maximale d'inversion TRC vaut 7,28×10⁻¹² code. Le bruit synthétique
+produit 1 845 879 échantillons couleur et 116 674 alpha écrêtés ; cela reste un stress de
+transport, pas une qualification photo ni une promesse de performance.
+
+**Toujours ouvert :** TIFF natif, conversion de destination/intent/BPC, profils LUT complexes,
+qualification photo/wide-gamut, traitement IA, métriques/export 16 bits et intégration dans
+le bundle. Aucun run de production, export, interface ou bundle installé n'est activé par ce lot.
+Références : [courbes et matrices ICC](https://www.color.org/specification/ICC1v43_2010-12.pdf)
+et [alpha linéaire PNG](https://www.w3.org/TR/png-3/).
+
 Références : [jeu de données CIEDE2000 de Gaurav Sharma](https://hajim.rochester.edu/ece/sites/gsharma/ciede2000/),
 [ICC.1:2010 matrix shapers](https://www.color.org/specification/ICC1v43_2010-12.pdf) et
 [IEC 61966-2-1](https://webstore.iec.ch/en/publication/6169).

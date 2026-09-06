@@ -26,6 +26,7 @@ echo "Local validation: $("$PYTHON" -c 'import platform, sys; print(platform.pla
   src/raster_upscale/desktop \
   src/raster_upscale/image/png16.py \
   src/raster_upscale/image/precision.py \
+  src/raster_upscale/color/linear.py \
   src/raster_upscale/deliveries \
   src/raster_upscale/measurement \
   src/raster_upscale/runs/measurement_validation.py \

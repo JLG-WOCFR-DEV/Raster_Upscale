@@ -6,7 +6,7 @@ import json
 import platform
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 from PIL import __version__ as pillow_version
@@ -18,11 +18,17 @@ from raster_upscale.image.precision import resize_native16
 from raster_upscale.storage import write_json_atomic
 
 
-def evaluate_native_precision(output_dir: Path) -> dict[str, Any]:
+def evaluate_native_precision(
+    output_dir: Path,
+    *,
+    working_space: Literal["profile-encoded", "profile-linear-rgb"] = "profile-encoded",
+) -> dict[str, Any]:
     """Synthetic precision/alpha transport evidence, never an AI run or quality rank."""
+    if working_space not in {"profile-encoded", "profile-linear-rgb"}:
+        raise ValueError("unsupported precision working space")
     output_dir.mkdir(parents=True, exist_ok=False)
     observations: list[dict[str, Any]] = []
-    for channels in (1, 2, 3, 4):
+    for channels in (3, 4) if working_space == "profile-linear-rgb" else (1, 2, 3, 4):
         profiles = ("srgb", "display-p3", "adobe-rgb") if channels >= 3 else (None,)
         for profile_name in profiles:
             icc = profile_bytes(profile_name) if profile_name else None
@@ -39,7 +45,9 @@ def evaluate_native_precision(output_dir: Path) -> dict[str, Any]:
             if not np.array_equal(source.pixels, pixels):
                 raise ValueError("source PNG transport changed native samples")
             for width, height in ((32, 24), (64, 48), (16, 12)):
-                result = resize_native16(source, width=width, height=height)
+                result = resize_native16(
+                    source, width=width, height=height, working_space=working_space
+                )
                 destination = output_dir / f"{label}-{width}x{height}.png"
                 write_png16(destination, result.image.pixels, icc_profile=result.image.icc_profile)
                 reopened = read_png16(destination)
@@ -71,6 +79,8 @@ def evaluate_native_precision(output_dir: Path) -> dict[str, Any]:
                         "height": height,
                         "channels": channels,
                         "working_precision": result.working_precision,
+                        "working_space": result.working_space,
+                        "curve_roundtrip_max_codes": result.curve_roundtrip_max_codes,
                         "alpha_policy": result.alpha_policy,
                         "identity_samples_equal": identity_equal,
                         "color_samples_outside_8bit_expansion_grid": int(
@@ -85,7 +95,10 @@ def evaluate_native_precision(output_dir: Path) -> dict[str, Any]:
                 )
     report = {
         "schema_version": 1,
-        "protocol": "native16-transport-resample-v1",
+        "protocol": "native16-linear-icc-resample-v1"
+        if working_space == "profile-linear-rgb"
+        else "native16-transport-resample-v1",
+        "working_space": working_space,
         "qualification_status": "experimental-core-only",
         "created_at": datetime.now(UTC).isoformat(),
         "host": {
@@ -97,7 +110,11 @@ def evaluate_native_precision(output_dir: Path) -> dict[str, Any]:
         "observations": observations,
         "limitations": [
             "Synthetic PNG precision/alpha transport only; not a perceptual or AI quality benchmark.",
-            "Resampling operates on profile-encoded samples, not linear light. ICC bytes are copied, not converted.",
+            (
+                "Resampling operates in the same profile's linear RGB primaries after TRC decoding; no profile conversion, scene-radiance recovery or black-point compensation. Alpha is never gamma decoded."
+                if working_space == "profile-linear-rgb"
+                else "Resampling operates on profile-encoded samples, not linear light. ICC bytes are copied, not converted."
+            ),
             "Float32 Lanczos may ring; clipped samples are counted. Transparent output colour is zero after resize, but identity preserves hidden samples.",
             "Low-bit occupancy is descriptive and cannot alone prove computational precision.",
             "Production runs, delivery exports and AI engines still refuse 16-bit input. This protocol is not an engine run.",
@@ -119,8 +136,13 @@ def main() -> None:
         required=True,
         help="New directory; existing destinations are never overwritten.",
     )
+    parser.add_argument(
+        "--working-space",
+        choices=("profile-encoded", "profile-linear-rgb"),
+        default="profile-encoded",
+    )
     args = parser.parse_args()
-    report = evaluate_native_precision(args.output_dir)
+    report = evaluate_native_precision(args.output_dir, working_space=args.working_space)
     print(
         json.dumps(
             {

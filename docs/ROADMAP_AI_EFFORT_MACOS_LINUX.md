@@ -358,6 +358,15 @@ correctifs d'expérience. AE8 et AE9 peuvent avancer en parallèle après stabil
   **AE9 reste ouvert :** ce calcul expérimental reste en valeurs encodées ; TIFF, lumière
   linéaire, contrats moteurs et activation dans les runs/exports/GUI restent à qualifier.
 
+- **AE9.4.2 le 6 septembre 2026 :** un mode explicite RGB linéarisé décode/réencode les
+  TRC ICC autour du filtre float32 et prémultiplie l'alpha dans cet espace. L'admission vérifie
+  l'inverse sur les 65 536 codes et refuse profils ambigus, non inversibles ou pipelines LUT.
+  Les 18 cas sRGB/P3/Adobe RGB passent, avec références numériques et smoke RGBA à 3,69 MP.
+  Le mode encodé reste inchangé par défaut. Voir [le protocole couleur](color-pipeline.md).
+  Gate final : 880 Python (2 skips, 83,54 %), 53 Rust et 121 Vitest ; 42 nouvelles régressions.
+  **AE9 reste ouvert :** TIFF, gestion couleur complète, qualification moteur et intégration
+  aux runs/livraisons/bundle ; ce socle expérimental n'active pas le 16 bits dans l'application.
+
 - Exposer progressivement les capacités CLI existantes : largeur/hauteur, côté long, MP,
   taille physique/PPI, réparation 1×, qualité et politique de conflit.
 - Ajouter nommage par jetons, presets de destination et plusieurs livrables depuis un master.
