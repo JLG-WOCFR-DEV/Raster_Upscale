@@ -130,6 +130,70 @@ des pixels 8 bits dans un conteneur 16 bits ne suffirait pas.
 Références du correctif : [modes et profondeur Pillow](https://pillow.readthedocs.io/en/stable/handbook/concepts.html)
 et [métadonnées TIFF `tag_v2`](https://pillow.readthedocs.io/en/stable/handbook/image-file-formats.html#tiff).
 
+## Transport et redimensionnement natifs — AE9.4.1
+
+Le socle expérimental `image.png16` / `image.precision` transporte maintenant des tableaux
+`uint16` gris, gris+alpha, RGB et RGBA sans passage par un mode couleur Pillow 8 bits.
+`read_png16` / `write_png16` conservent les échantillons et les octets ICC ; les wrappers RGB
+existants restent strictement RGB, pour ne pas élargir implicitement le protocole Delta-E à l'alpha.
+
+`resize_native16` filtre chaque plan en float32 (Pillow mode F, Lanczos), arrondit une seule fois
+vers uint16 en sortie et conserve le profil sans le convertir. L'alpha est prémultiplié avant
+filtrage, puis désassocié ; sa couverture filtrée non écrêtée sert de diviseur pour conserver
+la couleur des bords constants. Les couleurs deviennent nulles lorsque l'alpha de sortie est nul.
+À taille identique, une copie uint16 exacte conserve aussi les couleurs cachées sous l'alpha nul.
+Les nombres d'échantillons écrêtés sont exposés : Lanczos peut produire des dépassements.
+**Le calcul porte sur les valeurs encodées, pas sur la lumière linéaire.** Ce n'est ni une
+conversion ICC, ni un moteur de restauration IA, ni une activation du 16 bits dans l'application.
+
+Le lecteur accepte les cinq filtres PNG et des IDAT consécutifs ; il vérifie CRC, ordre des
+blocs, flux zlib complet unique et taille exacte des pixels. Il borne les fichiers à 256 MiB,
+les profils décompressés à 4 MiB et les géométries à 16 777 216 pixels, côté source comme cible.
+TIFF, entrelacement, animation, orientation EXIF, tRNS, sBIT et métadonnées HDR sont refusés
+sur ce chemin. Les indications gamma/chromaticité/sRGB sans ICC sont refusées pour ne pas les
+perdre à la réécriture. Cette restriction concerne aussi le lecteur RGB utilisé pour les
+comparaisons couleur 16 bits. Les métadonnées textuelles et de résolution ne sont pas recopiées.
+
+Le protocole local est reproductible dans un **nouveau dossier** :
+
+```bash
+python scripts/evaluate_native_precision.py --output-dir evaluations/native16-local
+```
+
+Le rapport `native16-transport-resample-v1` est `experimental-core-only`. Il contient 24 cas :
+gris et gris+alpha sans profil, RGB/RGBA avec sRGB, Display P3 et Adobe RGB ; identité, ×2 et ×0,5.
+Chaque sortie est relue nativement, liée aux hashes et vérifiée contre le tableau calculé.
+L'occupation des bits faibles est descriptive : elle ne prouve pas, seule, la précision du calcul.
+La preuve numérique vient aussi des tests indépendants : encodeur PNG couvrant les cinq filtres,
+lecture brute des octets produits, références Lanczos float64 1D/2D à un code près, valeurs
+constantes non représentables après quantification 8 bits et bords transparents sans fuite de couleur.
+
+Le 6 septembre 2026, les 24 cas de `evaluations/native16-ae941-20260906/native-precision.json`
+passent sur macOS arm64, Python 3.12.13, Pillow 12.3.0 et NumPy 2.5.1. Aucun poids ni paquet
+n'a été téléchargé. Ce lot ne reconstruit pas le bundle installé et n'affirme pas une intégration
+GUI/CLI de production : le refus 16 bits reste actif dans les runs et les livraisons.
+
+Le gate final sur sources figées passe : **838 Python**, 2 skips autorisés, couverture 83,41 %,
+53 Rust et 121 Vitest ; Ruff et mypy passent également. Les quatre avertissements Pillow
+correspondent aux BigTIFF big-endian déjà refusés en AE9.4.0. Un premier passage dont le script
+avait été modifié pendant l'exécution n'est pas compté comme validation complète.
+
+Un smoke séparé sur des échantillons RGBA aléatoires 1280×720 → 2560×1440 (Display P3)
+vérifie le transport à 3,69 MP : tableau de sortie et ICC identiques après écriture/relecture,
+1,07 s pour calcul + PNG + relecture ; `/usr/bin/time -l` relève 411 959 296 octets de RSS maximal
+sur ce Mac. Le test compte 1 181 446 échantillons couleur et 116 674 échantillons alpha écrêtés
+sur ce bruit synthétique : cette mesure n'est donc pas une promesse de fidélité perceptuelle.
+Elle ne qualifie ni la limite de 16,78 MP, ni les performances sur des photos ou un autre hôte.
+
+**Suite requise :** choix et qualification du transport TIFF haute précision ; traitement
+linéaire et contrat ICC/alpha par moteur ; préflight sélectif, métriques natives, master et exports
+16 bits ; validation du bundle et des grandes images. Les mires de transport ne remplacent pas
+les comparaisons perceptuelles et ne démontrent aucune supériorité sur Topaz.
+
+Références d'implémentation : [PNG, filtres et alpha non associé](https://www.w3.org/TR/png-3/),
+[mode F de Pillow](https://pillow.readthedocs.io/en/stable/handbook/concepts.html) et
+[redimensionnement Pillow](https://pillow.readthedocs.io/en/stable/reference/Image.html#PIL.Image.Image.resize).
+
 Références : [jeu de données CIEDE2000 de Gaurav Sharma](https://hajim.rochester.edu/ece/sites/gsharma/ciede2000/),
 [ICC.1:2010 matrix shapers](https://www.color.org/specification/ICC1v43_2010-12.pdf) et
 [IEC 61966-2-1](https://webstore.iec.ch/en/publication/6169).

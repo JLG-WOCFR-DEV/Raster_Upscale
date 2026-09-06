@@ -19,10 +19,13 @@ echo "Local validation: $("$PYTHON" -c 'import platform, sys; print(platform.pla
   src tests scripts/metrics scripts/release \
   scripts/export_json_schemas.py scripts/generate_cli_reference.py \
   scripts/generate_cli_help_snapshots.py scripts/generate_roadmap_state.py
+"$PYTHON" -m ruff check scripts/evaluate_native_precision.py
 "$PYTHON" -m mypy \
   src/raster_upscale/backends \
   src/raster_upscale/contracts \
   src/raster_upscale/desktop \
+  src/raster_upscale/image/png16.py \
+  src/raster_upscale/image/precision.py \
   src/raster_upscale/deliveries \
   src/raster_upscale/measurement \
   src/raster_upscale/runs/measurement_validation.py \

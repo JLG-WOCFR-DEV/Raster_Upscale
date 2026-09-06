@@ -348,6 +348,16 @@ correctifs d'expérience. AE8 et AE9 peuvent avancer en parallèle après stabil
   **AE9 reste ouvert :** ce garde-fou précède le vrai pipeline haute précision et ne le remplace
   pas. Détails et limites dans [le protocole couleur](color-pipeline.md).
 
+- **AE9.4.1 le 6 septembre 2026 :** socle PNG natif uint16 gris/RGB avec alpha et
+  redimensionnement Lanczos float32 par plan, sans intermédiaire couleur 8 bits. Un protocole
+  local vérifie 24 transports identité/agrandissement/réduction et ICC, avec tests numériques
+  indépendants et traitement alpha prémultiplié. Les formats non gérés et les dépassements de
+  taille sont refusés explicitement. Voir [le protocole couleur](color-pipeline.md).
+  Gate final : 838 Python (2 skips, 83,41 %), 53 Rust, 121 Vitest. Le smoke RGBA à 3,69 MP
+  vérifie les pixels calculés et l'ICC après réécriture ; ce n'est pas une qualification qualité IA.
+  **AE9 reste ouvert :** ce calcul expérimental reste en valeurs encodées ; TIFF, lumière
+  linéaire, contrats moteurs et activation dans les runs/exports/GUI restent à qualifier.
+
 - Exposer progressivement les capacités CLI existantes : largeur/hauteur, côté long, MP,
   taille physique/PPI, réparation 1×, qualité et politique de conflit.
 - Ajouter nommage par jetons, presets de destination et plusieurs livrables depuis un master.

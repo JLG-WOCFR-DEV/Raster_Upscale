@@ -923,5 +923,23 @@ Use `docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md` for the next product goals:
     native TIFF colour evaluation and professional ICC/alpha processing remain open.
     See `docs/color-pipeline.md` for the reproduction, evidence and next boundary.
 
+15. AE9.4.1 implements an experimental native uint16 PNG transport and float32 planar Lanczos
+    resampler for grayscale/RGB with optional alpha. Premultiplied filtering prevents hidden
+    transparent colour from bleeding; identity preserves every sample, including hidden colour.
+    ICC bytes are carried unchanged, not transformed. Eighty regressions cover independent PNG
+    filters/byte decoding, float64 Lanczos oracles, low bits, alpha and malformed/bounded inputs.
+    A local 24-case protocol passes identity/upscale/downscale for gray, gray+alpha and RGB/RGBA
+    with sRGB, Display P3 and Adobe RGB. Its report is `experimental-core-only`, not an AI run
+    or quality ranking. The native modules and protocol lint are included in the permanent
+    local gate. Production execution and deliveries still refuse 16-bit input; no GUI change
+    or bundle rebuild is claimed. TIFF transport, linear-light colour, engine contracts, export
+    integration, large images and packaged/cross-platform qualification remain open.
+    The final unchanged-source gate passes: 838 Python (2 allowed skips, 83.41% coverage,
+    4 existing BigTIFF decoder warnings), 53 Rust and 121 frontend tests. An earlier pass whose
+    shell script was edited while running is not counted. A separate 1280×720 → 2560×1440
+    RGBA/P3 smoke reopens the exact computed samples and ICC in 1.07 seconds, with about
+    393 MiB maximum RSS; clipping on random transparent samples is reported, not hidden.
+    Details and replay command: `docs/color-pipeline.md`.
+
 The Windows/RTX transfer history remains in `docs/NEXT_GOAL_LUNA_SOL.md`; Mac and RTX performance
 profiles are never merged.
