@@ -24,7 +24,9 @@ pas été obtenu. R5 est cartographié
 schéma batch v7 est en place (héritage vs override hashé). L’UI Lanczos
 d’override `sharpening` par image est branchée sur `--item-param`. Les
 200 inférences et les overrides géométrie/format/modèle ne font pas
-partie de cette tranche. Ne pas enchaîner R6–R7 comme déjà joués.
+partie de cette tranche. L’ordonnancement 200 items légers (skip +
+Lanczos, hors SeedVR2) est en place. Ne pas enchaîner R6–R7 comme déjà
+joués.
 
 Lire dans cet ordre :
 
@@ -47,8 +49,9 @@ le p50 SeedVR2 warm n’est pas publié (scratch worker hors `run_directory`,
 corrigé ensuite). R5 : contrat par image avant UI
 ([docs/r5-per-image-contract.md](docs/r5-per-image-contract.md)) ; schéma
 `user-batch` v7 (héritage vs override). CLI `--item-param` et case
-Lanczos par image dans la file macOS. Le test d’ordonnancement 200 items
-légers (Lanczos/fixture, pas SeedVR2) reste ouvert.
+Lanczos par image dans la file macOS. L’ordonnancement 200 items légers
+(Lanczos, collisions en skip, un override isolé) est couvert. L’overlay
+de géométrie par item n’est pas commencé.
 
 ## 2. État exact à la remise
 

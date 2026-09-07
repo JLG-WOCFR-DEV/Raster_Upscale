@@ -82,4 +82,8 @@ dans cette tranche. Intention/domaine restent au niveau recette batch.
 overlay de paramètres sans muter le `plan_hash`. Un item au `sharpening`
 distinct s’exécute hors de la session partagée si les paramètres résolus
 diffèrent. La file macOS expose une case Lanczos par image, convertie
-en identifiants CLI après le même tri que Python. Pas 200 inférences.
+en identifiants CLI après le même tri que Python.
+
+L’ordonnancement à 200 items légers est couvert : identifiants CLI,
+collisions en `skip`, un override isolé, deux exécutions Lanczos. Pas
+200 inférences. L’overlay de géométrie par item n’est pas commencé.

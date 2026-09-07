@@ -1045,9 +1045,10 @@ Use `docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md` for the next product goals:
     item-000001:key=value` overlays parameters without changing the
     envelope plan hash. The macOS queue exposes a Lanczos-only per-image
     checkbox mapped to that flag after the same path sort as the CLI.
-    Mixed engine overrides are stored but not run yet. A 200-item
-    scheduling test is still later; that test must not be 200 neural
-    inferences.
+    Mixed engine overrides are stored but not run yet. A 200-item light
+    scheduling test covers CLI item ids, skip collisions, and one
+    isolated Lanczos override without 200 neural inferences. Per-item
+    geometry overlays are still later.
 
 The Windows/RTX transfer history remains in `docs/NEXT_GOAL_LUNA_SOL.md`; Mac and RTX performance
 profiles are never merged.
