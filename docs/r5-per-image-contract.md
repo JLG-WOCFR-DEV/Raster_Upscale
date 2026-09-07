@@ -22,15 +22,17 @@ seconde `ModelSession`.
 `--item-param item-000001:key=value` (CLI) applique un overlay de
 paramètres sans muter le `plan_hash`. `--item-geometry
 item-000001:scale=4` pose un facteur 2× ou 4× sur un item, hors
-empreinte. Le pont desktop allowliste `--item-param`, répétée, plafonnée
-à 1024 arguments. Les identifiants d’item suivent le **tri CLI**
-(`path.as_posix().casefold()`), pas l’ordre visuel de la file.
+empreinte. Le pont desktop allowliste `--item-param` et `--item-geometry`,
+répétées, plafonnées à 1024 arguments. Les identifiants d’item suivent le
+**tri CLI** (`path.as_posix().casefold()`), pas l’ordre visuel de la file.
 
 Sur Lanczos seulement, chaque ligne de brouillon propose une case
 (« Accentuer » sur le profil fidèle, « Sans accentuation » sur le profil
 net) qui pose `sharpening=0.65` ou `0.0` via `--item-param`. SeedVR2
-n’affiche pas la case. Pas d’UI d’échelle, format ou modèle par image
-dans cette tranche. La reprise n’accepte pas de nouveaux overlays.
+n’affiche pas la case d’accentuation. Tous les moteurs affichent une
+case d’échelle (l’autre facteur 2×/4× du lot) branchée sur
+`--item-geometry`. Pas d’UI format ou modèle par image dans cette
+tranche. La reprise n’accepte pas de nouveaux overlays.
 
 La Bibliothèque accepte `batch.json` jusqu’à v7 ; v8 est refusé. Le pont
 Tauri ignore les champs inconnus à la lecture. `user-batch-v6` reste
@@ -57,8 +59,8 @@ Règles :
 4. Reprise : recette + runtime + précision exacts ; pas de fallback
    moteur.
 5. 16 bits : garde file multi inchangée (exception R3 = un seul Lanczos).
-6. UI de cases Lanczos **branchée** sur `--item-param` ; CLI
-   `--item-geometry` pour 2×/4× ; pas d’UI d’échelle ni override format/modèle.
+6. UI de cases Lanczos **branchée** sur `--item-param` ; UI d’échelle
+   2×/4× **branchée** sur `--item-geometry` ; pas d’overlay format/modèle.
 
 ## Preuves, pas le même test
 
@@ -84,6 +86,6 @@ overlay de paramètres sans muter le `plan_hash`. `--item-geometry
 item-000001:scale=4` pose un facteur 2× ou 4× sur un item, hors
 empreinte. Un item au `sharpening` ou à l’échelle distincte s’exécute
 hors de la session partagée si les paramètres résolus diffèrent. La file
-macOS expose une case Lanczos par image, convertie en identifiants CLI
-après le même tri que Python. Pas d’UI d’échelle par image dans cette
-tranche.
+macOS expose une case Lanczos par image et une case d’échelle (l’autre
+facteur 2×/4×), converties en identifiants CLI après le même tri que
+Python. Pas d’UI format ou modèle par image dans cette tranche.

@@ -263,6 +263,7 @@ export interface NewUpscaleBatchRequest {
   domain: UpscaleDomain;
   treatmentProfile: UpscaleTreatmentProfile;
   itemParameterOverlays?: string[];
+  itemGeometryOverlays?: string[];
   resumeBatch?: never;
   rerunItemIds?: never;
 }

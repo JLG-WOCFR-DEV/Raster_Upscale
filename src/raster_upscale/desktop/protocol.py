@@ -24,7 +24,7 @@ MAX_DESKTOP_CONTROLLER_LINE_BYTES: Final = 64 * 1024
 MAX_DESKTOP_EXECUTION_REQUEST_BYTES: Final = 1024 * 1024
 MAX_DESKTOP_EXECUTION_RESPONSE_BYTES: Final = 8 * 1024 * 1024
 MAX_DESKTOP_EXECUTION_STDERR_BYTES: Final = 64 * 1024
-# 200 inputs + 200 overlays `--item-param` + flags fixes restent sous ce plafond.
+# 200 inputs + 200 `--item-param` + 200 `--item-geometry` + flags fixes restent sous ce plafond.
 MAX_DESKTOP_EXECUTION_ARGUMENTS: Final = 1024
 MAX_DESKTOP_EXECUTION_ARGUMENT_BYTES: Final = 4096
 
@@ -74,14 +74,18 @@ _VALUE_OPTIONS: Final = frozenset(
         "--resume",
         "--rerun-item",
         "--item-param",
+        "--item-geometry",
         "--progress",
     }
 )
 _BOOLEAN_OPTIONS: Final = frozenset(
     {"--preserve-tree", "--flatten", "--json", "--dry-run", "--restore-1x"}
 )
-_REPEATABLE_OPTIONS: Final = frozenset({"--param", "--rerun-item", "--item-param"})
+_REPEATABLE_OPTIONS: Final = frozenset(
+    {"--param", "--rerun-item", "--item-param", "--item-geometry"}
+)
 _ITEM_PARAM_VALUE: Final = re.compile(r"^item-[0-9]{6}:sharpening=(?:0(?:\.0)?|0\.65)$")
+_ITEM_GEOMETRY_VALUE: Final = re.compile(r"^item-[0-9]{6}:scale=[24]$")
 _REQUIRED_OPTIONS: Final = frozenset(
     {
         "--model",
@@ -300,6 +304,7 @@ class DesktopExecutionRequest(StrictModel):
             except ValueError as error:
                 raise ValueError("desktop execution seed must be an integer") from error
         self._validate_item_parameter_overlays(inputs, values)
+        self._validate_item_geometry_overlays(inputs, values)
 
         self._validate_environment_contract()
         return self
@@ -325,6 +330,32 @@ class DesktopExecutionRequest(StrictModel):
             index = int(item_id.rsplit("-", 1)[1])
             if index < 1 or index > len(inputs):
                 raise ValueError("desktop execution --item-param id is outside the input list")
+
+    def _validate_item_geometry_overlays(
+        self,
+        inputs: list[str],
+        values: dict[str, list[str]],
+    ) -> None:
+        overlays = values.get("--item-geometry")
+        if not overlays:
+            return
+        batch_scale = values.get("--scale", [None])[0]
+        seen: set[str] = set()
+        for raw in overlays:
+            if _ITEM_GEOMETRY_VALUE.fullmatch(raw) is None:
+                raise ValueError(
+                    "desktop execution --item-geometry must be item-000001:scale=2 or scale=4"
+                )
+            item_id, _, rest = raw.partition(":")
+            if item_id in seen:
+                raise ValueError("desktop execution --item-geometry ids must be unique")
+            seen.add(item_id)
+            index = int(item_id.rsplit("-", 1)[1])
+            if index < 1 or index > len(inputs):
+                raise ValueError("desktop execution --item-geometry id is outside the input list")
+            overlay_scale = rest.rsplit("=", 1)[1]
+            if overlay_scale == batch_scale:
+                raise ValueError("desktop execution --item-geometry must differ from the batch scale")
 
     def _validate_delivery_contract(self) -> DesktopExecutionRequest:
         args = self.arguments

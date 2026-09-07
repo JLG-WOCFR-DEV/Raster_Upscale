@@ -94,7 +94,8 @@ modifier silencieusement. `--item-param item-000002:sharpening=0.5` pose un over
 explicite sur un item ; il n'entre pas dans le `plan_hash` d'enveloppe. Changer cet
 overlay n'invalide que l'item concerné. `--item-geometry item-000002:scale=4`
 fait de même pour le facteur 2×/4×. La file macOS convertit une case Lanczos
-par chemin vers le même identifiant CLI après tri `as_posix().casefold()`.
+et une case d’échelle par chemin vers le même identifiant CLI après tri
+`as_posix().casefold()`.
 Voir [r5-per-image-contract.md](r5-per-image-contract.md).
 
 La livraison actuelle reste volontairement 8 bits. Elle ne réalise aucune conversion

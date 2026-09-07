@@ -381,7 +381,7 @@ export const batchQueueStyles = stylex.create({
     backgroundColor: tokens.raised,
   },
   draftRowWithOverride: {
-    gridTemplateColumns: "48px minmax(0, 1fr) minmax(108px, auto) auto",
+    gridTemplateColumns: "48px minmax(0, 1fr) minmax(120px, auto) auto",
     [narrow]: { gridTemplateColumns: "48px minmax(0, 1fr) auto" },
   },
   fileGlyph: {
@@ -429,6 +429,13 @@ export const batchQueueStyles = stylex.create({
     [hoverFine]: { ":hover": { color: tokens.accentText, backgroundColor: tokens.accentSoft } },
   },
   draftActions: { display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "2px" },
+  itemOverrides: {
+    minWidth: 0,
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "flex-start",
+    gap: "4px",
+  },
   itemOverride: {
     minWidth: 0,
     display: "inline-flex",

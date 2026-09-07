@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { moveBatchImage } from "../src/upscale/batchOrder";
 import {
   assignBatchItemIds,
+  itemGeometryFlags,
+  itemGeometryOverrideLabel,
   lanczosItemOverrideLabel,
   lanczosItemParamFlags,
 } from "../src/upscale/batchItemIdentity";
@@ -52,7 +54,7 @@ describe("batch item identity", () => {
     ).toEqual(["item-000001:sharpening=0.0"]);
   });
 
-  it("hides overlays for SeedVR2", () => {
+  it("hides sharpening overlays for SeedVR2", () => {
     expect(lanczosItemOverrideLabel("mflux-seedvr2-3b", "seedvr2-balanced")).toBeNull();
     expect(
       lanczosItemParamFlags(
@@ -62,5 +64,43 @@ describe("batch item identity", () => {
         "seedvr2-balanced",
       ),
     ).toEqual([]);
+  });
+
+  it("builds deterministic item-geometry flags for the other product scale", () => {
+    expect(itemGeometryOverrideLabel(2)).toBe("4 ×");
+    expect(itemGeometryOverrideLabel(4)).toBe("2 ×");
+    expect(
+      itemGeometryFlags(
+        ["/tmp/Zebra.png", "/tmp/alpha.png"],
+        new Set(["/tmp/Zebra.png", "/tmp/missing.png"]),
+        2,
+      ),
+    ).toEqual(["item-000002:scale=4"]);
+    expect(itemGeometryFlags(["/tmp/alpha.png"], new Set(["/tmp/alpha.png"]), 4)).toEqual([
+      "item-000001:scale=2",
+    ]);
+  });
+
+  it("keeps geometry flags after the queue is reordered", () => {
+    const images = ["Zebra.png", "alpha.png"].map((fileName) => ({
+      path: `/tmp/${fileName}`,
+      fileName,
+      extension: "png",
+      sizeBytes: 1,
+    }));
+    const reordered = moveBatchImage(images, "/tmp/Zebra.png", "down");
+    expect(
+      itemGeometryFlags(
+        reordered.map((image) => image.path),
+        new Set(["/tmp/Zebra.png"]),
+        2,
+      ),
+    ).toEqual(["item-000002:scale=4"]);
+  });
+
+  it("admits geometry overlays for SeedVR2", () => {
+    expect(itemGeometryFlags(["/tmp/a.png"], new Set(["/tmp/a.png"]), 2)).toEqual([
+      "item-000001:scale=4",
+    ]);
   });
 });

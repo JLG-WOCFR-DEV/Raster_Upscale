@@ -325,6 +325,53 @@ def test_execution_request_refuses_malformed_or_out_of_range_item_param() -> Non
         DesktopExecutionRequest.model_validate(duplicate)
 
 
+def test_execution_request_accepts_repeatable_item_geometry_without_plan_hash() -> None:
+    payload = valid_execution_request()
+    payload["arguments"].insert(3, "/tmp/other.png")
+    payload["arguments"][-3:-3] = [
+        "--item-geometry",
+        "item-000001:scale=4",
+        "--item-geometry",
+        "item-000002:scale=4",
+    ]
+    request = DesktopExecutionRequest.model_validate(payload)
+    assert request.arguments.count("--item-geometry") == 2
+    assert "--expected-plan-hash" not in request.arguments
+
+
+def test_execution_request_refuses_malformed_or_matching_item_geometry() -> None:
+    with pytest.raises(ValidationError, match="--item-geometry"):
+        DesktopExecutionRequest.model_validate(
+            _with_execution_option(
+                valid_execution_request(), "--item-geometry", "item-1:scale=4"
+            )
+        )
+    with pytest.raises(ValidationError, match="--item-geometry"):
+        DesktopExecutionRequest.model_validate(
+            _with_execution_option(
+                valid_execution_request(), "--item-geometry", "item-000001:scale=3"
+            )
+        )
+    with pytest.raises(ValidationError, match="outside the input list"):
+        DesktopExecutionRequest.model_validate(
+            _with_execution_option(
+                valid_execution_request(), "--item-geometry", "item-000002:scale=4"
+            )
+        )
+    with pytest.raises(ValidationError, match="differ from the batch scale"):
+        DesktopExecutionRequest.model_validate(
+            _with_execution_option(
+                valid_execution_request(), "--item-geometry", "item-000001:scale=2"
+            )
+        )
+    duplicate = _with_execution_option(
+        valid_execution_request(), "--item-geometry", "item-000001:scale=4"
+    )
+    duplicate["arguments"][-3:-3] = ["--item-geometry", "item-000001:scale=4"]
+    with pytest.raises(ValidationError, match="must be unique"):
+        DesktopExecutionRequest.model_validate(duplicate)
+
+
 def test_execution_request_admits_single_lanczos_native16_png() -> None:
     payload = _with_execution_option(valid_execution_request(), "--bit-depth", "16")
     request = DesktopExecutionRequest.model_validate(payload)

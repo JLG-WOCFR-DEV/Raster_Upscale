@@ -22,7 +22,13 @@ import { useState, type RefObject } from "react";
 
 import { ActivitySpinner } from "../ActivitySpinner";
 import { BatchComparisonDialog, type BatchComparisonSelection } from "./BatchComparisonDialog";
-import { lanczosItemOverrideLabel, lanczosItemOverrideTitle } from "./batchItemIdentity";
+import {
+  itemGeometryOverrideLabel,
+  itemGeometryOverrideTitle,
+  lanczosItemOverrideLabel,
+  lanczosItemOverrideTitle,
+  overlayScale,
+} from "./batchItemIdentity";
 import { batchQueueStyles as styles } from "./batchQueueStyles";
 import { formatBytes, formatFrenchCount } from "./format";
 import { localImageUrl } from "./io";
@@ -232,6 +238,40 @@ function BatchPreparationNotice({
   );
 }
 
+function ItemOverrideCheckbox({
+  checked,
+  disabled,
+  label,
+  title,
+  fileName,
+  onCheckedChange,
+}: {
+  checked: boolean;
+  disabled: boolean;
+  label: string;
+  title: string;
+  fileName: string;
+  onCheckedChange: (checked: boolean) => void;
+}) {
+  return (
+    <Checkbox.Root
+      {...stylex.props(styles.itemOverride)}
+      checked={checked}
+      disabled={disabled}
+      title={title}
+      aria-label={`${label} pour ${fileName}`}
+      onCheckedChange={onCheckedChange}
+    >
+      <span {...stylex.props(styles.itemOverrideBox, checked ? styles.itemOverrideBoxOn : null)}>
+        <Checkbox.Indicator {...stylex.props(styles.itemOverrideMark)}>
+          <Check aria-hidden="true" size={11} />
+        </Checkbox.Indicator>
+      </span>
+      <span>{label}</span>
+    </Checkbox.Root>
+  );
+}
+
 export function BatchQueuePane({
   state,
   busy,
@@ -262,6 +302,8 @@ export function BatchQueuePane({
   onRetryPreparation,
   onToggleItemOverride,
   overlayPaths,
+  onToggleItemGeometry,
+  geometryOverlayPaths,
   engineId,
   treatmentProfile,
   portalContainer,
@@ -295,6 +337,8 @@ export function BatchQueuePane({
   onRetryPreparation: () => void;
   onToggleItemOverride: (path: string, enabled: boolean) => void;
   overlayPaths: ReadonlySet<string>;
+  onToggleItemGeometry: (path: string, enabled: boolean) => void;
+  geometryOverlayPaths: ReadonlySet<string>;
   engineId: UpscaleEngineId;
   treatmentProfile: UpscaleTreatmentProfile;
   portalContainer: RefObject<HTMLDivElement | null>;
@@ -302,6 +346,8 @@ export function BatchQueuePane({
   const [comparison, setComparison] = useState<BatchComparisonSelection | null>(null);
   const overrideLabel = lanczosItemOverrideLabel(engineId, treatmentProfile);
   const overrideTitle = lanczosItemOverrideTitle(engineId, treatmentProfile);
+  const geometryLabel = itemGeometryOverrideLabel(scale);
+  const geometryTitle = itemGeometryOverrideTitle(scale);
 
   return (
     <div {...stylex.props(styles.queuePane)}>
@@ -449,78 +495,76 @@ export function BatchQueuePane({
 
       {!result && images.length ? (
         <ul {...stylex.props(styles.draftList)}>
-          {images.map((image, index) => (
-            <li
-              key={image.path}
-              {...stylex.props(styles.draftRow, overrideLabel ? styles.draftRowWithOverride : null)}
-            >
-              <QueueThumbnail
-                path={image.path}
-                tauri={tauri}
-                onDimensions={(width, height) => onRememberDimensions(image.path, width, height)}
-              />
-              <span {...stylex.props(styles.itemMain)}>
-                <strong {...stylex.props(styles.itemName)}>{image.fileName}</strong>
-                <span {...stylex.props(styles.itemMeta)}>
-                  {image.width && image.height
-                    ? `${image.width} × ${image.height} → ${image.width * scale} × ${image.height * scale} · `
-                    : ""}
-                  {image.extension.toUpperCase()} · {formatBytes(image.sizeBytes)}
-                </span>
-              </span>
-              {overrideLabel ? (
-                <Checkbox.Root
-                  {...stylex.props(styles.itemOverride)}
-                  checked={overlayPaths.has(image.path)}
-                  disabled={busy}
-                  title={overrideTitle ?? undefined}
-                  aria-label={`${overrideLabel} pour ${image.fileName}`}
-                  onCheckedChange={(checked) => onToggleItemOverride(image.path, checked)}
-                >
-                  <span
-                    {...stylex.props(
-                      styles.itemOverrideBox,
-                      overlayPaths.has(image.path) && styles.itemOverrideBoxOn,
-                    )}
-                  >
-                    <Checkbox.Indicator {...stylex.props(styles.itemOverrideMark)}>
-                      <Check aria-hidden="true" size={11} />
-                    </Checkbox.Indicator>
+          {images.map((image, index) => {
+            const itemScale = geometryOverlayPaths.has(image.path) ? overlayScale(scale) : scale;
+            return (
+              <li key={image.path} {...stylex.props(styles.draftRow, styles.draftRowWithOverride)}>
+                <QueueThumbnail
+                  path={image.path}
+                  tauri={tauri}
+                  onDimensions={(width, height) => onRememberDimensions(image.path, width, height)}
+                />
+                <span {...stylex.props(styles.itemMain)}>
+                  <strong {...stylex.props(styles.itemName)}>{image.fileName}</strong>
+                  <span {...stylex.props(styles.itemMeta)}>
+                    {image.width && image.height
+                      ? `${image.width} × ${image.height} → ${image.width * itemScale} × ${image.height * itemScale} · `
+                      : ""}
+                    {image.extension.toUpperCase()} · {formatBytes(image.sizeBytes)}
                   </span>
-                  <span>{overrideLabel}</span>
-                </Checkbox.Root>
-              ) : null}
-              <span {...stylex.props(styles.draftActions)}>
-                <Button
-                  {...stylex.props(styles.iconButton)}
-                  aria-label={`Monter ${image.fileName}`}
-                  title="Monter"
-                  onClick={() => onMoveImage(image.path, "up")}
-                  disabled={busy || index === 0}
-                >
-                  <ArrowUp aria-hidden="true" size={14} />
-                </Button>
-                <Button
-                  {...stylex.props(styles.iconButton)}
-                  aria-label={`Descendre ${image.fileName}`}
-                  title="Descendre"
-                  onClick={() => onMoveImage(image.path, "down")}
-                  disabled={busy || index === images.length - 1}
-                >
-                  <ArrowDown aria-hidden="true" size={14} />
-                </Button>
-                <Button
-                  {...stylex.props(styles.iconButton, styles.removeButton)}
-                  aria-label={`Retirer ${image.fileName}`}
-                  title="Retirer"
-                  onClick={() => onRemoveImage(image.path)}
-                  disabled={busy}
-                >
-                  <Trash2 aria-hidden="true" size={14} />
-                </Button>
-              </span>
-            </li>
-          ))}
+                </span>
+                <span {...stylex.props(styles.itemOverrides)}>
+                  <ItemOverrideCheckbox
+                    checked={geometryOverlayPaths.has(image.path)}
+                    disabled={busy}
+                    label={geometryLabel}
+                    title={geometryTitle}
+                    fileName={image.fileName}
+                    onCheckedChange={(checked) => onToggleItemGeometry(image.path, checked)}
+                  />
+                  {overrideLabel && overrideTitle ? (
+                    <ItemOverrideCheckbox
+                      checked={overlayPaths.has(image.path)}
+                      disabled={busy}
+                      label={overrideLabel}
+                      title={overrideTitle}
+                      fileName={image.fileName}
+                      onCheckedChange={(checked) => onToggleItemOverride(image.path, checked)}
+                    />
+                  ) : null}
+                </span>
+                <span {...stylex.props(styles.draftActions)}>
+                  <Button
+                    {...stylex.props(styles.iconButton)}
+                    aria-label={`Monter ${image.fileName}`}
+                    title="Monter"
+                    onClick={() => onMoveImage(image.path, "up")}
+                    disabled={busy || index === 0}
+                  >
+                    <ArrowUp aria-hidden="true" size={14} />
+                  </Button>
+                  <Button
+                    {...stylex.props(styles.iconButton)}
+                    aria-label={`Descendre ${image.fileName}`}
+                    title="Descendre"
+                    onClick={() => onMoveImage(image.path, "down")}
+                    disabled={busy || index === images.length - 1}
+                  >
+                    <ArrowDown aria-hidden="true" size={14} />
+                  </Button>
+                  <Button
+                    {...stylex.props(styles.iconButton, styles.removeButton)}
+                    aria-label={`Retirer ${image.fileName}`}
+                    title="Retirer"
+                    onClick={() => onRemoveImage(image.path)}
+                    disabled={busy}
+                  >
+                    <Trash2 aria-hidden="true" size={14} />
+                  </Button>
+                </span>
+              </li>
+            );
+          })}
         </ul>
       ) : null}
 

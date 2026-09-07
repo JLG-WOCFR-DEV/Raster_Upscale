@@ -383,6 +383,8 @@ pub struct UpscaleBatchRequest {
     rerun_item_ids: Vec<String>,
     #[serde(default)]
     item_parameter_overlays: Vec<String>,
+    #[serde(default)]
+    item_geometry_overlays: Vec<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -3187,6 +3189,38 @@ fn validate_item_parameter_overlay(flag: &str, input_count: usize) -> Result<(),
     Ok(())
 }
 
+fn validate_item_geometry_overlay(
+    flag: &str,
+    input_count: usize,
+    batch_scale: u8,
+) -> Result<(), String> {
+    let Some((item_id, rest)) = flag.split_once(':') else {
+        return Err("overlay d’échelle invalide ; attendu item-000001:scale=4".into());
+    };
+    let Some(digits) = item_id.strip_prefix("item-") else {
+        return Err("identifiant d’item invalide".into());
+    };
+    if digits.len() != 6 || !digits.chars().all(|c| c.is_ascii_digit()) {
+        return Err("identifiant d’item invalide".into());
+    }
+    let index: usize = digits
+        .parse()
+        .map_err(|_| "identifiant d’item invalide".to_string())?;
+    if index == 0 || index > input_count {
+        return Err(format!("overlay d’échelle hors de la file : {item_id}"));
+    }
+    let Some(value) = rest.strip_prefix("scale=") else {
+        return Err("seul scale=2 ou scale=4 est autorisé comme overlay d’échelle dans l’app".into());
+    };
+    if !matches!(value, "2" | "4") {
+        return Err("l’échelle d’item doit être 2 ou 4".into());
+    }
+    if value.parse::<u8>().ok() == Some(batch_scale) {
+        return Err("l’échelle d’item doit différer du facteur du lot".into());
+    }
+    Ok(())
+}
+
 fn build_new_batch_execution(request: &UpscaleBatchRequest) -> Result<BatchExecution, String> {
     if request.resume_batch.is_some() {
         return Err("une nouvelle file ne peut pas contenir de dossier de reprise".into());
@@ -3301,6 +3335,19 @@ fn build_new_batch_execution(request: &UpscaleBatchRequest) -> Result<BatchExecu
         arguments.push("--item-param".into());
         arguments.push(overlay.clone());
     }
+    let mut seen_item_geometries = std::collections::BTreeSet::new();
+    for overlay in &request.item_geometry_overlays {
+        validate_item_geometry_overlay(overlay, inputs.len(), scale)?;
+        let item_id = overlay
+            .split_once(':')
+            .map(|(id, _)| id)
+            .ok_or_else(|| "overlay d’échelle invalide".to_string())?;
+        if !seen_item_geometries.insert(item_id) {
+            return Err(format!("overlay d’échelle répété : {item_id}"));
+        }
+        arguments.push("--item-geometry".into());
+        arguments.push(overlay.clone());
+    }
     arguments.extend([
         format!("--name-suffix=-upscaled-{scale}x"),
         "--output-format".into(),
@@ -3328,6 +3375,7 @@ fn build_resume_batch_execution(request: &UpscaleBatchRequest) -> Result<BatchEx
         || request.domain.is_some()
         || request.treatment_profile.is_some()
         || !request.item_parameter_overlays.is_empty()
+        || !request.item_geometry_overlays.is_empty()
     {
         return Err("la reprise utilise exclusivement les réglages figés de la file".into());
     }
@@ -6570,6 +6618,15 @@ mod tests {
     }
 
     #[test]
+    fn item_geometry_overlay_accepts_the_other_product_scale_only() {
+        assert!(validate_item_geometry_overlay("item-000001:scale=4", 2, 2).is_ok());
+        assert!(validate_item_geometry_overlay("item-000002:scale=2", 2, 4).is_ok());
+        assert!(validate_item_geometry_overlay("item-000001:scale=2", 1, 2).is_err());
+        assert!(validate_item_geometry_overlay("item-000001:scale=3", 1, 2).is_err());
+        assert!(validate_item_geometry_overlay("item-000003:scale=4", 2, 2).is_err());
+    }
+
+    #[test]
     fn resolves_the_packaged_sidecar_next_to_the_macos_executable() {
         let nonce = SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -7913,6 +7970,7 @@ mod tests {
                 resume_batch: None,
                 rerun_item_ids: Vec::new(),
                 item_parameter_overlays: vec!["item-000002:sharpening=0.65".into()],
+                item_geometry_overlays: Vec::new(),
             },
             "test-batch-operation".into(),
             Channel::new(|_| Ok(())),
@@ -8127,6 +8185,7 @@ mod tests {
                 resume_batch: None,
                 rerun_item_ids: Vec::new(),
                 item_parameter_overlays: Vec::new(),
+                item_geometry_overlays: Vec::new(),
             },
             "test-pause-operation".into(),
             Channel::new(|_| Ok(())),
@@ -8156,6 +8215,7 @@ mod tests {
                 resume_batch: Some(paused.batch_directory),
                 rerun_item_ids: Vec::new(),
                 item_parameter_overlays: Vec::new(),
+                item_geometry_overlays: Vec::new(),
             },
             "test-resume-operation".into(),
             Channel::new(|_| Ok(())),

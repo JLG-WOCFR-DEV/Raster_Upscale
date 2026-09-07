@@ -1,7 +1,7 @@
 import { useCallback, type Dispatch, type SetStateAction } from "react";
 
 import { batchProgressOutcome } from "./batchProgress";
-import { lanczosItemParamFlags } from "./batchItemIdentity";
+import { itemGeometryFlags, lanczosItemParamFlags } from "./batchItemIdentity";
 import { executeUpscaleBatch } from "./io";
 import type {
   OutputFormat,
@@ -30,6 +30,7 @@ export function useBatchRunRequest({
   treatmentProfile,
   images,
   itemOverlayPaths,
+  itemGeometryOverlayPaths,
   outputFormat,
   outputRoot,
   scale,
@@ -48,6 +49,7 @@ export function useBatchRunRequest({
   treatmentProfile: UpscaleTreatmentProfile;
   images: PreparedImage[];
   itemOverlayPaths: ReadonlySet<string>;
+  itemGeometryOverlayPaths: ReadonlySet<string>;
   outputFormat: OutputFormat;
   outputRoot: string | null;
   scale: 2 | 4;
@@ -82,6 +84,11 @@ export function useBatchRunRequest({
             itemOverlayPaths,
             engineId,
             treatmentProfile,
+          ),
+          itemGeometryOverlays: itemGeometryFlags(
+            images.map((image) => image.path),
+            itemGeometryOverlayPaths,
+            scale,
           ),
         } as const;
       }
@@ -142,6 +149,7 @@ export function useBatchRunRequest({
       engineId,
       images,
       itemOverlayPaths,
+      itemGeometryOverlayPaths,
       outputFormat,
       outputRoot,
       scale,

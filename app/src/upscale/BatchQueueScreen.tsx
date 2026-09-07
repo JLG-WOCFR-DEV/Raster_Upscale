@@ -181,6 +181,9 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
     onError: setError,
   });
   const [itemOverlayPaths, setItemOverlayPaths] = useState<Set<string>>(() => new Set());
+  const [itemGeometryOverlayPaths, setItemGeometryOverlayPaths] = useState<Set<string>>(
+    () => new Set(),
+  );
   const liveOverlayPaths = useMemo(() => {
     const live = new Set(images.map((image) => image.path));
     const next = new Set<string>();
@@ -189,6 +192,14 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
     }
     return next;
   }, [images, itemOverlayPaths]);
+  const liveGeometryOverlayPaths = useMemo(() => {
+    const live = new Set(images.map((image) => image.path));
+    const next = new Set<string>();
+    for (const path of itemGeometryOverlayPaths) {
+      if (live.has(path)) next.add(path);
+    }
+    return next;
+  }, [images, itemGeometryOverlayPaths]);
   const projection = useMemo(() => batchProjection(images, scale), [images, scale]);
   const resourceProjection = useMemo(
     () =>
@@ -239,6 +250,7 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
     treatmentProfile,
     images,
     itemOverlayPaths: liveOverlayPaths,
+    itemGeometryOverlayPaths: liveGeometryOverlayPaths,
     setOperationId,
     outputFormat,
     outputRoot,
@@ -397,6 +409,15 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
             });
           }}
           overlayPaths={liveOverlayPaths}
+          onToggleItemGeometry={(path, enabled) => {
+            setItemGeometryOverlayPaths((current) => {
+              const next = new Set(current);
+              if (enabled) next.add(path);
+              else next.delete(path);
+              return next;
+            });
+          }}
+          geometryOverlayPaths={liveGeometryOverlayPaths}
           engineId={engineId}
           treatmentProfile={treatmentProfile}
           onMoveImage={(path, direction) =>

@@ -23,10 +23,12 @@ pas été obtenu. R5 est cartographié
 ([docs/r5-per-image-contract.md](docs/r5-per-image-contract.md)) et le
 schéma batch v7 est en place (héritage vs override hashé). L’UI Lanczos
 d’override `sharpening` par image est branchée sur `--item-param`. CLI
-`--item-geometry` pose un facteur 2×/4× hors `plan_hash`. Les 200
-inférences et les overlays format/modèle ne font pas partie de cette
-tranche. L’ordonnancement 200 items légers (skip + Lanczos, hors
-SeedVR2) est en place. Ne pas enchaîner R6–R7 comme déjà joués.
+`--item-geometry` pose un facteur 2×/4× hors `plan_hash`. La file macOS
+expose une case d’échelle par image (l’autre facteur 2×/4×) pour tous
+les moteurs. Les 200 inférences et les overlays format/modèle ne font
+pas partie de cette tranche. L’ordonnancement 200 items légers (skip +
+Lanczos, hors SeedVR2) est en place. Ne pas enchaîner R6–R7 comme déjà
+joués.
 
 Lire dans cet ordre :
 
@@ -52,7 +54,8 @@ corrigé ensuite). R5 : contrat par image avant UI
 Lanczos par image dans la file macOS. L’ordonnancement 200 items légers
 (Lanczos, collisions en skip, un override isolé) est couvert. CLI
 `--item-geometry item-000001:scale=4` (hors `plan_hash`) est en place.
-L’UI d’échelle par image n’est pas commencée.
+La file macOS expose une case d’échelle par image branchée sur ce flag.
+Les overlays format/modèle ne sont pas commencés.
 
 ## 2. État exact à la remise
 

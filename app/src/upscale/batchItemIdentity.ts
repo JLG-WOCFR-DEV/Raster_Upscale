@@ -70,3 +70,32 @@ export function lanczosItemParamFlags(
   flags.sort();
   return flags;
 }
+
+export function overlayScale(batchScale: 2 | 4): 2 | 4 {
+  return batchScale === 2 ? 4 : 2;
+}
+
+export function itemGeometryOverrideLabel(batchScale: 2 | 4): string {
+  return `${overlayScale(batchScale)} ×`;
+}
+
+export function itemGeometryOverrideTitle(batchScale: 2 | 4): string {
+  return `Appliquer ${overlayScale(batchScale)} × à cette image seulement. L’ordre visuel ne change pas l’identifiant d’item.`;
+}
+
+export function itemGeometryFlags(
+  paths: readonly string[],
+  overlayPaths: ReadonlySet<string>,
+  batchScale: 2 | 4,
+): string[] {
+  const scale = overlayScale(batchScale);
+  const ids = assignBatchItemIds(paths);
+  const flags: string[] = [];
+  for (const path of overlayPaths) {
+    const itemId = ids.get(path);
+    if (!itemId) continue;
+    flags.push(`${itemId}:scale=${scale}`);
+  }
+  flags.sort();
+  return flags;
+}
