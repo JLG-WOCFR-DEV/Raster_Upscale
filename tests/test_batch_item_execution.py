@@ -8,7 +8,10 @@ from pydantic import ValidationError
 
 from raster_upscale.batch.delivery import resolve_delivery_spec
 from raster_upscale.batch.geometry import build_geometry_request
-from raster_upscale.batch.overrides import apply_item_parameter_overrides
+from raster_upscale.batch.overrides import (
+    apply_item_geometry_overrides,
+    apply_item_parameter_overrides,
+)
 from raster_upscale.batch.runner import BatchRunner, _prepare_items_for_attempt
 from raster_upscale.batch.schema import (
     BatchItemExecutionSource,
@@ -283,9 +286,10 @@ def test_item_parameter_override_runs_without_changing_plan_hash(tmp_path: Path)
     assert record.items[0].execution.source is BatchItemExecutionSource.INHERIT
     assert record.items[1].execution.source is BatchItemExecutionSource.OVERRIDE
     assert record.items[1].execution.parameters["sharpening"] == 0.5
-    assert Path(record.items[0].delivered_output).read_bytes() != Path(
-        record.items[1].delivered_output
-    ).read_bytes()
+    assert (
+        Path(record.items[0].delivered_output).read_bytes()
+        != Path(record.items[1].delivered_output).read_bytes()
+    )
 
 
 def test_item_parameter_override_unknown_id_is_refused(tmp_path: Path) -> None:
@@ -297,3 +301,59 @@ def test_item_parameter_override_unknown_id_is_refused(tmp_path: Path) -> None:
     )
     with pytest.raises(ValueError, match="unknown batch item ids"):
         apply_item_parameter_overrides(record, {"item-000009": {"sharpening": 0.5}})
+
+
+def test_item_geometry_override_runs_without_changing_plan_hash(tmp_path: Path) -> None:
+    _image(tmp_path / "inputs" / "a.png", (10, 20, 30))
+    _image(tmp_path / "inputs" / "b.png", (40, 50, 60))
+    plan = _batch_plan(tmp_path)
+    fingerprint = build_job_fingerprint(plan)
+    overlay = build_geometry_request(
+        scale=4.0,
+        width=None,
+        height=None,
+        long_edge=None,
+        megapixels=None,
+        physical_width=None,
+        physical_height=None,
+        physical_unit=None,
+        ppi=None,
+        restore_1x=False,
+    )
+    record, _ = BatchRunner().run(
+        plan=plan,
+        job_fingerprint=fingerprint,
+        item_geometry_overrides={"item-000002": overlay},
+    )
+
+    assert record.plan_hash == plan.plan_hash
+    assert record.items[0].execution.source is BatchItemExecutionSource.INHERIT
+    assert record.items[1].execution.source is BatchItemExecutionSource.OVERRIDE
+    assert record.items[1].execution.geometry_request.scale == 4.0
+    with Image.open(record.items[0].delivered_output) as first:
+        assert first.size == (16, 12)
+    with Image.open(record.items[1].delivered_output) as second:
+        assert second.size == (32, 24)
+
+
+def test_item_geometry_override_unknown_id_is_refused(tmp_path: Path) -> None:
+    _image(tmp_path / "inputs" / "a.png", (10, 20, 30))
+    plan = _batch_plan(tmp_path)
+    record, _ = BatchRunner().run(
+        plan=plan,
+        job_fingerprint=build_job_fingerprint(plan),
+    )
+    overlay = build_geometry_request(
+        scale=4.0,
+        width=None,
+        height=None,
+        long_edge=None,
+        megapixels=None,
+        physical_width=None,
+        physical_height=None,
+        physical_unit=None,
+        ppi=None,
+        restore_1x=False,
+    )
+    with pytest.raises(ValueError, match="unknown batch item ids"):
+        apply_item_geometry_overrides(record, {"item-000009": overlay})

@@ -22,11 +22,11 @@ pour un ranking perçu. Pas de p95 ni de Topaz. Le p50 warm SeedVR2 n’a
 pas été obtenu. R5 est cartographié
 ([docs/r5-per-image-contract.md](docs/r5-per-image-contract.md)) et le
 schéma batch v7 est en place (héritage vs override hashé). L’UI Lanczos
-d’override `sharpening` par image est branchée sur `--item-param`. Les
-200 inférences et les overrides géométrie/format/modèle ne font pas
-partie de cette tranche. L’ordonnancement 200 items légers (skip +
-Lanczos, hors SeedVR2) est en place. Ne pas enchaîner R6–R7 comme déjà
-joués.
+d’override `sharpening` par image est branchée sur `--item-param`. CLI
+`--item-geometry` pose un facteur 2×/4× hors `plan_hash`. Les 200
+inférences et les overlays format/modèle ne font pas partie de cette
+tranche. L’ordonnancement 200 items légers (skip + Lanczos, hors
+SeedVR2) est en place. Ne pas enchaîner R6–R7 comme déjà joués.
 
 Lire dans cet ordre :
 
@@ -50,8 +50,9 @@ corrigé ensuite). R5 : contrat par image avant UI
 ([docs/r5-per-image-contract.md](docs/r5-per-image-contract.md)) ; schéma
 `user-batch` v7 (héritage vs override). CLI `--item-param` et case
 Lanczos par image dans la file macOS. L’ordonnancement 200 items légers
-(Lanczos, collisions en skip, un override isolé) est couvert. L’overlay
-de géométrie par item n’est pas commencé.
+(Lanczos, collisions en skip, un override isolé) est couvert. CLI
+`--item-geometry item-000001:scale=4` (hors `plan_hash`) est en place.
+L’UI d’échelle par image n’est pas commencée.
 
 ## 2. État exact à la remise
 

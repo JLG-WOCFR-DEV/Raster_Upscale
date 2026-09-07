@@ -14,6 +14,7 @@ from raster_upscale.cli_support import (
     exit_interrupted,
     exit_with_error,
     handle_preflight,
+    parse_item_geometry_flags,
     parse_item_parameter_flags,
     parse_parameters,
     validate_resume_job,
@@ -110,6 +111,15 @@ def run_batch(
             "Does not change the batch plan hash; changing an item invalidates only that item."
         ),
     ),
+    item_geometry: list[str] | None = typer.Option(
+        None,
+        "--item-geometry",
+        help=(
+            "Per-item geometry overlay as item-000001:scale=4. Repeatable. "
+            "Admits scale=2 or scale=4. Does not change the batch plan hash; "
+            "changing an item invalidates only that item."
+        ),
+    ),
     preserve_tree: bool = typer.Option(
         False,
         "--preserve-tree/--flatten",
@@ -121,7 +131,8 @@ def run_batch(
         help="Suffix inserted before the delivery format extension.",
     ),
     name_template: str | None = typer.Option(
-        None, "--name-template",
+        None,
+        "--name-template",
         help="Filename stem with {name}, {width}, {height}, {index}; overrides --name-suffix. Extension is automatic.",
     ),
     output_format: DeliveryFormat = typer.Option(
@@ -191,6 +202,7 @@ def run_batch(
             raise ValueError("--expected-plan-hash must be a lowercase SHA-256")
         parameters = parse_parameters(param or [])
         item_parameter_overrides = parse_item_parameter_flags(item_param or [])
+        item_geometry_overrides = parse_item_geometry_flags(item_geometry or [])
         geometry_request = build_geometry_request(
             scale=scale,
             width=width,
@@ -259,8 +271,11 @@ def run_batch(
         planned_ids = {item["item_id"] for item in plan.intent["inputs"]}
         unknown_item_params = sorted(set(item_parameter_overrides) - planned_ids)
         if unknown_item_params:
+            raise ValueError(f"unknown batch item ids for --item-param: {unknown_item_params}")
+        unknown_item_geometries = sorted(set(item_geometry_overrides) - planned_ids)
+        if unknown_item_geometries:
             raise ValueError(
-                f"unknown batch item ids for --item-param: {unknown_item_params}"
+                f"unknown batch item ids for --item-geometry: {unknown_item_geometries}"
             )
         if expected_plan_hash is not None and expected_plan_hash != plan.plan_hash:
             raise ValueError(
@@ -293,6 +308,7 @@ def run_batch(
                 rerun_items=set(rerun_item or ()),
                 retry=retry,
                 item_parameter_overrides=item_parameter_overrides,
+                item_geometry_overrides=item_geometry_overrides,
             )
     except JobInterrupted as exc:
         exit_interrupted(
@@ -318,10 +334,7 @@ def run_batch(
         )
 
     journal = load_job_journal(batch_directory / "job.json")
-    paused = bool(
-        journal.transitions
-        and journal.transitions[-1].details.get("control") == "pause"
-    )
+    paused = bool(journal.transitions and journal.transitions[-1].details.get("control") == "pause")
     succeeded = sum(item.status is BatchItemStatus.SUCCEEDED for item in record.items)
     failed = sum(item.status is BatchItemStatus.FAILED for item in record.items)
     skipped = sum(item.status is BatchItemStatus.SKIPPED for item in record.items)
@@ -353,9 +366,7 @@ def run_batch(
             "batch.run",
             result,
             status=(
-                MachineResultStatus.PARTIAL
-                if failed or paused
-                else MachineResultStatus.SUCCEEDED
+                MachineResultStatus.PARTIAL if failed or paused else MachineResultStatus.SUCCEEDED
             ),
         )
     else:

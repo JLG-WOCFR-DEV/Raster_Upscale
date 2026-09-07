@@ -665,6 +665,61 @@ def test_batch_cli_item_param_does_not_change_plan_hash(tmp_path: Path) -> None:
     assert first != second
 
 
+def test_batch_cli_item_geometry_does_not_change_plan_hash(tmp_path: Path) -> None:
+    inputs = tmp_path / "inputs"
+    inputs.mkdir()
+    Image.new("RGB", (8, 6), (10, 20, 30)).save(inputs / "a.png")
+    Image.new("RGB", (8, 6), (40, 50, 60)).save(inputs / "b.png")
+    evidence = tmp_path / "batch-runs"
+    outputs = tmp_path / "outputs"
+    arguments = [
+        "batch",
+        "run",
+        str(inputs),
+        "--model",
+        "lanczos",
+        "--device",
+        "cpu",
+        "--dtype",
+        "uint8",
+        "--scale",
+        "2",
+        "--output-root",
+        str(evidence),
+        "--output-dir",
+        str(outputs),
+        "--json",
+    ]
+    runner = CliRunner()
+    overlay = ["--item-geometry", "item-000002:scale=4"]
+
+    dry_plain = _payload(runner.invoke(app, [*arguments, "--dry-run"]))
+    dry_overlay = _payload(runner.invoke(app, [*arguments, *overlay, "--dry-run"]))
+    assert dry_plain["result"]["plan"]["plan_hash"] == dry_overlay["result"]["plan"]["plan_hash"]
+    assert not evidence.exists()
+
+    unknown = _failure_payload(
+        runner.invoke(app, [*arguments, "--item-geometry", "item-000009:scale=4", "--json"]),
+        exit_code=2,
+    )
+    assert "unknown batch item ids" in unknown["error"]["message"]
+    assert not evidence.exists()
+
+    result = _payload(runner.invoke(app, [*arguments, *overlay]))
+    assert result["result"]["plan_hash"] == dry_plain["result"]["plan"]["plan_hash"]
+    assert result["result"]["succeeded"] == 2
+    record = json.loads(
+        (Path(result["result"]["batch_directory"]) / "batch.json").read_text(encoding="utf-8")
+    )
+    assert record["items"][0]["execution"]["source"] == "inherit"
+    assert record["items"][1]["execution"]["source"] == "override"
+    assert record["items"][1]["execution"]["geometry_request"]["scale"] == 4.0
+    with Image.open(record["items"][0]["delivered_output"]) as first:
+        assert first.size == (16, 12)
+    with Image.open(record["items"][1]["delivered_output"]) as second:
+        assert second.size == (32, 24)
+
+
 def test_batch_cli_physical_target_records_pixels_and_verified_ppi(tmp_path: Path) -> None:
     source = tmp_path / "input.png"
     Image.new("RGB", (40, 20), (10, 20, 30)).save(source)

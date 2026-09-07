@@ -1047,8 +1047,9 @@ Use `docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md` for the next product goals:
     checkbox mapped to that flag after the same path sort as the CLI.
     Mixed engine overrides are stored but not run yet. A 200-item light
     scheduling test covers CLI item ids, skip collisions, and one
-    isolated Lanczos override without 200 neural inferences. Per-item
-    geometry overlays are still later.
+    isolated Lanczos override without 200 neural inferences. CLI
+    `--item-geometry item-000001:scale=4` overlays 2×/4× without changing
+    the envelope plan hash. Per-image scale UI is still later.
 
 The Windows/RTX transfer history remains in `docs/NEXT_GOAL_LUNA_SOL.md`; Mac and RTX performance
 profiles are never merged.

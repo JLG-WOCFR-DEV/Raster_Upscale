@@ -92,7 +92,8 @@ Le modèle seul ne constitue plus une intention implicite. Sans `--recipe`, le b
 importée fournit modèle, intention, domaine et paramètres exacts ; `--param` ne peut pas la
 modifier silencieusement. `--item-param item-000002:sharpening=0.5` pose un overlay
 explicite sur un item ; il n'entre pas dans le `plan_hash` d'enveloppe. Changer cet
-overlay n'invalide que l'item concerné. La file macOS convertit une case Lanczos
+overlay n'invalide que l'item concerné. `--item-geometry item-000002:scale=4`
+fait de même pour le facteur 2×/4×. La file macOS convertit une case Lanczos
 par chemin vers le même identifiant CLI après tri `as_posix().casefold()`.
 Voir [r5-per-image-contract.md](r5-per-image-contract.md).
 

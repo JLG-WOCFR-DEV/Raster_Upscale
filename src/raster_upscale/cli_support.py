@@ -4,10 +4,11 @@ import json
 import re
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, Final
 
 import typer
 
+from raster_upscale.batch.geometry import BatchGeometryRequest, build_geometry_request
 from raster_upscale.conflicts import (
     ConflictPolicy,
     ConflictResolution,
@@ -50,13 +51,54 @@ def parse_item_parameter_flags(values: list[str]) -> dict[str, dict[str, Any]]:
     for raw in values:
         item_id, separator, rest = raw.partition(":")
         if not separator or not rest:
-            raise ValueError(
-                f"Invalid --item-param '{raw}'; expected item-000001:key=value"
-            )
+            raise ValueError(f"Invalid --item-param '{raw}'; expected item-000001:key=value")
         if _ITEM_ID.fullmatch(item_id) is None:
             raise ValueError(f"Invalid --item-param id '{item_id}'")
         grouped.setdefault(item_id, []).append(rest)
     return {item_id: parse_parameters(params) for item_id, params in grouped.items()}
+
+
+_ALLOWED_ITEM_SCALES: Final = {2.0, 4.0}
+
+
+def parse_item_geometry_flags(values: list[str]) -> dict[str, BatchGeometryRequest]:
+    grouped: dict[str, list[str]] = {}
+    for raw in values:
+        item_id, separator, rest = raw.partition(":")
+        if not separator or not rest:
+            raise ValueError(f"Invalid --item-geometry '{raw}'; expected item-000001:scale=4")
+        if _ITEM_ID.fullmatch(item_id) is None:
+            raise ValueError(f"Invalid --item-geometry id '{item_id}'")
+        grouped.setdefault(item_id, []).append(rest)
+    overlays: dict[str, BatchGeometryRequest] = {}
+    for item_id, params in grouped.items():
+        fields = parse_parameters(params)
+        if set(fields) != {"scale"}:
+            raise ValueError(
+                f"Invalid --item-geometry for {item_id}; only scale=2 or scale=4 is admitted"
+            )
+        scale = fields["scale"]
+        try:
+            numeric = float(scale)
+        except (TypeError, ValueError) as error:
+            raise ValueError(
+                f"Invalid --item-geometry scale for {item_id}; expected 2 or 4"
+            ) from error
+        if numeric not in _ALLOWED_ITEM_SCALES:
+            raise ValueError(f"Invalid --item-geometry scale for {item_id}; expected 2 or 4")
+        overlays[item_id] = build_geometry_request(
+            scale=numeric,
+            width=None,
+            height=None,
+            long_edge=None,
+            megapixels=None,
+            physical_width=None,
+            physical_height=None,
+            physical_unit=None,
+            ppi=None,
+            restore_1x=False,
+        )
+    return overlays
 
 
 def emit_machine_result(

@@ -11,7 +11,10 @@ from raster_upscale.batch.delivery import (
     recover_matching_delivery,
 )
 from raster_upscale.batch.geometry import BatchGeometryRequest, GeometryMode
-from raster_upscale.batch.overrides import apply_item_parameter_overrides
+from raster_upscale.batch.overrides import (
+    apply_item_geometry_overrides,
+    apply_item_parameter_overrides,
+)
 from raster_upscale.batch.schema import (
     BatchInputRecord,
     BatchItemAttempt,
@@ -62,6 +65,7 @@ class BatchRunner:
         rerun_items: set[str] | None = None,
         retry: int = 0,
         item_parameter_overrides: dict[str, dict[str, Any]] | None = None,
+        item_geometry_overrides: dict[str, BatchGeometryRequest] | None = None,
     ) -> tuple[BatchRecord, Path]:
         if plan.command != "batch.run" or job_fingerprint.command != "batch.run":
             raise ValueError("batch execution requires a batch.run plan and fingerprint")
@@ -146,6 +150,9 @@ class BatchRunner:
         record.model_session.pop("pause", None)
         if item_parameter_overrides:
             apply_item_parameter_overrides(record, item_parameter_overrides)
+            _write_batch(batch_directory, record)
+        if item_geometry_overrides:
+            apply_item_geometry_overrides(record, item_geometry_overrides)
             _write_batch(batch_directory, record)
         pending = _prepare_items_for_attempt(
             record,

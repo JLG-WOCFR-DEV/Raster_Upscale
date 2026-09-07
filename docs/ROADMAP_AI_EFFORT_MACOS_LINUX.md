@@ -9,7 +9,7 @@ réinterpréter les preuves historiques Windows/RTX ni fermer les gates scientif
 **Reprise actualisée le 6 septembre 2026 pour Cursor / Grok 4.6 :** commencer par
 [le handoff](../HANDOFF_GROK.md), puis [la séquence R0–R7](#7-reprise-active--cursor--grok-46).
 AE0–AE4 sont acquis ; AE9.4.3, AE9.4.4 (R1) et AE9.4.5 (R2) sont dans ce worktree.
-La prochaine tâche est l’overlay de géométrie par item (CLI, hors `plan_hash`), pas un moteur neural HP.
+La prochaine tâche est l’UI d’échelle par image après `--item-geometry`, pas un moteur neural HP.
 Les paragraphes datés ci-dessous sont un historique : leur liste de restes à faire décrit
 la date du paragraphe, pas nécessairement l'état actuel. Ne pas refaire un lot livré depuis.
 
@@ -472,7 +472,7 @@ commerciale et les recommandations restent bloquées par leurs vraies preuves ma
 
 ### Ordre recommandé et limite du prochain lot
 
-**Prochaine tâche : overlay de géométrie par item (`--item-geometry`), pas 200 inférences.**
+**Prochaine tâche : UI d’échelle par image après `--item-geometry`, pas 200 inférences.**
 R0–R4 (inventaire + mesures bornées) sont documentés. Le pont
 TIFF16 `run_upscale_blocking` est dans `9213335` ; un clic dans l’`.app`
 empaquetée n’est toujours pas une preuve UI. Ne pas enchaîner
