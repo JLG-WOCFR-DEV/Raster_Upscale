@@ -114,7 +114,7 @@ def test_delivery_strips_gain_map_and_records_both_sides(tmp_path: Path) -> None
     )
 
     delivered = record.items[0].delivery
-    assert record.schema_version == 6
+    assert record.schema_version == 7
     assert record.items[0].input.source_gain_map is not None
     assert record.items[0].input.source_gain_map.present is True
     assert GainMapMarker.ISO_21496_1 in record.items[0].input.source_gain_map.markers

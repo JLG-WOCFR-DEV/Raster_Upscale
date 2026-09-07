@@ -13,11 +13,15 @@ annulation et journal d’item existent. La géométrie **résolue** est déjà
 par image (`BatchInputRecord.target_width/height`, `geometry`) à partir
 d’une **demande** globale (`BatchRecord.geometry_request`).
 
-`BatchItemRecord` n’a pas de recette propre. Un override manuel n’a donc
-nulle part où vivre sans dériver du `model_id` / `parameters` du batch.
+`BatchItemRecord` porte désormais `execution` (`inherit` | `override`)
+avec `model_id`, `parameters`, `geometry_request`, `delivery_spec` et
+`identity_sha256`. Intention et domaine restent sur la recette du lot
+dans cette tranche. Un `model_id` d’item distinct est enregistrable mais
+n’ouvre pas une seconde `ModelSession`.
 
-La Bibliothèque et le pont Tauri lisent le batch v6. Un champ smuggé
-serait refusé (`extra="forbid"`).
+La Bibliothèque accepte `batch.json` jusqu’à v7 ; v8 est refusé. Le pont
+Tauri ignore les champs inconnus à la lecture. `user-batch-v6` reste
+figé (`extra="forbid"` côté Python pour v7).
 
 ## Contrat à figer (cœur d’abord)
 
@@ -53,5 +57,11 @@ Advisor hors lot. Pas de Topaz. Pas de GitHub Actions.
 
 ## Sortie de cette tranche
 
-Document + correctif `benchmark measure` (scratch worker). Le schéma v7
-et l’UI viennent ensuite, pas dans le même commit que le bakeoff R4.
+Schéma **user-batch v7** : chaque item porte `execution` (`inherit` ou
+`override`) avec `identity_sha256` canonique. v6 reste lisible et figé.
+Le `plan_hash` reste l’enveloppe (sources, destinations, défauts,
+pipeline) ; changer un override n’invalide que cet item. Une
+`ModelSession` unique tant que tous les items ont le même `model_id` ;
+un override de moteur différent est enregistrable mais **pas exécuté**
+dans cette tranche. Intention/domaine restent au niveau recette batch.
+Pas d’UI de multi-sélection, pas 200 inférences.

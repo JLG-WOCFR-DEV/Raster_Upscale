@@ -58,7 +58,7 @@ version qu'il accepte. Les schémas publics sont :
 - `schemas/user-batch-v1.schema.json` (historique) ;
 - `schemas/user-batch-v2.schema.json` (historique) ;
 - `schemas/user-batch-v4.schema.json` (historique) ;
-- `schemas/user-batch-v5.schema.json` (historique), `schemas/user-batch-v6.schema.json` (courant) ;
+- `schemas/user-batch-v5.schema.json` (historique), `schemas/user-batch-v6.schema.json` (historique), `schemas/user-batch-v7.schema.json` (courant) ;
 - `schemas/upscale-recipe-v1.schema.json`.
 
 Ils sont régénérés avec `scripts/export_json_schemas.py` et contrôlés par

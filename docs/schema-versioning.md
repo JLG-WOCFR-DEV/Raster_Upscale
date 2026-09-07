@@ -9,7 +9,7 @@ Les preuves canoniques ont chacune leur propre contrat :
 | `evidence-manifest.json` | `document_type: evidence-bundle` | `schemas/evidence-bundle-v3.schema.json` |
 | manifeste modèle | — | `schemas/model-manifest-v2.schema.json` |
 | `job.json` | `document_type: job-journal` | `schemas/job-journal-v1.schema.json` |
-| `batch.json` | `document_type: user-batch` | `schemas/user-batch-v6.schema.json` |
+| `batch.json` | `document_type: user-batch` | `schemas/user-batch-v7.schema.json` |
 | identité source | `document_type: source-identity` | `schemas/source-identity-v1.schema.json` |
 | reçu matériel | `document_type: hardware-receipt` | `schemas/hardware-receipt-v1.schema.json` |
 | mesure performance | `document_type: performance-measurement` | `schemas/performance-measurement-v1.schema.json` |
@@ -109,6 +109,16 @@ La migration des runs v6 → v7 ajoute `pixel_precision` (chemin, couches et
 `identity_sha256`). Une preuve v6 est lue comme un parcours 8 bits de production ; elle ne
 devient jamais native16. Le schéma `run-record-v6.schema.json` reste figé. Les sessions de
 benchmark restent en v6.
+
+La migration des batches v6 → v7 ajoute `items[].execution` (`inherit` ou
+`override`, avec `identity_sha256`) et `executed_identity_sha256` pour les
+succès. Une preuve v6 est lue comme un héritage des défauts du lot ; elle
+ne fabrique pas d’override. Le schéma `user-batch-v6.schema.json` reste
+figé et 8 bits. Un override d’item n’entre pas dans le `plan_hash`
+d’enveloppe : seule l’identité de cet item change. L’intention et le
+domaine restent sur la recette du lot dans cette tranche ; un `model_id`
+d’item distinct du lot est enregistrable mais n’ouvre pas une seconde
+session.
 
 Les livraisons 8 bits restent `delivery-set-*-v1`. Le schéma v2 admet PNG/TIFF 16 bits
 lossless depuis un master native16 ; JPEG/WebP 16 bits et les conversions silencieuses

@@ -8,6 +8,7 @@ from pydantic import BaseModel
 
 from raster_upscale.audition.schema import AuditionResult, AuditionRoiPlan
 from raster_upscale.backends.schema import BackendCatalog, BackendProbeReport
+from raster_upscale.batch.schema import BatchRecord
 from raster_upscale.benchmark.import_session import (
     CommercialChallengeDocument,
     CommercialImportReceipt,
@@ -98,6 +99,7 @@ def exported_json_schemas() -> dict[str, dict[str, Any]]:
         "mac-transfer-verification-v1.schema.json": MacTransferVerificationRecord,
         # user-batch-v6 stays frozen: DeliverySpec is shared with native16 deliveries, but
         # batch execution remains 8-bit. Do not regenerate this file from BatchRecord.
+        "user-batch-v7.schema.json": BatchRecord,
         "delivery-set-request-v2.schema.json": DeliverySetRequest,
         "delivery-set-plan-v2.schema.json": DeliveryPlan,
         "delivery-set-v2.schema.json": DeliverySetRecord,

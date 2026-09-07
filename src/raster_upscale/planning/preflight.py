@@ -419,7 +419,7 @@ def build_batch_plan(
         },
         "protocol_versions": {
             **_protocol_versions(manifest),
-            "batch_record": 6,
+            "batch_record": 7,
             "upscale_recipe": 1,
         },
     }

@@ -9,7 +9,7 @@ réinterpréter les preuves historiques Windows/RTX ni fermer les gates scientif
 **Reprise actualisée le 6 septembre 2026 pour Cursor / Grok 4.6 :** commencer par
 [le handoff](../HANDOFF_GROK.md), puis [la séquence R0–R7](#7-reprise-active--cursor--grok-46).
 AE0–AE4 sont acquis ; AE9.4.3, AE9.4.4 (R1) et AE9.4.5 (R2) sont dans ce worktree.
-La prochaine tâche est R5 (contrat par image), pas un moteur neural HP.
+La prochaine tâche est l’UI/CLI d’override R5 après le schéma v7, pas un moteur neural HP.
 Les paragraphes datés ci-dessous sont un historique : leur liste de restes à faire décrit
 la date du paragraphe, pas nécessairement l'état actuel. Ne pas refaire un lot livré depuis.
 
@@ -472,7 +472,7 @@ commerciale et les recommandations restent bloquées par leurs vraies preuves ma
 
 ### Ordre recommandé et limite du prochain lot
 
-**Prochaine tâche : figer le contrat par image R5 (schéma batch v7), pas l’UI.**
+**Prochaine tâche : UI / CLI d’override par image après le schéma v7, pas 200 inférences.**
 R0–R4 (inventaire + mesures bornées) sont documentés. Le pont
 TIFF16 `run_upscale_blocking` est dans `9213335` ; un clic dans l’`.app`
 empaquetée n’est toujours pas une preuve UI. Ne pas enchaîner
@@ -607,7 +607,10 @@ de lancer plusieurs agents, téléchargements ou inférences simultanées.
   réel pour le coût moteur ; ne pas confondre les deux preuves ni lancer 200 inférences lourdes
   sans budget. L'Advisor peut enrichir plus tard les réglages manuels déjà corrects.
   **Cartographie le 7 septembre 2026 :** [r5-per-image-contract.md](r5-per-image-contract.md).
-  File globale déjà là ; v6 figé ; v7 et UI non commencés.
+  File globale déjà là ; v6 figé ; schéma v7 cœur/CLI (héritage vs override
+  hashé) ; UI de multi-sélection non commencée. Une session modèle unique
+  tant que les `model_id` d’item coincident ; override moteur mixte
+  enregistrable mais pas exécuté.
 - **R6 / AE11 :** versions cohérentes dans les futurs artefacts, dépendances isolées, installation
   depuis archive propre, compte neuf, dialogue natif, VoiceOver/clavier/reduced motion,
   arrêt/reprise et désinstallation documentés. Séparer gates locaux ad hoc des opérations

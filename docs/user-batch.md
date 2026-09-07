@@ -21,22 +21,26 @@ l'extension ; JPEG et WebP acceptent `--quality` (95 par défaut). Le suffixe de
 
 ## Exécution bornée
 
-Une seule `ModelSession` est chargée pour le batch. Le pipeline est volontairement borné à
+Une seule `ModelSession` est chargée pour le batch tant que tous les items ont le même
+`model_id` que le lot. Un override d'item vers un autre moteur est enregistrable dans
+`batch.json` v7 mais n'est pas exécuté dans cette tranche. Le pipeline est volontairement borné à
 une image : décodage, inférence puis encodage s'enchaînent, avec une seule lane d'inférence.
 Cette backpressure limite la mémoire et évite une concurrence GPU implicite. Chaque image
 produit un run autonome sous `<batch>/runs/` ; son livrable dérivé est publié atomiquement
 sous `--output-dir`. La politique de conflit porte uniquement sur ce livrable et ne modifie
 jamais le PNG canonique.
 
-`batch.json` version 6 conserve le plan, le dtype demandé et réel, l'identité runtime, le
+`batch.json` version 7 conserve le plan, le dtype demandé et réel, l'identité runtime, le
 statut et l'historique de chaque item, ainsi que les chemins et SHA-256 du PNG canonique et du
-livrable. Format, qualité, profondeur, mode, profil ICC, politique EXIF, paramètres d'encodeur
+livrable. Chaque item porte une exécution `inherit` ou `override` hashée ; l'enveloppe
+`plan_hash` ne reprend pas ces overrides. Format, qualité, profondeur, mode, profil ICC, politique EXIF, paramètres d'encodeur
 et transformations sont enregistrés. La demande géométrique et sa résolution par image sont
 figées séparément. Le bloc `gain_map` enregistre les marqueurs JPEG observés et la politique
 `strip`. `job.json` conserve les transitions du job. Les schémas publics sont
 `schemas/user-batch-v1.schema.json` et `schemas/user-batch-v2.schema.json` (historiques), puis
 `schemas/user-batch-v3.schema.json` et `schemas/user-batch-v4.schema.json` (historiques), puis
-`schemas/user-batch-v5.schema.json` (historique) et `schemas/user-batch-v6.schema.json` (courant).
+`schemas/user-batch-v5.schema.json` et `schemas/user-batch-v6.schema.json` (historiques) et
+`schemas/user-batch-v7.schema.json` (courant). `user-batch-v6.schema.json` reste figé et 8 bits.
 
 ## Nommage par jetons
 
@@ -56,7 +60,7 @@ La politique de conflit existante s’applique aux fichiers déjà présents ; l
 
 Le desktop exige une prévisualisation confirmée pour tout nommage personnalisé, même à ×2/×4.
 Changer la règle ou occuper sa destination invalide le plan et exige une nouvelle vérification.
-Le `batch.json` v6 enregistre `name_template` ; les résultats v1–v5 restent lisibles en mémoire
+Le `batch.json` v7 enregistre `name_template` et l’exécution par item ; les résultats v1–v6 restent lisibles en mémoire
 sans réécrire leurs preuves. Les empreintes des anciens plans ne sont pas réinterprétées :
 une exécution refusée après mise à jour doit être préparée à nouveau, pas forcée.
 

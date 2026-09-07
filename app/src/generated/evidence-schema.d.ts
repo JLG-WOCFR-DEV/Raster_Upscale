@@ -903,14 +903,14 @@ export interface Material {
 [k: string]: unknown
 }
 
-// Generated from user-batch-v6.schema.json. Do not edit.
+// Generated from user-batch-v7.schema.json. Do not edit.
 export type ActualDtype = (string | null)
 export type BatchId = string
 export type CompletedAt = (string | null)
 export type ConflictPolicy = ("fail" | "skip" | "rename" | "overwrite")
 export type CreatedAt = string
 export type AlphaPolicy = ("preserve" | "reject")
-export type BitDepth = 8
+export type BitDepth = (8 | 16)
 export type ColorTransform = "none"
 export type ExifPolicy = ("strip" | "legacy-unverified")
 export type Extension = (".png" | ".jpg" | ".webp" | ".tif")
@@ -951,7 +951,7 @@ export type CanonicalOutputSha256 = (string | null)
 export type DeliveredOutput = (string | null)
 export type DeliveredOutputSha256 = (string | null)
 export type AlphaPolicy1 = ("preserve" | "reject")
-export type BitDepth1 = (8 | null)
+export type BitDepth1 = ((8 | 16) | null)
 export type ColorTransform1 = "none"
 export type ExifPolicy1 = ("strip" | "legacy-unverified")
 export type ExifPresent = (boolean | null)
@@ -993,6 +993,10 @@ export type Transformations = {
 export type VerificationStatus = ("verified" | "legacy-partial" | "legacy-unverified")
 export type Width1 = number
 export type Error2 = (string | null)
+export type ExecutedIdentitySha256 = (string | null)
+export type IdentitySha256 = string
+export type ModelId = string
+export type BatchItemExecutionSource = ("inherit" | "override")
 export type ConflictAction = ("use" | "skip" | "rename" | "overwrite")
 export type Destination = string
 export type ActualMegapixels = number
@@ -1030,7 +1034,7 @@ export type RunDirectory1 = (string | null)
 export type RunId1 = (string | null)
 export type BatchItemStatus = ("pending" | "running" | "succeeded" | "failed" | "skipped")
 export type Items = BatchItemRecord[]
-export type ModelId = string
+export type ModelId1 = string
 export type NameSuffix = string
 export type NameTemplate = (string | null)
 export type OutputDirectory = string
@@ -1038,7 +1042,7 @@ export type OutputRoot = string
 export type PlanHash = string
 export type PreserveTree = boolean
 export type Scale1 = (number | null)
-export type SchemaVersion = 6
+export type SchemaVersion = 7
 export type Seed = (number | null)
 
 export interface BatchRecord {
@@ -1054,13 +1058,13 @@ dtype: Dtype
 error?: Error
 geometry_request: BatchGeometryRequest
 items: Items
-model_id: ModelId
+model_id: ModelId1
 model_session?: ModelSession
 name_suffix?: NameSuffix
 name_template?: NameTemplate
 output_directory: OutputDirectory
 output_root: OutputRoot
-parameters?: Parameters
+parameters?: Parameters1
 pipeline?: Pipeline
 plan_hash: PlanHash
 preserve_tree?: PreserveTree
@@ -1110,6 +1114,8 @@ delivered_output?: DeliveredOutput
 delivered_output_sha256?: DeliveredOutputSha256
 delivery?: (DeliveryArtifact | null)
 error?: Error2
+executed_identity_sha256?: ExecutedIdentitySha256
+execution: BatchItemExecution
 input: BatchInputRecord
 run_directory?: RunDirectory1
 run_id?: RunId1
@@ -1172,6 +1178,17 @@ markers?: Markers
 policy?: Policy
 present: Present
 }
+export interface BatchItemExecution {
+delivery_spec: DeliverySpec
+geometry_request: BatchGeometryRequest
+identity_sha256: IdentitySha256
+model_id: ModelId
+parameters?: Parameters
+source: BatchItemExecutionSource
+}
+export interface Parameters {
+[k: string]: unknown
+}
 export interface BatchInputRecord {
 conflict_action: ConflictAction
 destination: Destination
@@ -1217,7 +1234,7 @@ export interface Requested {
 export interface ModelSession {
 [k: string]: unknown
 }
-export interface Parameters {
+export interface Parameters1 {
 [k: string]: unknown
 }
 export interface Pipeline {

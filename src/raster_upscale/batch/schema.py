@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+import json
 from copy import deepcopy
 from datetime import datetime
 from enum import StrEnum
@@ -269,9 +271,140 @@ class BatchItemAttempt(StrictModel):
         return value.replace("\\", "/") if isinstance(value, str) else value
 
 
+class BatchItemExecutionSource(StrEnum):
+    INHERIT = "inherit"
+    OVERRIDE = "override"
+
+
+def item_execution_material(
+    *,
+    model_id: str,
+    parameters: dict[str, Any],
+    geometry_request: BatchGeometryRequest | dict[str, Any],
+    delivery_spec: DeliverySpec | dict[str, Any],
+) -> dict[str, Any]:
+    geometry = (
+        geometry_request.model_dump(mode="json")
+        if isinstance(geometry_request, BatchGeometryRequest)
+        else geometry_request
+    )
+    delivery = (
+        delivery_spec.model_dump(mode="json")
+        if isinstance(delivery_spec, DeliverySpec)
+        else delivery_spec
+    )
+    return {
+        "model_id": model_id,
+        "parameters": parameters,
+        "geometry_request": geometry,
+        "delivery_spec": delivery,
+    }
+
+
+def item_execution_sha256(material: dict[str, Any]) -> str:
+    encoded = json.dumps(
+        material,
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+        allow_nan=False,
+    ).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
+class BatchItemExecution(StrictModel):
+    source: BatchItemExecutionSource
+    model_id: str
+    parameters: dict[str, Any] = Field(default_factory=dict)
+    geometry_request: BatchGeometryRequest
+    delivery_spec: DeliverySpec
+    identity_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+    @model_validator(mode="after")
+    def validate_identity_hash(self) -> BatchItemExecution:
+        expected = item_execution_sha256(
+            item_execution_material(
+                model_id=self.model_id,
+                parameters=self.parameters,
+                geometry_request=self.geometry_request,
+                delivery_spec=self.delivery_spec,
+            )
+        )
+        if self.identity_sha256 != expected:
+            raise ValueError(
+                "item execution identity_sha256 does not match its canonical material"
+            )
+        return self
+
+
+def build_item_execution(
+    *,
+    source: BatchItemExecutionSource,
+    model_id: str,
+    parameters: dict[str, Any],
+    geometry_request: BatchGeometryRequest,
+    delivery_spec: DeliverySpec,
+) -> BatchItemExecution:
+    material = item_execution_material(
+        model_id=model_id,
+        parameters=parameters,
+        geometry_request=geometry_request,
+        delivery_spec=delivery_spec,
+    )
+    return BatchItemExecution(
+        source=source,
+        model_id=model_id,
+        parameters=dict(parameters),
+        geometry_request=geometry_request.model_copy(deep=True),
+        delivery_spec=delivery_spec.model_copy(deep=True),
+        identity_sha256=item_execution_sha256(material),
+    )
+
+
+def inherited_execution_payload(batch: dict[str, Any]) -> dict[str, Any]:
+    material = item_execution_material(
+        model_id=str(batch["model_id"]),
+        parameters=dict(batch.get("parameters") or {}),
+        geometry_request=batch["geometry_request"],
+        delivery_spec=batch["delivery_spec"],
+    )
+    return {
+        "source": BatchItemExecutionSource.INHERIT.value,
+        **material,
+        "identity_sha256": item_execution_sha256(material),
+    }
+
+
+def _attach_inherited_executions(payload: dict[str, Any]) -> None:
+    inherited = inherited_execution_payload(payload)
+    for item in payload.get("items", []):
+        if not isinstance(item, dict):
+            continue
+        existing = item.get("execution")
+        keep_override = (
+            isinstance(existing, dict)
+            and existing.get("source") == BatchItemExecutionSource.OVERRIDE.value
+        )
+        if not keep_override:
+            item["execution"] = deepcopy(inherited)
+        execution = item["execution"]
+        if (
+            item.get("status") == "succeeded"
+            and item.get("executed_identity_sha256") is None
+            and isinstance(execution, dict)
+            and isinstance(execution.get("identity_sha256"), str)
+        ):
+            item["executed_identity_sha256"] = execution["identity_sha256"]
+
+
 class BatchItemRecord(StrictModel):
     input: BatchInputRecord
+    execution: BatchItemExecution
     status: BatchItemStatus = BatchItemStatus.PENDING
+    executed_identity_sha256: str | None = Field(
+        default=None,
+        pattern=r"^[0-9a-f]{64}$",
+    )
     run_id: str | None = None
     run_directory: str | None = None
     canonical_output: str | None = None
@@ -307,6 +440,8 @@ class BatchItemRecord(StrictModel):
             )
             if any(value is None for value in required):
                 raise ValueError("a succeeded batch item requires run and output evidence")
+            if self.executed_identity_sha256 is None:
+                raise ValueError("a succeeded batch item requires executed_identity_sha256")
             if self.error is not None:
                 raise ValueError("a succeeded batch item cannot contain an error")
             assert self.delivery is not None
@@ -321,7 +456,7 @@ class BatchItemRecord(StrictModel):
 
 
 class BatchRecord(StrictModel):
-    schema_version: Literal[6] = 6
+    schema_version: Literal[7] = 7
     document_type: Literal["user-batch"] = "user-batch"
     batch_id: str = Field(pattern=r"^[a-z0-9][a-z0-9_-]*$")
     created_at: datetime
@@ -362,11 +497,11 @@ class BatchRecord(StrictModel):
         version = value.get("schema_version", 6)
         if isinstance(version, bool) or not isinstance(version, int):
             raise ValueError("user-batch schema_version must be an integer")
-        if version > 6:
-            raise ValueError(f"user-batch schema version {version} is newer than supported 6")
+        if version > 7:
+            raise ValueError(f"user-batch schema version {version} is newer than supported 7")
         if version < 1:
             raise ValueError(f"unsupported user-batch schema_version {version}")
-        if version == 6:
+        if version == 7:
             return value
         migrated = deepcopy(value)
         if version == 5:
@@ -374,7 +509,7 @@ class BatchRecord(StrictModel):
                 raise ValueError("filename templates require user-batch schema version 6")
             migrated["schema_version"] = 6
             migrated.setdefault("name_template", None)
-            return migrated
+            version = 6
         if version == 1:
             migrated["schema_version"] = 2
             migrated["delivery_spec"] = {
@@ -515,6 +650,9 @@ class BatchRecord(StrictModel):
                 if artifact.get("verification_status") == "verified":
                     artifact["verification_status"] = "legacy-partial"
             migrated["schema_version"] = 6
+            version = 6
+        _attach_inherited_executions(migrated)
+        migrated["schema_version"] = 7
         return migrated
 
     @model_validator(mode="after")
@@ -527,6 +665,8 @@ class BatchRecord(StrictModel):
                 or self.delivery_spec.format
                 not in {DeliveryFormat.PNG, DeliveryFormat.TIFF}
                 or source_depth != 16
+                or self.items[0].execution.model_id != "lanczos"
+                or self.items[0].execution.delivery_spec.bit_depth != 16
             ):
                 raise ValueError(
                     "native16 user-batch admits one Lanczos PNG/TIFF item from a 16-bit source"
@@ -543,17 +683,58 @@ class BatchRecord(StrictModel):
             raise ValueError("batch destinations must be unique")
         for item in self.items:
             geometry = item.input.geometry
+            request = item.execution.geometry_request
+            resolved = resolve_batch_geometry(
+                request,
+                source_width=item.input.source_width,
+                source_height=item.input.source_height,
+            )
             if (
                 geometry.source_width != item.input.source_width
                 or geometry.source_height != item.input.source_height
                 or geometry.target_width != item.input.target_width
                 or geometry.target_height != item.input.target_height
-                or geometry.mode is not self.geometry_request.mode
+                or geometry.mode is not request.mode
+                or resolved.target_width != item.input.target_width
+                or resolved.target_height != item.input.target_height
             ):
                 raise ValueError("batch item geometry disagrees with its input or request")
+            matches_defaults = (
+                item.execution.model_id == self.model_id
+                and item.execution.parameters == self.parameters
+                and item.execution.geometry_request == self.geometry_request
+                and item.execution.delivery_spec == self.delivery_spec
+            )
+            if (
+                item.execution.source is BatchItemExecutionSource.INHERIT
+                and not matches_defaults
+            ):
+                raise ValueError("inherited item execution must match batch defaults")
+            if (
+                item.execution.source is BatchItemExecutionSource.OVERRIDE
+                and matches_defaults
+            ):
+                raise ValueError("overridden item execution must differ from batch defaults")
+            if item.execution.delivery_spec.bit_depth != self.delivery_spec.bit_depth:
+                raise ValueError(
+                    "item delivery bit depth cannot override the batch native16/8-bit contract"
+                )
         if self.geometry_request.mode is GeometryMode.SCALE:
             if self.scale != self.geometry_request.scale:
                 raise ValueError("legacy scale alias disagrees with geometry request")
         elif self.scale is not None:
             raise ValueError("non-scale geometry cannot populate the legacy scale alias")
         return self
+
+
+def sync_inherited_executions(record: BatchRecord) -> None:
+    inherited = build_item_execution(
+        source=BatchItemExecutionSource.INHERIT,
+        model_id=record.model_id,
+        parameters=record.parameters,
+        geometry_request=record.geometry_request,
+        delivery_spec=record.delivery_spec,
+    )
+    for item in record.items:
+        if item.execution.source is BatchItemExecutionSource.INHERIT:
+            item.execution = inherited.model_copy(deep=True)

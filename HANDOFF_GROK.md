@@ -20,8 +20,10 @@ empaquetée n’est pas encore une preuve UI. R4 est mesuré :
 pour un slot conservateur en plus de Lanczos ; **preuves insuffisantes**
 pour un ranking perçu. Pas de p95 ni de Topaz. Le p50 warm SeedVR2 n’a
 pas été obtenu. R5 est cartographié
-([docs/r5-per-image-contract.md](docs/r5-per-image-contract.md)) : schéma
-par image avant l’UI. Ne pas enchaîner R6–R7 comme déjà joués.
+([docs/r5-per-image-contract.md](docs/r5-per-image-contract.md)) et le
+schéma batch v7 est en place (héritage vs override hashé). L’UI de
+multi-sélection et les 200 inférences ne font pas partie de cette
+tranche. Ne pas enchaîner R6–R7 comme déjà joués.
 
 Lire dans cet ordre :
 
@@ -42,7 +44,9 @@ historique est verte. Un clic TIFF16 dans l’`.app` empaquetée n’est pas
 prouvé. R4 qualité n=1 et timings Lanczos/RealPLKSR sont documentés ;
 le p50 SeedVR2 warm n’est pas publié (scratch worker hors `run_directory`,
 corrigé ensuite). R5 : contrat par image avant UI
-([docs/r5-per-image-contract.md](docs/r5-per-image-contract.md)).
+([docs/r5-per-image-contract.md](docs/r5-per-image-contract.md)) ; schéma
+`user-batch` v7 (héritage vs override). L’UI de cases à cocher n’est pas
+commencée.
 
 ## 2. État exact à la remise
 
@@ -50,8 +54,8 @@ corrigé ensuite). R5 : contrat par image avant UI
 | --- | --- |
 | Dossier local | `/Volumes/Dev/Code/ChatGPT-Upscale_Lab` |
 | Branche | `codex/macos-local-workflow` |
-| Dernier commit local | `git log -1` — scratch measure + contrat R5 |
-| Travail non committé | schéma batch v7 s’il a commencé |
+| Dernier commit local | `git log -1` — schéma batch v7 si commité |
+| Travail non committé | suite R5 (CLI d’override / UI) |
 | Publication | branche `codex/macos-local-workflow` |
 | Versions | cœur `0.5.0`, app/Tauri `0.1.0` ; divergence connue, pas à masquer |
 | Plateforme qualifiée ici | Mac arm64 de développement ; signature ad hoc, pas notarisation |

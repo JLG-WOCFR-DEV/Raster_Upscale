@@ -349,6 +349,7 @@ def test_frozen_user_batch_v6_schema_stays_eight_bit() -> None:
     spec = schema["$defs"]["DeliverySpec"]["properties"]["bit_depth"]
     assert spec["const"] == 8
     assert "user-batch-v6.schema.json" not in exported_json_schemas()
+    assert "user-batch-v7.schema.json" in exported_json_schemas()
 
 
 def test_future_user_batch_version_fails_closed() -> None:

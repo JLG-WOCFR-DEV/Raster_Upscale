@@ -10,20 +10,22 @@ import { scanEvidenceRoot } from "../src/evidence/scanner";
 import type { DirectoryEntryLike, EvidenceFileSystem } from "../src/evidence/types";
 
 describe("evidence contracts", () => {
-  it.each([5, 6])("reads batch schema v%i in the library", (version) => {
+  it.each([5, 6, 7])("reads batch schema v%i in the library", (version) => {
     const summary = summarizeEvidenceRecord("batch.json", "batch/batch.json", {
       schema_version: version,
       batch_id: "named-delivery",
-      name_template: version === 6 ? "{name}-{width}x{height}" : null,
+      name_template: version >= 6 ? "{name}-{width}x{height}" : null,
       items: [],
     });
     expect(summary).toMatchObject({ id: "named-delivery", kind: "batch", schemaVersion: version });
+  });
+  it("refuses batch schema v8 in the library", () => {
     expect(() =>
       summarizeEvidenceRecord("batch.json", "batch/batch.json", {
-        schema_version: 7,
+        schema_version: 8,
         batch_id: "future",
       }),
-    ).toThrow(/version future 7 refusée/u);
+    ).toThrow(/version future 8 refusée/u);
   });
   it.each([6, 7])("reads run schema v%i in the library", (version) => {
     const summary = summarizeEvidenceRecord("run.json", "runs/run.json", {

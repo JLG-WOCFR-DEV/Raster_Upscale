@@ -19,7 +19,7 @@ export const RECORD_CONTRACTS: Readonly<Record<string, RecordContract>> = {
     idFields: ["session_id"],
   },
   "run.json": { kind: "run", maximumVersion: 7, idFields: ["run_id"] },
-  "batch.json": { kind: "batch", maximumVersion: 6, idFields: ["batch_id"] },
+  "batch.json": { kind: "batch", maximumVersion: 7, idFields: ["batch_id"] },
   "job.json": { kind: "job", maximumVersion: 1, idFields: ["job_id"] },
   "delivery-set.json": { kind: "delivery", maximumVersion: 2, idFields: ["set_id"] },
   "workspace.json": {

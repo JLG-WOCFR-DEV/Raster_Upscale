@@ -14,10 +14,13 @@ from raster_upscale.batch.geometry import BatchGeometryRequest, GeometryMode
 from raster_upscale.batch.schema import (
     BatchInputRecord,
     BatchItemAttempt,
+    BatchItemExecutionSource,
     BatchItemRecord,
     BatchItemStatus,
     BatchRecord,
     DeliverySpec,
+    build_item_execution,
+    sync_inherited_executions,
 )
 from raster_upscale.image.io import inspect_image, sha256_file
 from raster_upscale.jobs.cancellation import (
@@ -91,27 +94,40 @@ class BatchRunner:
             batch_id = _make_batch_id()
             batch_directory = output_root / batch_id
             batch_directory.mkdir(parents=True, exist_ok=False)
+            model_id = str(intent["model_id"])
+            geometry_request = BatchGeometryRequest.model_validate(intent["geometry_request"])
+            delivery_spec = DeliverySpec.model_validate(intent["delivery"])
+            parameters = dict(intent.get("parameters") or {})
             record = BatchRecord(
                 batch_id=batch_id,
                 created_at=datetime.now(UTC),
                 plan_hash=plan.plan_hash,
-                model_id=str(intent["model_id"]),
+                model_id=model_id,
                 device=str(intent["device"]),
                 dtype=str(intent["dtype"]),
                 seed=intent.get("seed"),
                 scale=(float(intent["scale"]) if intent.get("scale") is not None else None),
-                geometry_request=BatchGeometryRequest.model_validate(intent["geometry_request"]),
-                parameters=dict(intent.get("parameters") or {}),
+                geometry_request=geometry_request,
+                parameters=parameters,
                 output_root=str(output_root),
                 output_directory=str(output_directory),
                 preserve_tree=bool(intent.get("preserve_tree")),
                 name_suffix=str(intent.get("name_suffix") or ""),
                 name_template=intent.get("name_template"),
                 conflict_policy=cast(ConflictPolicyValue, str(intent["conflict_policy"])),
-                delivery_spec=DeliverySpec.model_validate(intent["delivery"]),
+                delivery_spec=delivery_spec,
                 pipeline=dict(intent["pipeline"]),
                 items=[
-                    BatchItemRecord(input=BatchInputRecord.model_validate(item))
+                    BatchItemRecord(
+                        input=BatchInputRecord.model_validate(item),
+                        execution=build_item_execution(
+                            source=BatchItemExecutionSource.INHERIT,
+                            model_id=model_id,
+                            parameters=parameters,
+                            geometry_request=geometry_request,
+                            delivery_spec=delivery_spec,
+                        ),
+                    )
                     for item in intent["inputs"]
                 ],
             )
@@ -130,7 +146,6 @@ class BatchRunner:
             record,
             batch_directory=batch_directory,
             delivery_root=output_directory,
-            delivery_spec=record.delivery_spec,
             rerun_failed=rerun_failed or retry > 0,
             rerun_items=rerun_items,
         )
@@ -223,6 +238,7 @@ class BatchRunner:
                         cancellation=cancellation,
                     )
                     record.parameters = model_session.parameters
+                    sync_inherited_executions(record)
                     record.actual_dtype = model_session.actual_dtype
                     record.model_session.update(
                         {
@@ -253,6 +269,15 @@ class BatchRunner:
                 _check_cancellation(cancellation)
                 pause_request = _requested_pause(pause)
 
+            mixed_models = {item.execution.model_id for item in inference_items} - {
+                record.model_id
+            }
+            if mixed_models:
+                raise ValueError(
+                    "per-item model overrides that differ from the batch model "
+                    "are not admitted in this slice"
+                )
+
             for item in inference_items:
                 if pause_request is not None:
                     break
@@ -269,22 +294,22 @@ class BatchRunner:
                 run_record: RunRecord | None = None
                 try:
                     run_record, run_directory = self.orchestrator.run(
-                        model_id=record.model_id,
+                        model_id=item.execution.model_id,
                         source_path=Path(item.input.source_path),
                         output_root=batch_directory / "runs",
                         scale=(
-                            record.geometry_request.scale
-                            if record.geometry_request.mode is GeometryMode.SCALE
+                            item.execution.geometry_request.scale
+                            if item.execution.geometry_request.mode is GeometryMode.SCALE
                             else None
                         ),
                         target_width=(
                             None
-                            if record.geometry_request.mode is GeometryMode.SCALE
+                            if item.execution.geometry_request.mode is GeometryMode.SCALE
                             else item.input.target_width
                         ),
                         target_height=(
                             None
-                            if record.geometry_request.mode is GeometryMode.SCALE
+                            if item.execution.geometry_request.mode is GeometryMode.SCALE
                             else item.input.target_height
                         ),
                         device=record.device,
@@ -293,7 +318,7 @@ class BatchRunner:
                         parameters=(
                             model_session.parameters
                             if model_session is not None
-                            else record.parameters
+                            else item.execution.parameters
                         ),
                         model_path=(
                             model_session.model_path if model_session is not None else None
@@ -302,6 +327,7 @@ class BatchRunner:
                             "batch_id": record.batch_id,
                             "batch_item_id": item.input.item_id,
                             "batch_plan_hash": record.plan_hash,
+                            "batch_item_execution_sha256": item.execution.identity_sha256,
                             "batch_job_fingerprint": job_fingerprint.value,
                             "recipe_id": recipe.recipe_id,
                             "recipe_hash": recipe.recipe_hash,
@@ -338,15 +364,16 @@ class BatchRunner:
                     delivery = encode_delivery_atomic(
                         canonical,
                         destination,
-                        record.delivery_spec,
+                        item.execution.delivery_spec,
                         resolution_ppi=(
-                            record.geometry_request.ppi
-                            if record.geometry_request.mode is GeometryMode.PHYSICAL
+                            item.execution.geometry_request.ppi
+                            if item.execution.geometry_request.mode is GeometryMode.PHYSICAL
                             else None
                         ),
                         source_gain_map=item.input.source_gain_map,
                     )
                     item.status = BatchItemStatus.SUCCEEDED
+                    item.executed_identity_sha256 = item.execution.identity_sha256
                     item.delivered_output = str(destination)
                     item.delivered_output_sha256 = delivery.sha256
                     item.delivery = delivery
@@ -507,7 +534,6 @@ def _prepare_items_for_attempt(
     *,
     batch_directory: Path,
     delivery_root: Path,
-    delivery_spec: DeliverySpec,
     rerun_failed: bool,
     rerun_items: set[str] | None,
 ) -> list[BatchItemRecord]:
@@ -526,7 +552,9 @@ def _prepare_items_for_attempt(
     pending: list[BatchItemRecord] = []
     for item in record.items:
         if item.status is BatchItemStatus.SUCCEEDED:
-            invalid = _invalid_success(item, batch_directory)
+            invalid = _stale_execution_identity(item) or _invalid_success(
+                item, batch_directory
+            )
             if invalid is None:
                 continue
             _append_attempt(item, status="invalidated", error=invalid)
@@ -544,7 +572,6 @@ def _prepare_items_for_attempt(
                     item,
                     batch_directory=batch_directory,
                     delivery_root=delivery_root,
-                    delivery_spec=delivery_spec,
                 ):
                     continue
                 _append_attempt(
@@ -555,6 +582,15 @@ def _prepare_items_for_attempt(
                 _reset_item(item)
             pending.append(item)
     return pending
+
+
+def _stale_execution_identity(item: BatchItemRecord) -> str | None:
+    if (
+        item.executed_identity_sha256 is not None
+        and item.executed_identity_sha256 != item.execution.identity_sha256
+    ):
+        return "item execution identity changed"
+    return None
 
 
 def _item_progress(
@@ -576,7 +612,6 @@ def _recover_running_delivery(
     *,
     batch_directory: Path,
     delivery_root: Path,
-    delivery_spec: DeliverySpec,
 ) -> bool:
     """Finish the durable publish window without repeating inference after a hard crash."""
     if (
@@ -610,10 +645,10 @@ def _recover_running_delivery(
         delivery = recover_matching_delivery(
             canonical,
             destination,
-            delivery_spec,
+            item.execution.delivery_spec,
             resolution_ppi=(
-                item.input.geometry.requested.get("ppi")
-                if item.input.geometry.mode is GeometryMode.PHYSICAL
+                item.execution.geometry_request.ppi
+                if item.execution.geometry_request.mode is GeometryMode.PHYSICAL
                 else None
             ),
             source_gain_map=item.input.source_gain_map,
@@ -629,15 +664,16 @@ def _recover_running_delivery(
         delivery = encode_delivery_atomic(
             canonical,
             destination,
-            delivery_spec,
+            item.execution.delivery_spec,
             resolution_ppi=(
-                item.input.geometry.requested.get("ppi")
-                if item.input.geometry.mode is GeometryMode.PHYSICAL
+                item.execution.geometry_request.ppi
+                if item.execution.geometry_request.mode is GeometryMode.PHYSICAL
                 else None
             ),
             source_gain_map=item.input.source_gain_map,
         )
     item.status = BatchItemStatus.SUCCEEDED
+    item.executed_identity_sha256 = item.execution.identity_sha256
     item.delivered_output = str(destination)
     item.delivered_output_sha256 = delivery.sha256
     item.delivery = delivery
@@ -753,6 +789,7 @@ def _append_attempt(
 
 def _reset_item(item: BatchItemRecord) -> None:
     item.status = BatchItemStatus.PENDING
+    item.executed_identity_sha256 = None
     item.run_id = None
     item.run_directory = None
     item.canonical_output = None
@@ -844,6 +881,7 @@ def _pause_batch(
 
 
 def _write_batch(directory: Path, record: BatchRecord) -> None:
+    sync_inherited_executions(record)
     write_json_atomic(directory / "batch.json", record.model_dump(mode="json"))
 
 

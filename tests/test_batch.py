@@ -599,7 +599,7 @@ def test_user_batch_v1_migrates_without_claiming_delivery_verification(
 
     migrated = BatchRecord.model_validate(legacy)
 
-    assert migrated.schema_version == 6
+    assert migrated.schema_version == 7
     assert migrated.geometry_request.mode.value == "scale"
     assert migrated.delivery_spec.metadata_policy == "copy-legacy"
     assert migrated.items[0].delivery is not None
@@ -658,7 +658,7 @@ def test_user_batch_v3_migrates_metadata_detail_without_fabricating_evidence(
 
     migrated = BatchRecord.model_validate(legacy)
 
-    assert migrated.schema_version == 6
+    assert migrated.schema_version == 7
     assert migrated.delivery_spec.gps_policy == "strip"
     assert migrated.items[0].input.source_gps_present is None
     assert migrated.items[0].input.source_gain_map is None
@@ -689,7 +689,7 @@ def test_user_batch_v4_migrates_gain_map_without_fabricating_evidence(
 
     migrated = BatchRecord.model_validate(legacy)
 
-    assert migrated.schema_version == 6
+    assert migrated.schema_version == 7
     assert migrated.delivery_spec.gain_map_policy == "strip"
     assert migrated.items[0].input.source_gain_map is None
     assert migrated.items[0].delivery is not None

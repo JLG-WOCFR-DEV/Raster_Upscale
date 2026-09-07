@@ -56,7 +56,7 @@ def test_template_controller_preview_execution_and_history(tmp_path: Path) -> No
     assert Image.open(output).size == (10, 8)
     record = BatchRecord.model_validate_json((Path(result["batch_directory"]) / "batch.json").read_text())
     assert record.name_template == naming[1]
-    assert record.schema_version == 6
+    assert record.schema_version == 7
     assert record.plan_hash == plan["plan_hash"]
     legacy = record.model_dump(mode="json")
     legacy.update(schema_version=5, name_template=None)
