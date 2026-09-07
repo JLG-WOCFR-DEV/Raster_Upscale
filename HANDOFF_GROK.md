@@ -19,7 +19,9 @@ empaquetée n’est pas encore une preuve UI. R4 est mesuré :
 [docs/r4-bakeoff-results.md](docs/r4-bakeoff-results.md). **Non retenu**
 pour un slot conservateur en plus de Lanczos ; **preuves insuffisantes**
 pour un ranking perçu. Pas de p95 ni de Topaz. Le p50 warm SeedVR2 n’a
-pas été obtenu. Ne pas enchaîner R5–R7 comme déjà joués.
+pas été obtenu. R5 est cartographié
+([docs/r5-per-image-contract.md](docs/r5-per-image-contract.md)) : schéma
+par image avant l’UI. Ne pas enchaîner R6–R7 comme déjà joués.
 
 Lire dans cet ordre :
 
@@ -38,7 +40,9 @@ Le bloc généré de STATUS vient de `docs/roadmap-state.yaml` : ne pas l'édite
 R0, R1, R2 et R3 (câblage + gate + pont TIFF16) sont faits. La suite E2E
 historique est verte. Un clic TIFF16 dans l’`.app` empaquetée n’est pas
 prouvé. R4 qualité n=1 et timings Lanczos/RealPLKSR sont documentés ;
-le p50 SeedVR2 warm n’est pas publié. Ne pas relancer 7B/PiSA.
+le p50 SeedVR2 warm n’est pas publié (scratch worker hors `run_directory`,
+corrigé ensuite). R5 : contrat par image avant UI
+([docs/r5-per-image-contract.md](docs/r5-per-image-contract.md)).
 
 ## 2. État exact à la remise
 
@@ -46,8 +50,8 @@ le p50 SeedVR2 warm n’est pas publié. Ne pas relancer 7B/PiSA.
 | --- | --- |
 | Dossier local | `/Volumes/Dev/Code/ChatGPT-Upscale_Lab` |
 | Branche | `codex/macos-local-workflow` |
-| Dernier commit local | `git log -1` — résultats R4 après `30e5861` |
-| Travail non committé | p50 SeedVR2 s’il arrive après ce commit ; pas les sessions qualité |
+| Dernier commit local | `git log -1` — scratch measure + contrat R5 |
+| Travail non committé | schéma batch v7 s’il a commencé |
 | Publication | branche `codex/macos-local-workflow` |
 | Versions | cœur `0.5.0`, app/Tauri `0.1.0` ; divergence connue, pas à masquer |
 | Plateforme qualifiée ici | Mac arm64 de développement ; signature ad hoc, pas notarisation |
@@ -204,9 +208,10 @@ ni pull aveugle, reset, ni contournement du refus de push.
 R3 (formulaire native16) est commité (`c18c01c`, E2E `7c2b105`, pont TIFF16
 `9213335`) et poussé. Un clic TIFF16 dans l’`.app` n’est pas une preuve UI.
 R4 est mesuré (`docs/r4-bakeoff-results.md`) : **non retenu** pour un
-slot conservateur. Ne pas relancer 7B, PiSA, Real-ESRGAN ni un moteur
-neural HP. La prochaine tâche utile est R5 seulement si le propriétaire
-la demande. Ne pas enchaîner R5–R7 tout seuls.
+slot conservateur. Le p50 SeedVR2 n’est pas publié. R5 commence par
+`docs/r5-per-image-contract.md` : schéma par image avant l’UI, v6 figé.
+Ne pas relancer 7B, PiSA, Real-ESRGAN ni 200 inférences neurales. Ne pas
+enchaîner R6–R7.
 Réutilise Native16Image / resize_native16 / codecs PNG-TIFF ; inclus
 precision_identity_sha256 dans les clés de cache. L'interface Tauri existe déjà :
 ne la reconstruis pas. Utilise Portly pour les tests/builds sur ce Mac. Aucun job

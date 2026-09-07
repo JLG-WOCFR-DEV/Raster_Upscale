@@ -84,11 +84,12 @@ Lanczos : session `20260906T183406Z_lanczos_32500b85`, qualification
 `20260906T183429Z_realplksr-nomos-webphoto-4x_fd81c310`, même profil.
 `bundle create` refuse ces sessions (schéma mesure ≠ `BenchmarkSessionRecord`).
 
-SeedVR2 : première tentative `20260906T183446Z_mflux-seedvr2-3b_324cb06a`
-coupée sans fichier `measurements/` (job Portly 45 min, processus absent,
-cas encore `pending`). Reprise lancée ensuite ; si elle n’est pas encore
-terminée, le p50 SeedVR2 reste non publié. Le wall-clock qualité 175 s sur
-le même cas n’est **pas** un p50 warm.
+SeedVR2 : session `20260906T183446Z_mflux-seedvr2-3b_324cb06a`. La première
+tentative a été coupée (job Portly 45 min). La reprise a échoué avec
+`External worker path escapes the run directory` : `benchmark measure`
+écrivait les PNG warmup/mesurés sous `scratch/<cas>/`, hors du
+`run_directory` worker (`outputs/<cas>/`). Le confinement est correct ;
+le scratch doit vivre **dans** ce dossier. Le p50 SeedVR2 reste non publié. Le wall-clock qualité 175 s n’est **pas** un p50 warm.
 
 ## Limites
 

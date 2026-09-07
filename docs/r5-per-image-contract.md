@@ -1,0 +1,57 @@
+# R5 / AE10 — Contrat par image, avant l’UI de multi-sélection
+
+Cartographie du **6 septembre 2026**, après R4
+([r4-bakeoff-results.md](r4-bakeoff-results.md)). Pas une file de 200
+inférences neurales. `user-batch-v6` reste **figé** et 8 bits.
+
+## Ce qui existe déjà
+
+La file macOS (`BatchQueueScreen`) et `batch run` traitent N images avec
+**une** recette globale : modèle, intention, domaine, échelle ×2/×4,
+format. L’ordre se réordonne (`moveBatchImage`). Pause, reprise,
+annulation et journal d’item existent. La géométrie **résolue** est déjà
+par image (`BatchInputRecord.target_width/height`, `geometry`) à partir
+d’une **demande** globale (`BatchRecord.geometry_request`).
+
+`BatchItemRecord` n’a pas de recette propre. Un override manuel n’a donc
+nulle part où vivre sans dériver du `model_id` / `parameters` du batch.
+
+La Bibliothèque et le pont Tauri lisent le batch v6. Un champ smuggé
+serait refusé (`extra="forbid"`).
+
+## Contrat à figer (cœur d’abord)
+
+Chaque item doit pouvoir déclarer, ou hériter explicitement :
+
+| Champ | Aujourd’hui | R5 |
+| --- | --- | --- |
+| Modèle / intention / domaine | batch entier | item ou héritage du batch, hashé |
+| Échelle ou géométrie | demande globale, résolution par source | override par item, plan hashé |
+| Format / nommage / destination | batch | override par item ; conflit **isolé** |
+| Recette / runtime / dtype | session unique | reprise = même identité ; item en échec sans relancer les succès |
+| Pause | après l’image active | rester explicite, pas un kill silencieux |
+
+Règles :
+
+1. Nouvelle version de schéma batch (**v7**), v6 toujours lisible.
+2. Ne pas régénérer `user-batch-v6.schema.json`.
+3. Un override d’item ne mute pas les autres items ni le `plan_hash`
+   déjà exécuté ; changer l’item invalide seulement cet item.
+4. Reprise : recette + runtime + précision exacts ; pas de fallback
+   moteur.
+5. 16 bits : garde file multi inchangée (exception R3 = un seul Lanczos).
+6. UI de cases à cocher **après** les tests cœur/CLI.
+
+## Preuves, pas le même test
+
+| Preuve | n | Moteur |
+| --- | --- | --- |
+| Ordonnancement, pause, collision, héritage vs override | 200 items **légers** | Lanczos ou fixture |
+| Coût moteur réel | sous-ensemble petit | pas 200 SeedVR2 |
+
+Advisor hors lot. Pas de Topaz. Pas de GitHub Actions.
+
+## Sortie de cette tranche
+
+Document + correctif `benchmark measure` (scratch worker). Le schéma v7
+et l’UI viennent ensuite, pas dans le même commit que le bakeoff R4.

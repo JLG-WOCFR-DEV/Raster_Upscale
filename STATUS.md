@@ -1029,10 +1029,19 @@ Use `docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md` for the next product goals:
     (warmup=2, n=5): Lanczos warm p50 8.49 ms; RealPLKSR load 3.87 s,
     first 1.16 s, warm p50 0.150 s. SeedVR2 warm p50 was not obtained
     (first measure session left `pending` after the 45-minute Portly job
-    died). p95 is not published. Decision: **non retenu** for a
-    conservative product slot besides Lanczos; **preuves insuffisantes**
-    for perceived-quality ranking. No catalogue addition, no Topaz, no
-    7B/PiSA/Real-ESRGAN. See `docs/r4-bakeoff-results.md`.
+    died). Resume then failed because warmup PNGs were written under
+    session `scratch/`, outside the worker `run_directory`. That scratch
+    path now lives under `outputs/<case>/scratch`. p95 is not published.
+    Decision: **non retenu** for a conservative product slot besides
+    Lanczos; **preuves insuffisantes** for perceived-quality ranking. No
+    catalogue addition, no Topaz, no 7B/PiSA/Real-ESRGAN. See
+    `docs/r4-bakeoff-results.md`.
+
+21. R5 / AE10 starts from `docs/r5-per-image-contract.md`. The macOS
+    queue already has one global recipe, per-item resolved geometry, and
+    pause/resume. `user-batch-v6` stays frozen and 8-bit. Per-item
+    overrides need a new batch schema before multi-select UI. A 200-item
+    scheduling test must not be 200 neural inferences.
 
 The Windows/RTX transfer history remains in `docs/NEXT_GOAL_LUNA_SOL.md`; Mac and RTX performance
 profiles are never merged.
