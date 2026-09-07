@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Annotated, Final, Literal, TypeAlias
 
@@ -23,7 +24,8 @@ MAX_DESKTOP_CONTROLLER_LINE_BYTES: Final = 64 * 1024
 MAX_DESKTOP_EXECUTION_REQUEST_BYTES: Final = 1024 * 1024
 MAX_DESKTOP_EXECUTION_RESPONSE_BYTES: Final = 8 * 1024 * 1024
 MAX_DESKTOP_EXECUTION_STDERR_BYTES: Final = 64 * 1024
-MAX_DESKTOP_EXECUTION_ARGUMENTS: Final = 512
+# 200 inputs + 200 overlays `--item-param` + flags fixes restent sous ce plafond.
+MAX_DESKTOP_EXECUTION_ARGUMENTS: Final = 1024
 MAX_DESKTOP_EXECUTION_ARGUMENT_BYTES: Final = 4096
 
 DesktopRequestId = Annotated[
@@ -71,13 +73,15 @@ _VALUE_OPTIONS: Final = frozenset(
         "--on-conflict",
         "--resume",
         "--rerun-item",
+        "--item-param",
         "--progress",
     }
 )
 _BOOLEAN_OPTIONS: Final = frozenset(
     {"--preserve-tree", "--flatten", "--json", "--dry-run", "--restore-1x"}
 )
-_REPEATABLE_OPTIONS: Final = frozenset({"--param", "--rerun-item"})
+_REPEATABLE_OPTIONS: Final = frozenset({"--param", "--rerun-item", "--item-param"})
+_ITEM_PARAM_VALUE: Final = re.compile(r"^item-[0-9]{6}:sharpening=(?:0(?:\.0)?|0\.65)$")
 _REQUIRED_OPTIONS: Final = frozenset(
     {
         "--model",
@@ -295,9 +299,32 @@ class DesktopExecutionRequest(StrictModel):
                 int(values["--seed"][0])
             except ValueError as error:
                 raise ValueError("desktop execution seed must be an integer") from error
+        self._validate_item_parameter_overlays(inputs, values)
 
         self._validate_environment_contract()
         return self
+
+    def _validate_item_parameter_overlays(
+        self,
+        inputs: list[str],
+        values: dict[str, list[str]],
+    ) -> None:
+        overlays = values.get("--item-param")
+        if not overlays:
+            return
+        seen: set[str] = set()
+        for raw in overlays:
+            if _ITEM_PARAM_VALUE.fullmatch(raw) is None:
+                raise ValueError(
+                    "desktop execution --item-param must be item-000001:sharpening=0.0 or 0.65"
+                )
+            item_id = raw.split(":", 1)[0]
+            if item_id in seen:
+                raise ValueError("desktop execution --item-param ids must be unique")
+            seen.add(item_id)
+            index = int(item_id.rsplit("-", 1)[1])
+            if index < 1 or index > len(inputs):
+                raise ValueError("desktop execution --item-param id is outside the input list")
 
     def _validate_delivery_contract(self) -> DesktopExecutionRequest:
         args = self.arguments

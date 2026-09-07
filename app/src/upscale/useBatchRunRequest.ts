@@ -1,6 +1,7 @@
 import { useCallback, type Dispatch, type SetStateAction } from "react";
 
 import { batchProgressOutcome } from "./batchProgress";
+import { lanczosItemParamFlags } from "./batchItemIdentity";
 import { executeUpscaleBatch } from "./io";
 import type {
   OutputFormat,
@@ -28,6 +29,7 @@ export function useBatchRunRequest({
   engineId,
   treatmentProfile,
   images,
+  itemOverlayPaths,
   outputFormat,
   outputRoot,
   scale,
@@ -45,6 +47,7 @@ export function useBatchRunRequest({
   engineId: UpscaleEngineId;
   treatmentProfile: UpscaleTreatmentProfile;
   images: PreparedImage[];
+  itemOverlayPaths: ReadonlySet<string>;
   outputFormat: OutputFormat;
   outputRoot: string | null;
   scale: 2 | 4;
@@ -74,6 +77,12 @@ export function useBatchRunRequest({
           engineId,
           domain,
           treatmentProfile,
+          itemParameterOverlays: lanczosItemParamFlags(
+            images.map((image) => image.path),
+            itemOverlayPaths,
+            engineId,
+            treatmentProfile,
+          ),
         } as const;
       }
       const nextOperationId = crypto.randomUUID();
@@ -132,6 +141,7 @@ export function useBatchRunRequest({
       domain,
       engineId,
       images,
+      itemOverlayPaths,
       outputFormat,
       outputRoot,
       scale,

@@ -15,9 +15,21 @@ d’une **demande** globale (`BatchRecord.geometry_request`).
 
 `BatchItemRecord` porte désormais `execution` (`inherit` | `override`)
 avec `model_id`, `parameters`, `geometry_request`, `delivery_spec` et
-`identity_sha256`. Intention et domaine restent sur la recette du lot
-dans cette tranche. Un `model_id` d’item distinct est enregistrable mais
-n’ouvre pas une seconde `ModelSession`.
+`identity_sha256`. Intention et domaine restent sur la recette du **lot**.
+Un `model_id` d’item distinct est enregistrable mais n’ouvre pas une
+seconde `ModelSession`.
+
+`--item-param item-000001:key=value` (CLI) applique un overlay de
+paramètres sans muter le `plan_hash`. Le pont desktop allowliste la
+même option, répétée, plafonnée à 1024 arguments. Les identifiants
+d’item suivent le **tri CLI** (`path.as_posix().casefold()`), pas l’ordre
+visuel de la file.
+
+Sur Lanczos seulement, chaque ligne de brouillon propose une case
+(« Accentuer » sur le profil fidèle, « Sans accentuation » sur le profil
+net) qui pose `sharpening=0.65` ou `0.0` via `--item-param`. SeedVR2
+n’affiche pas la case. Pas d’override de géométrie, format ou modèle
+dans cette tranche. La reprise n’accepte pas de nouveaux overlays.
 
 La Bibliothèque accepte `batch.json` jusqu’à v7 ; v8 est refusé. Le pont
 Tauri ignore les champs inconnus à la lecture. `user-batch-v6` reste
@@ -44,7 +56,8 @@ Règles :
 4. Reprise : recette + runtime + précision exacts ; pas de fallback
    moteur.
 5. 16 bits : garde file multi inchangée (exception R3 = un seul Lanczos).
-6. UI de cases à cocher **après** les tests cœur/CLI.
+6. UI de cases Lanczos **branchée** sur `--item-param` ; pas d’override
+   géométrie/format/modèle dans cette tranche.
 
 ## Preuves, pas le même test
 
@@ -64,8 +77,9 @@ pipeline) ; changer un override n’invalide que cet item. Une
 `ModelSession` unique tant que tous les items ont le même `model_id` ;
 un override de moteur différent est enregistrable mais **pas exécuté**
 dans cette tranche. Intention/domaine restent au niveau recette batch.
-Pas d’UI de multi-sélection, pas 200 inférences.
 
-`--item-param item-000001:key=value` (CLI) applique un overlay de paramètres
-sans muter le `plan_hash`. Un item au `sharpening` distinct s’exécute hors de
-la session partagée si les paramètres résolus diffèrent.
+`--item-param item-000001:key=value` (CLI et pont desktop) applique un
+overlay de paramètres sans muter le `plan_hash`. Un item au `sharpening`
+distinct s’exécute hors de la session partagée si les paramètres résolus
+diffèrent. La file macOS expose une case Lanczos par image, convertie
+en identifiants CLI après le même tri que Python. Pas 200 inférences.

@@ -1,0 +1,72 @@
+import type { UpscaleEngineId, UpscaleTreatmentProfile } from "./types";
+
+export const LANCZOS_CRISP_SHARPENING = "0.65";
+export const LANCZOS_FAITHFUL_SHARPENING = "0.0";
+
+export function posixCasefold(path: string): string {
+  return path.replaceAll("\\", "/").toLowerCase();
+}
+
+export function assignBatchItemIds(paths: readonly string[]): Map<string, string> {
+  const unique = [...new Set(paths)];
+  const sorted = unique.slice().sort((left, right) => {
+    const foldedLeft = posixCasefold(left);
+    const foldedRight = posixCasefold(right);
+    if (foldedLeft < foldedRight) return -1;
+    if (foldedLeft > foldedRight) return 1;
+    return 0;
+  });
+  return new Map(sorted.map((path, index) => [path, `item-${String(index + 1).padStart(6, "0")}`]));
+}
+
+export function lanczosItemOverrideLabel(
+  engineId: UpscaleEngineId,
+  treatmentProfile: UpscaleTreatmentProfile,
+): string | null {
+  if (engineId !== "lanczos") return null;
+  if (treatmentProfile === "lanczos-faithful") return "Accentuer";
+  if (treatmentProfile === "lanczos-crisp") return "Sans accentuation";
+  return null;
+}
+
+export function lanczosItemOverrideTitle(
+  engineId: UpscaleEngineId,
+  treatmentProfile: UpscaleTreatmentProfile,
+): string | null {
+  if (engineId !== "lanczos") return null;
+  if (treatmentProfile === "lanczos-faithful") {
+    return "Appliquer l’accentuation du profil net (0,65) à cette image seulement. L’ordre visuel ne change pas l’identifiant d’item.";
+  }
+  if (treatmentProfile === "lanczos-crisp") {
+    return "Retirer l’accentuation (0) pour cette image seulement. L’ordre visuel ne change pas l’identifiant d’item.";
+  }
+  return null;
+}
+
+function overlaySharpening(
+  treatmentProfile: UpscaleTreatmentProfile,
+): typeof LANCZOS_CRISP_SHARPENING | typeof LANCZOS_FAITHFUL_SHARPENING | null {
+  if (treatmentProfile === "lanczos-faithful") return LANCZOS_CRISP_SHARPENING;
+  if (treatmentProfile === "lanczos-crisp") return LANCZOS_FAITHFUL_SHARPENING;
+  return null;
+}
+
+export function lanczosItemParamFlags(
+  paths: readonly string[],
+  overlayPaths: ReadonlySet<string>,
+  engineId: UpscaleEngineId,
+  treatmentProfile: UpscaleTreatmentProfile,
+): string[] {
+  if (engineId !== "lanczos") return [];
+  const sharpening = overlaySharpening(treatmentProfile);
+  if (sharpening === null) return [];
+  const ids = assignBatchItemIds(paths);
+  const flags: string[] = [];
+  for (const path of overlayPaths) {
+    const itemId = ids.get(path);
+    if (!itemId) continue;
+    flags.push(`${itemId}:sharpening=${sharpening}`);
+  }
+  flags.sort();
+  return flags;
+}

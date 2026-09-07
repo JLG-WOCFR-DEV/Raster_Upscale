@@ -9,7 +9,7 @@
         "minLength": 1,
         "type": "string"
       },
-      "maxItems": 512,
+      "maxItems": 1024,
       "minItems": 3,
       "title": "Arguments",
       "type": "array"

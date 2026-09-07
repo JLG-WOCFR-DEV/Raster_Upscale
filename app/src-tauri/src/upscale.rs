@@ -381,6 +381,8 @@ pub struct UpscaleBatchRequest {
     resume_batch: Option<String>,
     #[serde(default)]
     rerun_item_ids: Vec<String>,
+    #[serde(default)]
+    item_parameter_overlays: Vec<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -3160,6 +3162,31 @@ fn canonical_batch_directory(path: &str) -> Result<(PathBuf, BatchRecord, JobRec
     Ok((batch_directory, batch, job))
 }
 
+fn validate_item_parameter_overlay(flag: &str, input_count: usize) -> Result<(), String> {
+    let Some((item_id, rest)) = flag.split_once(':') else {
+        return Err("overlay d’item invalide ; attendu item-000001:sharpening=0.65".into());
+    };
+    let Some(digits) = item_id.strip_prefix("item-") else {
+        return Err("identifiant d’item invalide".into());
+    };
+    if digits.len() != 6 || !digits.chars().all(|c| c.is_ascii_digit()) {
+        return Err("identifiant d’item invalide".into());
+    }
+    let index: usize = digits
+        .parse()
+        .map_err(|_| "identifiant d’item invalide".to_string())?;
+    if index == 0 || index > input_count {
+        return Err(format!("overlay d’item hors de la file : {item_id}"));
+    }
+    let Some(value) = rest.strip_prefix("sharpening=") else {
+        return Err("seul sharpening est autorisé comme overlay d’item dans l’app".into());
+    };
+    if !matches!(value, "0" | "0.0" | "0.65") {
+        return Err("sharpening d’item doit être 0, 0.0 ou 0.65".into());
+    }
+    Ok(())
+}
+
 fn build_new_batch_execution(request: &UpscaleBatchRequest) -> Result<BatchExecution, String> {
     if request.resume_batch.is_some() {
         return Err("une nouvelle file ne peut pas contenir de dossier de reprise".into());
@@ -3261,6 +3288,19 @@ fn build_new_batch_execution(request: &UpscaleBatchRequest) -> Result<BatchExecu
         arguments.push("--param".into());
         arguments.push(parameter);
     }
+    let mut seen_item_overlays = std::collections::BTreeSet::new();
+    for overlay in &request.item_parameter_overlays {
+        validate_item_parameter_overlay(overlay, inputs.len())?;
+        let item_id = overlay
+            .split_once(':')
+            .map(|(id, _)| id)
+            .ok_or_else(|| "overlay d’item invalide".to_string())?;
+        if !seen_item_overlays.insert(item_id) {
+            return Err(format!("overlay d’item répété : {item_id}"));
+        }
+        arguments.push("--item-param".into());
+        arguments.push(overlay.clone());
+    }
     arguments.extend([
         format!("--name-suffix=-upscaled-{scale}x"),
         "--output-format".into(),
@@ -3287,6 +3327,7 @@ fn build_resume_batch_execution(request: &UpscaleBatchRequest) -> Result<BatchEx
         || request.engine_id.is_some()
         || request.domain.is_some()
         || request.treatment_profile.is_some()
+        || !request.item_parameter_overlays.is_empty()
     {
         return Err("la reprise utilise exclusivement les réglages figés de la file".into());
     }
@@ -6520,6 +6561,15 @@ mod tests {
     use std::time::{SystemTime, UNIX_EPOCH};
 
     #[test]
+    fn item_parameter_overlay_accepts_lanczos_sharpening_only() {
+        assert!(validate_item_parameter_overlay("item-000001:sharpening=0.65", 2).is_ok());
+        assert!(validate_item_parameter_overlay("item-000002:sharpening=0.0", 2).is_ok());
+        assert!(validate_item_parameter_overlay("item-000003:sharpening=0.65", 2).is_err());
+        assert!(validate_item_parameter_overlay("item-000001:reducing_gap=3.0", 1).is_err());
+        assert!(validate_item_parameter_overlay("item-1:sharpening=0.65", 1).is_err());
+    }
+
+    #[test]
     fn resolves_the_packaged_sidecar_next_to_the_macos_executable() {
         let nonce = SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -7862,6 +7912,7 @@ mod tests {
                 treatment_profile: Some("lanczos-faithful".into()),
                 resume_batch: None,
                 rerun_item_ids: Vec::new(),
+                item_parameter_overlays: vec!["item-000002:sharpening=0.65".into()],
             },
             "test-batch-operation".into(),
             Channel::new(|_| Ok(())),
@@ -8075,6 +8126,7 @@ mod tests {
                 treatment_profile: Some("lanczos-faithful".into()),
                 resume_batch: None,
                 rerun_item_ids: Vec::new(),
+                item_parameter_overlays: Vec::new(),
             },
             "test-pause-operation".into(),
             Channel::new(|_| Ok(())),
@@ -8103,6 +8155,7 @@ mod tests {
                 treatment_profile: None,
                 resume_batch: Some(paused.batch_directory),
                 rerun_item_ids: Vec::new(),
+                item_parameter_overlays: Vec::new(),
             },
             "test-resume-operation".into(),
             Channel::new(|_| Ok(())),

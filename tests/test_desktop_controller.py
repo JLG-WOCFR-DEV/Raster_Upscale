@@ -284,6 +284,47 @@ def test_execution_request_accepts_only_the_bounded_batch_contract() -> None:
         DesktopExecutionRequest.model_validate(invalid)
 
 
+def test_execution_request_accepts_repeatable_item_param_without_plan_hash() -> None:
+    payload = valid_execution_request()
+    payload["arguments"].insert(3, "/tmp/other.png")
+    payload["arguments"][-3:-3] = [
+        "--item-param",
+        "item-000001:sharpening=0.65",
+        "--item-param",
+        "item-000002:sharpening=0.0",
+    ]
+    request = DesktopExecutionRequest.model_validate(payload)
+    assert request.arguments.count("--item-param") == 2
+    assert "--expected-plan-hash" not in request.arguments
+
+
+def test_execution_request_refuses_malformed_or_out_of_range_item_param() -> None:
+    with pytest.raises(ValidationError, match="--item-param"):
+        DesktopExecutionRequest.model_validate(
+            _with_execution_option(
+                valid_execution_request(), "--item-param", "item-1:sharpening=0.65"
+            )
+        )
+    with pytest.raises(ValidationError, match="--item-param"):
+        DesktopExecutionRequest.model_validate(
+            _with_execution_option(
+                valid_execution_request(), "--item-param", "item-000001:reducing_gap=3.0"
+            )
+        )
+    with pytest.raises(ValidationError, match="outside the input list"):
+        DesktopExecutionRequest.model_validate(
+            _with_execution_option(
+                valid_execution_request(), "--item-param", "item-000002:sharpening=0.65"
+            )
+        )
+    duplicate = _with_execution_option(
+        valid_execution_request(), "--item-param", "item-000001:sharpening=0.65"
+    )
+    duplicate["arguments"][-3:-3] = ["--item-param", "item-000001:sharpening=0.0"]
+    with pytest.raises(ValidationError, match="must be unique"):
+        DesktopExecutionRequest.model_validate(duplicate)
+
+
 def test_execution_request_admits_single_lanczos_native16_png() -> None:
     payload = _with_execution_option(valid_execution_request(), "--bit-depth", "16")
     request = DesktopExecutionRequest.model_validate(payload)

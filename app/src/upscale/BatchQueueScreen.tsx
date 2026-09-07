@@ -180,6 +180,15 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
     onResetResult: resetResult,
     onError: setError,
   });
+  const [itemOverlayPaths, setItemOverlayPaths] = useState<Set<string>>(() => new Set());
+  const liveOverlayPaths = useMemo(() => {
+    const live = new Set(images.map((image) => image.path));
+    const next = new Set<string>();
+    for (const path of itemOverlayPaths) {
+      if (live.has(path)) next.add(path);
+    }
+    return next;
+  }, [images, itemOverlayPaths]);
   const projection = useMemo(() => batchProjection(images, scale), [images, scale]);
   const resourceProjection = useMemo(
     () =>
@@ -229,6 +238,7 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
     engineId,
     treatmentProfile,
     images,
+    itemOverlayPaths: liveOverlayPaths,
     setOperationId,
     outputFormat,
     outputRoot,
@@ -378,6 +388,17 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
           onRemoveImage={(path) =>
             setImages((current) => current.filter((entry) => entry.path !== path))
           }
+          onToggleItemOverride={(path, enabled) => {
+            setItemOverlayPaths((current) => {
+              const next = new Set(current);
+              if (enabled) next.add(path);
+              else next.delete(path);
+              return next;
+            });
+          }}
+          overlayPaths={liveOverlayPaths}
+          engineId={engineId}
+          treatmentProfile={treatmentProfile}
           onMoveImage={(path, direction) =>
             setImages((current) => moveBatchImage(current, path, direction))
           }

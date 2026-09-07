@@ -92,7 +92,9 @@ Le modèle seul ne constitue plus une intention implicite. Sans `--recipe`, le b
 importée fournit modèle, intention, domaine et paramètres exacts ; `--param` ne peut pas la
 modifier silencieusement. `--item-param item-000002:sharpening=0.5` pose un overlay
 explicite sur un item ; il n'entre pas dans le `plan_hash` d'enveloppe. Changer cet
-overlay n'invalide que l'item concerné. Voir [r5-per-image-contract.md](r5-per-image-contract.md).
+overlay n'invalide que l'item concerné. La file macOS convertit une case Lanczos
+par chemin vers le même identifiant CLI après tri `as_posix().casefold()`.
+Voir [r5-per-image-contract.md](r5-per-image-contract.md).
 
 La livraison actuelle reste volontairement 8 bits. Elle ne réalise aucune conversion
 colorimétrique, conserve le profil ICC du PNG canonique et supprime l'EXIF applicatif. Une

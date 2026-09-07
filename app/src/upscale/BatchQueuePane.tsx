@@ -1,4 +1,5 @@
 import { Button } from "@base-ui/react/button";
+import { Checkbox } from "@base-ui/react/checkbox";
 import * as stylex from "@stylexjs/stylex";
 import {
   ArrowDown,
@@ -21,6 +22,7 @@ import { useState, type RefObject } from "react";
 
 import { ActivitySpinner } from "../ActivitySpinner";
 import { BatchComparisonDialog, type BatchComparisonSelection } from "./BatchComparisonDialog";
+import { lanczosItemOverrideLabel, lanczosItemOverrideTitle } from "./batchItemIdentity";
 import { batchQueueStyles as styles } from "./batchQueueStyles";
 import { formatBytes, formatFrenchCount } from "./format";
 import { localImageUrl } from "./io";
@@ -30,7 +32,9 @@ import type {
   PreparedImage,
   UpscaleBatchItem,
   UpscaleBatchResult,
+  UpscaleEngineId,
   UpscaleProgressEvent,
+  UpscaleTreatmentProfile,
 } from "./types";
 
 function statusLabel(status: UpscaleBatchItem["status"], active: boolean): string {
@@ -256,6 +260,10 @@ export function BatchQueuePane({
   onReveal,
   onRetry,
   onRetryPreparation,
+  onToggleItemOverride,
+  overlayPaths,
+  engineId,
+  treatmentProfile,
   portalContainer,
 }: {
   state: QueueState;
@@ -285,9 +293,15 @@ export function BatchQueuePane({
   onReveal: (path: string) => void;
   onRetry: (itemId: string) => void;
   onRetryPreparation: () => void;
+  onToggleItemOverride: (path: string, enabled: boolean) => void;
+  overlayPaths: ReadonlySet<string>;
+  engineId: UpscaleEngineId;
+  treatmentProfile: UpscaleTreatmentProfile;
   portalContainer: RefObject<HTMLDivElement | null>;
 }) {
   const [comparison, setComparison] = useState<BatchComparisonSelection | null>(null);
+  const overrideLabel = lanczosItemOverrideLabel(engineId, treatmentProfile);
+  const overrideTitle = lanczosItemOverrideTitle(engineId, treatmentProfile);
 
   return (
     <div {...stylex.props(styles.queuePane)}>
@@ -436,7 +450,10 @@ export function BatchQueuePane({
       {!result && images.length ? (
         <ul {...stylex.props(styles.draftList)}>
           {images.map((image, index) => (
-            <li key={image.path} {...stylex.props(styles.draftRow)}>
+            <li
+              key={image.path}
+              {...stylex.props(styles.draftRow, overrideLabel ? styles.draftRowWithOverride : null)}
+            >
               <QueueThumbnail
                 path={image.path}
                 tauri={tauri}
@@ -451,6 +468,28 @@ export function BatchQueuePane({
                   {image.extension.toUpperCase()} · {formatBytes(image.sizeBytes)}
                 </span>
               </span>
+              {overrideLabel ? (
+                <Checkbox.Root
+                  {...stylex.props(styles.itemOverride)}
+                  checked={overlayPaths.has(image.path)}
+                  disabled={busy}
+                  title={overrideTitle ?? undefined}
+                  aria-label={`${overrideLabel} pour ${image.fileName}`}
+                  onCheckedChange={(checked) => onToggleItemOverride(image.path, checked)}
+                >
+                  <span
+                    {...stylex.props(
+                      styles.itemOverrideBox,
+                      overlayPaths.has(image.path) && styles.itemOverrideBoxOn,
+                    )}
+                  >
+                    <Checkbox.Indicator {...stylex.props(styles.itemOverrideMark)}>
+                      <Check aria-hidden="true" size={11} />
+                    </Checkbox.Indicator>
+                  </span>
+                  <span>{overrideLabel}</span>
+                </Checkbox.Root>
+              ) : null}
               <span {...stylex.props(styles.draftActions)}>
                 <Button
                   {...stylex.props(styles.iconButton)}
