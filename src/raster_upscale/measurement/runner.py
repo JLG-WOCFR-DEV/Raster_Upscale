@@ -270,7 +270,7 @@ def _measure_case(
     if model_session is None:
         raise RuntimeError("model session is required to measure a pending case")
     case_directory = session_directory / "outputs" / case.id
-    scratch_directory = session_directory / "scratch" / case.id
+    scratch_directory = case_directory / "scratch"
     case_directory.mkdir(parents=True, exist_ok=True)
     scratch_directory.mkdir(parents=True, exist_ok=True)
     prepared = prepare_input(

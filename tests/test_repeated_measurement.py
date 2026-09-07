@@ -54,6 +54,7 @@ def test_repeated_measurement_publishes_p50_only_with_identity(tmp_path: Path) -
     assert (session_directory / "machine-summary.json").is_file()
     assert (session_directory / "measurements" / "clean-photo-01.json").is_file()
     assert (session_directory / "outputs" / "clean-photo-01" / "output.png").is_file()
+    assert not (session_directory / "scratch").exists()
     assert len(session.published_timings) == 1
     row = session.published_timings[0]
     assert row.case_id == "clean-photo-01"
@@ -209,6 +210,22 @@ def test_repeated_measurement_unknown_case_is_configuration_error(tmp_path: Path
             repeats=3,
             case_ids=["missing-case"],
         )
+
+
+def test_measurement_scratch_stays_inside_the_worker_run_directory(tmp_path: Path) -> None:
+    from raster_upscale.adapters.external import _require_run_artifact
+
+    case_directory = tmp_path / "outputs" / "clean-photo-01"
+    confined = case_directory / "scratch" / "warmup-0.png"
+    confined.parent.mkdir(parents=True)
+    confined.write_bytes(b"png")
+    _require_run_artifact(confined, case_directory)
+
+    escaped = tmp_path / "scratch" / "clean-photo-01" / "warmup-0.png"
+    escaped.parent.mkdir(parents=True)
+    escaped.write_bytes(b"png")
+    with pytest.raises(ValueError, match="escapes the run directory"):
+        _require_run_artifact(escaped, case_directory)
 
 
 def test_repeated_measurement_error_exposes_session_directory() -> None:
