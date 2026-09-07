@@ -8,6 +8,7 @@ from pydantic import ValidationError
 
 from raster_upscale.batch.delivery import resolve_delivery_spec
 from raster_upscale.batch.geometry import build_geometry_request
+from raster_upscale.batch.overrides import apply_item_parameter_overrides
 from raster_upscale.batch.runner import BatchRunner, _prepare_items_for_attempt
 from raster_upscale.batch.schema import (
     BatchItemExecutionSource,
@@ -26,6 +27,17 @@ from raster_upscale.recipes.schema import RecipeDomain, UpscaleIntent
 def _image(path: Path, color: tuple[int, int, int]) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     Image.new("RGB", (8, 6), color).save(path)
+    return path
+
+
+def _contrast_image(path: Path) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    image = Image.new("RGB", (8, 6), (10, 20, 30))
+    for x in range(8):
+        for y in range(6):
+            if (x + y) % 2 == 0:
+                image.putpixel((x, y), (220, 30, 40))
+    image.save(path)
     return path
 
 
@@ -254,3 +266,34 @@ def test_mixed_model_override_is_accepted_on_the_record(tmp_path: Path) -> None:
     assert loaded.items[0].execution.model_id == "lanczos"
     assert loaded.items[1].execution.model_id == "realplksr-nomos"
     assert loaded.items[1].execution.source is BatchItemExecutionSource.OVERRIDE
+
+
+def test_item_parameter_override_runs_without_changing_plan_hash(tmp_path: Path) -> None:
+    _contrast_image(tmp_path / "inputs" / "a.png")
+    _contrast_image(tmp_path / "inputs" / "b.png")
+    plan = _batch_plan(tmp_path)
+    fingerprint = build_job_fingerprint(plan)
+    record, _ = BatchRunner().run(
+        plan=plan,
+        job_fingerprint=fingerprint,
+        item_parameter_overrides={"item-000002": {"sharpening": 0.5}},
+    )
+
+    assert record.plan_hash == plan.plan_hash
+    assert record.items[0].execution.source is BatchItemExecutionSource.INHERIT
+    assert record.items[1].execution.source is BatchItemExecutionSource.OVERRIDE
+    assert record.items[1].execution.parameters["sharpening"] == 0.5
+    assert Path(record.items[0].delivered_output).read_bytes() != Path(
+        record.items[1].delivered_output
+    ).read_bytes()
+
+
+def test_item_parameter_override_unknown_id_is_refused(tmp_path: Path) -> None:
+    _image(tmp_path / "inputs" / "a.png", (10, 20, 30))
+    plan = _batch_plan(tmp_path)
+    record, _ = BatchRunner().run(
+        plan=plan,
+        job_fingerprint=build_job_fingerprint(plan),
+    )
+    with pytest.raises(ValueError, match="unknown batch item ids"):
+        apply_item_parameter_overrides(record, {"item-000009": {"sharpening": 0.5}})

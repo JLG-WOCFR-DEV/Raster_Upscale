@@ -65,3 +65,7 @@ pipeline) ; changer un override n’invalide que cet item. Une
 un override de moteur différent est enregistrable mais **pas exécuté**
 dans cette tranche. Intention/domaine restent au niveau recette batch.
 Pas d’UI de multi-sélection, pas 200 inférences.
+
+`--item-param item-000001:key=value` (CLI) applique un overlay de paramètres
+sans muter le `plan_hash`. Un item au `sharpening` distinct s’exécute hors de
+la session partagée si les paramètres résolus diffèrent.

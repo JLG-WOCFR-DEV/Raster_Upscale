@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -24,6 +25,8 @@ from raster_upscale.jobs.journal import JobJournalError, load_job_journal
 from raster_upscale.jobs.schema import RETRYABLE_JOB_STATES, JobFingerprint, JobState
 from raster_upscale.planning.preflight import PreflightPlan
 
+_ITEM_ID = re.compile(r"^item-[0-9]{6}$")
+
 
 def parse_parameters(values: list[str]) -> dict[str, Any]:
     parsed: dict[str, Any] = {}
@@ -40,6 +43,20 @@ def parse_parameters(values: list[str]) -> dict[str, Any]:
             value = raw
         parsed[key] = value
     return parsed
+
+
+def parse_item_parameter_flags(values: list[str]) -> dict[str, dict[str, Any]]:
+    grouped: dict[str, list[str]] = {}
+    for raw in values:
+        item_id, separator, rest = raw.partition(":")
+        if not separator or not rest:
+            raise ValueError(
+                f"Invalid --item-param '{raw}'; expected item-000001:key=value"
+            )
+        if _ITEM_ID.fullmatch(item_id) is None:
+            raise ValueError(f"Invalid --item-param id '{item_id}'")
+        grouped.setdefault(item_id, []).append(rest)
+    return {item_id: parse_parameters(params) for item_id, params in grouped.items()}
 
 
 def emit_machine_result(

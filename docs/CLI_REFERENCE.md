@@ -568,6 +568,7 @@ Usage: `raster-upscale batch run [OPTIONS] INPUT_SPECIFICATIONS`
 | `--seed` | int | default: `42` | — |
 | `--model-path` | file | optional | — |
 | `--param` | str, repeatable | optional | — |
+| `--item-param` | str, repeatable | optional | Per-item parameter overlay as item-000001:key=value. Repeatable. Does not change the batch plan hash; changing an item invalidates only that item. |
 | `--preserve-tree, --flatten` | boolean | default: `false` | Preserve paths relative to each input directory or glob root. |
 | `--name-suffix` | str | default: `-upscaled` | Suffix inserted before the delivery format extension. |
 | `--name-template` | str | optional | Filename stem with {name}, {width}, {height}, {index}; overrides --name-suffix. Extension is automatic. |

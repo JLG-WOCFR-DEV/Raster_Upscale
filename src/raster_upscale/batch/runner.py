@@ -11,6 +11,7 @@ from raster_upscale.batch.delivery import (
     recover_matching_delivery,
 )
 from raster_upscale.batch.geometry import BatchGeometryRequest, GeometryMode
+from raster_upscale.batch.overrides import apply_item_parameter_overrides
 from raster_upscale.batch.schema import (
     BatchInputRecord,
     BatchItemAttempt,
@@ -60,6 +61,7 @@ class BatchRunner:
         rerun_failed: bool = False,
         rerun_items: set[str] | None = None,
         retry: int = 0,
+        item_parameter_overrides: dict[str, dict[str, Any]] | None = None,
     ) -> tuple[BatchRecord, Path]:
         if plan.command != "batch.run" or job_fingerprint.command != "batch.run":
             raise ValueError("batch execution requires a batch.run plan and fingerprint")
@@ -142,6 +144,9 @@ class BatchRunner:
         }
         record.model_session["recipe"] = recipe.model_dump(mode="json")
         record.model_session.pop("pause", None)
+        if item_parameter_overrides:
+            apply_item_parameter_overrides(record, item_parameter_overrides)
+            _write_batch(batch_directory, record)
         pending = _prepare_items_for_attempt(
             record,
             batch_directory=batch_directory,
@@ -281,8 +286,24 @@ class BatchRunner:
             for item in inference_items:
                 if pause_request is not None:
                     break
-                if not skip_model_session:
-                    assert model_session is not None
+                item_session = None
+                item_parameters = item.execution.parameters
+                item_model_path = None
+                if (
+                    model_session is not None
+                    and item.execution.parameters == model_session.parameters
+                ):
+                    item_session = model_session
+                    item_parameters = model_session.parameters
+                    item_model_path = model_session.model_path
+                if (
+                    not skip_model_session
+                    and item_session is None
+                    and item.execution.source is BatchItemExecutionSource.INHERIT
+                ):
+                    raise ValueError(
+                        "inherited batch items require the shared model session"
+                    )
                 _check_cancellation(cancellation)
                 pause_request = _requested_pause(pause)
                 if pause_request is not None:
@@ -315,14 +336,8 @@ class BatchRunner:
                         device=record.device,
                         dtype=record.dtype,
                         seed=record.seed,
-                        parameters=(
-                            model_session.parameters
-                            if model_session is not None
-                            else item.execution.parameters
-                        ),
-                        model_path=(
-                            model_session.model_path if model_session is not None else None
-                        ),
+                        parameters=item_parameters,
+                        model_path=item_model_path,
                         context={
                             "batch_id": record.batch_id,
                             "batch_item_id": item.input.item_id,
@@ -333,7 +348,7 @@ class BatchRunner:
                             "recipe_hash": recipe.recipe_hash,
                         },
                         generate_report=False,
-                        model_session=model_session,
+                        model_session=item_session,
                         progress=_item_progress(progress, item.input.item_id),
                         cancellation=cancellation,
                         prepare_hook=lambda prepared_record, prepared_directory: (

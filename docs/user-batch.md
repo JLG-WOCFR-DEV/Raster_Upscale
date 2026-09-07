@@ -90,7 +90,9 @@ autres géométries avant tout chargement de poids.
 Le modèle seul ne constitue plus une intention implicite. Sans `--recipe`, le batch résout
 `--intent` (défaut `restore`) et `--domain` (défaut `photo`) en recette versionnée. Une recette
 importée fournit modèle, intention, domaine et paramètres exacts ; `--param` ne peut pas la
-modifier silencieusement. Voir [recipes.md](recipes.md).
+modifier silencieusement. `--item-param item-000002:sharpening=0.5` pose un overlay
+explicite sur un item ; il n'entre pas dans le `plan_hash` d'enveloppe. Changer cet
+overlay n'invalide que l'item concerné. Voir [r5-per-image-contract.md](r5-per-image-contract.md).
 
 La livraison actuelle reste volontairement 8 bits. Elle ne réalise aucune conversion
 colorimétrique, conserve le profil ICC du PNG canonique et supprime l'EXIF applicatif. Une

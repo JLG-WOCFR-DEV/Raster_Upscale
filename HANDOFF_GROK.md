@@ -54,8 +54,8 @@ commencée.
 | --- | --- |
 | Dossier local | `/Volumes/Dev/Code/ChatGPT-Upscale_Lab` |
 | Branche | `codex/macos-local-workflow` |
-| Dernier commit local | `git log -1` — schéma batch v7 si commité |
-| Travail non committé | suite R5 (CLI d’override / UI) |
+| Dernier commit local | `git log -1` |
+| Travail non committé | CLI `--item-param` s’il n’est pas encore commité ; UI ensuite |
 | Publication | branche `codex/macos-local-workflow` |
 | Versions | cœur `0.5.0`, app/Tauri `0.1.0` ; divergence connue, pas à masquer |
 | Plateforme qualifiée ici | Mac arm64 de développement ; signature ad hoc, pas notarisation |

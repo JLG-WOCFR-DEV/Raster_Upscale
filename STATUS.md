@@ -1041,10 +1041,11 @@ Use `docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md` for the next product goals:
     queue already has one global recipe, per-item resolved geometry, and
     pause/resume. `user-batch-v6` stays frozen and 8-bit. Core batch
     schema v7 records per-item `inherit`/`override` execution hashes;
-    changing one item invalidates only that item. Mixed engine overrides
-    are stored but not run yet. Multi-select UI and a 200-item
-    scheduling test are still later; that test must not be 200 neural
-    inferences.
+    changing one item invalidates only that item. CLI `--item-param
+    item-000001:key=value` overlays parameters without changing the
+    envelope plan hash. Mixed engine overrides are stored but not run
+    yet. Multi-select UI and a 200-item scheduling test are still later;
+    that test must not be 200 neural inferences.
 
 The Windows/RTX transfer history remains in `docs/NEXT_GOAL_LUNA_SOL.md`; Mac and RTX performance
 profiles are never merged.

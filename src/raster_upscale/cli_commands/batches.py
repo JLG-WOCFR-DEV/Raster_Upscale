@@ -14,6 +14,7 @@ from raster_upscale.cli_support import (
     exit_interrupted,
     exit_with_error,
     handle_preflight,
+    parse_item_parameter_flags,
     parse_parameters,
     validate_resume_job,
 )
@@ -101,6 +102,14 @@ def run_batch(
     seed: int | None = typer.Option(42, "--seed"),
     model_path: Path | None = typer.Option(None, "--model-path", exists=True, dir_okay=False),
     param: list[str] | None = typer.Option(None, "--param"),
+    item_param: list[str] | None = typer.Option(
+        None,
+        "--item-param",
+        help=(
+            "Per-item parameter overlay as item-000001:key=value. Repeatable. "
+            "Does not change the batch plan hash; changing an item invalidates only that item."
+        ),
+    ),
     preserve_tree: bool = typer.Option(
         False,
         "--preserve-tree/--flatten",
@@ -181,6 +190,7 @@ def run_batch(
         ):
             raise ValueError("--expected-plan-hash must be a lowercase SHA-256")
         parameters = parse_parameters(param or [])
+        item_parameter_overrides = parse_item_parameter_flags(item_param or [])
         geometry_request = build_geometry_request(
             scale=scale,
             width=width,
@@ -246,6 +256,12 @@ def run_batch(
             frozen_items=frozen_items,
         )
         fingerprint = build_job_fingerprint(plan)
+        planned_ids = {item["item_id"] for item in plan.intent["inputs"]}
+        unknown_item_params = sorted(set(item_parameter_overrides) - planned_ids)
+        if unknown_item_params:
+            raise ValueError(
+                f"unknown batch item ids for --item-param: {unknown_item_params}"
+            )
         if expected_plan_hash is not None and expected_plan_hash != plan.plan_hash:
             raise ValueError(
                 "The batch plan changed since preview; generate a new dry-run and confirm it "
@@ -276,6 +292,7 @@ def run_batch(
                 rerun_failed=rerun_failed,
                 rerun_items=set(rerun_item or ()),
                 retry=retry,
+                item_parameter_overrides=item_parameter_overrides,
             )
     except JobInterrupted as exc:
         exit_interrupted(

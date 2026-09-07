@@ -606,6 +606,65 @@ def test_batch_cli_dry_run_and_machine_result_are_stable(tmp_path: Path) -> None
     assert "cannot be resumed" in terminal_resume["error"]["message"]
 
 
+def test_batch_cli_item_param_does_not_change_plan_hash(tmp_path: Path) -> None:
+    inputs = tmp_path / "inputs"
+    inputs.mkdir()
+    checker = Image.new("RGB", (8, 6), (10, 20, 30))
+    for x in range(8):
+        for y in range(6):
+            if (x + y) % 2 == 0:
+                checker.putpixel((x, y), (220, 30, 40))
+    checker.save(inputs / "a.png")
+    checker.save(inputs / "b.png")
+    evidence = tmp_path / "batch-runs"
+    outputs = tmp_path / "outputs"
+    arguments = [
+        "batch",
+        "run",
+        str(inputs),
+        "--model",
+        "lanczos",
+        "--device",
+        "cpu",
+        "--dtype",
+        "uint8",
+        "--scale",
+        "2",
+        "--output-root",
+        str(evidence),
+        "--output-dir",
+        str(outputs),
+        "--json",
+    ]
+    runner = CliRunner()
+    overlay = ["--item-param", "item-000002:sharpening=0.5"]
+
+    dry_plain = _payload(runner.invoke(app, [*arguments, "--dry-run"]))
+    dry_overlay = _payload(runner.invoke(app, [*arguments, *overlay, "--dry-run"]))
+    assert dry_plain["result"]["plan"]["plan_hash"] == dry_overlay["result"]["plan"]["plan_hash"]
+    assert not evidence.exists()
+
+    unknown = _failure_payload(
+        runner.invoke(app, [*arguments, "--item-param", "item-000009:sharpening=0.5", "--json"]),
+        exit_code=2,
+    )
+    assert "unknown batch item ids" in unknown["error"]["message"]
+    assert not evidence.exists()
+
+    result = _payload(runner.invoke(app, [*arguments, *overlay]))
+    assert result["result"]["plan_hash"] == dry_plain["result"]["plan"]["plan_hash"]
+    assert result["result"]["succeeded"] == 2
+    record = json.loads(
+        (Path(result["result"]["batch_directory"]) / "batch.json").read_text(encoding="utf-8")
+    )
+    assert record["items"][0]["execution"]["source"] == "inherit"
+    assert record["items"][1]["execution"]["source"] == "override"
+    assert record["items"][1]["execution"]["parameters"]["sharpening"] == 0.5
+    first = Path(record["items"][0]["delivered_output"]).read_bytes()
+    second = Path(record["items"][1]["delivered_output"]).read_bytes()
+    assert first != second
+
+
 def test_batch_cli_physical_target_records_pixels_and_verified_ppi(tmp_path: Path) -> None:
     source = tmp_path / "input.png"
     Image.new("RGB", (40, 20), (10, 20, 30)).save(source)
