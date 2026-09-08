@@ -27,6 +27,13 @@ de développement, worker MLX externe).
    par le numéro d’app.
 5. Une signature ad hoc n’est pas une notarisation. Une matrice n’est pas un benchmark.
 
+Les numéros lus ci-dessus sont vérifiés par `tests/test_desktop_versions.py` : le trio
+npm/Cargo/Tauri doit rester identique, distinct du cœur jusqu’à un gel de candidate.
+
+Mesure G22 (Vite production, 8 septembre 2026) : chunk initial **588,5 kB** (gzip 176 kB)
+contre **698,9 kB** (gzip 206 kB) avant le chargement paresseux de File d’attente et Modèles.
+Le seuil Vite 500 kB n’a pas été relevé.
+
 ## Matrice à remplir au gel (non remplie ici)
 
 | Chemin | arm64 Mac | Intel Mac | Notes |

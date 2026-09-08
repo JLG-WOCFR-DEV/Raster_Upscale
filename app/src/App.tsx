@@ -21,11 +21,10 @@ import {
   Search,
   Sun,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ActivitySpinner } from "./ActivitySpinner";
 import { FirstRunGuide } from "./FirstRunGuide";
-import { ModelManagerScreen } from "./models/ModelManagerScreen";
 import { collectMetricRows } from "./evidence/contracts";
 import {
   chooseEvidenceRoot,
@@ -65,9 +64,17 @@ import {
 import { styles } from "./styles";
 import { darkTheme, lightTheme } from "./tokens.stylex";
 import { UpscaleScreen } from "./upscale/UpscaleScreen";
-import { BatchQueueScreen } from "./upscale/BatchQueueScreen";
 import { WorkspaceModeSwitch } from "./WorkspaceModeSwitch";
 import { persistWorkspaceMode, readWorkspaceMode, type WorkspaceMode } from "./workspaceMode";
+
+const BatchQueueScreen = lazy(async () => {
+  const module = await import("./upscale/BatchQueueScreen");
+  return { default: module.BatchQueueScreen };
+});
+const ModelManagerScreen = lazy(async () => {
+  const module = await import("./models/ModelManagerScreen");
+  return { default: module.ModelManagerScreen };
+});
 
 type Theme = "light" | "dark";
 
@@ -167,6 +174,20 @@ function Status({ status }: { status: EvidenceStatus }) {
       <span {...stylex.props(styles.statusDot, statusStyle(status))} aria-hidden="true" />
       {statusLabel(status)}
     </span>
+  );
+}
+
+function ScreenPending({ label }: { label: string }) {
+  return (
+    <section {...stylex.props(styles.state)} aria-busy="true" aria-live="polite">
+      <div {...stylex.props(styles.stateInner)}>
+        <div {...stylex.props(styles.stateIcon)}>
+          <ActivitySpinner size={22} />
+        </div>
+        <h2 {...stylex.props(styles.stateTitle)}>{label}</h2>
+        <p {...stylex.props(styles.stateText)}>Chargement de l’écran local…</p>
+      </div>
+    </section>
   );
 }
 
@@ -942,12 +963,16 @@ function ViewerShell(props: ViewerShellProps) {
             initialHistoryHandoff={props.historyHandoff}
             workspaceMode={props.workspaceMode}
           />
-        ) : props.screen === "queue" ? (
-          <BatchQueueScreen workspaceMode={props.workspaceMode} />
-        ) : props.screen === "models" ? (
-          <ModelManagerScreen />
         ) : (
-          <ViewerContent {...props} screen={props.screen} />
+          <Suspense fallback={<ScreenPending label={SCREEN_COPY[props.screen].title} />}>
+            {props.screen === "queue" ? (
+              <BatchQueueScreen workspaceMode={props.workspaceMode} />
+            ) : props.screen === "models" ? (
+              <ModelManagerScreen />
+            ) : (
+              <ViewerContent {...props} screen={props.screen} />
+            )}
+          </Suspense>
         )}
       </main>
       <FirstRunGuide
