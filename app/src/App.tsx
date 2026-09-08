@@ -15,7 +15,7 @@ import {
   RefreshCw,
   Sun,
 } from "lucide-react";
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState, type RefObject } from "react";
 
 import { ActivitySpinner } from "./ActivitySpinner";
 import {
@@ -26,6 +26,13 @@ import {
 import type { HistoryHandoff } from "./evidence/historyReplay";
 import { FirstRunGuide } from "./FirstRunGuide";
 import { formatDate } from "./format";
+import { LazyScreenBoundary, ScreenPending } from "./LazyScreenBoundary";
+import {
+  createInitialLazyScreens,
+  type LazyScreenKind,
+  lazyScreenKind,
+  replaceLazyScreen,
+} from "./lazyScreens";
 import {
   type EvidenceScreen,
   isEvidenceScreen,
@@ -39,19 +46,6 @@ import { darkTheme, lightTheme } from "./tokens.stylex";
 import { UpscaleScreen } from "./upscale/UpscaleScreen";
 import { WorkspaceModeSwitch } from "./WorkspaceModeSwitch";
 import { persistWorkspaceMode, readWorkspaceMode, type WorkspaceMode } from "./workspaceMode";
-
-const BatchQueueScreen = lazy(async () => {
-  const module = await import("./upscale/BatchQueueScreen");
-  return { default: module.BatchQueueScreen };
-});
-const ModelManagerScreen = lazy(async () => {
-  const module = await import("./models/ModelManagerScreen");
-  return { default: module.ModelManagerScreen };
-});
-const EvidenceLibraryScreen = lazy(async () => {
-  const module = await import("./evidence/EvidenceLibraryScreen");
-  return { default: module.EvidenceLibraryScreen };
-});
 
 type Theme = "light" | "dark";
 
@@ -112,20 +106,6 @@ function NavItem({
       {screenIcon(screen)}
       <span {...stylex.props(styles.navLabel)}>{SCREEN_COPY[screen].title}</span>
     </Button>
-  );
-}
-
-function ScreenPending({ label }: { label: string }) {
-  return (
-    <section {...stylex.props(styles.state)} aria-busy="true" aria-live="polite">
-      <div {...stylex.props(styles.stateInner)}>
-        <div {...stylex.props(styles.stateIcon)}>
-          <ActivitySpinner size={22} />
-        </div>
-        <h2 {...stylex.props(styles.stateTitle)}>{label}</h2>
-        <p {...stylex.props(styles.stateText)}>Chargement de l’écran local…</p>
-      </div>
-    </section>
   );
 }
 
@@ -310,6 +290,14 @@ function ViewerShell({
 }) {
   const guideContainer = useRef<HTMLDivElement>(null);
   const evidenceVisible = isEvidenceScreen(screen);
+  const [lazyScreens, setLazyScreens] = useState(createInitialLazyScreens);
+  const retryLazy = (kind: LazyScreenKind) => {
+    setLazyScreens((current) => replaceLazyScreen(current, kind));
+  };
+  const BatchQueueScreen = lazyScreens.queue.Screen;
+  const ModelManagerScreen = lazyScreens.models.Screen;
+  const EvidenceLibraryScreen = lazyScreens.evidence.Screen;
+  const activeLazyKind = lazyScreenKind(screen);
   return (
     <div
       ref={guideContainer}
@@ -344,28 +332,43 @@ function ViewerShell({
             workspaceMode={workspaceMode}
           />
         ) : screen === "queue" || screen === "models" ? (
-          <Suspense fallback={<ScreenPending label={SCREEN_COPY[screen].title} />}>
-            {screen === "queue" ? (
-              <BatchQueueScreen workspaceMode={workspaceMode} />
-            ) : (
-              <ModelManagerScreen />
-            )}
-          </Suspense>
+          <LazyScreenBoundary
+            key={`${screen}-${screen === "queue" ? lazyScreens.queue.generation : lazyScreens.models.generation}`}
+            screenTitle={SCREEN_COPY[screen].title}
+            onRetry={() => {
+              if (activeLazyKind === "queue" || activeLazyKind === "models")
+                retryLazy(activeLazyKind);
+            }}
+          >
+            <Suspense fallback={<ScreenPending label={SCREEN_COPY[screen].title} />}>
+              {screen === "queue" ? (
+                <BatchQueueScreen workspaceMode={workspaceMode} />
+              ) : (
+                <ModelManagerScreen />
+              )}
+            </Suspense>
+          </LazyScreenBoundary>
         ) : null}
         {evidenceOpened ? (
           <div hidden={!evidenceVisible} inert={!evidenceVisible ? true : undefined}>
-            <Suspense
-              fallback={
-                evidenceVisible ? <ScreenPending label={SCREEN_COPY[screen].title} /> : null
-              }
+            <LazyScreenBoundary
+              key={`evidence-${lazyScreens.evidence.generation}`}
+              screenTitle={SCREEN_COPY[evidenceScreen].title}
+              onRetry={() => retryLazy("evidence")}
             >
-              <EvidenceLibraryScreen
-                ref={evidenceRef}
-                screen={evidenceScreen}
-                onChromeChange={onChromeChange}
-                onHandoff={onHandoff}
-              />
-            </Suspense>
+              <Suspense
+                fallback={
+                  evidenceVisible ? <ScreenPending label={SCREEN_COPY[screen].title} /> : null
+                }
+              >
+                <EvidenceLibraryScreen
+                  ref={evidenceRef}
+                  screen={evidenceScreen}
+                  onChromeChange={onChromeChange}
+                  onHandoff={onHandoff}
+                />
+              </Suspense>
+            </LazyScreenBoundary>
           </div>
         ) : null}
       </main>
