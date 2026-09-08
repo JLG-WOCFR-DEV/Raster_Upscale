@@ -18,13 +18,8 @@ import { isTauriRuntime } from "../tauriRuntime";
 import type { HistoryHandoff } from "../evidence/historyReplay";
 import type { WorkspaceMode } from "../workspaceMode";
 import { errorMessage, initialHistorySurface, sourceFromSession } from "./historySurface";
-import {
-  acceptsImageName,
-  fileExtension,
-  fileName,
-  outputFileName,
-  scaledDimensions,
-} from "./format";
+import { nativeDropPath, browserDropFile } from "./dropSelection";
+import { fileExtension, fileName, outputFileName, scaledDimensions } from "./format";
 import {
   chooseInputImage,
   chooseOutputDirectory,
@@ -105,15 +100,16 @@ function useNativeDrop(
         if (payload.type === "drop") {
           setDragging(false);
           if (blocked) return;
-          if (payload.paths.length !== 1) {
+          const dropped = nativeDropPath(payload.paths);
+          if ("message" in dropped) {
             setSession({
               status: "failed",
               source: null,
-              message: "Dépose une seule image à la fois.",
+              message: dropped.message,
             });
             return;
           }
-          void loadTauriPath(payload.paths[0]);
+          void loadTauriPath(dropped.path);
         }
       })
       .then((stop) => {
@@ -491,20 +487,22 @@ function useUpscaleImageSelection({
   );
   const loadBrowserFile = useCallback(
     async (file: File | null, focusAfterLoad = false): Promise<boolean> => {
-      if (!file) return false;
-      if (!acceptsImageName(file.name)) {
+      const dropped = browserDropFile(file);
+      if (!dropped) return false;
+      if ("message" in dropped) {
         setSession({
           status: "failed",
           source: null,
-          message: "Format non pris en charge. Utilise PNG, JPEG, WebP, TIFF ou BMP.",
+          message: dropped.message,
         });
         return false;
       }
+      const nextFile = dropped.file;
       resetVariants();
       clearRestoreState();
       setSession({ status: "preparing" });
       try {
-        const previewUrl = await readBrowserPreview(file);
+        const previewUrl = await readBrowserPreview(nextFile);
         setInputDimensions(null);
         setOutputDimensions(null);
         setSession({
@@ -512,10 +510,10 @@ function useUpscaleImageSelection({
           source: {
             kind: "browser",
             image: {
-              path: file.name,
-              fileName: file.name,
-              extension: fileExtension(file.name),
-              sizeBytes: file.size,
+              path: nextFile.name,
+              fileName: nextFile.name,
+              extension: fileExtension(nextFile.name),
+              sizeBytes: nextFile.size,
             },
             previewUrl,
           },
