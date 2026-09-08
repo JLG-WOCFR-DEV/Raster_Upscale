@@ -25,10 +25,13 @@ schéma batch v7 est en place (héritage vs override hashé). L’UI Lanczos
 d’override `sharpening` par image est branchée sur `--item-param`. CLI
 `--item-geometry` pose un facteur 2×/4× hors `plan_hash`. La file macOS
 expose une case d’échelle par image (l’autre facteur 2×/4×) pour tous
-les moteurs. Les 200 inférences et les overlays format/modèle ne font
-pas partie de cette tranche. L’ordonnancement 200 items légers (skip +
-Lanczos, hors SeedVR2) est en place. Ne pas enchaîner R6–R7 comme déjà
-joués.
+les moteurs. `--item-format` et `--item-model` posent un overlay de
+livraison ou de moteur hors `plan_hash` : le format distinct s’exécute ;
+un moteur distinct est enregistré mais **pas exécuté** (l’item échoue
+explicitement). Les 200 inférences ne font pas partie de cette tranche.
+L’ordonnancement 200 items légers (skip + Lanczos, hors SeedVR2) est en
+place. La reprise d’un overlay format ou géométrie ne mute pas le
+`plan_hash` d’enveloppe. Ne pas enchaîner R6–R7 comme déjà joués.
 
 Lire dans cet ordre :
 
@@ -55,7 +58,11 @@ Lanczos par image dans la file macOS. L’ordonnancement 200 items légers
 (Lanczos, collisions en skip, un override isolé) est couvert. CLI
 `--item-geometry item-000001:scale=4` (hors `plan_hash`) est en place.
 La file macOS expose une case d’échelle par image branchée sur ce flag.
-Les overlays format/modèle ne sont pas commencés.
+CLI `--item-format` / `--item-model` et l’UI correspondante sont en
+place ; un moteur d’item distinct reste enregistré, pas exécuté.
+La reprise d’une file avec overlay format ou géométrie garde le
+`plan_hash` d’enveloppe : l’identité source est revérifiée ; les
+destinations overlay restent dans `batch.json`, pas dans l’empreinte.
 
 ## 2. État exact à la remise
 

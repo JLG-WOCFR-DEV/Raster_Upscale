@@ -9,7 +9,7 @@ réinterpréter les preuves historiques Windows/RTX ni fermer les gates scientif
 **Reprise actualisée le 6 septembre 2026 pour Cursor / Grok 4.6 :** commencer par
 [le handoff](../HANDOFF_GROK.md), puis [la séquence R0–R7](#7-reprise-active--cursor--grok-46).
 AE0–AE4 sont acquis ; AE9.4.3, AE9.4.4 (R1) et AE9.4.5 (R2) sont dans ce worktree.
-La prochaine tâche est l’UI d’overlay format/modèle par image, pas 200 inférences.
+La prochaine tâche n’est pas R6–R7 ni 200 inférences ; un moteur d’item distinct reste non exécuté.
 Les paragraphes datés ci-dessous sont un historique : leur liste de restes à faire décrit
 la date du paragraphe, pas nécessairement l'état actuel. Ne pas refaire un lot livré depuis.
 
@@ -472,7 +472,7 @@ commerciale et les recommandations restent bloquées par leurs vraies preuves ma
 
 ### Ordre recommandé et limite du prochain lot
 
-**Prochaine tâche : overlays format/modèle par image, pas 200 inférences.**
+**Prochaine tâche : ne pas enchaîner R6–R7 ; moteur d’item distinct toujours non exécuté, pas 200 inférences.**
 R0–R4 (inventaire + mesures bornées) sont documentés. Le pont
 TIFF16 `run_upscale_blocking` est dans `9213335` ; un clic dans l’`.app`
 empaquetée n’est toujours pas une preuve UI. Ne pas enchaîner
@@ -608,10 +608,12 @@ de lancer plusieurs agents, téléchargements ou inférences simultanées.
   sans budget. L'Advisor peut enrichir plus tard les réglages manuels déjà corrects.
   **Cartographie le 7 septembre 2026 :** [r5-per-image-contract.md](r5-per-image-contract.md).
   File globale déjà là ; v6 figé ; schéma v7 cœur/CLI (héritage vs override
-  hashé) ; `--item-param` et `--item-geometry` hors `plan_hash` ; UI Lanczos
-  sharpening et UI d’échelle 2×/4× par image. Overlay format/modèle pas
-  commencé. Une session modèle unique tant que les `model_id` d’item
-  coincident ; override moteur mixte enregistrable mais pas exécuté.
+  hashé) ; `--item-param`, `--item-geometry`, `--item-format` et
+  `--item-model` hors `plan_hash` ; UI Lanczos sharpening, échelle 2×/4×,
+  format et autre moteur par image. Un `model_id` d’item distinct est
+  enregistrable mais pas exécuté. La reprise revérifie l’identité source
+  et conserve le `plan_hash` d’enveloppe si un overlay a réécrit
+  destination ou géométrie dans `batch.json`.
 - **R6 / AE11 :** versions cohérentes dans les futurs artefacts, dépendances isolées, installation
   depuis archive propre, compte neuf, dialogue natif, VoiceOver/clavier/reduced motion,
   arrêt/reprise et désinstallation documentés. Séparer gates locaux ad hoc des opérations

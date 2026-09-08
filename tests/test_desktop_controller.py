@@ -372,6 +372,71 @@ def test_execution_request_refuses_malformed_or_matching_item_geometry() -> None
         DesktopExecutionRequest.model_validate(duplicate)
 
 
+def test_execution_request_accepts_repeatable_item_format_without_plan_hash() -> None:
+    payload = valid_execution_request()
+    payload["arguments"].insert(3, "/tmp/other.png")
+    payload["arguments"][-3:-3] = [
+        "--item-format",
+        "item-000001:format=jpeg",
+        "--item-format",
+        "item-000002:format=tiff",
+    ]
+    request = DesktopExecutionRequest.model_validate(payload)
+    assert request.arguments.count("--item-format") == 2
+    assert "--expected-plan-hash" not in request.arguments
+
+
+def test_execution_request_refuses_malformed_or_matching_item_format() -> None:
+    with pytest.raises(ValidationError, match="--item-format"):
+        DesktopExecutionRequest.model_validate(
+            _with_execution_option(
+                valid_execution_request(), "--item-format", "item-1:format=jpeg"
+            )
+        )
+    with pytest.raises(ValidationError, match="--item-format"):
+        DesktopExecutionRequest.model_validate(
+            _with_execution_option(
+                valid_execution_request(), "--item-format", "item-000001:format=gif"
+            )
+        )
+    with pytest.raises(ValidationError, match="outside the input list"):
+        DesktopExecutionRequest.model_validate(
+            _with_execution_option(
+                valid_execution_request(), "--item-format", "item-000002:format=jpeg"
+            )
+        )
+    with pytest.raises(ValidationError, match="differ from the batch output format"):
+        DesktopExecutionRequest.model_validate(
+            _with_execution_option(
+                valid_execution_request(), "--item-format", "item-000001:format=png"
+            )
+        )
+
+
+def test_execution_request_accepts_item_model_without_plan_hash() -> None:
+    payload = _with_execution_option(
+        valid_execution_request(), "--item-model", "item-000001:model=mflux-seedvr2-3b"
+    )
+    request = DesktopExecutionRequest.model_validate(payload)
+    assert "--item-model" in request.arguments
+    assert "--expected-plan-hash" not in request.arguments
+
+
+def test_execution_request_refuses_malformed_or_matching_item_model() -> None:
+    with pytest.raises(ValidationError, match="--item-model"):
+        DesktopExecutionRequest.model_validate(
+            _with_execution_option(
+                valid_execution_request(), "--item-model", "item-000001:model=realplksr-nomos"
+            )
+        )
+    with pytest.raises(ValidationError, match="differ from the batch model"):
+        DesktopExecutionRequest.model_validate(
+            _with_execution_option(
+                valid_execution_request(), "--item-model", "item-000001:model=lanczos"
+            )
+        )
+
+
 def test_execution_request_admits_single_lanczos_native16_png() -> None:
     payload = _with_execution_option(valid_execution_request(), "--bit-depth", "16")
     request = DesktopExecutionRequest.model_validate(payload)

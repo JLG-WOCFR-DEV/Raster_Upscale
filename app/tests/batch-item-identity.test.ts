@@ -3,8 +3,11 @@ import { describe, expect, it } from "vitest";
 import { moveBatchImage } from "../src/upscale/batchOrder";
 import {
   assignBatchItemIds,
+  itemFormatFlags,
   itemGeometryFlags,
   itemGeometryOverrideLabel,
+  itemModelFlags,
+  itemModelOverrideLabel,
   lanczosItemOverrideLabel,
   lanczosItemParamFlags,
 } from "../src/upscale/batchItemIdentity";
@@ -102,5 +105,29 @@ describe("batch item identity", () => {
     expect(itemGeometryFlags(["/tmp/a.png"], new Set(["/tmp/a.png"]), 2)).toEqual([
       "item-000001:scale=4",
     ]);
+  });
+
+  it("builds deterministic item-format flags for the other product formats", () => {
+    expect(
+      itemFormatFlags(
+        ["/tmp/Zebra.png", "/tmp/alpha.png"],
+        new Map([
+          ["/tmp/Zebra.png", "jpeg"],
+          ["/tmp/alpha.png", "png"],
+          ["/tmp/missing.png", "tiff"],
+        ]),
+        "png",
+      ),
+    ).toEqual(["item-000002:format=jpeg"]);
+  });
+
+  it("builds item-model flags for the other app engine", () => {
+    expect(itemModelOverrideLabel("lanczos")).toBe("SeedVR2");
+    expect(
+      itemModelFlags(["/tmp/Zebra.png", "/tmp/alpha.png"], new Set(["/tmp/Zebra.png"]), "lanczos"),
+    ).toEqual(["item-000002:model=mflux-seedvr2-3b"]);
+    expect(
+      itemModelFlags(["/tmp/alpha.png"], new Set(["/tmp/alpha.png"]), "mflux-seedvr2-3b"),
+    ).toEqual(["item-000001:model=lanczos"]);
   });
 });

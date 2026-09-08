@@ -12,7 +12,9 @@ from raster_upscale.batch.delivery import (
 )
 from raster_upscale.batch.geometry import BatchGeometryRequest, GeometryMode
 from raster_upscale.batch.overrides import (
+    apply_item_format_overrides,
     apply_item_geometry_overrides,
+    apply_item_model_overrides,
     apply_item_parameter_overrides,
 )
 from raster_upscale.batch.schema import (
@@ -66,6 +68,8 @@ class BatchRunner:
         retry: int = 0,
         item_parameter_overrides: dict[str, dict[str, Any]] | None = None,
         item_geometry_overrides: dict[str, BatchGeometryRequest] | None = None,
+        item_format_overrides: dict[str, dict[str, Any]] | None = None,
+        item_model_overrides: dict[str, str] | None = None,
     ) -> tuple[BatchRecord, Path]:
         if plan.command != "batch.run" or job_fingerprint.command != "batch.run":
             raise ValueError("batch execution requires a batch.run plan and fingerprint")
@@ -154,6 +158,12 @@ class BatchRunner:
         if item_geometry_overrides:
             apply_item_geometry_overrides(record, item_geometry_overrides)
             _write_batch(batch_directory, record)
+        if item_format_overrides:
+            apply_item_format_overrides(record, item_format_overrides)
+            _write_batch(batch_directory, record)
+        if item_model_overrides:
+            apply_item_model_overrides(record, item_model_overrides)
+            _write_batch(batch_directory, record)
         pending = _prepare_items_for_attempt(
             record,
             batch_directory=batch_directory,
@@ -189,6 +199,21 @@ class BatchRunner:
                 tracker.update(completed, message=f"{item.input.item_id}: skipped")
             else:
                 inference_items.append(item)
+
+        executable_items: list[BatchItemRecord] = []
+        for item in inference_items:
+            if item.execution.model_id == record.model_id:
+                executable_items.append(item)
+                continue
+            item.status = BatchItemStatus.FAILED
+            item.error = (
+                "per-item model override is recorded but not executed in this slice"
+            )
+            _append_attempt(item, status="failed", error=item.error)
+            completed += 1
+            _write_batch(batch_directory, record)
+            tracker.update(completed, message=f"{item.input.item_id}: failed")
+        inference_items = executable_items
 
         model_session: ModelSession | None = None
         skip_model_session = record.delivery_spec.bit_depth == 16

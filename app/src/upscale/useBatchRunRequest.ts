@@ -1,7 +1,12 @@
 import { useCallback, type Dispatch, type SetStateAction } from "react";
 
 import { batchProgressOutcome } from "./batchProgress";
-import { itemGeometryFlags, lanczosItemParamFlags } from "./batchItemIdentity";
+import {
+  itemFormatFlags,
+  itemGeometryFlags,
+  itemModelFlags,
+  lanczosItemParamFlags,
+} from "./batchItemIdentity";
 import { executeUpscaleBatch } from "./io";
 import type {
   OutputFormat,
@@ -31,6 +36,8 @@ export function useBatchRunRequest({
   images,
   itemOverlayPaths,
   itemGeometryOverlayPaths,
+  itemFormatOverlays,
+  itemModelOverlayPaths,
   outputFormat,
   outputRoot,
   scale,
@@ -50,6 +57,8 @@ export function useBatchRunRequest({
   images: PreparedImage[];
   itemOverlayPaths: ReadonlySet<string>;
   itemGeometryOverlayPaths: ReadonlySet<string>;
+  itemFormatOverlays: ReadonlyMap<string, OutputFormat>;
+  itemModelOverlayPaths: ReadonlySet<string>;
   outputFormat: OutputFormat;
   outputRoot: string | null;
   scale: 2 | 4;
@@ -89,6 +98,16 @@ export function useBatchRunRequest({
             images.map((image) => image.path),
             itemGeometryOverlayPaths,
             scale,
+          ),
+          itemFormatOverlays: itemFormatFlags(
+            images.map((image) => image.path),
+            itemFormatOverlays,
+            outputFormat,
+          ),
+          itemModelOverlays: itemModelFlags(
+            images.map((image) => image.path),
+            itemModelOverlayPaths,
+            engineId,
           ),
         } as const;
       }
@@ -150,6 +169,8 @@ export function useBatchRunRequest({
       images,
       itemOverlayPaths,
       itemGeometryOverlayPaths,
+      itemFormatOverlays,
+      itemModelOverlayPaths,
       outputFormat,
       outputRoot,
       scale,

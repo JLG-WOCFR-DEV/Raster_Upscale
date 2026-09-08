@@ -14,7 +14,9 @@ from raster_upscale.cli_support import (
     exit_interrupted,
     exit_with_error,
     handle_preflight,
+    parse_item_format_flags,
     parse_item_geometry_flags,
+    parse_item_model_flags,
     parse_item_parameter_flags,
     parse_parameters,
     validate_resume_job,
@@ -120,6 +122,24 @@ def run_batch(
             "changing an item invalidates only that item."
         ),
     ),
+    item_format: list[str] | None = typer.Option(
+        None,
+        "--item-format",
+        help=(
+            "Per-item delivery overlay as item-000001:format=jpeg. Repeatable. "
+            "Admits png, jpeg, webp, or tiff. Optional quality=1-100 for jpeg/webp. "
+            "Does not change the batch plan hash; changing an item invalidates only that item."
+        ),
+    ),
+    item_model: list[str] | None = typer.Option(
+        None,
+        "--item-model",
+        help=(
+            "Per-item model overlay as item-000001:model=lanczos. Repeatable. "
+            "Recorded on the item but a distinct model is not executed in this slice. "
+            "Does not change the batch plan hash; changing an item invalidates only that item."
+        ),
+    ),
     preserve_tree: bool = typer.Option(
         False,
         "--preserve-tree/--flatten",
@@ -203,6 +223,8 @@ def run_batch(
         parameters = parse_parameters(param or [])
         item_parameter_overrides = parse_item_parameter_flags(item_param or [])
         item_geometry_overrides = parse_item_geometry_flags(item_geometry or [])
+        item_format_overrides = parse_item_format_flags(item_format or [])
+        item_model_overrides = parse_item_model_flags(item_model or [])
         geometry_request = build_geometry_request(
             scale=scale,
             width=width,
@@ -277,6 +299,16 @@ def run_batch(
             raise ValueError(
                 f"unknown batch item ids for --item-geometry: {unknown_item_geometries}"
             )
+        unknown_item_formats = sorted(set(item_format_overrides) - planned_ids)
+        if unknown_item_formats:
+            raise ValueError(
+                f"unknown batch item ids for --item-format: {unknown_item_formats}"
+            )
+        unknown_item_models = sorted(set(item_model_overrides) - planned_ids)
+        if unknown_item_models:
+            raise ValueError(
+                f"unknown batch item ids for --item-model: {unknown_item_models}"
+            )
         if expected_plan_hash is not None and expected_plan_hash != plan.plan_hash:
             raise ValueError(
                 "The batch plan changed since preview; generate a new dry-run and confirm it "
@@ -309,6 +341,8 @@ def run_batch(
                 retry=retry,
                 item_parameter_overrides=item_parameter_overrides,
                 item_geometry_overrides=item_geometry_overrides,
+                item_format_overrides=item_format_overrides,
+                item_model_overrides=item_model_overrides,
             )
     except JobInterrupted as exc:
         exit_interrupted(

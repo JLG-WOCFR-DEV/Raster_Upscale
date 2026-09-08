@@ -9,7 +9,9 @@ from pydantic import ValidationError
 from raster_upscale.batch.delivery import resolve_delivery_spec
 from raster_upscale.batch.geometry import build_geometry_request
 from raster_upscale.batch.overrides import (
+    apply_item_format_overrides,
     apply_item_geometry_overrides,
+    apply_item_model_overrides,
     apply_item_parameter_overrides,
 )
 from raster_upscale.batch.runner import BatchRunner, _prepare_items_for_attempt
@@ -21,6 +23,7 @@ from raster_upscale.batch.schema import (
     build_item_execution,
 )
 from raster_upscale.conflicts import ConflictPolicy
+from raster_upscale.jobs.cancellation import PauseToken
 from raster_upscale.jobs.fingerprint import build_job_fingerprint
 from raster_upscale.planning import build_batch_plan
 from raster_upscale.recipes.repository import resolve_recipe
@@ -44,7 +47,7 @@ def _contrast_image(path: Path) -> Path:
     return path
 
 
-def _batch_plan(tmp_path: Path):
+def _batch_plan(tmp_path: Path, *, frozen_items=None):
     return build_batch_plan(
         input_specifications=[str(tmp_path / "inputs")],
         model_id="lanczos",
@@ -82,6 +85,7 @@ def _batch_plan(tmp_path: Path):
             domain=RecipeDomain.PHOTO,
             parameters={},
         ),
+        frozen_items=frozen_items,
     )
 
 
@@ -357,3 +361,201 @@ def test_item_geometry_override_unknown_id_is_refused(tmp_path: Path) -> None:
     )
     with pytest.raises(ValueError, match="unknown batch item ids"):
         apply_item_geometry_overrides(record, {"item-000009": overlay})
+
+
+def test_item_format_override_runs_without_changing_plan_hash(tmp_path: Path) -> None:
+    _image(tmp_path / "inputs" / "a.png", (10, 20, 30))
+    _image(tmp_path / "inputs" / "b.png", (40, 50, 60))
+    plan = _batch_plan(tmp_path)
+    fingerprint = build_job_fingerprint(plan)
+    record, batch_directory = BatchRunner().run(
+        plan=plan,
+        job_fingerprint=fingerprint,
+        item_format_overrides={"item-000002": {"format": DeliveryFormat.JPEG}},
+    )
+
+    assert record.plan_hash == plan.plan_hash
+    assert record.items[0].execution.source is BatchItemExecutionSource.INHERIT
+    assert record.items[1].execution.source is BatchItemExecutionSource.OVERRIDE
+    assert record.items[1].execution.delivery_spec.format is DeliveryFormat.JPEG
+    assert Path(record.items[0].delivered_output).suffix == ".png"
+    assert Path(record.items[1].delivered_output).suffix == ".jpg"
+    with Image.open(record.items[1].delivered_output) as second:
+        assert second.format == "JPEG"
+    reloaded = BatchRecord.model_validate_json(
+        (batch_directory / "batch.json").read_text(encoding="utf-8")
+    )
+    assert reloaded.items[1].input.destination.endswith(".jpg")
+
+
+def test_item_format_override_unknown_id_is_refused(tmp_path: Path) -> None:
+    _image(tmp_path / "inputs" / "a.png", (10, 20, 30))
+    plan = _batch_plan(tmp_path)
+    record, _ = BatchRunner().run(
+        plan=plan,
+        job_fingerprint=build_job_fingerprint(plan),
+    )
+    with pytest.raises(ValueError, match="unknown batch item ids"):
+        apply_item_format_overrides(record, {"item-000009": {"format": DeliveryFormat.JPEG}})
+
+
+def test_item_format_override_refuses_jpeg_on_alpha(tmp_path: Path) -> None:
+    path = tmp_path / "inputs" / "a.png"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    Image.new("RGBA", (8, 6), (10, 20, 30, 255)).save(path)
+    plan = _batch_plan(tmp_path)
+    record, _ = BatchRunner().run(
+        plan=plan,
+        job_fingerprint=build_job_fingerprint(plan),
+    )
+    with pytest.raises(ValueError, match="alpha source"):
+        apply_item_format_overrides(
+            record, {"item-000001": {"format": DeliveryFormat.JPEG}}
+        )
+
+
+def test_item_model_override_is_recorded_but_not_executed(tmp_path: Path) -> None:
+    _image(tmp_path / "inputs" / "a.png", (10, 20, 30))
+    _image(tmp_path / "inputs" / "b.png", (40, 50, 60))
+    plan = _batch_plan(tmp_path)
+    fingerprint = build_job_fingerprint(plan)
+    record, _ = BatchRunner().run(
+        plan=plan,
+        job_fingerprint=fingerprint,
+        item_model_overrides={"item-000002": "mflux-seedvr2-3b"},
+    )
+
+    assert record.plan_hash == plan.plan_hash
+    assert record.items[0].status is BatchItemStatus.SUCCEEDED
+    assert record.items[0].execution.source is BatchItemExecutionSource.INHERIT
+    assert record.items[1].execution.source is BatchItemExecutionSource.OVERRIDE
+    assert record.items[1].execution.model_id == "mflux-seedvr2-3b"
+    assert record.items[1].status is BatchItemStatus.FAILED
+    assert record.items[1].error is not None
+    assert "not executed" in record.items[1].error
+    assert record.items[1].delivered_output is None
+
+
+def test_item_model_override_unknown_id_is_refused(tmp_path: Path) -> None:
+    _image(tmp_path / "inputs" / "a.png", (10, 20, 30))
+    plan = _batch_plan(tmp_path)
+    record, _ = BatchRunner().run(
+        plan=plan,
+        job_fingerprint=build_job_fingerprint(plan),
+    )
+    with pytest.raises(ValueError, match="unknown batch item ids"):
+        apply_item_model_overrides(record, {"item-000009": "realplksr-nomos"})
+
+
+def _pause_after_first():
+    pause = PauseToken()
+
+    def on_progress(update) -> None:
+        if update.phase == "batch-files" and update.current == 1:
+            pause.pause("pause after first durable item", source="test")
+
+    return pause, on_progress
+
+
+def test_resume_plan_keeps_envelope_hash_when_frozen_item_has_overlays(
+    tmp_path: Path,
+) -> None:
+    _image(tmp_path / "inputs" / "a.png", (10, 20, 30))
+    _image(tmp_path / "inputs" / "b.png", (40, 50, 60))
+    plan = _batch_plan(tmp_path)
+    record, _ = BatchRunner().run(
+        plan=plan,
+        job_fingerprint=build_job_fingerprint(plan),
+        item_format_overrides={"item-000002": {"format": DeliveryFormat.JPEG}},
+    )
+    frozen = [item.input.model_dump(mode="json") for item in record.items]
+    assert frozen[1]["relative_output"].endswith(".jpg")
+
+    resume_plan = _batch_plan(tmp_path, frozen_items=frozen)
+    assert resume_plan.plan_hash == plan.plan_hash
+    assert resume_plan.intent["inputs"][1]["relative_output"].endswith(".png")
+
+    frozen[0]["source_sha256"] = "0" * 64
+    with pytest.raises(ValueError, match="resume batch item changed"):
+        _batch_plan(tmp_path, frozen_items=frozen)
+
+
+def test_item_format_override_resume_reuses_success_and_finishes_pending(
+    tmp_path: Path,
+) -> None:
+    _image(tmp_path / "inputs" / "a.png", (10, 20, 30))
+    _image(tmp_path / "inputs" / "b.png", (40, 50, 60))
+    plan = _batch_plan(tmp_path)
+    fingerprint = build_job_fingerprint(plan)
+    pause, on_progress = _pause_after_first()
+    paused, batch_directory = BatchRunner().run(
+        plan=plan,
+        job_fingerprint=fingerprint,
+        progress=on_progress,
+        pause=pause,
+        item_format_overrides={"item-000001": {"format": DeliveryFormat.JPEG}},
+    )
+    first_output = paused.items[0].delivered_output
+    assert Path(first_output).suffix == ".jpg"
+    assert paused.items[1].status is BatchItemStatus.PENDING
+
+    frozen = [item.input.model_dump(mode="json") for item in paused.items]
+    resume_plan = _batch_plan(tmp_path, frozen_items=frozen)
+    resumed, resumed_directory = BatchRunner().run(
+        plan=resume_plan,
+        job_fingerprint=build_job_fingerprint(resume_plan),
+        resume_batch=batch_directory,
+        item_format_overrides={"item-000001": {"format": DeliveryFormat.JPEG}},
+    )
+
+    assert resumed_directory == batch_directory
+    assert resume_plan.plan_hash == plan.plan_hash
+    assert resumed.items[0].delivered_output == first_output
+    assert Path(resumed.items[0].delivered_output).suffix == ".jpg"
+    assert Path(resumed.items[1].delivered_output).suffix == ".png"
+    assert all(item.status is BatchItemStatus.SUCCEEDED for item in resumed.items)
+
+
+def test_item_geometry_override_resume_keeps_overlay_without_new_flags(
+    tmp_path: Path,
+) -> None:
+    _image(tmp_path / "inputs" / "a.png", (10, 20, 30))
+    _image(tmp_path / "inputs" / "b.png", (40, 50, 60))
+    plan = _batch_plan(tmp_path)
+    fingerprint = build_job_fingerprint(plan)
+    four_x = build_geometry_request(
+        scale=4,
+        width=None,
+        height=None,
+        long_edge=None,
+        megapixels=None,
+        physical_width=None,
+        physical_height=None,
+        physical_unit=None,
+        ppi=None,
+        restore_1x=False,
+    )
+    pause, on_progress = _pause_after_first()
+    paused, batch_directory = BatchRunner().run(
+        plan=plan,
+        job_fingerprint=fingerprint,
+        progress=on_progress,
+        pause=pause,
+        item_geometry_overrides={"item-000001": four_x},
+    )
+    with Image.open(paused.items[0].delivered_output) as first:
+        assert first.size == (32, 24)
+
+    frozen = [item.input.model_dump(mode="json") for item in paused.items]
+    resume_plan = _batch_plan(tmp_path, frozen_items=frozen)
+    resumed, _ = BatchRunner().run(
+        plan=resume_plan,
+        job_fingerprint=build_job_fingerprint(resume_plan),
+        resume_batch=batch_directory,
+    )
+
+    assert resume_plan.plan_hash == plan.plan_hash
+    with Image.open(resumed.items[0].delivered_output) as first:
+        assert first.size == (32, 24)
+    with Image.open(resumed.items[1].delivered_output) as second:
+        assert second.size == (16, 12)

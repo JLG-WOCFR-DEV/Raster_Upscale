@@ -9,6 +9,7 @@ from typing import Any, Final
 import typer
 
 from raster_upscale.batch.geometry import BatchGeometryRequest, build_geometry_request
+from raster_upscale.batch.schema import DeliveryFormat
 from raster_upscale.conflicts import (
     ConflictPolicy,
     ConflictResolution,
@@ -98,6 +99,58 @@ def parse_item_geometry_flags(values: list[str]) -> dict[str, BatchGeometryReque
             ppi=None,
             restore_1x=False,
         )
+    return overlays
+
+
+_ALLOWED_ITEM_FORMATS: Final = {member.value for member in DeliveryFormat}
+
+
+def parse_item_format_flags(values: list[str]) -> dict[str, dict[str, Any]]:
+    grouped: dict[str, list[str]] = {}
+    for raw in values:
+        item_id, separator, rest = raw.partition(":")
+        if not separator or not rest:
+            raise ValueError(f"Invalid --item-format '{raw}'; expected item-000001:format=jpeg")
+        if _ITEM_ID.fullmatch(item_id) is None:
+            raise ValueError(f"Invalid --item-format id '{item_id}'")
+        grouped.setdefault(item_id, []).append(rest)
+    overlays: dict[str, dict[str, Any]] = {}
+    for item_id, params in grouped.items():
+        fields = parse_parameters(params)
+        extra = set(fields) - {"format", "quality"}
+        if extra or "format" not in fields:
+            raise ValueError(
+                f"Invalid --item-format for {item_id}; expected format=png|jpeg|webp|tiff"
+            )
+        raw_format = fields["format"]
+        if not isinstance(raw_format, str) or raw_format not in _ALLOWED_ITEM_FORMATS:
+            raise ValueError(
+                f"Invalid --item-format for {item_id}; expected format=png|jpeg|webp|tiff"
+            )
+        overlay: dict[str, Any] = {"format": DeliveryFormat(raw_format)}
+        if "quality" in fields:
+            overlay["quality"] = fields["quality"]
+        overlays[item_id] = overlay
+    return overlays
+
+
+def parse_item_model_flags(values: list[str]) -> dict[str, str]:
+    overlays: dict[str, str] = {}
+    for raw in values:
+        item_id, separator, rest = raw.partition(":")
+        if not separator or not rest:
+            raise ValueError(f"Invalid --item-model '{raw}'; expected item-000001:model=lanczos")
+        if _ITEM_ID.fullmatch(item_id) is None:
+            raise ValueError(f"Invalid --item-model id '{item_id}'")
+        fields = parse_parameters([rest])
+        if set(fields) != {"model"}:
+            raise ValueError(f"Invalid --item-model for {item_id}; expected model=<id>")
+        model_id = fields["model"]
+        if not isinstance(model_id, str) or not model_id:
+            raise ValueError(f"Invalid --item-model for {item_id}; expected model=<id>")
+        if item_id in overlays:
+            raise ValueError(f"Duplicate --item-model for {item_id}")
+        overlays[item_id] = model_id
     return overlays
 
 

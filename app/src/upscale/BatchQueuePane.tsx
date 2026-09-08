@@ -23,11 +23,15 @@ import { useState, type RefObject } from "react";
 import { ActivitySpinner } from "../ActivitySpinner";
 import { BatchComparisonDialog, type BatchComparisonSelection } from "./BatchComparisonDialog";
 import {
+  itemFormatLabel,
   itemGeometryOverrideLabel,
   itemGeometryOverrideTitle,
+  itemModelOverrideLabel,
+  itemModelOverrideTitle,
   lanczosItemOverrideLabel,
   lanczosItemOverrideTitle,
   overlayScale,
+  PRODUCT_OUTPUT_FORMATS,
 } from "./batchItemIdentity";
 import { batchQueueStyles as styles } from "./batchQueueStyles";
 import { formatBytes, formatFrenchCount } from "./format";
@@ -35,6 +39,7 @@ import { localImageUrl } from "./io";
 import type { BatchPreparationProgress, BatchPreparationReport } from "./useBatchImageSelection";
 import type { QueueState } from "./useBatchRunRequest";
 import type {
+  OutputFormat,
   PreparedImage,
   UpscaleBatchItem,
   UpscaleBatchResult,
@@ -304,6 +309,11 @@ export function BatchQueuePane({
   overlayPaths,
   onToggleItemGeometry,
   geometryOverlayPaths,
+  outputFormat,
+  formatOverlays,
+  onItemFormatChange,
+  onToggleItemModel,
+  modelOverlayPaths,
   engineId,
   treatmentProfile,
   portalContainer,
@@ -339,6 +349,11 @@ export function BatchQueuePane({
   overlayPaths: ReadonlySet<string>;
   onToggleItemGeometry: (path: string, enabled: boolean) => void;
   geometryOverlayPaths: ReadonlySet<string>;
+  outputFormat: OutputFormat;
+  formatOverlays: ReadonlyMap<string, OutputFormat>;
+  onItemFormatChange: (path: string, format: OutputFormat | null) => void;
+  onToggleItemModel: (path: string, enabled: boolean) => void;
+  modelOverlayPaths: ReadonlySet<string>;
   engineId: UpscaleEngineId;
   treatmentProfile: UpscaleTreatmentProfile;
   portalContainer: RefObject<HTMLDivElement | null>;
@@ -348,6 +363,8 @@ export function BatchQueuePane({
   const overrideTitle = lanczosItemOverrideTitle(engineId, treatmentProfile);
   const geometryLabel = itemGeometryOverrideLabel(scale);
   const geometryTitle = itemGeometryOverrideTitle(scale);
+  const modelLabel = itemModelOverrideLabel(engineId);
+  const modelTitle = itemModelOverrideTitle(engineId);
 
   return (
     <div {...stylex.props(styles.queuePane)}>
@@ -522,6 +539,33 @@ export function BatchQueuePane({
                     fileName={image.fileName}
                     onCheckedChange={(checked) => onToggleItemGeometry(image.path, checked)}
                   />
+                  <label
+                    {...stylex.props(styles.itemFormat)}
+                    title="Format de livraison pour cette image seulement. L’ordre visuel ne change pas l’identifiant d’item."
+                  >
+                    <select
+                      {...stylex.props(styles.itemFormatSelect)}
+                      aria-label={`Format pour ${image.fileName}`}
+                      disabled={busy}
+                      value={formatOverlays.get(image.path) ?? ""}
+                      onChange={(event) => {
+                        const value = event.target.value;
+                        onItemFormatChange(
+                          image.path,
+                          value === "" ? null : (value as OutputFormat),
+                        );
+                      }}
+                    >
+                      <option value="">{itemFormatLabel(outputFormat)} · lot</option>
+                      {PRODUCT_OUTPUT_FORMATS.filter((format) => format !== outputFormat).map(
+                        (format) => (
+                          <option key={format} value={format}>
+                            {itemFormatLabel(format)}
+                          </option>
+                        ),
+                      )}
+                    </select>
+                  </label>
                   {overrideLabel && overrideTitle ? (
                     <ItemOverrideCheckbox
                       checked={overlayPaths.has(image.path)}
@@ -532,6 +576,14 @@ export function BatchQueuePane({
                       onCheckedChange={(checked) => onToggleItemOverride(image.path, checked)}
                     />
                   ) : null}
+                  <ItemOverrideCheckbox
+                    checked={modelOverlayPaths.has(image.path)}
+                    disabled={busy}
+                    label={modelLabel}
+                    title={modelTitle}
+                    fileName={image.fileName}
+                    onCheckedChange={(checked) => onToggleItemModel(image.path, checked)}
+                  />
                 </span>
                 <span {...stylex.props(styles.draftActions)}>
                   <Button

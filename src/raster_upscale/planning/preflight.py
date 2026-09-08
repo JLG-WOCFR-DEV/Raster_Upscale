@@ -278,28 +278,24 @@ def build_batch_plan(
             target_height=target_height, index=index,
         )
         if frozen is not None:
-            if (
-                frozen.get("source_sha256") != item.source_sha256
-                or frozen.get("source_has_alpha") != item.has_alpha
-                or frozen.get("source_encoded_width") != item.encoded_width
-                or frozen.get("source_encoded_height") != item.encoded_height
-                or frozen.get("source_bit_depth") != item.bit_depth
-                or frozen.get("source_exif_present") != item.exif_present
-                or frozen.get("source_orientation") != item.exif_orientation
-                or frozen.get("source_gps_present") != item.gps_present
-                or frozen.get("source_thumbnail_present") != item.thumbnail_present
-                or frozen.get("source_icc_profile_sha256") != item.icc_profile_sha256
-                or frozen.get("source_gain_map") != item.gain_map.model_dump(mode="json")
-                or frozen.get("relative_output") != relative_output.as_posix()
-                or frozen.get("target_width") != target_width
-                or frozen.get("target_height") != target_height
-                or frozen.get("geometry") != geometry.model_dump(mode="json")
-            ):
+            if _resume_source_identity_changed(frozen, item):
                 raise ValueError(f"resume batch item changed: {item.source}")
-            destination = Path(str(frozen["destination"]))
-            conflict_action = str(frozen["conflict_action"])
-            if conflict_action not in {"use", "skip", "rename", "overwrite"}:
-                raise ValueError(f"invalid frozen conflict action: {conflict_action}")
+            if _frozen_matches_envelope_output(
+                frozen,
+                relative_output=relative_output.as_posix(),
+                target_width=target_width,
+                target_height=target_height,
+                geometry=geometry,
+            ):
+                destination = Path(str(frozen["destination"]))
+                conflict_action = str(frozen["conflict_action"])
+                if conflict_action not in {"use", "skip", "rename", "overwrite"}:
+                    raise ValueError(f"invalid frozen conflict action: {conflict_action}")
+            else:
+                # Item overlays may rewrite destination/geometry after the envelope
+                # plan is hashed. Resume must keep the envelope paths in the plan.
+                destination = delivery_root.joinpath(*relative_output.parts).expanduser().absolute()
+                conflict_action = "use"
         else:
             requested_destination = delivery_root.joinpath(*relative_output.parts)
             resolution = resolve_destination(
@@ -1018,6 +1014,41 @@ def _disk_check(output_root: Path, estimated: int) -> PreflightCheck:
         status=CheckStatus.PASSED if free >= required else CheckStatus.FAILED,
         detail=f"{free} bytes free; {required} estimated minimum",
         data={"free_bytes": free, "required_bytes": required},
+    )
+
+
+def _resume_source_identity_changed(
+    frozen: dict[str, Any],
+    item: ResolvedBatchInput,
+) -> bool:
+    return (
+        frozen.get("source_sha256") != item.source_sha256
+        or frozen.get("source_has_alpha") != item.has_alpha
+        or frozen.get("source_encoded_width") != item.encoded_width
+        or frozen.get("source_encoded_height") != item.encoded_height
+        or frozen.get("source_bit_depth") != item.bit_depth
+        or frozen.get("source_exif_present") != item.exif_present
+        or frozen.get("source_orientation") != item.exif_orientation
+        or frozen.get("source_gps_present") != item.gps_present
+        or frozen.get("source_thumbnail_present") != item.thumbnail_present
+        or frozen.get("source_icc_profile_sha256") != item.icc_profile_sha256
+        or frozen.get("source_gain_map") != item.gain_map.model_dump(mode="json")
+    )
+
+
+def _frozen_matches_envelope_output(
+    frozen: dict[str, Any],
+    *,
+    relative_output: str,
+    target_width: int,
+    target_height: int,
+    geometry: ResolvedBatchGeometry,
+) -> bool:
+    return (
+        frozen.get("relative_output") == relative_output
+        and frozen.get("target_width") == target_width
+        and frozen.get("target_height") == target_height
+        and frozen.get("geometry") == geometry.model_dump(mode="json")
     )
 
 

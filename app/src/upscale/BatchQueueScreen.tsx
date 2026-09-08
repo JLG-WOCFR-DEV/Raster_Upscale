@@ -184,6 +184,10 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
   const [itemGeometryOverlayPaths, setItemGeometryOverlayPaths] = useState<Set<string>>(
     () => new Set(),
   );
+  const [itemFormatOverlays, setItemFormatOverlays] = useState<Map<string, OutputFormat>>(
+    () => new Map(),
+  );
+  const [itemModelOverlayPaths, setItemModelOverlayPaths] = useState<Set<string>>(() => new Set());
   const liveOverlayPaths = useMemo(() => {
     const live = new Set(images.map((image) => image.path));
     const next = new Set<string>();
@@ -200,6 +204,22 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
     }
     return next;
   }, [images, itemGeometryOverlayPaths]);
+  const liveFormatOverlays = useMemo(() => {
+    const live = new Set(images.map((image) => image.path));
+    const next = new Map<string, OutputFormat>();
+    for (const [path, format] of itemFormatOverlays) {
+      if (live.has(path) && format !== outputFormat) next.set(path, format);
+    }
+    return next;
+  }, [images, itemFormatOverlays, outputFormat]);
+  const liveModelOverlayPaths = useMemo(() => {
+    const live = new Set(images.map((image) => image.path));
+    const next = new Set<string>();
+    for (const path of itemModelOverlayPaths) {
+      if (live.has(path)) next.add(path);
+    }
+    return next;
+  }, [images, itemModelOverlayPaths]);
   const projection = useMemo(() => batchProjection(images, scale), [images, scale]);
   const resourceProjection = useMemo(
     () =>
@@ -251,6 +271,8 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
     images,
     itemOverlayPaths: liveOverlayPaths,
     itemGeometryOverlayPaths: liveGeometryOverlayPaths,
+    itemFormatOverlays: liveFormatOverlays,
+    itemModelOverlayPaths: liveModelOverlayPaths,
     setOperationId,
     outputFormat,
     outputRoot,
@@ -418,6 +440,25 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
             });
           }}
           geometryOverlayPaths={liveGeometryOverlayPaths}
+          outputFormat={outputFormat}
+          formatOverlays={liveFormatOverlays}
+          onItemFormatChange={(path, format) => {
+            setItemFormatOverlays((current) => {
+              const next = new Map(current);
+              if (format === null) next.delete(path);
+              else next.set(path, format);
+              return next;
+            });
+          }}
+          onToggleItemModel={(path, enabled) => {
+            setItemModelOverlayPaths((current) => {
+              const next = new Set(current);
+              if (enabled) next.add(path);
+              else next.delete(path);
+              return next;
+            });
+          }}
+          modelOverlayPaths={liveModelOverlayPaths}
           engineId={engineId}
           treatmentProfile={treatmentProfile}
           onMoveImage={(path, direction) =>

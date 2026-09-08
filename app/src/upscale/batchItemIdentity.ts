@@ -1,4 +1,4 @@
-import type { UpscaleEngineId, UpscaleTreatmentProfile } from "./types";
+import type { OutputFormat, UpscaleEngineId, UpscaleTreatmentProfile } from "./types";
 
 export const LANCZOS_CRISP_SHARPENING = "0.65";
 export const LANCZOS_FAITHFUL_SHARPENING = "0.0";
@@ -95,6 +95,65 @@ export function itemGeometryFlags(
     const itemId = ids.get(path);
     if (!itemId) continue;
     flags.push(`${itemId}:scale=${scale}`);
+  }
+  flags.sort();
+  return flags;
+}
+
+export const PRODUCT_OUTPUT_FORMATS: readonly OutputFormat[] = ["png", "jpeg", "webp", "tiff"];
+
+const FORMAT_LABELS: Record<OutputFormat, string> = {
+  png: "PNG",
+  jpeg: "JPEG",
+  webp: "WebP",
+  tiff: "TIFF",
+};
+
+export function itemFormatLabel(format: OutputFormat): string {
+  return FORMAT_LABELS[format];
+}
+
+export function itemFormatFlags(
+  paths: readonly string[],
+  overlays: ReadonlyMap<string, OutputFormat>,
+  batchFormat: OutputFormat,
+): string[] {
+  const ids = assignBatchItemIds(paths);
+  const flags: string[] = [];
+  for (const [path, format] of overlays) {
+    if (format === batchFormat) continue;
+    const itemId = ids.get(path);
+    if (!itemId) continue;
+    flags.push(`${itemId}:format=${format}`);
+  }
+  flags.sort();
+  return flags;
+}
+
+export function overlayEngine(engineId: UpscaleEngineId): UpscaleEngineId {
+  return engineId === "lanczos" ? "mflux-seedvr2-3b" : "lanczos";
+}
+
+export function itemModelOverrideLabel(engineId: UpscaleEngineId): string {
+  return overlayEngine(engineId) === "lanczos" ? "Lanczos" : "SeedVR2";
+}
+
+export function itemModelOverrideTitle(engineId: UpscaleEngineId): string {
+  return `Enregistrer ${itemModelOverrideLabel(engineId)} pour cette image. Un moteur distinct n’est pas exécuté dans cette tranche ; l’item échouera après enregistrement.`;
+}
+
+export function itemModelFlags(
+  paths: readonly string[],
+  overlayPaths: ReadonlySet<string>,
+  engineId: UpscaleEngineId,
+): string[] {
+  const model = overlayEngine(engineId);
+  const ids = assignBatchItemIds(paths);
+  const flags: string[] = [];
+  for (const path of overlayPaths) {
+    const itemId = ids.get(path);
+    if (!itemId) continue;
+    flags.push(`${itemId}:model=${model}`);
   }
   flags.sort();
   return flags;

@@ -93,8 +93,12 @@ importée fournit modèle, intention, domaine et paramètres exacts ; `--param` 
 modifier silencieusement. `--item-param item-000002:sharpening=0.5` pose un overlay
 explicite sur un item ; il n'entre pas dans le `plan_hash` d'enveloppe. Changer cet
 overlay n'invalide que l'item concerné. `--item-geometry item-000002:scale=4`
-fait de même pour le facteur 2×/4×. La file macOS convertit une case Lanczos
-et une case d’échelle par chemin vers le même identifiant CLI après tri
+fait de même pour le facteur 2×/4×. `--item-format item-000002:format=jpeg`
+change le livrable de cet item (extension comprise) hors `plan_hash`.
+`--item-model item-000002:model=mflux-seedvr2-3b` enregistre un moteur
+distinct sans l'exécuter. La file macOS convertit une case Lanczos,
+une case d’échelle, un sélecteur de format et une case d’autre moteur
+par chemin vers le même identifiant CLI après tri
 `as_posix().casefold()`.
 Voir [r5-per-image-contract.md](r5-per-image-contract.md).
 
@@ -127,10 +131,16 @@ raster-upscale batch run photos/ "imports/**/*.jpg" \
 Pour ne retenter qu’un échec précis, remplacer `--rerun-failed` par
 `--rerun-item item-000002`. L’option est répétable et les autres items gardent leur état durable.
 
-La reprise exige exactement le même fingerprint. Un succès n'est réutilisé qu'après
-validation de `run.json` et des hashes canonique/livré. Une divergence invalide seulement
-l'item concerné ; l'historique demeure dans `batch.json`. Un batch déjà `succeeded` ou
-`cancelled` est terminal et ne peut pas être repris.
+La reprise exige exactement le même fingerprint d'enveloppe. Les overlays
+`--item-param`, `--item-geometry`, `--item-format` et `--item-model` n'en
+font pas partie : la CLI peut omettre de les répéter ; `batch.json` garde
+la destination et la géométrie déjà réécrites. L'identité source (SHA-256,
+alpha, dimensions encodées, ICC) est revérifiée. Un succès n'est réutilisé
+qu'après validation de `run.json` et des hashes canonique/livré. Une
+divergence d'exécution invalide seulement l'item concerné ; l'historique
+demeure dans `batch.json`. Un batch déjà `succeeded` ou `cancelled` est
+terminal et ne peut pas être repris. L'app macOS refuse de poser de
+nouveaux overlays sur une reprise.
 
 `--dry-run --json` expose le plan complet sans créer `--output-root`, `--output-dir`, journal
 ou fichier de sortie. Avec `--json`, stdout contient uniquement l'enveloppe machine ; la

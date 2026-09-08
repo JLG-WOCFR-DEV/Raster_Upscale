@@ -1050,8 +1050,14 @@ Use `docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md` for the next product goals:
     isolated Lanczos override without 200 neural inferences. CLI
     `--item-geometry item-000001:scale=4` overlays 2×/4× without changing
     the envelope plan hash. The macOS queue exposes a per-image scale
-    checkbox (the other 2×/4× factor) mapped to that flag. Format and
-    model overlays are still later.
+    checkbox (the other 2×/4× factor) mapped to that flag. CLI
+    `--item-format` and `--item-model` overlay delivery or engine without
+    changing the envelope plan hash. Distinct format is executed;
+    distinct model is recorded then failed without a second session. The
+    macOS queue exposes a per-image format select and the other-engine
+    checkbox. Resume keeps the envelope plan hash when a format or
+    geometry overlay already rewrote the frozen item destination; source
+    identity is still rechecked. Mixed-engine execution is still later.
 
 The Windows/RTX transfer history remains in `docs/NEXT_GOAL_LUNA_SOL.md`; Mac and RTX performance
 profiles are never merged.

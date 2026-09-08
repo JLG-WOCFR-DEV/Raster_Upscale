@@ -385,6 +385,10 @@ pub struct UpscaleBatchRequest {
     item_parameter_overlays: Vec<String>,
     #[serde(default)]
     item_geometry_overlays: Vec<String>,
+    #[serde(default)]
+    item_format_overlays: Vec<String>,
+    #[serde(default)]
+    item_model_overlays: Vec<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -3221,6 +3225,70 @@ fn validate_item_geometry_overlay(
     Ok(())
 }
 
+fn validate_item_format_overlay(
+    flag: &str,
+    input_count: usize,
+    batch_format: &str,
+) -> Result<(), String> {
+    let Some((item_id, rest)) = flag.split_once(':') else {
+        return Err("overlay de format invalide ; attendu item-000001:format=jpeg".into());
+    };
+    let Some(digits) = item_id.strip_prefix("item-") else {
+        return Err("identifiant d’item invalide".into());
+    };
+    if digits.len() != 6 || !digits.chars().all(|c| c.is_ascii_digit()) {
+        return Err("identifiant d’item invalide".into());
+    }
+    let index: usize = digits
+        .parse()
+        .map_err(|_| "identifiant d’item invalide".to_string())?;
+    if index == 0 || index > input_count {
+        return Err(format!("overlay de format hors de la file : {item_id}"));
+    }
+    let Some(value) = rest.strip_prefix("format=") else {
+        return Err("seul format=png|jpeg|webp|tiff est autorisé comme overlay de format".into());
+    };
+    if !SUPPORTED_OUTPUT_FORMATS.contains(&value) {
+        return Err("le format d’item doit être PNG, JPEG, WebP ou TIFF".into());
+    }
+    if value == batch_format {
+        return Err("le format d’item doit différer du format du lot".into());
+    }
+    Ok(())
+}
+
+fn validate_item_model_overlay(
+    flag: &str,
+    input_count: usize,
+    batch_model: &str,
+) -> Result<(), String> {
+    let Some((item_id, rest)) = flag.split_once(':') else {
+        return Err("overlay de moteur invalide ; attendu item-000001:model=lanczos".into());
+    };
+    let Some(digits) = item_id.strip_prefix("item-") else {
+        return Err("identifiant d’item invalide".into());
+    };
+    if digits.len() != 6 || !digits.chars().all(|c| c.is_ascii_digit()) {
+        return Err("identifiant d’item invalide".into());
+    }
+    let index: usize = digits
+        .parse()
+        .map_err(|_| "identifiant d’item invalide".to_string())?;
+    if index == 0 || index > input_count {
+        return Err(format!("overlay de moteur hors de la file : {item_id}"));
+    }
+    let Some(value) = rest.strip_prefix("model=") else {
+        return Err("seul model=lanczos ou mflux-seedvr2-3b est autorisé comme overlay de moteur".into());
+    };
+    if !APP_SUPPORTED_MODEL_IDS.contains(&value) {
+        return Err("le moteur d’item n’est pas autorisé dans l’app".into());
+    }
+    if value == batch_model {
+        return Err("le moteur d’item doit différer du moteur du lot".into());
+    }
+    Ok(())
+}
+
 fn build_new_batch_execution(request: &UpscaleBatchRequest) -> Result<BatchExecution, String> {
     if request.resume_batch.is_some() {
         return Err("une nouvelle file ne peut pas contenir de dossier de reprise".into());
@@ -3348,6 +3416,32 @@ fn build_new_batch_execution(request: &UpscaleBatchRequest) -> Result<BatchExecu
         arguments.push("--item-geometry".into());
         arguments.push(overlay.clone());
     }
+    let mut seen_item_formats = std::collections::BTreeSet::new();
+    for overlay in &request.item_format_overlays {
+        validate_item_format_overlay(overlay, inputs.len(), &output_format)?;
+        let item_id = overlay
+            .split_once(':')
+            .map(|(id, _)| id)
+            .ok_or_else(|| "overlay de format invalide".to_string())?;
+        if !seen_item_formats.insert(item_id) {
+            return Err(format!("overlay de format répété : {item_id}"));
+        }
+        arguments.push("--item-format".into());
+        arguments.push(overlay.clone());
+    }
+    let mut seen_item_models = std::collections::BTreeSet::new();
+    for overlay in &request.item_model_overlays {
+        validate_item_model_overlay(overlay, inputs.len(), engine_id)?;
+        let item_id = overlay
+            .split_once(':')
+            .map(|(id, _)| id)
+            .ok_or_else(|| "overlay de moteur invalide".to_string())?;
+        if !seen_item_models.insert(item_id) {
+            return Err(format!("overlay de moteur répété : {item_id}"));
+        }
+        arguments.push("--item-model".into());
+        arguments.push(overlay.clone());
+    }
     arguments.extend([
         format!("--name-suffix=-upscaled-{scale}x"),
         "--output-format".into(),
@@ -3376,6 +3470,8 @@ fn build_resume_batch_execution(request: &UpscaleBatchRequest) -> Result<BatchEx
         || request.treatment_profile.is_some()
         || !request.item_parameter_overlays.is_empty()
         || !request.item_geometry_overlays.is_empty()
+        || !request.item_format_overlays.is_empty()
+        || !request.item_model_overlays.is_empty()
     {
         return Err("la reprise utilise exclusivement les réglages figés de la file".into());
     }
@@ -6627,6 +6723,26 @@ mod tests {
     }
 
     #[test]
+    fn item_format_overlay_accepts_a_different_product_format_only() {
+        assert!(validate_item_format_overlay("item-000001:format=jpeg", 2, "png").is_ok());
+        assert!(validate_item_format_overlay("item-000001:format=png", 1, "png").is_err());
+        assert!(validate_item_format_overlay("item-000001:format=gif", 1, "png").is_err());
+        assert!(validate_item_format_overlay("item-000003:format=jpeg", 2, "png").is_err());
+    }
+
+    #[test]
+    fn item_model_overlay_accepts_the_other_app_engine_only() {
+        assert!(validate_item_model_overlay(
+            "item-000001:model=mflux-seedvr2-3b",
+            1,
+            "lanczos"
+        )
+        .is_ok());
+        assert!(validate_item_model_overlay("item-000001:model=lanczos", 1, "lanczos").is_err());
+        assert!(validate_item_model_overlay("item-000001:model=realplksr-nomos", 1, "lanczos").is_err());
+    }
+
+    #[test]
     fn resolves_the_packaged_sidecar_next_to_the_macos_executable() {
         let nonce = SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -7971,6 +8087,8 @@ mod tests {
                 rerun_item_ids: Vec::new(),
                 item_parameter_overlays: vec!["item-000002:sharpening=0.65".into()],
                 item_geometry_overlays: Vec::new(),
+                item_format_overlays: Vec::new(),
+                item_model_overlays: Vec::new(),
             },
             "test-batch-operation".into(),
             Channel::new(|_| Ok(())),
@@ -8186,6 +8304,8 @@ mod tests {
                 rerun_item_ids: Vec::new(),
                 item_parameter_overlays: Vec::new(),
                 item_geometry_overlays: Vec::new(),
+                item_format_overlays: Vec::new(),
+                item_model_overlays: Vec::new(),
             },
             "test-pause-operation".into(),
             Channel::new(|_| Ok(())),
@@ -8216,6 +8336,8 @@ mod tests {
                 rerun_item_ids: Vec::new(),
                 item_parameter_overlays: Vec::new(),
                 item_geometry_overlays: Vec::new(),
+                item_format_overlays: Vec::new(),
+                item_model_overlays: Vec::new(),
             },
             "test-resume-operation".into(),
             Channel::new(|_| Ok(())),

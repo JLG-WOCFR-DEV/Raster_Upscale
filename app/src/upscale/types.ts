@@ -264,6 +264,8 @@ export interface NewUpscaleBatchRequest {
   treatmentProfile: UpscaleTreatmentProfile;
   itemParameterOverlays?: string[];
   itemGeometryOverlays?: string[];
+  itemFormatOverlays?: string[];
+  itemModelOverlays?: string[];
   resumeBatch?: never;
   rerunItemIds?: never;
 }

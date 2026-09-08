@@ -720,6 +720,222 @@ def test_batch_cli_item_geometry_does_not_change_plan_hash(tmp_path: Path) -> No
         assert second.size == (32, 24)
 
 
+def test_batch_cli_item_format_does_not_change_plan_hash(tmp_path: Path) -> None:
+    inputs = tmp_path / "inputs"
+    inputs.mkdir()
+    Image.new("RGB", (8, 6), (10, 20, 30)).save(inputs / "a.png")
+    Image.new("RGB", (8, 6), (40, 50, 60)).save(inputs / "b.png")
+    evidence = tmp_path / "batch-runs"
+    outputs = tmp_path / "outputs"
+    arguments = [
+        "batch",
+        "run",
+        str(inputs),
+        "--model",
+        "lanczos",
+        "--device",
+        "cpu",
+        "--dtype",
+        "uint8",
+        "--scale",
+        "2",
+        "--output-root",
+        str(evidence),
+        "--output-dir",
+        str(outputs),
+        "--json",
+    ]
+    runner = CliRunner()
+    overlay = ["--item-format", "item-000002:format=jpeg"]
+
+    dry_plain = _payload(runner.invoke(app, [*arguments, "--dry-run"]))
+    dry_overlay = _payload(runner.invoke(app, [*arguments, *overlay, "--dry-run"]))
+    assert dry_plain["result"]["plan"]["plan_hash"] == dry_overlay["result"]["plan"]["plan_hash"]
+    assert not evidence.exists()
+
+    unknown = _failure_payload(
+        runner.invoke(app, [*arguments, "--item-format", "item-000009:format=jpeg", "--json"]),
+        exit_code=2,
+    )
+    assert "unknown batch item ids" in unknown["error"]["message"]
+    assert not evidence.exists()
+
+    result = _payload(runner.invoke(app, [*arguments, *overlay]))
+    assert result["result"]["plan_hash"] == dry_plain["result"]["plan"]["plan_hash"]
+    assert result["result"]["succeeded"] == 2
+    record = json.loads(
+        (Path(result["result"]["batch_directory"]) / "batch.json").read_text(encoding="utf-8")
+    )
+    assert record["items"][0]["execution"]["source"] == "inherit"
+    assert record["items"][1]["execution"]["source"] == "override"
+    assert record["items"][1]["execution"]["delivery_spec"]["format"] == "jpeg"
+    assert Path(record["items"][1]["delivered_output"]).suffix == ".jpg"
+
+
+def test_batch_cli_resumes_item_format_overlay_without_repeating_the_flag(
+    tmp_path: Path,
+) -> None:
+    from raster_upscale.batch.delivery import resolve_delivery_spec
+    from raster_upscale.batch.geometry import build_geometry_request
+    from raster_upscale.batch.runner import BatchRunner
+    from raster_upscale.batch.schema import DeliveryFormat
+    from raster_upscale.conflicts import ConflictPolicy
+    from raster_upscale.jobs.cancellation import PauseToken
+    from raster_upscale.planning import build_batch_plan
+    from raster_upscale.recipes.repository import resolve_recipe
+    from raster_upscale.recipes.schema import RecipeDomain, UpscaleIntent
+
+    inputs = tmp_path / "inputs"
+    inputs.mkdir()
+    Image.new("RGB", (8, 6), (10, 20, 30)).save(inputs / "a.png")
+    Image.new("RGB", (8, 6), (40, 50, 60)).save(inputs / "b.png")
+    evidence = tmp_path / "batch-runs"
+    outputs = tmp_path / "outputs"
+    plan = build_batch_plan(
+        input_specifications=[str(inputs)],
+        model_id="lanczos",
+        output_root=evidence,
+        output_directory=outputs,
+        geometry_request=build_geometry_request(
+            scale=2,
+            width=None,
+            height=None,
+            long_edge=None,
+            megapixels=None,
+            physical_width=None,
+            physical_height=None,
+            physical_unit=None,
+            ppi=None,
+            restore_1x=False,
+        ),
+        device="cpu",
+        dtype="uint8",
+        seed=42,
+        parameters={},
+        model_path=None,
+        preserve_tree=False,
+        name_suffix="-upscaled",
+        conflict_policy=ConflictPolicy.FAIL,
+        continue_on_error=True,
+        delivery_spec=resolve_delivery_spec(
+            output_format=DeliveryFormat.PNG,
+            quality=None,
+            bit_depth=8,
+        ),
+        recipe=resolve_recipe(
+            model_id="lanczos",
+            intent=UpscaleIntent.RESTORE,
+            domain=RecipeDomain.PHOTO,
+            parameters={},
+        ),
+    )
+    pause = PauseToken()
+
+    def on_progress(update) -> None:
+        if update.phase == "batch-files" and update.current == 1:
+            pause.pause("pause after first durable item", source="test")
+
+    paused, batch_directory = BatchRunner().run(
+        plan=plan,
+        job_fingerprint=build_job_fingerprint(plan),
+        progress=on_progress,
+        pause=pause,
+        item_format_overrides={"item-000001": {"format": DeliveryFormat.JPEG}},
+    )
+    first_output = paused.items[0].delivered_output
+    assert Path(first_output).suffix == ".jpg"
+
+    result = _payload(
+        CliRunner().invoke(
+            app,
+            [
+                "batch",
+                "run",
+                str(inputs),
+                "--model",
+                "lanczos",
+                "--device",
+                "cpu",
+                "--dtype",
+                "uint8",
+                "--scale",
+                "2",
+                "--output-root",
+                str(evidence),
+                "--output-dir",
+                str(outputs),
+                "--resume",
+                str(batch_directory),
+                "--json",
+            ],
+        )
+    )
+    assert result["result"]["plan_hash"] == plan.plan_hash
+    assert result["result"]["resumed"] is True
+    assert result["result"]["succeeded"] == 2
+    assert Path(result["result"]["outputs"][0]).suffix in {".jpg", ".png"}
+    record = json.loads((batch_directory / "batch.json").read_text(encoding="utf-8"))
+    assert record["items"][0]["delivered_output"] == first_output
+    assert Path(record["items"][1]["delivered_output"]).suffix == ".png"
+
+
+def test_batch_cli_item_model_is_recorded_without_changing_plan_hash(tmp_path: Path) -> None:
+    inputs = tmp_path / "inputs"
+    inputs.mkdir()
+    Image.new("RGB", (8, 6), (10, 20, 30)).save(inputs / "a.png")
+    Image.new("RGB", (8, 6), (40, 50, 60)).save(inputs / "b.png")
+    evidence = tmp_path / "batch-runs"
+    outputs = tmp_path / "outputs"
+    arguments = [
+        "batch",
+        "run",
+        str(inputs),
+        "--model",
+        "lanczos",
+        "--device",
+        "cpu",
+        "--dtype",
+        "uint8",
+        "--scale",
+        "2",
+        "--output-root",
+        str(evidence),
+        "--output-dir",
+        str(outputs),
+        "--json",
+    ]
+    runner = CliRunner()
+    overlay = ["--item-model", "item-000002:model=mflux-seedvr2-3b"]
+
+    dry_plain = _payload(runner.invoke(app, [*arguments, "--dry-run"]))
+    dry_overlay = _payload(runner.invoke(app, [*arguments, *overlay, "--dry-run"]))
+    assert dry_plain["result"]["plan"]["plan_hash"] == dry_overlay["result"]["plan"]["plan_hash"]
+    assert not evidence.exists()
+
+    unknown = _failure_payload(
+        runner.invoke(
+            app, [*arguments, "--item-model", "item-000009:model=mflux-seedvr2-3b", "--json"]
+        ),
+        exit_code=2,
+    )
+    assert "unknown batch item ids" in unknown["error"]["message"]
+    assert not evidence.exists()
+
+    result = _failure_payload(runner.invoke(app, [*arguments, *overlay]), exit_code=1)
+    assert result["status"] == "partial"
+    assert result["result"]["plan_hash"] == dry_plain["result"]["plan"]["plan_hash"]
+    assert result["result"]["succeeded"] == 1
+    assert result["result"]["failed"] == 1
+    record = json.loads(
+        (Path(result["result"]["batch_directory"]) / "batch.json").read_text(encoding="utf-8")
+    )
+    assert record["items"][0]["execution"]["source"] == "inherit"
+    assert record["items"][1]["execution"]["source"] == "override"
+    assert record["items"][1]["execution"]["model_id"] == "mflux-seedvr2-3b"
+    assert record["items"][1]["status"] == "failed"
+    assert "not executed" in record["items"][1]["error"]
+
+
 def test_batch_cli_physical_target_records_pixels_and_verified_ppi(tmp_path: Path) -> None:
     source = tmp_path / "input.png"
     Image.new("RGB", (40, 20), (10, 20, 30)).save(source)
