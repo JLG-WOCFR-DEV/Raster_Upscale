@@ -17,6 +17,7 @@ import { ActivitySpinner } from "../ActivitySpinner";
 import { isTauriRuntime } from "../tauriRuntime";
 import type { HistoryHandoff } from "../evidence/historyReplay";
 import type { WorkspaceMode } from "../workspaceMode";
+import { errorMessage, initialHistorySurface, sourceFromSession } from "./historySurface";
 import {
   acceptsImageName,
   fileExtension,
@@ -33,9 +34,7 @@ import {
   prepareImage,
   revealOutput,
 } from "./io";
-import { presetIdForRecipe, type UpscalePresetId } from "./presets";
 import type {
-  ImageSource,
   OutputFormat,
   RuntimeState,
   UpscaleDomain,
@@ -85,68 +84,6 @@ function readBrowserPreview(file: File): Promise<string> {
     );
     reader.readAsDataURL(file);
   });
-}
-
-function errorMessage(reason: unknown): string {
-  if (reason instanceof Error) return reason.message;
-  if (typeof reason === "string") return reason;
-  return "Le traitement local a échoué sans détail exploitable.";
-}
-
-function sourceFromSession(session: UpscaleSession): ImageSource | null {
-  if (
-    session.status === "ready" ||
-    session.status === "running" ||
-    session.status === "succeeded" ||
-    session.status === "cancelled"
-  )
-    return session.source;
-  return session.status === "failed" ? session.source : null;
-}
-
-function initialHistorySurface(handoff: HistoryHandoff | null): {
-  notice: string | null;
-  presetId: UpscalePresetId | undefined;
-  session: UpscaleSession;
-  variants: UpscaleVariant[];
-} {
-  if (!handoff) {
-    return { notice: null, presetId: undefined, session: { status: "empty" }, variants: [] };
-  }
-  const { inspection } = handoff;
-  const source: ImageSource = {
-    kind: "tauri",
-    image: inspection.source,
-    previewUrl: localImageUrl(inspection.source.path),
-  };
-  const presetId = presetIdForRecipe(
-    inspection.result.engineId,
-    inspection.result.domain,
-    inspection.result.intent,
-  );
-  if (handoff.action === "prepare-again") {
-    return {
-      notice:
-        "Recette préparée depuis l’historique. Vérifie les réglages puis lance le traitement manuellement.",
-      presetId,
-      session: { status: "ready", source },
-      variants: [],
-    };
-  }
-  const outputPreviewUrl = localImageUrl(inspection.result.outputPath);
-  return {
-    notice:
-      "Résultat rouvert depuis l’historique après vérification de la source, de la sortie et des empreintes.",
-    presetId,
-    session: {
-      status: "succeeded",
-      source,
-      outputRoot: inspection.outputRoot,
-      result: inspection.result,
-      outputPreviewUrl,
-    },
-    variants: [{ result: inspection.result, previewUrl: outputPreviewUrl }],
-  };
 }
 
 function useNativeDrop(
@@ -842,7 +779,7 @@ export function UpscaleScreen({
   const [deliveryOpen, setDeliveryOpen] = useState(false);
   const restoredComparisonTrigger = useRef<HTMLButtonElement>(null);
   const [auditionTrigger, setAuditionTrigger] = useState<HTMLButtonElement | null>(null);
-  const historySurface = initialHistorySurface(initialHistoryHandoff);
+  const historySurface = initialHistorySurface(initialHistoryHandoff, localImageUrl);
   const [workspaceNotice, setWorkspaceNotice] = useState<string | null>(historySurface.notice);
   const [session, setSession] = useState<UpscaleSession>(() => historySurface.session);
   const {
