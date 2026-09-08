@@ -1,6 +1,6 @@
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import * as stylex from "@stylexjs/stylex";
-import { AlertTriangle, CircleStop, History, ImagePlus, ImageUp, Lock } from "lucide-react";
+import { AlertTriangle, CircleStop, History, Lock } from "lucide-react";
 import {
   type Dispatch,
   type RefObject,
@@ -19,6 +19,12 @@ import type { HistoryHandoff } from "../evidence/historyReplay";
 import type { WorkspaceMode } from "../workspaceMode";
 import { errorMessage, initialHistorySurface, sourceFromSession } from "./historySurface";
 import { nativeDropPath, browserDropFile } from "./dropSelection";
+import { UpscaleDropSurface } from "./UpscaleDropSurface";
+import {
+  upscaleActionDisabled,
+  upscaleActionExplanation,
+  upscaleLaunchRefusal,
+} from "./upscaleAction";
 import { fileExtension, fileName, outputFileName, scaledDimensions } from "./format";
 import {
   chooseInputImage,
@@ -137,63 +143,6 @@ function focusPreparedWorkspace(attempt = 0): void {
   });
 }
 
-function DropSurface({
-  active,
-  loading,
-  onChoose,
-  onBrowserDrag,
-  onBrowserDrop,
-}: {
-  active: boolean;
-  loading: boolean;
-  onChoose: () => void;
-  onBrowserDrag: (active: boolean) => void;
-  onBrowserDrop: (file: File | null) => void;
-}) {
-  return (
-    <button
-      {...stylex.props(styles.dropZone, active && styles.dropActive)}
-      id="upscale-drop-zone"
-      type="button"
-      aria-label="Déposer ou choisir une image à agrandir"
-      aria-busy={loading}
-      disabled={loading}
-      onClick={onChoose}
-      onDragEnter={(event) => {
-        event.preventDefault();
-        onBrowserDrag(true);
-      }}
-      onDragOver={(event) => event.preventDefault()}
-      onDragLeave={(event) => {
-        if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
-        onBrowserDrag(false);
-      }}
-      onDrop={(event) => {
-        event.preventDefault();
-        onBrowserDrag(false);
-        onBrowserDrop(event.dataTransfer.files.item(0));
-      }}
-    >
-      <span {...stylex.props(styles.dropInner)}>
-        <span {...stylex.props(styles.dropGlyph)} aria-hidden="true">
-          {loading ? <ActivitySpinner size={30} /> : <ImageUp size={30} />}
-        </span>
-        <span {...stylex.props(styles.dropTitle)}>
-          {active ? "Relâche l’image ici" : loading ? "Lecture de l’image…" : "Dépose une image"}
-        </span>
-        <span {...stylex.props(styles.dropText)}>
-          Elle reste sur ce Mac. Tu choisiras ensuite 2× ou 4× et le dossier de destination.
-        </span>
-        <span {...stylex.props(styles.dropAction)}>
-          <ImagePlus aria-hidden="true" size={17} />
-          Choisir une image
-        </span>
-        <span {...stylex.props(styles.dropFormats)}>PNG · JPEG · WebP · TIFF · BMP</span>
-      </span>
-    </button>
-  );
-}
-
 function useUpscaleExecution({
   nameTemplate,
   chooseDestination,
@@ -233,20 +182,12 @@ function useUpscaleExecution({
     const source = sourceFromSession(session);
     if (!source || !geometry) return;
     const scale = geometry.mode === "scale" ? geometry.scale : null;
-    if (!tauri) {
+    const launchRefusal = upscaleLaunchRefusal(tauri, runtime);
+    if (launchRefusal) {
       setSession({
         status: "failed",
         source,
-        message: "L’aperçu navigateur ne lance pas de processus local. Ouvre l’app macOS.",
-      });
-      return;
-    }
-    if (runtime.status !== "ready") {
-      setSession({
-        status: "failed",
-        source,
-        message:
-          runtime.status === "checking" ? "Runtime en cours de vérification." : runtime.detail,
+        message: launchRefusal,
       });
       return;
     }
@@ -739,18 +680,19 @@ function useUpscalePresentation({
   );
   const engineProbes = runtime.status === "ready" ? runtime.probe.engines : [];
   const selectedEngine = engineProbes.find((engine) => engine.engineId === engineId);
-  const actionDisabled =
-    !tauri || runtime.status !== "ready" || !selectedEngine?.available || isRunning || recipeBusy;
-  const actionExplanation = useMemo(() => {
-    if (!tauri) return "Le traitement réel est disponible dans l’app macOS.";
-    if (recipeBusy) return "Import ou export de recette locale en cours…";
-    if (runtime.status === "checking") return "Vérification du runtime local en cours…";
-    if (runtime.status === "unavailable") return runtime.detail;
-    if (!selectedEngine?.available) {
-      return selectedEngine?.detail ?? "Ce moteur n’est pas disponible sur ce Mac.";
-    }
-    return null;
-  }, [recipeBusy, runtime, selectedEngine, tauri]);
+  const actionDisabled = upscaleActionDisabled({
+    tauri,
+    runtimeReady: runtime.status === "ready",
+    engineAvailable: Boolean(selectedEngine?.available),
+    isRunning,
+    recipeBusy,
+  });
+  const actionExplanation = upscaleActionExplanation({
+    tauri,
+    recipeBusy,
+    runtime,
+    selectedEngine,
+  });
   return {
     actionDisabled,
     actionExplanation,
@@ -1060,7 +1002,7 @@ export function UpscaleScreen({
       />
 
       {!source ? (
-        <DropSurface
+        <UpscaleDropSurface
           active={dragging}
           loading={session.status === "preparing"}
           onChoose={() => void chooseSource()}
