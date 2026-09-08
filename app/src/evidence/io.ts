@@ -49,9 +49,7 @@ function warning(relativePath: string, error: unknown): EvidenceWarning {
   };
 }
 
-export function isTauriRuntime(): boolean {
-  return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
-}
+export { isTauriRuntime } from "../tauriRuntime";
 
 export async function chooseEvidenceRoot(): Promise<string | null> {
   const selected = await open({

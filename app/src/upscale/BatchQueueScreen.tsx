@@ -3,7 +3,7 @@ import { AlertTriangle, Lock } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ActivitySpinner } from "../ActivitySpinner";
-import { isTauriRuntime } from "../evidence/io";
+import { isTauriRuntime } from "../tauriRuntime";
 import type { WorkspaceMode } from "../workspaceMode";
 import { batchProjection } from "./batchProjection";
 import { moveBatchImage } from "./batchOrder";

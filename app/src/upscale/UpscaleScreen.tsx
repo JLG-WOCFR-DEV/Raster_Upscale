@@ -14,7 +14,7 @@ import {
 } from "react";
 
 import { ActivitySpinner } from "../ActivitySpinner";
-import { isTauriRuntime } from "../evidence/io";
+import { isTauriRuntime } from "../tauriRuntime";
 import type { HistoryHandoff } from "../evidence/historyReplay";
 import type { WorkspaceMode } from "../workspaceMode";
 import {

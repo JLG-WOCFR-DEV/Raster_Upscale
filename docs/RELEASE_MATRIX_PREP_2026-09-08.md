@@ -30,9 +30,10 @@ de développement, worker MLX externe).
 Les numéros lus ci-dessus sont vérifiés par `tests/test_desktop_versions.py` : le trio
 npm/Cargo/Tauri doit rester identique, distinct du cœur jusqu’à un gel de candidate.
 
-Mesure G22 (Vite production, 8 septembre 2026) : chunk initial **588,5 kB** (gzip 176 kB)
-contre **698,9 kB** (gzip 206 kB) avant le chargement paresseux de File d’attente et Modèles.
-Le seuil Vite 500 kB n’a pas été relevé.
+Mesure G22 (Vite production, 8 septembre 2026) : chunk initial **478,0 kB** (gzip 140 kB)
+après extraction paresseuse de la Bibliothèque, contre **588,5 kB** (gzip 176 kB) après File
+d’attente/Modèles et **698,9 kB** (gzip 206 kB) avant tout chargement paresseux. Le seuil
+Vite 500 kB n’a pas été relevé ; l’avertissement de chunk initial disparaît.
 
 ## Matrice à remplir au gel (non remplie ici)
 

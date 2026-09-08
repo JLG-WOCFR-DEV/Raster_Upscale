@@ -17,7 +17,7 @@ export function useHistoryReplay({
   tauri,
 }: {
   index: EvidenceIndex | null;
-  onReady: () => void;
+  onReady: (handoff: HistoryHandoff) => void;
   selected: EvidenceSummary | null;
   tauri: boolean;
 }) {
@@ -84,8 +84,9 @@ export function useHistoryReplay({
           return;
         clearTimer();
         setState(initialHistoryReplayState());
-        setHandoff({ requestId: crypto.randomUUID(), action, inspection });
-        onReady();
+        const nextHandoff = { requestId: crypto.randomUUID(), action, inspection };
+        setHandoff(nextHandoff);
+        onReady(nextHandoff);
       } catch (reason) {
         if (requestRef.current !== request) return;
         clearTimer();

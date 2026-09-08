@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { isTauriRuntime } from "../evidence/io";
+import { isTauriRuntime } from "../tauriRuntime";
 import {
   applyComparisonPreviews,
   comparisonPreviewNotice,

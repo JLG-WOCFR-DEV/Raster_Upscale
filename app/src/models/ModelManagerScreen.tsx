@@ -18,7 +18,7 @@ import {
 import { useMemo, useState } from "react";
 
 import { ActivitySpinner } from "../ActivitySpinner";
-import { isTauriRuntime } from "../evidence/io";
+import { isTauriRuntime } from "../tauriRuntime";
 import { formatBytes } from "../upscale/format";
 import {
   assetStateLabel,
