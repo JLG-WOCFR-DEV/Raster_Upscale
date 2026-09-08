@@ -33,7 +33,9 @@ npm/Cargo/Tauri doit rester identique, distinct du cœur jusqu’à un gel de ca
 Mesure G22 (Vite production, 8 septembre 2026) : chunk initial **478,0 kB** (gzip 140 kB)
 après extraction paresseuse de la Bibliothèque, contre **588,5 kB** (gzip 176 kB) après File
 d’attente/Modèles et **698,9 kB** (gzip 206 kB) avant tout chargement paresseux. Le seuil
-Vite 500 kB n’a pas été relevé ; l’avertissement de chunk initial disparaît.
+Vite 500 kB n’a pas été relevé ; l’avertissement de chunk initial disparaît. Les parcours E2E
+sont découpés par surface (`upscale`, `queue`, `library`, `models`, `navigation`) avec le
+même helper de guide et les mêmes fixtures, sans copie des jeux de données.
 
 ## Matrice à remplir au gel (non remplie ici)
 
