@@ -130,4 +130,10 @@ describe("batch item identity", () => {
       itemModelFlags(["/tmp/alpha.png"], new Set(["/tmp/alpha.png"]), "mflux-seedvr2-3b"),
     ).toEqual(["item-000001:model=lanczos"]);
   });
+
+  it("keeps the helper for later reactivation without using it on the normal path", () => {
+    expect(itemModelFlags(["/tmp/a.png"], new Set(["/tmp/a.png"]), "lanczos")).toEqual([
+      "item-000001:model=mflux-seedvr2-3b",
+    ]);
+  });
 });

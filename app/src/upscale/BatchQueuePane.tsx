@@ -18,7 +18,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useState, type RefObject } from "react";
+import { useMemo, useState, type RefObject } from "react";
 
 import { ActivitySpinner } from "../ActivitySpinner";
 import { BatchComparisonDialog, type BatchComparisonSelection } from "./BatchComparisonDialog";
@@ -26,14 +26,23 @@ import {
   itemFormatLabel,
   itemGeometryOverrideLabel,
   itemGeometryOverrideTitle,
-  itemModelOverrideLabel,
-  itemModelOverrideTitle,
   lanczosItemOverrideLabel,
   lanczosItemOverrideTitle,
   overlayScale,
+  PER_ITEM_ENGINE_UNAVAILABLE_REASON,
   PRODUCT_OUTPUT_FORMATS,
 } from "./batchItemIdentity";
+import {
+  batchItemCompareLabel,
+  batchItemRevealLabel,
+  batchItemRetryLabel,
+} from "./batchItemComparison";
 import { batchQueueStyles as styles } from "./batchQueueStyles";
+import {
+  batchConsultationView,
+  isBatchExecutionOrderView,
+  type BatchConsultationSort,
+} from "./batchQueueView";
 import { formatBytes, formatFrenchCount } from "./format";
 import { localImageUrl } from "./io";
 import type { BatchPreparationProgress, BatchPreparationReport } from "./useBatchImageSelection";
@@ -137,9 +146,9 @@ function QueueItemRow({
           {item.attemptCount > 1 ? ` · ${item.attemptCount} tentatives` : ""}
         </span>
         {item.error ? (
-          <span {...stylex.props(styles.itemError)} title={item.error}>
+          <output {...stylex.props(styles.itemError)} title={item.error}>
             {item.error}
-          </span>
+          </output>
         ) : null}
       </span>
       <span {...stylex.props(styles.itemState)}>{statusLabel(item.status, active)}</span>
@@ -147,6 +156,7 @@ function QueueItemRow({
         {item.outputPath ? (
           <Button
             {...stylex.props(styles.smallButton)}
+            aria-label={batchItemCompareLabel(item.fileName)}
             onClick={(event) => onCompare(item, event.currentTarget)}
             disabled={busy}
           >
@@ -157,6 +167,7 @@ function QueueItemRow({
         {item.outputPath ? (
           <Button
             {...stylex.props(styles.smallButton)}
+            aria-label={batchItemRevealLabel(item.fileName)}
             onClick={() => onReveal(item.outputPath!)}
             disabled={busy}
           >
@@ -167,6 +178,7 @@ function QueueItemRow({
         {item.status === "failed" ? (
           <Button
             {...stylex.props(styles.smallButton)}
+            aria-label={batchItemRetryLabel(item.fileName)}
             onClick={() => onRetry(item.itemId)}
             disabled={busy}
           >
@@ -294,6 +306,7 @@ export function BatchQueuePane({
   preparationReport,
   onOpenBatch,
   onChooseImages,
+  onChooseFolder,
   onPause,
   onCancel,
   onDraggingChange,
@@ -312,8 +325,6 @@ export function BatchQueuePane({
   outputFormat,
   formatOverlays,
   onItemFormatChange,
-  onToggleItemModel,
-  modelOverlayPaths,
   engineId,
   treatmentProfile,
   portalContainer,
@@ -334,6 +345,7 @@ export function BatchQueuePane({
   preparationReport: BatchPreparationReport | null;
   onOpenBatch: () => void;
   onChooseImages: () => void;
+  onChooseFolder: (recursive: boolean) => void;
   onPause: () => void;
   onCancel: () => void;
   onDraggingChange: (dragging: boolean) => void;
@@ -352,19 +364,25 @@ export function BatchQueuePane({
   outputFormat: OutputFormat;
   formatOverlays: ReadonlyMap<string, OutputFormat>;
   onItemFormatChange: (path: string, format: OutputFormat | null) => void;
-  onToggleItemModel: (path: string, enabled: boolean) => void;
-  modelOverlayPaths: ReadonlySet<string>;
   engineId: UpscaleEngineId;
   treatmentProfile: UpscaleTreatmentProfile;
   portalContainer: RefObject<HTMLDivElement | null>;
 }) {
   const [comparison, setComparison] = useState<BatchComparisonSelection | null>(null);
+  const [includeSubfolders, setIncludeSubfolders] = useState(false);
+  const [consultationQuery, setConsultationQuery] = useState("");
+  const [consultationSort, setConsultationSort] = useState<BatchConsultationSort>("queue");
   const overrideLabel = lanczosItemOverrideLabel(engineId, treatmentProfile);
   const overrideTitle = lanczosItemOverrideTitle(engineId, treatmentProfile);
   const geometryLabel = itemGeometryOverrideLabel(scale);
   const geometryTitle = itemGeometryOverrideTitle(scale);
-  const modelLabel = itemModelOverrideLabel(engineId);
-  const modelTitle = itemModelOverrideTitle(engineId);
+  const executionOrderView = isBatchExecutionOrderView(consultationQuery, consultationSort);
+  const visibleImages = useMemo(
+    () => batchConsultationView(images, consultationQuery, consultationSort),
+    [consultationQuery, consultationSort, images],
+  );
+  const moveUnavailableReason =
+    "Le tri ou le filtre affiché ne change pas l’ordre d’exécution ni les identifiants.";
 
   return (
     <div {...stylex.props(styles.queuePane)}>
@@ -385,14 +403,48 @@ export function BatchQueuePane({
             Reprendre une file
           </Button>
           {!result ? (
-            <Button
-              {...stylex.props(styles.secondaryButton)}
-              onClick={onChooseImages}
-              disabled={busy}
-            >
-              <ImagePlus aria-hidden="true" size={16} />
-              Ajouter
-            </Button>
+            <>
+              <Button
+                {...stylex.props(styles.secondaryButton)}
+                onClick={onChooseImages}
+                disabled={busy}
+              >
+                <ImagePlus aria-hidden="true" size={16} />
+                Ajouter
+              </Button>
+              {tauri ? (
+                <>
+                  <Button
+                    {...stylex.props(styles.secondaryButton)}
+                    onClick={() => onChooseFolder(includeSubfolders)}
+                    disabled={busy}
+                  >
+                    <FolderOpen aria-hidden="true" size={16} />
+                    Dossier
+                  </Button>
+                  <Checkbox.Root
+                    {...stylex.props(styles.itemOverride)}
+                    checked={includeSubfolders}
+                    disabled={busy}
+                    title="Sans cette case, seuls les fichiers du dossier choisi sont listés."
+                    aria-label="Inclure les sous-dossiers"
+                    onCheckedChange={(checked) => setIncludeSubfolders(checked === true)}
+                  >
+                    <span
+                      {...stylex.props(
+                        styles.itemOverrideBox,
+                        includeSubfolders ? styles.itemOverrideBoxOn : null,
+                      )}
+                    >
+                      <Checkbox.Indicator {...stylex.props(styles.itemOverrideMark)}>
+                        <Check aria-hidden="true" size={11} />
+                      </Checkbox.Indicator>
+                    </span>
+                    <span>Sous-dossiers</span>
+                  </Checkbox.Root>
+                </>
+              ) : null}
+            </>
           ) : null}
         </div>
       </header>
@@ -415,9 +467,9 @@ export function BatchQueuePane({
                   : (progress?.message ?? phase.detail)}
               </span>
             </span>
-            <span {...stylex.props(styles.progressValue)}>
+            <output {...stylex.props(styles.progressValue)}>
               {percent === null ? "…" : `${percent} %`}
-            </span>
+            </output>
           </div>
           <div {...stylex.props(styles.progressTrack)} aria-hidden="true">
             <span {...stylex.props(styles.progressFill)} style={{ width: `${percent ?? 7}%` }} />
@@ -505,119 +557,163 @@ export function BatchQueuePane({
                 ? "Relâche les images ici"
                 : "Dépose plusieurs images"}
           </strong>
-          <span>Une seule session de moteur, des résultats enregistrés image par image.</span>
+          <span>
+            Une seule session de moteur, des résultats enregistrés image par image. Les dossiers
+            s’ajoutent avec Dossier ; les sous-dossiers restent une option explicite.
+          </span>
           <span {...stylex.props(styles.dropAction)}>Choisir des images</span>
         </button>
       ) : null}
 
       {!result && images.length ? (
-        <ul {...stylex.props(styles.draftList)}>
-          {images.map((image, index) => {
-            const itemScale = geometryOverlayPaths.has(image.path) ? overlayScale(scale) : scale;
-            return (
-              <li key={image.path} {...stylex.props(styles.draftRow, styles.draftRowWithOverride)}>
-                <QueueThumbnail
-                  path={image.path}
-                  tauri={tauri}
-                  onDimensions={(width, height) => onRememberDimensions(image.path, width, height)}
-                />
-                <span {...stylex.props(styles.itemMain)}>
-                  <strong {...stylex.props(styles.itemName)}>{image.fileName}</strong>
-                  <span {...stylex.props(styles.itemMeta)}>
-                    {image.width && image.height
-                      ? `${image.width} × ${image.height} → ${image.width * itemScale} × ${image.height * itemScale} · `
-                      : ""}
-                    {image.extension.toUpperCase()} · {formatBytes(image.sizeBytes)}
+        <>
+          <div {...stylex.props(styles.viewBar)}>
+            <label {...stylex.props(styles.viewField)}>
+              <span>Filtrer</span>
+              <input
+                {...stylex.props(styles.viewInput)}
+                type="search"
+                value={consultationQuery}
+                disabled={busy}
+                placeholder="Nom ou chemin relatif"
+                aria-label="Filtrer la file affichée"
+                onChange={(event) => setConsultationQuery(event.target.value)}
+              />
+            </label>
+            <label {...stylex.props(styles.viewField)}>
+              <span>Tri affiché</span>
+              <select
+                {...stylex.props(styles.viewSelect)}
+                aria-label="Trier la file affichée"
+                disabled={busy}
+                value={consultationSort}
+                onChange={(event) =>
+                  setConsultationSort(event.target.value as BatchConsultationSort)
+                }
+              >
+                <option value="queue">Ordre de la file</option>
+                <option value="name">Nom</option>
+                <option value="relative">Chemin relatif</option>
+              </select>
+            </label>
+          </div>
+          {executionOrderView ? null : (
+            <p {...stylex.props(styles.queueHint)}>{moveUnavailableReason}</p>
+          )}
+          <ul {...stylex.props(styles.draftList)}>
+            {visibleImages.map((image) => {
+              const queueIndex = images.findIndex((entry) => entry.path === image.path);
+              const itemScale = geometryOverlayPaths.has(image.path) ? overlayScale(scale) : scale;
+              const canReorder = executionOrderView && !busy;
+              return (
+                <li
+                  key={image.path}
+                  {...stylex.props(styles.draftRow, styles.draftRowWithOverride)}
+                >
+                  <QueueThumbnail
+                    path={image.path}
+                    tauri={tauri}
+                    onDimensions={(width, height) =>
+                      onRememberDimensions(image.path, width, height)
+                    }
+                  />
+                  <span {...stylex.props(styles.itemMain)}>
+                    <strong {...stylex.props(styles.itemName)}>{image.fileName}</strong>
+                    <span {...stylex.props(styles.itemMeta)}>
+                      {image.relativeSource && image.relativeSource !== image.fileName
+                        ? `${image.relativeSource} · `
+                        : ""}
+                      {image.width && image.height
+                        ? `${image.width} × ${image.height} → ${image.width * itemScale} × ${image.height * itemScale} · `
+                        : ""}
+                      {image.extension.toUpperCase()} · {formatBytes(image.sizeBytes)}
+                    </span>
                   </span>
-                </span>
-                <span {...stylex.props(styles.itemOverrides)}>
-                  <ItemOverrideCheckbox
-                    checked={geometryOverlayPaths.has(image.path)}
-                    disabled={busy}
-                    label={geometryLabel}
-                    title={geometryTitle}
-                    fileName={image.fileName}
-                    onCheckedChange={(checked) => onToggleItemGeometry(image.path, checked)}
-                  />
-                  <label
-                    {...stylex.props(styles.itemFormat)}
-                    title="Format de livraison pour cette image seulement. L’ordre visuel ne change pas l’identifiant d’item."
-                  >
-                    <select
-                      {...stylex.props(styles.itemFormatSelect)}
-                      aria-label={`Format pour ${image.fileName}`}
-                      disabled={busy}
-                      value={formatOverlays.get(image.path) ?? ""}
-                      onChange={(event) => {
-                        const value = event.target.value;
-                        onItemFormatChange(
-                          image.path,
-                          value === "" ? null : (value as OutputFormat),
-                        );
-                      }}
-                    >
-                      <option value="">{itemFormatLabel(outputFormat)} · lot</option>
-                      {PRODUCT_OUTPUT_FORMATS.filter((format) => format !== outputFormat).map(
-                        (format) => (
-                          <option key={format} value={format}>
-                            {itemFormatLabel(format)}
-                          </option>
-                        ),
-                      )}
-                    </select>
-                  </label>
-                  {overrideLabel && overrideTitle ? (
+                  <span {...stylex.props(styles.itemOverrides)}>
                     <ItemOverrideCheckbox
-                      checked={overlayPaths.has(image.path)}
+                      checked={geometryOverlayPaths.has(image.path)}
                       disabled={busy}
-                      label={overrideLabel}
-                      title={overrideTitle}
+                      label={geometryLabel}
+                      title={geometryTitle}
                       fileName={image.fileName}
-                      onCheckedChange={(checked) => onToggleItemOverride(image.path, checked)}
+                      onCheckedChange={(checked) => onToggleItemGeometry(image.path, checked)}
                     />
-                  ) : null}
-                  <ItemOverrideCheckbox
-                    checked={modelOverlayPaths.has(image.path)}
-                    disabled={busy}
-                    label={modelLabel}
-                    title={modelTitle}
-                    fileName={image.fileName}
-                    onCheckedChange={(checked) => onToggleItemModel(image.path, checked)}
-                  />
-                </span>
-                <span {...stylex.props(styles.draftActions)}>
-                  <Button
-                    {...stylex.props(styles.iconButton)}
-                    aria-label={`Monter ${image.fileName}`}
-                    title="Monter"
-                    onClick={() => onMoveImage(image.path, "up")}
-                    disabled={busy || index === 0}
-                  >
-                    <ArrowUp aria-hidden="true" size={14} />
-                  </Button>
-                  <Button
-                    {...stylex.props(styles.iconButton)}
-                    aria-label={`Descendre ${image.fileName}`}
-                    title="Descendre"
-                    onClick={() => onMoveImage(image.path, "down")}
-                    disabled={busy || index === images.length - 1}
-                  >
-                    <ArrowDown aria-hidden="true" size={14} />
-                  </Button>
-                  <Button
-                    {...stylex.props(styles.iconButton, styles.removeButton)}
-                    aria-label={`Retirer ${image.fileName}`}
-                    title="Retirer"
-                    onClick={() => onRemoveImage(image.path)}
-                    disabled={busy}
-                  >
-                    <Trash2 aria-hidden="true" size={14} />
-                  </Button>
-                </span>
-              </li>
-            );
-          })}
-        </ul>
+                    <label
+                      {...stylex.props(styles.itemFormat)}
+                      title="Format de livraison pour cette image seulement. L’ordre visuel ne change pas l’identifiant d’item."
+                    >
+                      <select
+                        {...stylex.props(styles.itemFormatSelect)}
+                        aria-label={`Format pour ${image.fileName}`}
+                        disabled={busy}
+                        value={formatOverlays.get(image.path) ?? ""}
+                        onChange={(event) => {
+                          const value = event.target.value;
+                          onItemFormatChange(
+                            image.path,
+                            value === "" ? null : (value as OutputFormat),
+                          );
+                        }}
+                      >
+                        <option value="">{itemFormatLabel(outputFormat)} · lot</option>
+                        {PRODUCT_OUTPUT_FORMATS.filter((format) => format !== outputFormat).map(
+                          (format) => (
+                            <option key={format} value={format}>
+                              {itemFormatLabel(format)}
+                            </option>
+                          ),
+                        )}
+                      </select>
+                    </label>
+                    {overrideLabel && overrideTitle ? (
+                      <ItemOverrideCheckbox
+                        checked={overlayPaths.has(image.path)}
+                        disabled={busy}
+                        label={overrideLabel}
+                        title={overrideTitle}
+                        fileName={image.fileName}
+                        onCheckedChange={(checked) => onToggleItemOverride(image.path, checked)}
+                      />
+                    ) : null}
+                  </span>
+                  <span {...stylex.props(styles.draftActions)}>
+                    <Button
+                      {...stylex.props(styles.iconButton)}
+                      aria-label={`Monter ${image.fileName}`}
+                      title={executionOrderView ? "Monter" : moveUnavailableReason}
+                      onClick={() => onMoveImage(image.path, "up")}
+                      disabled={!canReorder || queueIndex <= 0}
+                    >
+                      <ArrowUp aria-hidden="true" size={14} />
+                    </Button>
+                    <Button
+                      {...stylex.props(styles.iconButton)}
+                      aria-label={`Descendre ${image.fileName}`}
+                      title={executionOrderView ? "Descendre" : moveUnavailableReason}
+                      onClick={() => onMoveImage(image.path, "down")}
+                      disabled={!canReorder || queueIndex < 0 || queueIndex >= images.length - 1}
+                    >
+                      <ArrowDown aria-hidden="true" size={14} />
+                    </Button>
+                    <Button
+                      {...stylex.props(styles.iconButton, styles.removeButton)}
+                      aria-label={`Retirer ${image.fileName}`}
+                      title="Retirer"
+                      onClick={() => onRemoveImage(image.path)}
+                      disabled={busy}
+                    >
+                      <Trash2 aria-hidden="true" size={14} />
+                    </Button>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      ) : null}
+
+      {!result && images.length ? (
+        <p {...stylex.props(styles.queueHint)}>{PER_ITEM_ENGINE_UNAVAILABLE_REASON}</p>
       ) : null}
 
       {result ? (
@@ -639,7 +735,6 @@ export function BatchQueuePane({
       <BatchComparisonDialog
         key={comparison?.item.itemId ?? "closed"}
         selection={comparison}
-        scale={result?.scale ?? scale}
         portalContainer={portalContainer}
         onClose={() => setComparison(null)}
       />

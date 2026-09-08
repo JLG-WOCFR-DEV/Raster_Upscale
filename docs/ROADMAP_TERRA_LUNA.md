@@ -3,7 +3,10 @@
 > **Traçabilité.** Les affectations `Terra` / `Luna` ci-dessous sont le contrat historique
 > des lots existants et ne sont pas renommées rétroactivement. À partir du 15 août 2026,
 > les nouveaux goals sont découpés uniquement en `LUNA` / `SOL` avec effort explicite.
-> Le plan actif post-U6 est [`ROADMAP_AI_EFFORT_MACOS_LINUX.md`](ROADMAP_AI_EFFORT_MACOS_LINUX.md).
+> Le plan actif depuis le 8 septembre 2026 est
+> [`ROADMAP_ASTRA_GROK_2026-09-08.md`](ROADMAP_ASTRA_GROK_2026-09-08.md).
+> Le plan post-U6 [`ROADMAP_AI_EFFORT_MACOS_LINUX.md`](ROADMAP_AI_EFFORT_MACOS_LINUX.md)
+> est conservé comme historique.
 > [`NEXT_GOAL_LUNA_SOL.md`](NEXT_GOAL_LUNA_SOL.md) reste l'historique du handoff Windows/RTX.
 > Aucun nouveau lot n'est affecté à Terra.
 

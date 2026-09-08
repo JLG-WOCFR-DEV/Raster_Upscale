@@ -5,6 +5,9 @@
 │ --help          Show this message and exit. │
 └─┘
 ┌─ Commands ─┐
-│ run  Upscale files, directories, or globs with one bounded model session. │
+│ inventory  List supported images in a folder without hashing, planning, or │
+│            execution. │
+│ run        Upscale files, directories, or globs with one bounded model │
+│            session. │
 └─┘
 

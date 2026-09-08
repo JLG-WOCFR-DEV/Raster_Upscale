@@ -30,6 +30,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             evidence::allow_evidence_directory,
             upscale::prepare_image,
+            upscale::inventory_batch_folder,
             upscale::probe_upscale_runtime,
             upscale::repair_upscale_runtime,
             upscale::run_upscale,

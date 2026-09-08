@@ -1,5 +1,9 @@
 # Hardware smoke runbook
 
+This runbook is the scientific order for **admitting a new engine**. It is not a lock that
+forbids maintaining the existing macOS desktop, and it does not require CUDA results before
+Mac app work.
+
 Execute in order. Stop on failure; fix target-specific issues before the next engine.
 
 ## 0. Shared prep (every machine)

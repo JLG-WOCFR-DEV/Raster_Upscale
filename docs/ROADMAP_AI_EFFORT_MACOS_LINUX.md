@@ -1,5 +1,12 @@
 # Roadmap IA / effort — macOS puis Linux
 
+> **Historique depuis le 8 septembre 2026.** La roadmap active est
+> [ROADMAP_ASTRA_GROK_2026-09-08.md](ROADMAP_ASTRA_GROK_2026-09-08.md), selon la nouvelle
+> demande du propriétaire : contrats difficiles réservés à Astra, lots bornés remis à Grok.
+> Les affectations, « prochaines tâches » et mentions « actif » ci-dessous décrivent leur
+> date de rédaction. Consulter le [bilan](BILAN_APP_2026-09-08.md) et le
+> [handoff](../HANDOFF_GROK.md) avant toute reprise ; conserver les preuves historiques.
+
 État de départ : 4 septembre 2026, branche `codex/macos-local-workflow`, commit source
 `8345ad1`, après livraison de U1–U6. Ce document est le plan d'exécution actif pour faire
 évoluer l'application desktop.

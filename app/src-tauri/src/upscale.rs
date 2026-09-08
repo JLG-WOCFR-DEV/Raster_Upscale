@@ -411,6 +411,55 @@ pub struct PreparedImage {
     native16_unavailable_reason: Option<String>,
 }
 
+#[derive(Debug, Deserialize)]
+struct BatchInventoryMachineItem {
+    path: String,
+    relative_source: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct BatchInventoryMachineRejection {
+    path: String,
+    code: String,
+    message: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct BatchInventoryMachineResult {
+    items: Vec<BatchInventoryMachineItem>,
+    rejections: Vec<BatchInventoryMachineRejection>,
+    truncated: bool,
+    recursive: bool,
+    limit: u32,
+    visited: u32,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BatchFolderInventoryItem {
+    path: String,
+    relative_source: String,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BatchFolderInventoryRejection {
+    path: String,
+    code: String,
+    message: String,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BatchFolderInventory {
+    items: Vec<BatchFolderInventoryItem>,
+    rejections: Vec<BatchFolderInventoryRejection>,
+    truncated: bool,
+    recursive: bool,
+    limit: u32,
+    visited: u32,
+}
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RuntimeProbe {
@@ -3629,6 +3678,101 @@ fn describe_prepared_image(
             .as_ref()
             .and_then(|value| value.native16_unavailable_reason.map(str::to_string)),
     }
+}
+
+fn valid_inventory_relative_source(value: &str) -> bool {
+    let path = Path::new(value);
+    !value.is_empty()
+        && value.len() <= 1024
+        && !path.is_absolute()
+        && path
+            .components()
+            .all(|component| matches!(component, std::path::Component::Normal(_)))
+}
+
+fn checked_batch_folder_inventory(
+    result: BatchInventoryMachineResult,
+) -> Result<BatchFolderInventory, String> {
+    if result.items.len() > MAX_BATCH_IMAGES || result.rejections.len() > 256 {
+        return Err("inventaire de dossier trop volumineux".into());
+    }
+    let mut items = Vec::with_capacity(result.items.len());
+    for item in result.items {
+        if item.path.is_empty() || !valid_inventory_relative_source(&item.relative_source) {
+            return Err("inventaire de dossier invalide".into());
+        }
+        items.push(BatchFolderInventoryItem {
+            path: item.path,
+            relative_source: item.relative_source,
+        });
+    }
+    Ok(BatchFolderInventory {
+        items,
+        rejections: result
+            .rejections
+            .into_iter()
+            .map(|rejection| BatchFolderInventoryRejection {
+                path: rejection.path,
+                code: rejection.code,
+                message: rejection.message,
+            })
+            .collect(),
+        truncated: result.truncated,
+        recursive: result.recursive,
+        limit: result.limit,
+        visited: result.visited,
+    })
+}
+
+fn inventory_batch_folder_blocking(
+    path: &str,
+    recursive: bool,
+) -> Result<BatchFolderInventory, String> {
+    if path.is_empty() {
+        return Err("choisis un dossier local".into());
+    }
+    let (interpreter, _) = resolve_runtime()?;
+    let recursive_flag = if recursive {
+        "--recursive"
+    } else {
+        "--no-recursive"
+    };
+    let output = run_python(
+        &interpreter,
+        &[
+            "batch",
+            "inventory",
+            path,
+            recursive_flag,
+            "--preserve-tree",
+            "--json",
+        ],
+    )?;
+    let envelope: MachineEnvelope<BatchInventoryMachineResult> = parse_machine_envelope(&output)?;
+    if envelope.status == "failed" || !output.status.success() {
+        if let Some(error) = envelope.error {
+            return Err(format!("{} : {}", error.code, error.message));
+        }
+        return Err("l’inventaire du dossier n’a pas répondu".into());
+    }
+    if envelope.status != "succeeded" && envelope.status != "partial" {
+        return Err("l’inventaire du dossier a renvoyé un statut inattendu".into());
+    }
+    checked_batch_folder_inventory(
+        envelope
+            .result
+            .ok_or_else(|| "inventaire absent de la réponse locale".to_string())?,
+    )
+}
+
+#[tauri::command]
+pub async fn inventory_batch_folder(
+    path: String,
+    recursive: bool,
+) -> Result<BatchFolderInventory, String> {
+    tauri::async_runtime::spawn_blocking(move || inventory_batch_folder_blocking(&path, recursive))
+        .await
+        .map_err(|error| format!("inventaire local interrompu : {error}"))?
 }
 
 fn build_runtime_probe_with_action(controller: &DesktopController, repair: bool) -> RuntimeProbe {
@@ -7352,6 +7496,24 @@ mod tests {
 
     #[test]
     #[cfg(unix)]
+    fn maps_batch_inventory_to_camel_case_without_raising_the_item_cap() {
+        let stdout = br#"{"status":"partial","result":{"items":[{"path":"/photos/a/keep.png","relative_source":"a/keep.png"}],"rejections":[{"path":"/photos/alias.png","code":"symlink","message":"Batch input cannot be a symbolic link: /photos/alias.png"}],"truncated":false,"recursive":true,"limit":200,"visited":2},"error":null}"#;
+        let output = Output {
+            status: exit_status(0),
+            stdout: stdout.to_vec(),
+            stderr: Vec::new(),
+        };
+        let envelope: MachineEnvelope<BatchInventoryMachineResult> =
+            parse_machine_envelope(&output).unwrap();
+        let inventory = checked_batch_folder_inventory(envelope.result.unwrap()).unwrap();
+        let json = serde_json::to_value(&inventory).unwrap();
+        assert_eq!(json["items"][0]["relativeSource"], "a/keep.png");
+        assert_eq!(json["rejections"][0]["code"], "symlink");
+        assert_eq!(inventory.items.len(), 1);
+    }
+
+    #[test]
+    #[cfg(unix)]
     fn parses_machine_envelopes_larger_than_the_error_bound() {
         let stdout = format!(
             r#"{{"status":"succeeded","result":{{"version":"0.5.0","padding":"{}"}},"error":null}}"#,
@@ -7743,12 +7905,18 @@ mod tests {
             treatment_profile: "seedvr2-balanced".into(),
             ..jpeg
         };
+        let seedvr_outcome = build_single_upscale_execution(&seedvr);
+        let seedvr_detail = match &seedvr_outcome {
+            Err(message) => message.as_str(),
+            Ok(_) => "Ok(admitted)",
+        };
+        eprintln!("native16 SeedVR2 admission outcome: {seedvr_detail}");
         assert!(
-            match build_single_upscale_execution(&seedvr) {
+            match &seedvr_outcome {
                 Err(message) => message.contains("SeedVR2 refuse"),
                 Ok(_) => false,
             },
-            "native16 SeedVR2 should be refused"
+            "native16 SeedVR2 should be refused, got {seedvr_detail}"
         );
 
         let tasks = UpscaleTasks::default();

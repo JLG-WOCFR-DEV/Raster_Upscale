@@ -1,242 +1,170 @@
-# Reprise Cursor / Grok 4.6 — Raster Upscale
+# Handoff Grok — Raster Upscale, 8 septembre 2026
 
-Passage de relais préparé le **6 septembre 2026**. Ce document guide la reprise, sans prétendre
-configurer le modèle de Cursor. Le propriétaire choisit Grok 4.6 dans son environnement.
-L'ancien handoff est [archivé](docs/archive/HANDOFF_GROK_2026-08-15.md) : ses instructions
-« CLI uniquement », « ne pas commencer Tauri » et « CUDA avant Mac » ne sont plus actives.
+## Mission et mandat
 
-## 1. Mission et ordre de lecture
+Le propriétaire demande de répartir la suite : **Astra garde les travaux difficiles ; Grok réalise les lots bornés pour utiliser son forfait disponible.** Tu reprends une alpha Mac Tauri/React/Python existante. Ne reconstruis pas l'app et ne traite pas U1–U6/R0–R3 comme absents.
 
-Continuer une application **déjà utilisable sur macOS**, entièrement locale : dépôt d'image,
-réglages, traitement, comparaison et livraisons vérifiables. Ne pas reconstruire l'interface,
-le contrôleur ou le laboratoire. Le premier run Lanczos native16 (R2) est `c60fb22`. R3 est commité (`c18c01c`,
-E2E `7c2b105`, pont TIFF16 `9213335`) et poussé sur
-`codex/macos-local-workflow`. Le gate local, un E2E d’annonce 8 bits
-(source 16 bits simulée) et un rebuild `.app` ad hoc (sidecar sans
-réparation) sont verts. React Doctor reste 76/100. Le pont Tauri exécute un
-TIFF16 Lanczos vérifié (`run_upscale_blocking`) ; un clic dans l’`.app`
-empaquetée n’est pas encore une preuve UI. R4 est mesuré :
-[docs/r4-bakeoff-results.md](docs/r4-bakeoff-results.md). **Non retenu**
-pour un slot conservateur en plus de Lanczos ; **preuves insuffisantes**
-pour un ranking perçu. Pas de p95 ni de Topaz. Le p50 warm SeedVR2 n’a
-pas été obtenu. R5 est cartographié
-([docs/r5-per-image-contract.md](docs/r5-per-image-contract.md)) et le
-schéma batch v7 est en place (héritage vs override hashé). L’UI Lanczos
-d’override `sharpening` par image est branchée sur `--item-param`. CLI
-`--item-geometry` pose un facteur 2×/4× hors `plan_hash`. La file macOS
-expose une case d’échelle par image (l’autre facteur 2×/4×) pour tous
-les moteurs. `--item-format` et `--item-model` posent un overlay de
-livraison ou de moteur hors `plan_hash` : le format distinct s’exécute ;
-un moteur distinct est enregistré mais **pas exécuté** (l’item échoue
-explicitement). Les 200 inférences ne font pas partie de cette tranche.
-L’ordonnancement 200 items légers (skip + Lanczos, hors SeedVR2) est en
-place. La reprise d’un overlay format ou géométrie ne mute pas le
-`plan_hash` d’enveloppe. Ne pas enchaîner R6–R7 comme déjà joués.
+La [roadmap Astra/Grok](docs/ROADMAP_ASTRA_GROK_2026-09-08.md) fixe les priorités. Le [bilan](docs/BILAN_APP_2026-09-08.md) décrit les défauts et les limites ; le [relevé de validation](docs/VALIDATION_BILAN_2026-09-08.md) donne les tests actuels. L'ancien handoff est [archivé](docs/archive/HANDOFF_GROK_2026-09-08_AVANT_BILAN.md).
 
-Lire dans cet ordre :
+Ce document prépare le relais ; il ne configure pas Cursor, ne lance pas Grok et ne transfère aucun crédit entre fournisseurs.
 
-1. ce document, puis l'état Git réel, avant toute modification ;
-2. [roadmap active, §7](docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md#7-reprise-active--cursor--grok-46)
-   pour les lots R0–R7, leurs dépendances et leurs critères de sortie ;
-3. [STATUS.md](STATUS.md), notamment les entrées AE9.3 et AE9.4 en fin de document ;
-4. [contrat de précision](docs/precision-contract.md), [contrat native16](docs/native16-conversion.md),
-   [couleur](docs/color-pipeline.md), [livraisons multiples](docs/multiple-deliveries.md) ;
-5. [application macOS](app/README.md) et [runtime embarqué](docs/macos-runtime-startup.md).
+## État exact au départ du bilan
 
-Hiérarchie : code/tests et preuves datées pour les faits ; roadmap active pour les priorités ;
-roadmap Terra/Luna et documents d'août pour les contraintes scientifiques et l'histoire.
-Les préfixes AE restent stables. R0–R7 découpent la reprise, pas une seconde roadmap produit.
-Le bloc généré de STATUS vient de `docs/roadmap-state.yaml` : ne pas l'éditer à la main.
-R0, R1, R2 et R3 (câblage + gate + pont TIFF16) sont faits. La suite E2E
-historique est verte. Un clic TIFF16 dans l’`.app` empaquetée n’est pas
-prouvé. R4 qualité n=1 et timings Lanczos/RealPLKSR sont documentés ;
-le p50 SeedVR2 warm n’est pas publié (scratch worker hors `run_directory`,
-corrigé ensuite). R5 : contrat par image avant UI
-([docs/r5-per-image-contract.md](docs/r5-per-image-contract.md)) ; schéma
-`user-batch` v7 (héritage vs override). CLI `--item-param` et case
-Lanczos par image dans la file macOS. L’ordonnancement 200 items légers
-(Lanczos, collisions en skip, un override isolé) est couvert. CLI
-`--item-geometry item-000001:scale=4` (hors `plan_hash`) est en place.
-La file macOS expose une case d’échelle par image branchée sur ce flag.
-CLI `--item-format` / `--item-model` et l’UI correspondante sont en
-place ; un moteur d’item distinct reste enregistré, pas exécuté.
-La reprise d’une file avec overlay format ou géométrie garde le
-`plan_hash` d’enveloppe : l’identité source est revérifiée ; les
-destinations overlay restent dans `batch.json`, pas dans l’empreinte.
-
-## 2. État exact à la remise
-
-| Élément | Fait vérifié, pas promesse |
+| Élément | Situation |
 | --- | --- |
-| Dossier local | `/Volumes/Dev/Code/ChatGPT-Upscale_Lab` |
+| Dossier | `/Volumes/Dev/Code/ChatGPT-Upscale_Lab` |
 | Branche | `codex/macos-local-workflow` |
-| Dernier commit local | `git log -1` |
-| Travail non committé | `git status --short` |
-| Publication | branche `codex/macos-local-workflow` |
-| Versions | cœur `0.5.0`, app/Tauri `0.1.0` ; divergence connue, pas à masquer |
-| Plateforme qualifiée ici | Mac arm64 de développement ; signature ad hoc, pas notarisation |
+| HEAD audité | `16aec84aaa85034942ed1fb9c11acc124ccaa457` |
+| Git initial | Propre ; deux commits d'avance sur la référence `origin` locale |
+| Commits d'avance | `303c093` et `16aec84` ; aucun fetch pendant le bilan |
+| Diff remis | Documentation du bilan, roadmap, validation, pointeurs et handoff ; aucun correctif applicatif |
+| Versions | Python 0.5.0 ; npm/Cargo/Tauri 0.1.0 |
+| Hôte | macOS 26.6.2 arm64 ; Python 3.12.13 |
+| Moteurs exposés | Lanczos ; SeedVR2 MLX optionnel et expérimental |
+| Contrats | batch v7 ; run v7 ; livraisons v2 et versions historiques selon migrations existantes |
 
-**Cursor sur ce même dossier verra les changements non committés. Un clone GitHub ne les
-contiendra pas.** Ne pas recommencer AE9.4.3 ou R1 à partir de `c4f3a92` sans récupérer le
-travail local. Ne pas faire de reset, clean, stash global, checkout destructif ou pull aveugle.
-Un éventuel push nécessite de résoudre l'autorisation et la confiance du dépôt ; ne pas
-contourner le refus par une autre URL, un ZIP, un outil ou un autre agent.
+À ta reprise, `git status --short` et `git log -1` sont autoritatifs. Les documents restent locaux tant qu'ils ne sont pas committés/transférés : un clone distant ne les reçoit pas automatiquement. Préserver tout changement supplémentaire du propriétaire. Aucun reset, clean, stash global ou pull aveugle.
 
-Inventorier notamment les nouveaux fichiers avant un commit :
+## Points à connaître avant de coder
 
-- `src/raster_upscale/image/{native,tiff16,conversion16}.py` ;
-- `src/raster_upscale/contracts/precision.py` ;
-- `tests/test_tiff16.py`, `tests/test_native16_conversion.py`, `tests/test_precision_contract.py` ;
-- `docs/native16-conversion.md`, `docs/precision-contract.md`, ce handoff et son archive.
+1. **B01 : mauvaise identité Unicode.** `toLowerCase()` JavaScript n'est pas `casefold()` Python. Avec `ß.png`/`t.png`, les identifiants s'inversent et un réglage peut viser l'autre source. **A01 Astra.**
+2. **B02 : format mixte refusé à la relecture Rust.** Python livre réellement un JPEG dans un lot PNG ; Rust le compare encore au format global. **A02 pour le contrat, puis G05.** Ne pas supprimer la vérification.
+3. **B03 : dry-run incomplet.** Un overlay ×4 annonce encore les dimensions ×2, un JPEG garde un nom PNG, `sharpening=999` passe le dry-run. Conserver l'empreinte d'enveloppe était intentionnel ; l'absence de plan effectif est le défaut. **A02.**
+4. **B04 : moteur alternatif non exécuté.** La case est active, mais le choix est enregistré puis l'item échoue. **G01 neutralise le contrôle ; A03 fournira ensuite la vraie exécution.**
+5. **B05 : ordre visuel seulement.** Rust transmet la liste, Python la retrie. **A01/G08.**
+6. **B06/B08 : informations globales périmées.** Projection mémoire et certains libellés ignorent les facteurs par image. **G03/G04 prêts ; G06 après A02 pour le nommage.**
+7. **B07/B09 : capacité 200 non prouvée de bout en bout.** 200 items avec trois overlays produisent 1 426 arguments pour un plafond de 1 024. Le test actuel traite deux images et en ignore 198. **A02/G07/G12.**
+8. **Précision :** Lanczos native16 mono-image est construit ; QA par clic dans le bundle ouverte. Batch multi native16 et workers neuronaux uint16 restent non qualifiés.
+9. **Science :** R4 n'a admis aucun moteur conservateur supplémentaire. Le scratch warm est corrigé, mais le warm p50 SeedVR2 reste non mesuré. Aucun Topaz authentique ou vote indépendant n'a été créé pendant le bilan.
 
-Les autres changements attendus touchent `png16.py`, `precision.py`, `cli_commands/exports.py`,
-`pyproject.toml`, `uv.lock`, les deux scripts de validation/build, l'aide CLI et les docs.
-`git status --short` reste l'inventaire autoritatif : préserver toute modification supplémentaire.
+**Ne reprends pas le « gate vert » du 6 septembre comme état actuel.** Le premier gate du bilan passe les 138 tests TS et le build, puis termine avec 58 tests Rust réussis et deux échecs. Le démarrage passe en relance ciblée ; cela ne rend pas le gate complet vert. Lire le relevé pour Python et le TIFF16.
 
-## 3. Acquis et limites à ne pas confondre
+## Ordre de lecture et conflits documentaires
 
-- UI macOS : dépôt, dimensions, presets, comparaison 1:1, `Espace + glisser`, audition ROI,
-  file reprenable, Bibliothèque et livraisons multiples existent. Les réglages par image
-  et la qualification complète de la release ne sont pas terminés.
-- Lanczos est déterministe. SeedVR2 MLX/Metal est une voie créative expérimentale ; les
-  smokes historiques ne prouvent pas une supériorité universelle sur Topaz.
-- AE9.4.0–.2 : protections contre la perte silencieuse 16→8 bits, PNG natif uint16,
-  filtrage planaire float32, TRC ICC float64 et alpha prémultiplié.
-- AE9.4.3 local : conversion PNG/TIFF native16 vérifiée, ICC conservé, orientations et
-  alpha associé normalisés, publication exclusive avec reçu distinct. Pas de run IA,
-  d'indexation Bibliothèque, de reprise après crash ni de réglage GUI pour cette commande.
-- AE9.4.4 / R1 : contrat et matrice de précision, tests négatifs, identité d'exécution
-  distincte du dtype neuronal.
-- AE9.4.5 / R2 : Lanczos native16 est **exécutable**. Master PNG/TIFF uint16 relu
-  nativement. Livraisons lossless v2. Workers, JPEG/WebP et files multi restent 8 bits.
-- AE9.4.6 / R3 : le formulaire Upscale existant admet une source 16 bits Lanczos PNG/TIFF,
-  avec préflight profondeur/ICC et un aperçu écran annoncé comme 8 bits. Les reçus
-  `native16-conversion` ne sont pas des runs de Bibliothèque. Gate local Portly
-  `tmp_16900255` : **983 pytest** / 2 skips, couverture **83,63 %**, **55 Rust**,
-  Vitest+build frontend verts. E2E Playwright existant : **16 passed** (Portly
-  `tmp_8a3742d7`, navigateurs déjà présents dans `~/Library/Caches/ms-playwright`).
-  Cette suite ne joue pas le dépôt TIFF16 natif. React Doctor 76/100
-  (`tmp_ee68554b`). `.app` ad hoc reconstruite (`tmp_0eaea873`). Pont
-  TIFF16 `9213335` : `run_upscale_blocking` sur un TIFF16 synthétique,
-  pas un clic bundle.
-- R4 / AE6 : fetch RealPLKSR Nomos CC-BY-4.0, trois cas n=1, timings
-  Lanczos/RealPLKSR. Décision **non retenu** pour un slot conservateur ;
-  **preuves insuffisantes** pour un ranking perçu. Détail :
-  [docs/r4-bakeoff-results.md](docs/r4-bakeoff-results.md).
-- Les chemins habituels batch/benchmark/campagne restent limités à 8 bits.
-  **Ne jamais supprimer leur garde globalement pour rendre un test vert.**
-- Préserver les octets ICC n'est ni convertir vers un profil cible, ni gérer tous les profils,
-  ni garantir l'affichage wide gamut. Une TRC inversée n'est pas une reconstruction de lumière
-  de scène. Un TIFF de sortie 16 bits ne prouve pas une inférence neuronale 16 bits.
-- TIFF natif : 16,78 MP maximum, 256 MiB/fichier, codecs et profils bornés ; RAW/DNG/HEIC,
-  piles et CMYK hors contrat. `tifffile==2026.3.3` conserve Python 3.11 ; ses avertissements
-  avec NumPy 2.5 restent visibles. Ne pas mettre les dépendances à jour sans requalification.
+1. Ce handoff, état Git, relevé de validation.
+2. Bilan B01–B11, puis uniquement les lots utiles de la nouvelle roadmap.
+3. `PRODUCT.md`, `app/README.md` et les contrats du lot choisi.
+4. R5 : `docs/r5-per-image-contract.md`, code/tests actuels. Il décrit une tranche partielle, pas la cible multi-moteur.
+5. Précision : `docs/precision-contract.md`, `docs/native16-conversion.md`, `docs/color-pipeline.md`, `docs/multiple-deliveries.md`.
 
-## 4. Preuves disponibles au départ
+Code/tests et preuves datées déterminent les faits ; nouvelle roadmap détermine les priorités ; anciens documents conservent l'histoire et les contraintes scientifiques. Le bloc généré de STATUS appartient à `docs/roadmap-state.yaml` : ne pas le modifier à la main.
 
-- Gate complet AE9.4.3 : **957 Python**, 2 skips autorisés, couverture **83,56 %**, 152
-  avertissements ; **53 Rust**, **121 Vitest**, Ruff/mypy et vérifications des générés verts.
-- Les 152 avertissements sont 148 dépréciations tifffile/NumPy et quatre avertissements
-  Pillow BigTIFF existants. Les deux skips concernent la normalisation Unicode du volume
-  et l'absence de Python 3.10 pour un worker optionnel ; aucun skip arbitraire à ajouter.
-- Bundle final : signatures strictes vérifiées, trois démarrages par le vrai contrôleur Rust
-  en 1,12 / 0,38 / 0,40 seconde sans réparation. Huit conversions native16 et quatre refus
-  des chemins habituels testés contre son helper signé.
-- Les 16 E2E navigateur et la revue UI datent d'AE9.3.2 ; **pas de nouvelle preuve visuelle
-  pour AE9.4.3**. Dernier React Doctor documenté : 76/100, 35 avertissements.
-- Ces tests de conversion embarquée portent sur de petites images synthétiques. Aucune
-  qualification grandes images, Linux/Intel, compte Mac neuf ou qualité IA ajoutée ici.
+`.grok/skills/upscale-lab-protocol/SKILL.md` autorise le desktop existant. Les anciennes
+consignes « pas de Tauri » / « CUDA avant Mac » sont historiques. Conserver les exigences
+de provenance, licences séparées, isolation et preuves. L’index est [docs/INDEX.md](docs/INDEX.md).
 
-Bundle local, régénérable et non versionné :
-`app/src-tauri/target/release/bundle/macos/Raster Upscale.app`.
-Les logs Portly peuvent expirer ; le successeur doit conserver ses propres sorties et
-identifier le commit ou le diff exact testé, sans présenter ces nombres comme un nouveau run.
+## File immédiatement exécutable
 
-## 5. Runbook local pour Cursor
+| Ordre | Lot | Résultat attendu |
+| --- | --- | --- |
+| 1 | G00 | Réutiliser la baseline ; isoler les échecs pertinents ; préparer A00 si cause profonde |
+| 2 | G01 | Moteur par image indisponible dans le parcours normal ; aucun flag correspondant émis |
+| 3 | G03 | Total/pic géométrique exact pour facteurs par image, cas mixtes et inconnus |
+| 4 | G04 | Comparateur d'un item ×4 annoncé correctement dans un lot ×2 |
+| 5 | G02 | Consignes actives cohérentes, anciennes séquences explicitement historiques |
+| 6 | G14 | Reprise en erreur visible, relocalisation/retry/oubli sans effacer les preuves |
+| 7 | G17/G23 | Accessibilité des surfaces accessibles et documentation du parcours réel |
+| 8 | G18 préparation | Politique de versions et matrice de release, sans publication prématurée |
 
-Avant de travailler, lire les instructions applicables de l'environnement. Sur ce Mac,
-**Portly supervise serveurs persistants, builds, tests et génération**. Ne pas remplacer les
-serveurs d'autres projets ni installer une nouvelle infrastructure distante.
+Un lot cohérent à la fois. Ces travaux ne nécessitent ni nouveau modèle ni changement des hashes. Les fichiers, tests et critères complets sont dans la roadmap.
+
+Après remise des contrats **A01/A02** : `G05 → G06 → G07 → G08 → G10 → G12 → G13`, puis G09 et qualification Mac. **G11 après A03 seulement.** Attendre A04 pour étendre la précision, A06 pour l'Advisor, A08 pour l'architecture Linux.
+
+## Réservé à Astra
+
+| Lot | Frontière à ne pas reprendre par défaut |
+| --- | --- |
+| A00 | Causes profondes runtime/gate et ordre d'admission précision |
+| A01 | Identité canonique, Unicode, ordre, compatibilité de reprise |
+| A02 | Plans effectifs, empreintes, migrations, transport et validation des preuves |
+| A03 | Sessions multi-moteur, mémoire, runtime/dtype, reprise |
+| A04 | Pipeline numérique native16, alpha/couleur, capacités nouvelles |
+| A05 | Protocole de performance et admission d'un moteur conservateur |
+| A06 | Calibration des garde-fous et recommandations |
+| A07 | Comparaison commerciale et protocole statistique |
+| A08 | Architecture de plateforme/Linux |
+| A09 | Frontières d'extraction du pont Rust |
+
+Tu peux préparer une reproduction ou un inventaire utile à Astra. N'implémente pas un contrat concurrent. Si un lot Grok touche finalement ces frontières, décris le déclencheur et passe à un autre lot prêt. Ne remplis pas le forfait avec une refonte ou de nouvelles fonctionnalités hors plan.
+
+## Vérifications et outils
+
+Depuis la racine :
 
 ```bash
 git status --short
-git branch --show-current
-git log -5 --oneline
+git log -3 --oneline
 git diff --stat
+```
+
+Frontend :
+
+```bash
+npm --prefix app run check
+```
+
+Régressions R5, selon fichiers touchés :
+
+```bash
+.venv/bin/python -m pytest tests/test_batch_item_execution.py tests/test_batch_scheduling.py tests/test_batch_geometry.py tests/test_desktop_controller.py
+cargo test --locked --manifest-path app/src-tauri/Cargo.toml
+```
+
+Relances exactes des deux échecs observés :
+
+```bash
+cargo test --locked --manifest-path app/src-tauri/Cargo.toml controller::tests::runtime_controller_starts_without_repair -- --exact --nocapture
+cargo test --locked --manifest-path app/src-tauri/Cargo.toml upscale::tests::executes_the_real_lanczos_native16_lane_from_a_tiff16_source -- --exact --nocapture
+```
+
+Gate final d'un ensemble cohérent :
+
+```bash
+bash scripts/check-local.sh
 git diff --check
-portly status
 ```
 
-Depuis la racine, un job temporaire renvoie un identifiant immédiatement :
+Après contrat changé par Astra, utiliser les générateurs existants de schémas, référence/aides CLI, types TS et statut, puis leurs modes `--check`. Aucun schéma historique figé édité à la main. Ne pas relancer tout le gate à chaque changement de texte et ne pas augmenter les skips pour le verdir.
 
-```bash
-portly temp 'scripts/check-local.sh' --path "$PWD" --name 'Raster source gate' --timeout 20m
-# Remplacer JOB_ID par l'identifiant réellement renvoyé :
-portly logs JOB_ID --tail 30
-portly wait JOB_ID
-```
+Portly doit gérer les serveurs persistants selon le workflow local. Pendant le bilan il ne démarrait pas (`kLSNoExecutableErr`) ; Computer Use était aussi indisponible. Aucun serveur caché n'a été lancé en remplacement ; les tests bornés ont été exécutés directement. Gérer les E2E avec les outils autorisés de l'environnement. Leur Tauri simulé ne prouve pas un clic dans le paquet natif.
 
-Ne pas relancer un job encore actif parce qu'un appel d'observation a expiré. Ne pas éditer
-un script ou les sources pendant leur validation ; un ancien gate a dû être rejoué à cause
-d'un script shell modifié en cours d'exécution. Avec un agent interactif, préférer une lecture
-des logs à une attente bloquante longue.
+Pas de `npm update`, nouvelle dépendance, installation de poids ou benchmark GPU opportuniste. Préserver Base UI/StyleX, le design existant, le pan direct et Espace+glisser. Les tests de comportement doivent dépasser la simple construction d'un flag.
 
-Commandes supplémentaires, à lancer chacune dans un job temporaire Portly :
-
-| Portée modifiée | Commande / preuve |
-| --- | --- |
-| Documents de reprise | `.venv/bin/python scripts/generate_roadmap_state.py --check` et `git diff --check` |
-| CLI ou schémas | générateurs existants de l'aide, des snapshots et JSON schemas ; vérifier le diff, ne pas écrire les générés à la main |
-| Interface | `npm --prefix app run test:e2e`, React Doctor selon les instructions disponibles et inspection native clair/sombre/clavier |
-| Runtime / dépendances | `scripts/macos/build-app.sh`, puis qualification contre le helper final signé |
-| Artefact de release Python | `scripts/release-local.sh` selon son contrat, pas de version/tag inventé |
-
-`scripts/check-local.sh` inclut le gate frontend, Rust et Python, mais **pas** les E2E,
-React Doctor ou la validation visuelle native. Un test navigateur ne remplace pas les dialogues,
-permissions, relance et imports réels de l'application empaquetée.
-
-La variable `RASTER_TEST_SIDECAR` permet de rejouer les tests CLI contre le helper final :
-
-```bash
-portly temp 'RASTER_TEST_SIDECAR="app/src-tauri/target/release/bundle/macos/Raster Upscale.app/Contents/Helpers/Raster Runtime.app/Contents/MacOS/raster-upscale-sidecar" .venv/bin/python -m pytest tests/test_native16_conversion.py -k real_cli_converts' --path "$PWD" --name 'Raster bundled native16' --timeout 5m
-```
-
-Ne pas installer la `.app` à la place d'une version utilisée sans vérifier la cible. L'automatisation
-native a connu des attentes anormalement longues : borner l'essai et garder une validation
-manuelle manquante explicite au lieu de fabriquer une capture ou une preuve de clic.
-
-## 6. Limites d'autonomie
-
-Travail local et tests bornés autorisés par la mission de reprise ; un lot à la fois.
-Pas de GitHub Actions, GPU distant, achat, upload d'images, poids distribués ou téléchargement
-de modèle implicite. Les environnements cœur, MLX/MFLUX et PiSA restent isolés. Sur macOS,
-pas de RTX 4080/CUDA ; temps et mémoire restent séparés des résultats Windows/Linux.
-
-Demander une décision pour : licence/acquisition de poids, images privées ou corpus externe,
-vrais exports Topaz et évaluateurs, Developer ID/notarisation, machine Linux ou permission
-GitHub manquante. L'absence de Topaz ne bloque pas les corrections locales indépendantes.
-Ne jamais remplacer un refus de permission par une autre voie de publication.
-
-## 7. Prompt à coller dans Cursor
+## Format de remise
 
 ```text
-Tu reprends Raster Upscale avec Grok 4.6. Lis HANDOFF_GROK.md, la section 7 de
-docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md, docs/precision-contract.md et STATUS.md.
-Vérifie l'état Git avant tout changement. Le dernier commit connu avant R3
-était `c60fb22` (R2). Préserve le travail local et tout autre diff ; ne fais
-ni pull aveugle, reset, ni contournement du refus de push.
-R3 (formulaire native16) est commité (`c18c01c`, E2E `7c2b105`, pont TIFF16
-`9213335`) et poussé. Un clic TIFF16 dans l’`.app` n’est pas une preuve UI.
-R4 est mesuré (`docs/r4-bakeoff-results.md`) : **non retenu** pour un
-slot conservateur. Le p50 SeedVR2 n’est pas publié. R5 commence par
-`docs/r5-per-image-contract.md` : schéma par image avant l’UI, v6 figé.
-Ne pas relancer 7B, PiSA, Real-ESRGAN ni 200 inférences neurales. Ne pas
-enchaîner R6–R7.
-Réutilise Native16Image / resize_native16 / codecs PNG-TIFF ; inclus
-precision_identity_sha256 dans les clés de cache. L'interface Tauri existe déjà :
-ne la reconstruis pas. Utilise Portly pour les tests/builds sur ce Mac. Aucun job
-GitHub, téléchargement de modèle, GPU distant ou upload implicite. macOS n'a pas
-de RTX 4080. Pas d'allégation Topaz sans preuves communes. Après le lot, donne le
-diff, les commandes et résultats effectivement obtenus, les limites et la prochaine
-action ; mets à jour les docs. Ne déclare pas toute la roadmap terminée.
+Lot : Gxx — titre
+Source : branche + commit ; état du diff avant/après
+Résultat : déclencheur avant → comportement après
+Fichiers : liste courte
+Vérification : commandes exécutées + résultat exact
+Non vérifié : parcours/hôte/donnée absent et raison
+Contrats : inchangés, ou référence de la remise Astra utilisée
+Risques ouverts : uniquement constatés
+Prochain lot prêt : Gyy
+```
+
+Préserver originaux, livraisons et preuves. Oublier un raccourci ne supprime pas les résultats. Pas de GitHub Actions, cloud, upload, publication ni message externe implicite. Une signature ad hoc n'est pas une notarisation ; un test de schéma n'est pas un benchmark ; les durées Mac/RTX restent séparées.
+
+## Prompt à coller dans l'environnement Grok
+
+```text
+Travaille dans /Volumes/Dev/Code/ChatGPT-Upscale_Lab.
+Lis HANDOFF_GROK.md, docs/VALIDATION_BILAN_2026-09-08.md et les lots utiles de
+docs/ROADMAP_ASTRA_GROK_2026-09-08.md. Vérifie d'abord l'état Git réel.
+
+L'app Tauri/React/Python existe déjà. Astra garde A00–A09 : contrats,
+identité/reprise, runtime, précision, science et plateforme. Tu exécutes
+les lots Grok prêts, séquentiellement, avec tests et preuves.
+Ne reconstruis pas l'app et n'applique pas les anciennes interdictions Tauri.
+
+Commence par G00 en réutilisant le bilan, puis G01, G03, G04 et G02.
+Continue G14/G17/G23 et la préparation de G18 si les contrats Astra ne sont
+pas encore livrés. Ne prends pas A01/A02/A03 à ta charge par défaut.
+
+Un lot = un résultat observable, une modification cohérente et des tests
+pertinents. Préserve le travail local, les anciens schémas et les preuves.
+Aucune installation de poids, inférence neurale massive, publication ou
+refonte. Termine les lots disponibles sans demander confirmation à chaque
+étape ; signale les dépendances réelles et remets un bilan exact par lot.
 ```

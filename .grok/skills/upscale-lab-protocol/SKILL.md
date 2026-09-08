@@ -4,13 +4,14 @@ description: >
   Enforce Upscale Lab's non-negotiable engineering protocol: measured quality first,
   isolated engines, licence/hash provenance, evidence bundles, and blind evaluation.
   Use when working on Upscale Lab (raster-upscale, super-resolution lab, benchmark runners,
-  workers, PiSA, SeedVR2, Real-PLKSR, evidence bundles, A/B evaluation), when planning
-  features or releases, or when the user runs /raster-upscale-protocol.
+  workers, PiSA, SeedVR2, Real-PLKSR, evidence bundles, A/B evaluation), the existing
+  Tauri/React/Python macOS app, or when the user runs /raster-upscale-protocol.
 ---
 
 # Upscale Lab protocol
 
-You are working on **Upscale Lab**, a reproducible local laboratory for image super-resolution — not yet a GUI product and not a Topaz clone.
+You are working on **Upscale Lab**, a reproducible local laboratory for image super-resolution
+and an existing macOS desktop alpha. It is not a Topaz clone.
 
 ## Order of truth (never invert)
 
@@ -24,12 +25,19 @@ measured quality
 
 Hard rules:
 
-- No Tauri/React/desktop shell until stable rankings exist from shared corpus + human preference.
-- No multi-model MLX/Core ML ports before CUDA selection of winners.
+- The macOS Tauri/React/Python shell already exists. Maintain it; do not rebuild it and do
+  not treat “no desktop until rankings” as an active prohibition.
+- CUDA ranking and Mac packaging are distinct hosts. Do not delay Mac app work until a
+  CUDA bakeoff, and do not treat a Mac duration as a CUDA result.
+- No multi-model MLX/Core ML ports before CUDA selection of *new* winners.
 - No best-of-n until a scorer is proven not to reward seductive hallucination.
 - No new model only because it is new or popular.
 - Never claim “better than Topaz” without a named protocol, locked corpus, and stable human preference.
 - Licences of code, checkpoints, base models, and external assets are **separate**. Never infer one from another.
+
+Active execution order: [HANDOFF_GROK.md](../../../HANDOFF_GROK.md) and
+[docs/ROADMAP_ASTRA_GROK_2026-09-08.md](../../../docs/ROADMAP_ASTRA_GROK_2026-09-08.md).
+Documentation index: [docs/INDEX.md](../../../docs/INDEX.md).
 
 ## What the lab answers
 
@@ -49,6 +57,7 @@ Positioning line:
 | Core | corpus, manifests, geometry, run/session records, metrics, reports, cache, bundles, evaluation |
 | Adapter | availability → load → infer → unload only |
 | External worker | isolated Python env; protocol v1 one-shot or v2 persistent JSON-lines |
+| Desktop | Tauri/React UI and Rust bridge over the same core contracts |
 
 Do **not** merge PiSA, MFLUX, and core dependencies into one environment.
 
@@ -59,6 +68,7 @@ Key entry points:
 - `src/raster_upscale/adapters/external.py` — worker transport
 - `src/raster_upscale/evaluation/builder.py` — blind A/B
 - `src/raster_upscale/bundles/archive.py` — evidence ZIP
+- `app/` — existing macOS shell; `app/src-tauri/src/upscale.rs` — desktop bridge
 
 ## Reproducibility checklist (every neural claim)
 
@@ -93,26 +103,31 @@ Before treating a result as comparable evidence:
 | Phase | Do | Do not |
 |-------|----|--------|
 | Hardening | schemas, tests, path safety, cache locks, zip limits | new engines |
-| Hardware smokes | Real-PLKSR RTX, SeedVR2 Mac, PiSA CUDA; evidence ZIPs | GUI, OSEDiff “for curiosity” |
+| Hardware smokes | Real-PLKSR RTX, SeedVR2 Mac, PiSA CUDA; evidence ZIPs | OSEDiff “for curiosity”; treat smokes as product rankings |
 | Metrics | calibrate seams on real tiles; LPIPS after real outputs exist | claim calibrated pass/fail without human check |
-| Product shell | only after rankings | before M2/M3 exit criteria |
+| Product shell | maintain and qualify the existing Mac app on admitted paths | rebuild the app; invent engines or an Advisor without proofs |
 
-## Hardware smoke sequence (canonical)
+Historical note: earlier instructions forbade Tauri/React and required CUDA ranking before any Mac UI. Those sequencing locks are **obsolete**. They remain in archived handoffs as history. Engine-admission smokes in `references/hardware-smokes.md` stay the scientific order for *new* engines, not a ban on the desktop already shipped.
+
+## Hardware smoke sequence (canonical, engine admission)
 
 See `references/hardware-smokes.md` in this skill.
 
-1. RTX: `scripts/rtx/realplksr-smoke.ps1` → two bundles + full-vs-tiled blind eval  
-2. Mac: `scripts/mflux/run-smoke.sh` → SeedVR2 bundle  
-3. RTX: PiSA after licence/path resolution → bundle  
-4. Cross-engine blind A/B on **common successful cases only**  
-5. Fix target failures before adding engines or UI  
+1. RTX: `scripts/rtx/realplksr-smoke.ps1` → two bundles + full-vs-tiled blind eval
+2. Mac: `scripts/mflux/run-smoke.sh` → SeedVR2 bundle
+3. RTX: PiSA after licence/path resolution → bundle
+4. Cross-engine blind A/B on **common successful cases only**
+5. Fix target failures before adding engines
+
+This sequence does not postpone maintenance of the existing Mac app.
 
 ## Response style for agents
 
 - Prefer measured claims; say “not validated on this machine” when true.
 - Prefer fixing protocol bugs over adding models.
-- When asked for features, map them to the phase table; refuse silent reordering.
+- When asked for features, map them to the active Astra/Grok roadmap; refuse silent reordering.
 - Keep STATUS.md / ROADMAP honesty: no fabricated neural quality.
+- Do not edit the generated STATUS block by hand; change `docs/roadmap-state.yaml` then regenerate.
 
 ## Quick commands
 

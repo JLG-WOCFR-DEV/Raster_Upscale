@@ -1,14 +1,10 @@
 import { useCallback, type Dispatch, type SetStateAction } from "react";
 
 import { batchProgressOutcome } from "./batchProgress";
-import {
-  itemFormatFlags,
-  itemGeometryFlags,
-  itemModelFlags,
-  lanczosItemParamFlags,
-} from "./batchItemIdentity";
+import { itemFormatFlags, itemGeometryFlags, lanczosItemParamFlags } from "./batchItemIdentity";
 import { executeUpscaleBatch } from "./io";
 import type {
+  NewUpscaleBatchRequest,
   OutputFormat,
   PreparedImage,
   UpscaleBatchResult,
@@ -27,6 +23,49 @@ export function batchQueueErrorMessage(reason: unknown): string {
   return "La file d’attente locale a échoué sans détail exploitable.";
 }
 
+export function buildNewBatchRequest({
+  domain,
+  engineId,
+  images,
+  itemFormatOverlays,
+  itemGeometryOverlayPaths,
+  itemOverlayPaths,
+  outputFormat,
+  outputRoot,
+  scale,
+  treatmentProfile,
+}: {
+  domain: UpscaleDomain;
+  engineId: UpscaleEngineId;
+  images: readonly PreparedImage[];
+  itemFormatOverlays: ReadonlyMap<string, OutputFormat>;
+  itemGeometryOverlayPaths: ReadonlySet<string>;
+  itemOverlayPaths: ReadonlySet<string>;
+  outputFormat: OutputFormat;
+  outputRoot: string;
+  scale: 2 | 4;
+  treatmentProfile: UpscaleTreatmentProfile;
+}): NewUpscaleBatchRequest {
+  const inputPaths = images.map((image) => image.path);
+  return {
+    inputPaths,
+    outputRoot,
+    scale,
+    outputFormat,
+    engineId,
+    domain,
+    treatmentProfile,
+    itemParameterOverlays: lanczosItemParamFlags(
+      inputPaths,
+      itemOverlayPaths,
+      engineId,
+      treatmentProfile,
+    ),
+    itemGeometryOverlays: itemGeometryFlags(inputPaths, itemGeometryOverlayPaths, scale),
+    itemFormatOverlays: itemFormatFlags(inputPaths, itemFormatOverlays, outputFormat),
+  };
+}
+
 export function useBatchRunRequest({
   busy,
   chooseDestination,
@@ -37,7 +76,6 @@ export function useBatchRunRequest({
   itemOverlayPaths,
   itemGeometryOverlayPaths,
   itemFormatOverlays,
-  itemModelOverlayPaths,
   outputFormat,
   outputRoot,
   scale,
@@ -58,7 +96,6 @@ export function useBatchRunRequest({
   itemOverlayPaths: ReadonlySet<string>;
   itemGeometryOverlayPaths: ReadonlySet<string>;
   itemFormatOverlays: ReadonlyMap<string, OutputFormat>;
-  itemModelOverlayPaths: ReadonlySet<string>;
   outputFormat: OutputFormat;
   outputRoot: string | null;
   scale: 2 | 4;
@@ -80,36 +117,18 @@ export function useBatchRunRequest({
         if (!images.length) return;
         const destination = outputRoot ?? (await chooseDestination());
         if (!destination) return;
-        request = {
-          inputPaths: images.map((image) => image.path),
+        request = buildNewBatchRequest({
+          domain,
+          engineId,
+          images,
+          itemFormatOverlays,
+          itemGeometryOverlayPaths,
+          itemOverlayPaths,
+          outputFormat,
           outputRoot: destination,
           scale,
-          outputFormat,
-          engineId,
-          domain,
           treatmentProfile,
-          itemParameterOverlays: lanczosItemParamFlags(
-            images.map((image) => image.path),
-            itemOverlayPaths,
-            engineId,
-            treatmentProfile,
-          ),
-          itemGeometryOverlays: itemGeometryFlags(
-            images.map((image) => image.path),
-            itemGeometryOverlayPaths,
-            scale,
-          ),
-          itemFormatOverlays: itemFormatFlags(
-            images.map((image) => image.path),
-            itemFormatOverlays,
-            outputFormat,
-          ),
-          itemModelOverlays: itemModelFlags(
-            images.map((image) => image.path),
-            itemModelOverlayPaths,
-            engineId,
-          ),
-        } as const;
+        });
       }
       const nextOperationId = crypto.randomUUID();
       setState("running");
@@ -170,7 +189,6 @@ export function useBatchRunRequest({
       itemOverlayPaths,
       itemGeometryOverlayPaths,
       itemFormatOverlays,
-      itemModelOverlayPaths,
       outputFormat,
       outputRoot,
       scale,

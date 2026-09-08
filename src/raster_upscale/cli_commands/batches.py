@@ -7,6 +7,7 @@ import typer
 
 from raster_upscale.batch.delivery import resolve_delivery_spec
 from raster_upscale.batch.geometry import PhysicalUnit, build_geometry_request
+from raster_upscale.batch.inputs import inventory_batch_sources
 from raster_upscale.batch.runner import BatchRunner
 from raster_upscale.batch.schema import BatchItemStatus, BatchRecord, DeliveryFormat
 from raster_upscale.cli_support import (
@@ -40,6 +41,65 @@ from raster_upscale.recipes.schema import RecipeDomain, UpscaleIntent
 from raster_upscale.runs.orchestrator import RunExecutionError
 
 batch_app = typer.Typer(no_args_is_help=True)
+
+
+@batch_app.command("inventory")
+def inventory_batch(
+    specification: str = typer.Argument(
+        ...,
+        metavar="INPUT",
+        help="Image file or directory to list without hashing or executing.",
+    ),
+    recursive: bool = typer.Option(
+        False,
+        "--recursive/--no-recursive",
+        help="Include images in subfolders. Default: the chosen folder only.",
+    ),
+    preserve_tree: bool = typer.Option(
+        True,
+        "--preserve-tree/--flatten",
+        help="Keep relative paths. Flattening can collide on equal names.",
+    ),
+    limit: int = typer.Option(
+        200,
+        "--limit",
+        min=1,
+        help="Maximum accepted images. Extra matches are rejected, not scanned unboundedly.",
+    ),
+    as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
+) -> None:
+    """List supported images in a folder without hashing, planning, or execution."""
+    try:
+        inventory = inventory_batch_sources(
+            specification,
+            recursive=recursive,
+            preserve_tree=preserve_tree,
+            limit=limit,
+        )
+    except ValueError as exc:
+        exit_with_error(
+            as_json=as_json,
+            command="batch.inventory",
+            code="batch.inventory",
+            message=str(exc),
+            exit_code=2,
+        )
+        raise
+    payload = inventory.as_machine_result()
+    status = MachineResultStatus.PARTIAL if inventory.rejections else MachineResultStatus.SUCCEEDED
+    if as_json:
+        emit_machine_result("batch.inventory", payload, status=status)
+        return
+    typer.echo(
+        f"{len(inventory.items)} image(s) · {len(inventory.rejections)} rejection(s)"
+        f" · recursive={inventory.recursive} · visited={inventory.visited}"
+    )
+    if inventory.truncated:
+        typer.echo("Scan truncated at the inventory bound.")
+    for item in inventory.items:
+        typer.echo(f"  {item.relative_source.as_posix()}  {item.path}")
+    for rejection in inventory.rejections:
+        typer.echo(f"  [{rejection.code}] {rejection.path}: {rejection.message}")
 
 
 @batch_app.command("run")

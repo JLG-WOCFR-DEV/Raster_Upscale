@@ -2,6 +2,7 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { useCallback, useEffect, useState } from "react";
 
 import { prepareImage } from "./io";
+import { inventoryPreparationPlan, type BatchFolderInventory } from "./batchInventory";
 import {
   MAX_BATCH_IMAGES,
   prepareBatchImagePaths,
@@ -66,8 +67,14 @@ export function useBatchImageSelection({
   }, []);
 
   const addNativePaths = useCallback(
-    async (paths: string[]) => {
-      if (!paths.length) return;
+    async (
+      paths: string[],
+      extras?: {
+        relativeSources?: ReadonlyMap<string, string>;
+        extraIssues?: BatchPreparationIssue[];
+      },
+    ) => {
+      if (!paths.length && !extras?.extraIssues?.length) return;
       onPreparingChange(true);
       onError(null);
       setPreparationReport(null);
@@ -83,10 +90,15 @@ export function useBatchImageSelection({
         );
         const prepared = await prepareBatchImagePaths(
           candidates,
-          prepareImage,
+          async (path) => {
+            const image = await prepareImage(path);
+            const relativeSource = extras?.relativeSources?.get(path);
+            return relativeSource ? { ...image, relativeSource } : image;
+          },
           (completed, total) => setPreparationProgress({ completed, total }),
         );
         const issues: BatchPreparationIssue[] = [
+          ...(extras?.extraIssues ?? []),
           ...prepared.issues,
           ...overflow.map((path) => ({
             kind: "limit" as const,
@@ -109,6 +121,21 @@ export function useBatchImageSelection({
       }
     },
     [images, onError, onPreparingChange, onResetResult],
+  );
+
+  const addFromInventory = useCallback(
+    async (inventory: BatchFolderInventory) => {
+      const plan = inventoryPreparationPlan(
+        inventory,
+        new Set(images.map((image) => image.path)),
+        MAX_BATCH_IMAGES - images.length,
+      );
+      await addNativePaths(plan.paths, {
+        relativeSources: plan.relativeSources,
+        extraIssues: plan.issues,
+      });
+    },
+    [addNativePaths, images],
   );
 
   const addBrowserFiles = useCallback(
@@ -169,6 +196,7 @@ export function useBatchImageSelection({
     setDragging,
     rememberDimensions,
     addNativePaths,
+    addFromInventory,
     addBrowserFiles,
     preparationProgress,
     preparationReport,

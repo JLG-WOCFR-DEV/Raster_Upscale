@@ -5,7 +5,7 @@ import { AlertTriangle, FolderOpen, ImagePlus, Play, RotateCcw } from "lucide-re
 import { ActivitySpinner } from "../ActivitySpinner";
 import type { WorkspaceMode } from "../workspaceMode";
 import type { BatchProjection } from "./batchProjection";
-import { formatMegapixels } from "./batchProjection";
+import { formatMegapixels, formatPixelCharge } from "./batchProjection";
 import { batchQueueStyles as styles } from "./batchQueueStyles";
 import { fileName, formatBytes, formatDuration, formatFrenchCount } from "./format";
 import { presetLabelForRecipe, type UpscalePresetId } from "./presets";
@@ -233,7 +233,7 @@ export function BatchQueueSidebar({
                 </div>
                 <div {...stylex.props(styles.factRow)}>
                   <dt {...stylex.props(styles.factLabel)}>Charge pixels</dt>
-                  <dd {...stylex.props(styles.factValue)}>×{projection.pixelMultiplier}</dd>
+                  <dd {...stylex.props(styles.factValue)}>{formatPixelCharge(projection)}</dd>
                 </div>
                 <div {...stylex.props(styles.factRow)}>
                   <dt {...stylex.props(styles.factLabel)}>Sortie connue</dt>

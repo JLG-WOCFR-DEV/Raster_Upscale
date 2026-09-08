@@ -31,8 +31,13 @@ Aucun moteur neural n’est déclaré « meilleur que Topaz » (ou équivalent) 
 ## État du projet (0.5.x)
 
 Pour reprendre le développement avec Cursor / Grok 4.6 :
-[handoff actif, état local et prompt de reprise](HANDOFF_GROK.md), puis
-[roadmap macOS → Linux](docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md).
+[index documentation](docs/INDEX.md),
+[handoff actif](HANDOFF_GROK.md), puis
+[roadmap active Astra / Grok](docs/ROADMAP_ASTRA_GROK_2026-09-08.md).
+Le [guide utilisateur](docs/GUIDE_UTILISATEUR.md) décrit le premier résultat sans terminal.
+Le [bilan du 8 septembre 2026](docs/BILAN_APP_2026-09-08.md) et son
+[relevé de validation](docs/VALIDATION_BILAN_2026-09-08.md) distinguent les acquis,
+les défauts d'intégration par image et les parcours natifs restant à qualifier.
 
 | Couche | Statut |
 |--------|--------|

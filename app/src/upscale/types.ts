@@ -9,6 +9,7 @@ export interface PreparedImage {
   mode?: string;
   native16Admissible?: boolean;
   native16UnavailableReason?: string | null;
+  relativeSource?: string;
 }
 
 export interface RuntimeProbe {

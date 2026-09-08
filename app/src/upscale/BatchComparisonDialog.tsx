@@ -3,6 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import { X } from "lucide-react";
 import { useRef, useState, type RefObject } from "react";
 
+import { batchItemComparisonGeometry } from "./batchItemComparison";
 import { batchQueueStyles as styles } from "./batchQueueStyles";
 import { ComparisonViewer } from "./ComparisonViewer";
 import { localImageUrl } from "./io";
@@ -18,27 +19,26 @@ export interface BatchComparisonSelection {
 export function BatchComparisonDialog({
   onClose,
   portalContainer,
-  scale,
   selection,
 }: {
   onClose: () => void;
   portalContainer: RefObject<HTMLDivElement | null>;
-  scale: 2 | 4;
   selection: BatchComparisonSelection | null;
 }) {
   const title = useRef<HTMLHeadingElement>(null);
   const item = selection?.item ?? null;
   const trigger = selection?.trigger ?? null;
+  const geometry = item ? batchItemComparisonGeometry(item) : null;
   const [beforeDimensions, setBeforeDimensions] = useState<Dimensions | null>(() =>
-    item ? { width: item.sourceWidth, height: item.sourceHeight } : null,
+    geometry ? { width: geometry.sourceWidth, height: geometry.sourceHeight } : null,
   );
   const [afterDimensions, setAfterDimensions] = useState<Dimensions | null>(() =>
-    item?.outputWidth && item.outputHeight
-      ? { width: item.outputWidth, height: item.outputHeight }
+    geometry?.resultWidth && geometry.resultHeight
+      ? { width: geometry.resultWidth, height: geometry.resultHeight }
       : null,
   );
 
-  if (!item?.outputPath) return null;
+  if (!item?.outputPath || !geometry) return null;
 
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
@@ -61,8 +61,7 @@ export function BatchComparisonDialog({
                   Comparer {item.fileName}
                 </Dialog.Title>
                 <Dialog.Description {...stylex.props(styles.comparisonDialogDescription)}>
-                  Original {item.sourceWidth} × {item.sourceHeight} px · résultat {scale}×
-                  enregistré localement
+                  {geometry.description}
                 </Dialog.Description>
               </div>
               <Dialog.Close
@@ -86,7 +85,7 @@ export function BatchComparisonDialog({
                 afterDimensions={afterDimensions}
                 onBeforeDimensions={setBeforeDimensions}
                 onAfterDimensions={setAfterDimensions}
-                scale={scale}
+                scale={geometry.scale}
               />
             </div>
           </Dialog.Popup>

@@ -1,0 +1,39 @@
+# Index de la documentation
+
+Lecture courte : utilisateur d’abord, puis développeur. Les pages historiques restent
+accessibles ; elles ne déterminent plus le prochain lot.
+
+## Utilisateur
+
+| Document | Contenu |
+| --- | --- |
+| [Guide utilisateur](GUIDE_UTILISATEUR.md) | Premier résultat sans terminal, profils, formats, 16 bits, reprise, preuves, cache, modèles |
+| [app/README.md](../app/README.md) | Périmètre de l’app macOS, permissions, build local |
+| [PRODUCT.md](../PRODUCT.md) | Engagements produit déjà décidés |
+| [Matrice de release (préparation)](RELEASE_MATRIX_PREP_2026-09-08.md) | Versions, architectures et chemins qualifiés — sans publication |
+
+## Développeur — reprise active
+
+| Document | Contenu |
+| --- | --- |
+| [HANDOFF_GROK.md](../HANDOFF_GROK.md) | Mandat Grok, ordre des lots, format de remise |
+| [Roadmap Astra / Grok](ROADMAP_ASTRA_GROK_2026-09-08.md) | Lots A00–A09 et G00–G28 |
+| [Bilan applicatif](BILAN_APP_2026-09-08.md) | Défauts B01–B11 |
+| [Relevé de validation du bilan](VALIDATION_BILAN_2026-09-08.md) | Tests du 8 septembre 2026 |
+| [Baseline G00](VALIDATION_G00_2026-09-08.md) | Rejeu isolé des échecs Rust |
+| [Protocole Grok](../.grok/skills/upscale-lab-protocol/SKILL.md) | Preuves, licences, isolation ; desktop existant autorisé |
+
+## Contrats de la tranche actuelle
+
+- [docs/r5-per-image-contract.md](r5-per-image-contract.md)
+- [docs/precision-contract.md](precision-contract.md)
+- [docs/native16-conversion.md](native16-conversion.md)
+- [docs/color-pipeline.md](color-pipeline.md)
+- [docs/multiple-deliveries.md](multiple-deliveries.md)
+
+## Histoire (ne plus exécuter comme plan actif)
+
+- [ROADMAP.md](../ROADMAP.md) — pointeur vers la roadmap active, puis séquences M0–M5
+- [docs/ROADMAP_TERRA_LUNA.md](ROADMAP_TERRA_LUNA.md) et `docs/roadmap-state.yaml`
+- [docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md](ROADMAP_AI_EFFORT_MACOS_LINUX.md)
+- [docs/archive/HANDOFF_GROK_2026-09-08_AVANT_BILAN.md](archive/HANDOFF_GROK_2026-09-08_AVANT_BILAN.md)

@@ -4,7 +4,7 @@ export const MAX_BATCH_IMAGES = 200;
 export const BATCH_PREPARATION_CONCURRENCY = 4;
 
 export interface BatchPreparationIssue {
-  kind: "limit" | "prepare";
+  kind: "limit" | "prepare" | "inventory";
   message: string;
   path: string;
 }

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import glob
+import os
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
@@ -9,6 +10,8 @@ from raster_upscale.image.gainmap import GainMapObservation, observe_jpeg_gain_m
 from raster_upscale.image.io import inspect_image, sha256_file
 
 SUPPORTED_IMAGE_SUFFIXES = frozenset({".bmp", ".jpeg", ".jpg", ".png", ".tif", ".tiff", ".webp"})
+MAX_BATCH_INVENTORY_ITEMS = 200
+MAX_BATCH_INVENTORY_VISITED = 4_000
 
 
 @dataclass(frozen=True)
@@ -174,3 +177,265 @@ def _reject_symlink_below_root(path: Path, root: Path) -> None:
 def _validate_relative(path: PurePosixPath) -> None:
     if path.is_absolute() or not path.parts or any(part in {"", ".", ".."} for part in path.parts):
         raise ValueError(f"Unsafe relative batch path: {path}")
+
+
+@dataclass(frozen=True)
+class BatchInventoryItem:
+    path: Path
+    relative_source: PurePosixPath
+
+
+@dataclass(frozen=True)
+class BatchInventoryRejection:
+    path: str
+    code: str
+    message: str
+
+
+@dataclass(frozen=True)
+class BatchInventory:
+    items: tuple[BatchInventoryItem, ...]
+    rejections: tuple[BatchInventoryRejection, ...]
+    truncated: bool
+    recursive: bool
+    limit: int
+    visited: int
+
+    def as_machine_result(self) -> dict[str, object]:
+        return {
+            "items": [
+                {"path": str(item.path), "relative_source": item.relative_source.as_posix()}
+                for item in self.items
+            ],
+            "rejections": [
+                {"path": rejection.path, "code": rejection.code, "message": rejection.message}
+                for rejection in self.rejections
+            ],
+            "truncated": self.truncated,
+            "recursive": self.recursive,
+            "limit": self.limit,
+            "visited": self.visited,
+        }
+
+
+def inventory_batch_sources(
+    specification: str,
+    *,
+    recursive: bool = False,
+    preserve_tree: bool = True,
+    limit: int = MAX_BATCH_INVENTORY_ITEMS,
+    max_visited: int = MAX_BATCH_INVENTORY_VISITED,
+) -> BatchInventory:
+    if limit < 1:
+        raise ValueError("inventory limit must be at least 1")
+    if max_visited < 1:
+        raise ValueError("inventory visit bound must be at least 1")
+
+    items: list[BatchInventoryItem] = []
+    rejections: list[BatchInventoryRejection] = []
+    truncated = False
+    visited = 0
+    owners: dict[str, Path] = {}
+    overflow = 0
+
+    expanded = Path(specification).expanduser()
+    if expanded.is_symlink():
+        return BatchInventory(
+            items=(),
+            rejections=(
+                BatchInventoryRejection(
+                    path=str(expanded),
+                    code="symlink",
+                    message=f"Batch input cannot be a symbolic link: {expanded}",
+                ),
+            ),
+            truncated=False,
+            recursive=recursive,
+            limit=limit,
+            visited=0,
+        )
+    if not expanded.exists():
+        return BatchInventory(
+            items=(),
+            rejections=(
+                BatchInventoryRejection(
+                    path=str(expanded),
+                    code="missing",
+                    message=f"Batch input does not exist: {expanded}",
+                ),
+            ),
+            truncated=False,
+            recursive=recursive,
+            limit=limit,
+            visited=0,
+        )
+
+    if expanded.is_file():
+        candidates = [expanded]
+        root = expanded.parent
+        visited = 1
+    elif expanded.is_dir():
+        candidates, truncated, visited, skipped = _bounded_directory_files(
+            expanded, recursive=recursive, max_visited=max_visited
+        )
+        rejections.extend(skipped)
+        root = expanded
+    else:
+        return BatchInventory(
+            items=(),
+            rejections=(
+                BatchInventoryRejection(
+                    path=str(expanded),
+                    code="missing",
+                    message=f"Batch input does not exist: {expanded}",
+                ),
+            ),
+            truncated=False,
+            recursive=recursive,
+            limit=limit,
+            visited=0,
+        )
+
+    if truncated:
+        rejections.append(
+            BatchInventoryRejection(
+                path=str(expanded),
+                code="limit",
+                message=f"Scan borné après {max_visited} entrées.",
+            )
+        )
+
+    for candidate in candidates:
+        if candidate.is_symlink():
+            if len(items) < limit:
+                rejections.append(
+                    BatchInventoryRejection(
+                        path=str(candidate),
+                        code="symlink",
+                        message=f"Batch input cannot be a symbolic link: {candidate}",
+                    )
+                )
+            continue
+        if len(items) >= limit:
+            if candidate.is_file() and candidate.suffix.lower() in SUPPORTED_IMAGE_SUFFIXES:
+                overflow += 1
+            continue
+        try:
+            resolved = candidate.expanduser().resolve()
+            _reject_symlink_below_root(candidate, root)
+        except ValueError as error:
+            rejections.append(
+                BatchInventoryRejection(path=str(candidate), code="symlink", message=str(error))
+            )
+            continue
+        if not resolved.is_file() or resolved.suffix.lower() not in SUPPORTED_IMAGE_SUFFIXES:
+            continue
+        relative = (
+            PurePosixPath(candidate.relative_to(root).as_posix())
+            if preserve_tree
+            else PurePosixPath(resolved.name)
+        )
+        try:
+            _validate_relative(relative)
+        except ValueError as error:
+            rejections.append(
+                BatchInventoryRejection(path=str(resolved), code="unsafe", message=str(error))
+            )
+            continue
+        key = relative.as_posix().casefold()
+        owner = owners.get(key)
+        if owner is not None:
+            if owner != resolved:
+                rejections.append(
+                    BatchInventoryRejection(
+                        path=str(resolved),
+                        code="collision",
+                        message=(
+                            "Input naming collision for "
+                            f"{relative.as_posix()}: {owner} and {resolved}"
+                        ),
+                    )
+                )
+            continue
+        owners[key] = resolved
+        items.append(BatchInventoryItem(path=resolved, relative_source=relative))
+
+    items.sort(
+        key=lambda item: (item.relative_source.as_posix().casefold(), str(item.path).casefold())
+    )
+    if overflow:
+        truncated = True
+        rejections.append(
+            BatchInventoryRejection(
+                path=str(expanded),
+                code="limit",
+                message=f"{overflow} image(s) au-delà de la limite de {limit}.",
+            )
+        )
+    if (
+        expanded.is_dir()
+        and not items
+        and not any(
+            rejection.code in {"collision", "symlink", "unsafe", "missing"}
+            for rejection in rejections
+        )
+    ):
+        rejections.append(
+            BatchInventoryRejection(
+                path=str(expanded),
+                code="empty",
+                message="Aucune image prise en charge dans ce dossier.",
+            )
+        )
+
+    return BatchInventory(
+        items=tuple(items),
+        rejections=tuple(rejections),
+        truncated=truncated,
+        recursive=recursive,
+        limit=limit,
+        visited=visited,
+    )
+
+
+def _bounded_directory_files(
+    directory: Path, *, recursive: bool, max_visited: int
+) -> tuple[list[Path], bool, int, list[BatchInventoryRejection]]:
+    found: list[Path] = []
+    skipped: list[BatchInventoryRejection] = []
+    visited = 0
+    truncated = False
+    if recursive:
+        for dirpath, dirnames, filenames in os.walk(directory, followlinks=False):
+            current = Path(dirpath)
+            linked = sorted(name for name in dirnames if (current / name).is_symlink())
+            for name in linked:
+                visited += 1
+                if visited > max_visited:
+                    return found, True, visited, skipped
+                linked_path = current / name
+                skipped.append(
+                    BatchInventoryRejection(
+                        path=str(linked_path),
+                        code="symlink",
+                        message=f"Batch input cannot be a symbolic link: {linked_path}",
+                    )
+                )
+            dirnames[:] = sorted(name for name in dirnames if not (current / name).is_symlink())
+            for name in sorted(filenames):
+                visited += 1
+                if visited > max_visited:
+                    return found, True, visited, skipped
+                found.append(current / name)
+    else:
+        try:
+            entries = sorted(directory.iterdir(), key=lambda path: path.as_posix().casefold())
+        except OSError:
+            return [], False, 0, skipped
+        for entry in entries:
+            visited += 1
+            if visited > max_visited:
+                return found, True, visited, skipped
+            found.append(entry)
+    return found, truncated, visited, skipped
+

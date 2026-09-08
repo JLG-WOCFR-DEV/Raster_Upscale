@@ -26,6 +26,7 @@ Thumbs.db
 .idea/
 .vscode/
 /.playwright-cli/
+/test-results/
 /output/
 
 # Lab runtime artifacts (repo-root only — do not use bare "corpus/" which

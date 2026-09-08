@@ -130,6 +130,17 @@ export function itemFormatFlags(
   return flags;
 }
 
+export function itemEffectiveScale(
+  path: string,
+  batchScale: 2 | 4,
+  overlayPaths: ReadonlySet<string>,
+): 2 | 4 {
+  return overlayPaths.has(path) ? overlayScale(batchScale) : batchScale;
+}
+
+export const PER_ITEM_ENGINE_UNAVAILABLE_REASON =
+  "Le moteur de chaque image suit le lot. Un moteur distinct par image n’est pas encore disponible ; les enregistrements existants restent lisibles.";
+
 export function overlayEngine(engineId: UpscaleEngineId): UpscaleEngineId {
   return engineId === "lanczos" ? "mflux-seedvr2-3b" : "lanczos";
 }

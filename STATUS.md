@@ -1,5 +1,29 @@
 # Current status · 0.5.0
 
+## Audit and planning snapshot — 8 September 2026
+
+The current plan is [Astra / Grok](docs/ROADMAP_ASTRA_GROK_2026-09-08.md), with the
+[app assessment](docs/BILAN_APP_2026-09-08.md), [validation receipt](docs/VALIDATION_BILAN_2026-09-08.md)
+and updated [Grok handoff](HANDOFF_GROK.md). Source audited: `16aec84`; initial worktree clean,
+two commits ahead of the local origin tracking ref, without a remote fetch.
+
+The audit reproduced an item-ID mismatch between JavaScript lowercasing and Python casefold,
+overlays absent from the effective dry-run, and the 200-item IPC argument limit. It also
+identified a Rust reader still checking per-item delivery against the batch-global format,
+UI-only reorder, global resource/scale labels and an exposed model override that deliberately
+fails. These findings are planned work, **not fixes delivered by this documentation change**.
+The current source gate must not be described as green based on the older entry below;
+see the dated validation receipt for failures and focused reruns. Visual/native UI capture
+was unavailable. No neural campaign, bundle release or publication was performed.
+
+The following 6 September entry and later historical sections retain their original dates.
+The generated roadmap-state block remains owned by its existing YAML generator.
+
+Grok lots of 8 September 2026: G00 isolated the two Rust gate failures;
+G01/G03/G04/G02/G14/G15/G17/G23 and G18 preparation were implemented on the
+existing app. A00–A09 remain Astra. Frontend `npm --prefix app run check`
+passed 159 tests after these lots. The full Rust/Python source gate was not re-run.
+
 Development handoff, 6 September 2026: [Cursor / Grok 4.6](HANDOFF_GROK.md).
 AE9.4.6 (R3) admits Lanczos native16 in the existing macOS Upscale form without treating
 the screen preview as 16-bit proof. Commit `c18c01c` is on `codex/macos-local-workflow`.

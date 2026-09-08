@@ -9,13 +9,22 @@ import { batchProjection } from "./batchProjection";
 import { moveBatchImage } from "./batchOrder";
 import { BatchQueuePane } from "./BatchQueuePane";
 import { BatchQueueSidebar } from "./BatchQueueSidebar";
+import { BatchRestoreNotice } from "./BatchRestoreNotice";
+import {
+  classifyBatchRestoreFailure,
+  forgetLastBatchShortcut,
+  rememberLastBatchShortcut,
+  type BatchRestoreIssue,
+} from "./batchRestore";
 import { formatFrenchCount, progressPercentage, progressPhase } from "./format";
 import {
   cancelUpscale,
   chooseBatchDirectory,
+  chooseInputDirectory,
   chooseInputImages,
   chooseOutputDirectory,
   inspectUpscaleBatch,
+  inventoryBatchFolder,
   pauseUpscale,
   revealOutput,
 } from "./io";
@@ -168,6 +177,7 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
     setDragging,
     rememberDimensions,
     addNativePaths,
+    addFromInventory,
     addBrowserFiles,
     preparationProgress,
     preparationReport,
@@ -187,7 +197,9 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
   const [itemFormatOverlays, setItemFormatOverlays] = useState<Map<string, OutputFormat>>(
     () => new Map(),
   );
-  const [itemModelOverlayPaths, setItemModelOverlayPaths] = useState<Set<string>>(() => new Set());
+  const [restoreIssue, setRestoreIssue] = useState<BatchRestoreIssue | null>(null);
+  const [restoreBusy, setRestoreBusy] = useState(false);
+  const [relocating, setRelocating] = useState(false);
   const liveOverlayPaths = useMemo(() => {
     const live = new Set(images.map((image) => image.path));
     const next = new Set<string>();
@@ -212,15 +224,10 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
     }
     return next;
   }, [images, itemFormatOverlays, outputFormat]);
-  const liveModelOverlayPaths = useMemo(() => {
-    const live = new Set(images.map((image) => image.path));
-    const next = new Set<string>();
-    for (const path of itemModelOverlayPaths) {
-      if (live.has(path)) next.add(path);
-    }
-    return next;
-  }, [images, itemModelOverlayPaths]);
-  const projection = useMemo(() => batchProjection(images, scale), [images, scale]);
+  const projection = useMemo(
+    () => batchProjection(images, scale, liveGeometryOverlayPaths),
+    [images, liveGeometryOverlayPaths, scale],
+  );
   const resourceProjection = useMemo(
     () =>
       upscaleResourceProjection(
@@ -233,8 +240,13 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
   useEffect(() => {
     if (!lastBatchOnMount) return;
     inspectUpscaleBatch(lastBatchOnMount)
-      .then(setResult)
-      .catch(() => window.localStorage.removeItem(LAST_BATCH_KEY))
+      .then((inspected) => {
+        setResult(inspected);
+        rememberLastBatchShortcut(inspected.batchDirectory);
+      })
+      .catch((reason) => {
+        setRestoreIssue(classifyBatchRestoreFailure(lastBatchOnMount, reason));
+      })
       .finally(() => setState("idle"));
   }, [lastBatchOnMount]);
 
@@ -249,6 +261,20 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
       setError(batchQueueErrorMessage(reason));
     }
   }, [addNativePaths, tauri]);
+
+  const chooseFolder = useCallback(
+    async (recursive: boolean) => {
+      if (!tauri) return;
+      try {
+        const folder = await chooseInputDirectory();
+        if (!folder) return;
+        await addFromInventory(await inventoryBatchFolder(folder, recursive));
+      } catch (reason) {
+        setError(batchQueueErrorMessage(reason));
+      }
+    },
+    [addFromInventory, tauri],
+  );
 
   const chooseDestination = useCallback(async () => {
     if (!tauri) return null;
@@ -272,7 +298,6 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
     itemOverlayPaths: liveOverlayPaths,
     itemGeometryOverlayPaths: liveGeometryOverlayPaths,
     itemFormatOverlays: liveFormatOverlays,
-    itemModelOverlayPaths: liveModelOverlayPaths,
     setOperationId,
     outputFormat,
     outputRoot,
@@ -324,7 +349,8 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
         setResult(inspected);
         setImages([]);
         setError(null);
-        window.localStorage.setItem(LAST_BATCH_KEY, inspected.batchDirectory);
+        setRestoreIssue(null);
+        rememberLastBatchShortcut(inspected.batchDirectory);
       } finally {
         setState("idle");
       }
@@ -332,6 +358,49 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
       setError(batchQueueErrorMessage(reason));
     }
   }, [busy, setImages, tauri]);
+
+  const retryRestore = useCallback(async () => {
+    if (!restoreIssue || restoreBusy) return;
+    setRestoreBusy(true);
+    try {
+      const inspected = await inspectUpscaleBatch(restoreIssue.path);
+      setResult(inspected);
+      setImages([]);
+      setRestoreIssue(null);
+      rememberLastBatchShortcut(inspected.batchDirectory);
+    } catch (reason) {
+      setRestoreIssue(classifyBatchRestoreFailure(restoreIssue.path, reason));
+    } finally {
+      setRestoreBusy(false);
+    }
+  }, [restoreBusy, restoreIssue, setImages]);
+
+  const relocateRestore = useCallback(async () => {
+    if (!restoreIssue || restoreBusy) return;
+    setRestoreBusy(true);
+    setRelocating(true);
+    try {
+      const path = await chooseBatchDirectory();
+      if (!path) return;
+      try {
+        const inspected = await inspectUpscaleBatch(path);
+        setResult(inspected);
+        setImages([]);
+        setRestoreIssue(null);
+        rememberLastBatchShortcut(inspected.batchDirectory);
+      } catch (reason) {
+        setRestoreIssue(classifyBatchRestoreFailure(path, reason));
+      }
+    } finally {
+      setRestoreBusy(false);
+      setRelocating(false);
+    }
+  }, [restoreBusy, restoreIssue, setImages]);
+
+  const forgetRestore = useCallback(() => {
+    forgetLastBatchShortcut();
+    setRestoreIssue(null);
+  }, []);
 
   const {
     activeItem,
@@ -387,6 +456,17 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
         />
       ) : null}
 
+      {restoreIssue ? (
+        <BatchRestoreNotice
+          busy={restoreBusy || busy}
+          issue={restoreIssue}
+          relocating={relocating}
+          onForget={forgetRestore}
+          onRelocate={() => void relocateRestore()}
+          onRetry={() => void retryRestore()}
+        />
+      ) : null}
+
       {error ? (
         <div {...stylex.props(styles.errorBar)} role="alert">
           <AlertTriangle aria-hidden="true" size={17} />
@@ -412,6 +492,7 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
           preparationReport={preparationReport}
           onOpenBatch={() => void openBatch()}
           onChooseImages={() => void chooseImages()}
+          onChooseFolder={(recursive) => void chooseFolder(recursive)}
           onPause={() => void pause()}
           onCancel={() => void cancel()}
           onDraggingChange={setDragging}
@@ -450,15 +531,6 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
               return next;
             });
           }}
-          onToggleItemModel={(path, enabled) => {
-            setItemModelOverlayPaths((current) => {
-              const next = new Set(current);
-              if (enabled) next.add(path);
-              else next.delete(path);
-              return next;
-            });
-          }}
-          modelOverlayPaths={liveModelOverlayPaths}
           engineId={engineId}
           treatmentProfile={treatmentProfile}
           onMoveImage={(path, direction) =>

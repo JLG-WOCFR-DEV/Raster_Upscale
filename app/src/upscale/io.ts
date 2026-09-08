@@ -2,6 +2,7 @@ import { Channel, convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 
 import { withOperationDeadline } from "../operationDeadline";
+import type { BatchFolderInventory } from "./batchInventory";
 import type { ComparisonPreview } from "./comparisonPreviews";
 import type {
   AuditionRequest,
@@ -56,6 +57,27 @@ export async function chooseInputImages(): Promise<string[]> {
   });
   if (Array.isArray(selected)) return selected;
   return typeof selected === "string" ? [selected] : [];
+}
+
+export async function chooseInputDirectory(): Promise<string | null> {
+  const selected = await open({
+    title: "Ajouter un dossier d’images à la file d’attente locale",
+    directory: true,
+    multiple: false,
+    recursive: true,
+  });
+  return typeof selected === "string" ? selected : null;
+}
+
+export async function inventoryBatchFolder(
+  path: string,
+  recursive: boolean,
+): Promise<BatchFolderInventory> {
+  return withOperationDeadline(
+    invoke<BatchFolderInventory>("inventory_batch_folder", { path, recursive }),
+    20_000,
+    "L’inventaire du dossier n’a pas répondu après 20 secondes.",
+  );
 }
 
 export async function chooseOutputDirectory(): Promise<string | null> {

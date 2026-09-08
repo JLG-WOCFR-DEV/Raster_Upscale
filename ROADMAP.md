@@ -1,14 +1,16 @@
 # Roadmap
 
-**Reprise Cursor / Grok 4.6 :** lire d'abord [HANDOFF_GROK.md](HANDOFF_GROK.md), qui indique
-le travail local non publié, les preuves et le prompt de démarrage. La séquence active R0–R7
-est dans la section 7 de la roadmap ci-dessous ; les séquences M0–M5 de cette page sont historiques.
-R0 et R1 sont faits dans le worktree local ; le prochain lot est R2.
+**Roadmap active au 8 septembre 2026 :**
+[`docs/ROADMAP_ASTRA_GROK_2026-09-08.md`](docs/ROADMAP_ASTRA_GROK_2026-09-08.md).
+Elle réserve dix lots de contrats/architecture/qualification à Astra et confie vingt-neuf lots
+d'implémentation bornée à Grok. Le [bilan actuel](docs/BILAN_APP_2026-09-08.md) identifie les
+défauts d'intégration R5 à stabiliser avant la suite. Lire [HANDOFF_GROK.md](HANDOFF_GROK.md)
+pour l'ordre immédiat ; aucun de ces lots n'est déclaré implémenté par le seul bilan.
 
-Le plan d'exécution actif post-U6, avec affectations IA historiques et relais Cursor, effort de
-raisonnement, charge, dépendances et critères de sortie, est disponible dans
-[`docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md`](docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md).
-Il ordonne la suite macOS puis Linux ; reprise actualisée le 6 septembre 2026.
+Les séquences M0–M5 ci-dessous et le plan
+[`docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md`](docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md)
+sont historiques. Ils conservent les acquis et les identifiants ; ils ne déterminent plus
+le prochain lot. R2/R3 sont déjà construits, avec des réserves de qualification explicites.
 
 La roadmap normative historique, avec affectation `Terra` / `Luna`, effort de raisonnement,
 charge de réalisation et gates produit, est disponible dans
