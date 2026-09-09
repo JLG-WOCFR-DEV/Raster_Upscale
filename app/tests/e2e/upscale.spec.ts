@@ -8,6 +8,7 @@ test("guides the first local upscale and stays available from the toolbar", asyn
   const guide = page.getByRole("dialog", { name: "De l’image au résultat, sans quitter ce Mac" });
   await expect(guide).toBeVisible();
   await expect(guide.getByText("3 repères · moins d’une minute")).toBeVisible();
+  await expect(guide.getByText("L’aperçu écran n’est pas la preuve enregistrée à côté du fichier.")).toBeVisible();
   await expect(guide.getByRole("listitem")).toHaveCount(3);
   await guide.getByRole("button", { name: "Passer le guide" }).click();
   await expect(guide).toBeHidden();

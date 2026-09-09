@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import {
   acceptsImageName,
+  collidingPreviewNames,
   fileName,
   formatBytes,
   formatDuration,
   formatFrenchCount,
   formatProgressDuration,
   outputFileName,
+  previewBatchDeliveryName,
   progressPercentage,
   progressPhase,
   scaledDimensions,
@@ -36,6 +38,25 @@ describe("upscale presentation helpers", () => {
       height: 480,
       megapixels: 0.3072,
     });
+  });
+
+  it("previews the delivered name from the batch scale and the effective format", () => {
+    expect(previewBatchDeliveryName("café.png", 2, "jpeg")).toBe("café-upscaled-2x.jpg");
+    expect(previewBatchDeliveryName("photo.png", 2, "jpeg")).not.toContain("4x");
+    expect(previewBatchDeliveryName("photo.png", 2, "png")).toBe("photo-upscaled-2x.png");
+  });
+
+  it("detects flattened delivery-name collisions without renaming historical files", () => {
+    const images = [
+      { path: "/tmp/photo.png", fileName: "photo.png" },
+      { path: "/tmp/nested/photo.jpg", fileName: "photo.jpg" },
+    ];
+    expect(collidingPreviewNames(images, 2, "png", new Map())).toEqual(
+      new Set(["/tmp/photo.png", "/tmp/nested/photo.jpg"]),
+    );
+    expect(
+      collidingPreviewNames(images, 2, "png", new Map([["/tmp/nested/photo.jpg", "jpeg"]])),
+    ).toEqual(new Set());
   });
 
   it("presents structured progress without inventing an ETA", () => {

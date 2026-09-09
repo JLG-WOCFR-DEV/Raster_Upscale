@@ -1,7 +1,9 @@
-# Préparation G18 — matrice de release (8 septembre 2026)
+# Préparation G18 — matrice de release (9 septembre 2026)
 
 Préparation seulement. **Aucune version n’est figée, aucun artefact n’est publié.**
-H0 (stabilisation B01–B08) reste un préalable pour figer un numéro de candidate Mac.
+H0 (stabilisation des P0 d’intégration) reste un préalable pour figer un numéro de
+candidate Mac. Ce fichier actualise l’état connu après A01–A03 et G05–G14 / G17 / G23 ;
+il ne remplace pas G19 (build propre) ni G20 (QA native du paquet).
 
 ## Versions actuellement déclarées
 
@@ -13,7 +15,7 @@ H0 (stabilisation B01–B08) reste un préalable pour figer un numéro de candid
 | Bundle Tauri | `app/src-tauri/tauri.conf.json` | `0.1.0` |
 
 `raster-upscale version` et le diagnostic runtime exposent le cœur 0.5.0. L’app 0.1.0
-n’est pas une preuve de compatibilité avec tous les runtimes (PyInstaller sidecar, `.venv`
+n’est pas une preuve de compatibilité avec tous les runtimes (sidecar PyInstaller, `.venv`
 de développement, worker MLX externe).
 
 ## Politique proposée (à valider avant G19)
@@ -21,39 +23,49 @@ de développement, worker MLX externe).
 1. **Cœur** : SemVer du paquet `raster-upscale`. Changement de schéma de preuve ou de CLI
    machine → mineur au minimum ; rupture de lecture des anciennes preuves → majeur.
 2. **App** : version produit distincte jusqu’à H2. Une candidate Mac cite **les deux**
-   numéros plus le hash Git et l’architecture.
+   numéros plus le hash Git et l’architecture (`arm64` ou `x86_64`).
 3. **Sidecar** : même build que l’app ; jamais le `.venv` de développement.
 4. **Worker neural** : composant optionnel, versionné par manifeste d’actifs + hash, pas
    par le numéro d’app.
 5. Une signature ad hoc n’est pas une notarisation. Une matrice n’est pas un benchmark.
+6. Une seule version logicielle n’est pas une preuve que Lanczos, native16 et SeedVR2
+   partagent le même runtime.
 
 Les numéros lus ci-dessus sont vérifiés par `tests/test_desktop_versions.py` : le trio
 npm/Cargo/Tauri doit rester identique, distinct du cœur jusqu’à un gel de candidate.
 
 Mesure G22 (Vite production, 8 septembre 2026) : chunk initial **478,0 kB** (gzip 140 kB)
-après extraction paresseuse de la Bibliothèque, contre **588,5 kB** (gzip 176 kB) après File
-d’attente/Modèles et **698,9 kB** (gzip 206 kB) avant tout chargement paresseux. Le seuil
-Vite 500 kB n’a pas été relevé ; l’avertissement de chunk initial disparaît. Les parcours E2E
-sont découpés par surface (`upscale`, `queue`, `library`, `models`, `navigation`) avec le
-même helper de guide et les mêmes fixtures, sans copie des jeux de données.
+après extraction paresseuse de la Bibliothèque. Le seuil Vite 500 kB n’a pas été relevé.
+Ce chiffre n’a pas été rejoué le 9 septembre.
 
-## Matrice à remplir au gel (non remplie ici)
+## Matrice (état connu, pas un gel)
 
 | Chemin | arm64 Mac | Intel Mac | Notes |
 | --- | --- | --- | --- |
-| Lanczos 8 bits mono-image | à qualifier G20 | non mesuré | Parcours déterministe |
-| File Lanczos 8 bits | partiel (overlays) | non mesuré | H1 avant candidate |
-| Lanczos native16 mono-image | construit ; QA native ouverte | non mesuré | A00/G20 |
+| Lanczos 8 bits mono-image | construit ; QA native G20 ouverte | non mesuré | Parcours déterministe Simple |
+| File Lanczos 8 bits | tests locaux 200 + overlays / formats mixtes ; QA native G20 ouverte | non mesuré | Capacité 200 ; moteur unique par lot |
+| Lanczos native16 mono-image | construit ; QA native ouverte | non mesuré | Aperçu écran 8 bits |
 | File native16 | non qualifié | — | A04 |
-| SeedVR2 MLX | expérimental | — | Worker externe |
+| SeedVR2 MLX | expérimental, worker externe | — | Pas dans le sidecar Lanczos |
 | Linux | — | — | A08/G28 |
 
-## Notes de version attendues (quand H0 sera clos)
+Guide utilisateur : [GUIDE_UTILISATEUR.md](GUIDE_UTILISATEUR.md).
 
-Centrer sur comportements et limites : overlays par image, formats, reprise, ce qui n’est
-pas exécuté (moteur par item, 200 overlays, native16 batch). Pas de slogan commercial.
+## Notes de version attendues (quand une candidate sera gelée)
+
+Centrer sur comportements et limites, sans slogan commercial :
+
+- overlays facteur / format / accentuation par image ; **pas** de moteur par item ;
+- formats mixtes relus (G05) ; JPEG + alpha bloqué avant lancement ;
+- ordre d’exécution = Monter/Descendre ; identité ≠ ordre ;
+- reprise : Relocaliser / Réessayer / Oublier le raccourci seulement ;
+- 200 images Lanczos **exécutées** dans les tests locaux, pas une qualification grande image ;
+- file native16 et workers uint16 non qualifiés ;
+- SeedVR2 expérimental, peut inventer ;
+- pas de claim « meilleur que Topaz ».
 
 ## Hors périmètre de cette préparation
 
 Publication, GitHub Releases, notarisation, achat de certificats, GitHub Actions.
-G19 exécute un build depuis un état propre **après** décision de version.
+Ne pas incrémenter `0.5.0` / `0.1.0` ici. G19 exécute un build depuis un état propre
+**après** décision de version.

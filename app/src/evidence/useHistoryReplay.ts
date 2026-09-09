@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { classifyBatchRestoreFailure } from "../upscale/batchRestore";
 import { inspectUpscaleRun } from "../upscale/io";
 import type { EvidenceIndex, EvidenceSummary } from "./types";
 import {
@@ -75,8 +76,10 @@ export function useHistoryReplay({
           showActivity: true,
         });
       }, 200);
+      let restorePath = record.relativePath;
       try {
         const batchPath = await resolveHistoryReplayBatchPath(index, record);
+        restorePath = batchPath;
         if (requestRef.current !== request || selectedPathRef.current !== record.relativePath)
           return;
         const inspection = await inspectUpscaleRun(batchPath);
@@ -90,10 +93,11 @@ export function useHistoryReplay({
       } catch (reason) {
         if (requestRef.current !== request) return;
         clearTimer();
+        const issue = classifyBatchRestoreFailure(restorePath, reason);
         setState({
           status: "failed",
           action,
-          message: reason instanceof Error ? reason.message : String(reason),
+          message: issue.detail,
           recordPath: record.relativePath,
         });
       }

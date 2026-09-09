@@ -3,6 +3,7 @@ export interface PreparedImage {
   fileName: string;
   extension: string;
   sizeBytes: number;
+  itemId?: string;
   width?: number;
   height?: number;
   bitDepth?: number;
@@ -228,6 +229,9 @@ export interface UpscaleBatchItem {
   outputSizeBytes: number | null;
   outputWidth: number | null;
   outputHeight: number | null;
+  outputFormat?: OutputFormat;
+  outputBitDepth?: number | null;
+  deliverySource?: "override" | "inherit" | "inherited-batch";
   conflictAction: "use" | "skip" | "rename" | "overwrite";
   deliveryVerificationStatus: string | null;
   error: string | null;
@@ -267,6 +271,7 @@ export interface NewUpscaleBatchRequest {
   itemGeometryOverlays?: string[];
   itemFormatOverlays?: string[];
   itemModelOverlays?: string[];
+  itemOrder?: string[];
   resumeBatch?: never;
   rerunItemIds?: never;
 }

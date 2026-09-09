@@ -342,9 +342,7 @@ def test_execution_request_accepts_repeatable_item_geometry_without_plan_hash() 
 def test_execution_request_refuses_malformed_or_matching_item_geometry() -> None:
     with pytest.raises(ValidationError, match="--item-geometry"):
         DesktopExecutionRequest.model_validate(
-            _with_execution_option(
-                valid_execution_request(), "--item-geometry", "item-1:scale=4"
-            )
+            _with_execution_option(valid_execution_request(), "--item-geometry", "item-1:scale=4")
         )
     with pytest.raises(ValidationError, match="--item-geometry"):
         DesktopExecutionRequest.model_validate(
@@ -389,9 +387,7 @@ def test_execution_request_accepts_repeatable_item_format_without_plan_hash() ->
 def test_execution_request_refuses_malformed_or_matching_item_format() -> None:
     with pytest.raises(ValidationError, match="--item-format"):
         DesktopExecutionRequest.model_validate(
-            _with_execution_option(
-                valid_execution_request(), "--item-format", "item-1:format=jpeg"
-            )
+            _with_execution_option(valid_execution_request(), "--item-format", "item-1:format=jpeg")
         )
     with pytest.raises(ValidationError, match="--item-format"):
         DesktopExecutionRequest.model_validate(
@@ -435,6 +431,56 @@ def test_execution_request_refuses_malformed_or_matching_item_model() -> None:
                 valid_execution_request(), "--item-model", "item-000001:model=lanczos"
             )
         )
+
+
+def test_execution_request_accepts_item_order_permutation() -> None:
+    two = valid_execution_request()
+    two["arguments"][2:3] = ["/tmp/a.png", "/tmp/b.png"]
+    payload = _with_execution_option(two, "--item-order", "item-000002,item-000001")
+    request = DesktopExecutionRequest.model_validate(payload)
+    assert request.arguments[request.arguments.index("--item-order") + 1] == (
+        "item-000002,item-000001"
+    )
+
+
+def test_execution_request_refuses_incomplete_item_order() -> None:
+    two = valid_execution_request()
+    two["arguments"][2:3] = ["/tmp/a.png", "/tmp/b.png"]
+    with pytest.raises(ValidationError, match="permutation"):
+        DesktopExecutionRequest.model_validate(
+            _with_execution_option(two, "--item-order", "item-000001")
+        )
+
+
+def test_execution_request_accepts_item_contract_instead_of_repeated_overlays() -> None:
+    payload = valid_execution_request()
+    payload["arguments"][-3:-3] = ["--item-contract", "/tmp/item-contract.json"]
+    request = DesktopExecutionRequest.model_validate(payload)
+    assert request.arguments[request.arguments.index("--item-contract") + 1] == (
+        "/tmp/item-contract.json"
+    )
+
+    relative = valid_execution_request()
+    relative["arguments"][-3:-3] = ["--item-contract", "item-contract.json"]
+    with pytest.raises(ValidationError, match="absolute path"):
+        DesktopExecutionRequest.model_validate(relative)
+
+    combined = valid_execution_request()
+    combined["arguments"][-3:-3] = [
+        "--item-contract",
+        "/tmp/item-contract.json",
+        "--item-param",
+        "item-000001:sharpening=0.65",
+    ]
+    with pytest.raises(ValidationError, match="cannot be combined"):
+        DesktopExecutionRequest.model_validate(combined)
+
+
+def test_execution_request_refuses_more_than_1024_arguments() -> None:
+    payload = valid_execution_request()
+    payload["arguments"] = ["batch"] * 1025
+    with pytest.raises(ValidationError):
+        DesktopExecutionRequest.model_validate(payload)
 
 
 def test_execution_request_admits_single_lanczos_native16_png() -> None:

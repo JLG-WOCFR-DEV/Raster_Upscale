@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  applyRestorePicker,
   classifyBatchRestoreFailure,
   forgetLastBatchShortcut,
+  isBatchLaunchCommand,
   rememberLastBatchShortcut,
 } from "../src/upscale/batchRestore";
+import { batchResultFormatSummary } from "../src/upscale/batchItemIdentity";
 import { LAST_BATCH_KEY } from "../src/upscale/useBatchRunRequest";
 
 function memoryStorage(initial: Record<string, string> = {}) {
@@ -62,14 +65,35 @@ describe("batch restore after a failed last-batch read", () => {
     expect(issue.detail).toMatch(/raccourci/i);
   });
 
+  it("explains a missing batch.json as an unreadable journal", () => {
+    const issue = classifyBatchRestoreFailure(
+      "/tmp/empty-batch",
+      "preuve batch inaccessible : No such file or directory (os error 2)",
+    );
+    expect(issue.kind).toBe("invalid");
+  });
+
   it("keeps the previous notice when a relocate picker is cancelled", () => {
     const previous = classifyBatchRestoreFailure(
       "/tmp/batch-a",
       "file d’attente locale inaccessible : No such file or directory",
     );
-    const cancelled = null;
-    const next = cancelled ?? previous;
-    expect(next).toBe(previous);
+    const cancelled = applyRestorePicker(previous, null);
+    const picked = applyRestorePicker(previous, "/tmp/batch-b");
+    expect(cancelled).toEqual({ action: "cancelled", issue: previous });
+    expect(picked).toEqual({ action: "picked", path: "/tmp/batch-b" });
+  });
+
+  it("never treats last-batch inspection as a launch command", () => {
+    expect(isBatchLaunchCommand("inspect_upscale_batch")).toBe(false);
+    expect(isBatchLaunchCommand("inspect_upscale_run")).toBe(false);
+    expect(isBatchLaunchCommand("run_upscale_batch")).toBe(true);
+  });
+
+  it("keeps mixed delivery formats when a restored queue is readable", () => {
+    expect(
+      batchResultFormatSummary([{ outputFormat: "png" }, { outputFormat: "jpeg" }], "png"),
+    ).toBe("formats mixtes");
   });
 
   it("forgets only the shortcut and never claims files were deleted", () => {

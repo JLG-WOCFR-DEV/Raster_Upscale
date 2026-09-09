@@ -11,6 +11,7 @@ from raster_upscale.batch.delivery import (
     recover_matching_delivery,
 )
 from raster_upscale.batch.geometry import BatchGeometryRequest, GeometryMode
+from raster_upscale.batch.identity import reorder_by_item_id
 from raster_upscale.batch.overrides import (
     apply_item_format_overrides,
     apply_item_geometry_overrides,
@@ -37,13 +38,15 @@ from raster_upscale.jobs.cancellation import (
 )
 from raster_upscale.jobs.journal import JobJournal, JobJournalError
 from raster_upscale.jobs.schema import JobFingerprint, JobState
+from raster_upscale.manifests.parameters import resolve_parameters
+from raster_upscale.manifests.repository import ManifestRepository
 from raster_upscale.planning.preflight import PreflightPlan
 from raster_upscale.progress import ProgressCallback, ProgressTracker, ProgressUpdate
 from raster_upscale.recipes.artifacts import attach_recipe_artifacts
 from raster_upscale.recipes.schema import UpscaleRecipe
 from raster_upscale.runs.orchestrator import RunExecutionError, RunOrchestrator
 from raster_upscale.runs.schema import RunRecord, RunStatus
-from raster_upscale.runs.session import ModelSession
+from raster_upscale.runs.session import ModelSession, model_session_key
 from raster_upscale.storage import write_json_atomic
 
 BatchAttemptStatus = Literal["succeeded", "failed", "skipped", "interrupted", "invalidated"]
@@ -70,6 +73,7 @@ class BatchRunner:
         item_geometry_overrides: dict[str, BatchGeometryRequest] | None = None,
         item_format_overrides: dict[str, dict[str, Any]] | None = None,
         item_model_overrides: dict[str, str] | None = None,
+        item_order: list[str] | None = None,
     ) -> tuple[BatchRecord, Path]:
         if plan.command != "batch.run" or job_fingerprint.command != "batch.run":
             raise ValueError("batch execution requires a batch.run plan and fingerprint")
@@ -98,6 +102,15 @@ class BatchRunner:
                 raise ValueError(f"batch resume refused: {exc}") from exc
             if record.plan_hash != plan.plan_hash:
                 raise ValueError("batch record plan hash differs from the resume plan")
+            if item_order:
+                raise ValueError("resume refuses a new item order; the frozen list order is kept")
+            if (
+                item_parameter_overrides
+                or item_geometry_overrides
+                or item_format_overrides
+                or item_model_overrides
+            ):
+                raise ValueError("resume refuses new item overlays or a new item order")
             record.completed_at = None
             record.error = None
         else:
@@ -141,6 +154,25 @@ class BatchRunner:
                     for item in intent["inputs"]
                 ],
             )
+            if item_order:
+                record.items = reorder_by_item_id(
+                    record.items,
+                    lambda item: item.input.item_id,
+                    item_order,
+                )
+            if item_parameter_overrides:
+                apply_item_parameter_overrides(record, item_parameter_overrides)
+            if item_geometry_overrides:
+                apply_item_geometry_overrides(record, item_geometry_overrides)
+            if item_format_overrides:
+                apply_item_format_overrides(record, item_format_overrides)
+            if item_model_overrides:
+                apply_item_model_overrides(record, item_model_overrides)
+            record.parameters = resolve_parameters(
+                ManifestRepository().get(record.model_id),
+                record.parameters,
+            )
+            sync_inherited_executions(record)
             _write_batch(batch_directory, record)
             journal = JobJournal.create(batch_directory / "job.json", job_fingerprint)
             journal.start()
@@ -152,18 +184,6 @@ class BatchRunner:
         }
         record.model_session["recipe"] = recipe.model_dump(mode="json")
         record.model_session.pop("pause", None)
-        if item_parameter_overrides:
-            apply_item_parameter_overrides(record, item_parameter_overrides)
-            _write_batch(batch_directory, record)
-        if item_geometry_overrides:
-            apply_item_geometry_overrides(record, item_geometry_overrides)
-            _write_batch(batch_directory, record)
-        if item_format_overrides:
-            apply_item_format_overrides(record, item_format_overrides)
-            _write_batch(batch_directory, record)
-        if item_model_overrides:
-            apply_item_model_overrides(record, item_model_overrides)
-            _write_batch(batch_directory, record)
         pending = _prepare_items_for_attempt(
             record,
             batch_directory=batch_directory,
@@ -200,24 +220,13 @@ class BatchRunner:
             else:
                 inference_items.append(item)
 
-        executable_items: list[BatchItemRecord] = []
-        for item in inference_items:
-            if item.execution.model_id == record.model_id:
-                executable_items.append(item)
-                continue
-            item.status = BatchItemStatus.FAILED
-            item.error = (
-                "per-item model override is recorded but not executed in this slice"
-            )
-            _append_attempt(item, status="failed", error=item.error)
-            completed += 1
-            _write_batch(batch_directory, record)
-            tracker.update(completed, message=f"{item.input.item_id}: failed")
-        inference_items = executable_items
-
         model_session: ModelSession | None = None
+        current_session_key = None
         skip_model_session = record.delivery_spec.bit_depth == 16
         pause_request = _requested_pause(pause) if inference_items else None
+        session_loads: list[str] = []
+        planned_model_path = Path(str(intent["model_path"])) if intent.get("model_path") else None
+        record.model_session.setdefault("item_runtimes", {})
         try:
             _check_cancellation(cancellation)
             if inference_items and pause_request is None:
@@ -254,87 +263,85 @@ class BatchRunner:
                         }
                     )
                     _write_batch(batch_directory, record)
-                else:
-                    tracker.begin(
-                        "model-load",
-                        total=1,
-                        unit="model",
-                        message=f"Loading {record.model_id} once for {len(inference_items)} files",
-                    )
-                    model_session = self.orchestrator.open_session(
-                        model_id=record.model_id,
-                        session_directory=batch_directory
-                        / f"model-session-attempt-{len(journal.record.attempts)}",
-                        device=record.device,
-                        dtype=record.dtype,
-                        seed=record.seed,
-                        parameters=record.parameters,
-                        model_path=(
-                            Path(str(intent["model_path"])) if intent.get("model_path") else None
-                        ),
-                        cancellation=cancellation,
-                    )
-                    record.parameters = model_session.parameters
-                    sync_inherited_executions(record)
-                    record.actual_dtype = model_session.actual_dtype
-                    record.model_session.update(
-                        {
-                            "session_id": model_session.session_id,
-                            "load_seconds": model_session.load_seconds,
-                            "reuse_count": 0,
-                            "unload_seconds": 0.0,
-                            "reproducibility_status": model_session.reproducibility_status,
-                            "runtime": model_session.runtime.model_dump(mode="json"),
-                            "runtime_cache": model_session.runtime_cache.model_dump(mode="json"),
-                        }
-                    )
-                    _write_batch(batch_directory, record)
-                    tracker.update(1, message=f"{record.model_id} ready")
-                tracker.begin(
-                    "batch-files",
-                    total=len(record.items),
-                    unit="files",
-                    message=(
-                        "Running one native16 Lanczos item without a shared model session"
-                        if skip_model_session
-                        else f"Running {len(inference_items)} inference items sequentially"
-                    ),
-                )
-                if completed:
-                    tracker.update(completed, message=f"{completed} outcomes already durable")
-
                 _check_cancellation(cancellation)
                 pause_request = _requested_pause(pause)
-
-            mixed_models = {item.execution.model_id for item in inference_items} - {
-                record.model_id
-            }
-            if mixed_models:
-                raise ValueError(
-                    "per-item model overrides that differ from the batch model "
-                    "are not admitted in this slice"
-                )
 
             for item in inference_items:
                 if pause_request is not None:
                     break
                 item_session = None
                 item_parameters = item.execution.parameters
-                item_model_path = None
-                if (
-                    model_session is not None
-                    and item.execution.parameters == model_session.parameters
-                ):
+                item_model_path = (
+                    planned_model_path if item.execution.model_id == record.model_id else None
+                )
+                if not skip_model_session:
+                    key = model_session_key(
+                        model_id=item.execution.model_id,
+                        device=record.device,
+                        dtype=record.dtype,
+                        seed=record.seed,
+                        parameters=item.execution.parameters,
+                        model_path=item_model_path,
+                        model_path_sha256=None,
+                    )
+                    if model_session is None or current_session_key != key:
+                        if model_session is not None:
+                            model_session.close()
+                            record.model_session["unload_seconds"] = model_session.unload_seconds
+                            model_session = None
+                            current_session_key = None
+                        try:
+                            model_session = self.orchestrator.open_session(
+                                model_id=item.execution.model_id,
+                                session_directory=batch_directory
+                                / (
+                                    f"model-session-{item.input.item_id}-"
+                                    f"{len(journal.record.attempts)}"
+                                ),
+                                device=record.device,
+                                dtype=record.dtype,
+                                seed=record.seed,
+                                parameters=item.execution.parameters,
+                                model_path=item_model_path,
+                                cancellation=cancellation,
+                            )
+                        except (OSError, ValueError, RuntimeError) as exc:
+                            item.status = BatchItemStatus.FAILED
+                            item.error = f"{type(exc).__name__}: {exc}"
+                            _append_attempt(item, status="failed", error=item.error)
+                            completed += 1
+                            _write_batch(batch_directory, record)
+                            tracker.update(
+                                completed,
+                                message=f"{item.input.item_id}: failed",
+                            )
+                            continue
+                        current_session_key = key
+                        session_loads.append(item.execution.model_id)
+                        if (
+                            item.execution.model_id == record.model_id
+                            and record.actual_dtype is None
+                        ):
+                            record.actual_dtype = model_session.actual_dtype
+                        record.model_session.update(
+                            {
+                                "session_id": model_session.session_id,
+                                "load_seconds": model_session.load_seconds,
+                                "reuse_count": model_session.reuse_count,
+                                "unload_seconds": 0.0,
+                                "reproducibility_status": model_session.reproducibility_status,
+                                "runtime": model_session.runtime.model_dump(mode="json"),
+                                "runtime_cache": model_session.runtime_cache.model_dump(
+                                    mode="json"
+                                ),
+                                "session_loads": list(session_loads),
+                            }
+                        )
+                        _write_batch(batch_directory, record)
                     item_session = model_session
-                    item_parameters = model_session.parameters
                     item_model_path = model_session.model_path
-                if (
-                    not skip_model_session
-                    and item_session is None
-                    and item.execution.source is BatchItemExecutionSource.INHERIT
-                ):
-                    raise ValueError(
-                        "inherited batch items require the shared model session"
+                    record.model_session["item_runtimes"][item.input.item_id] = (
+                        model_session.runtime.model_dump(mode="json")
                     )
                 _check_cancellation(cancellation)
                 pause_request = _requested_pause(pause)
@@ -507,6 +514,7 @@ class BatchRunner:
                 finally:
                     record.model_session["reuse_count"] = model_session.reuse_count
                     record.model_session["unload_seconds"] = model_session.unload_seconds
+                    record.model_session["session_loads"] = list(session_loads)
                     _write_batch(batch_directory, record)
 
         if pause_request is None and _batch_has_pauseable_work(record, retry=retry):
@@ -599,9 +607,7 @@ def _prepare_items_for_attempt(
     pending: list[BatchItemRecord] = []
     for item in record.items:
         if item.status is BatchItemStatus.SUCCEEDED:
-            invalid = _stale_execution_identity(item) or _invalid_success(
-                item, batch_directory
-            )
+            invalid = _stale_execution_identity(item) or _invalid_success(item, batch_directory)
             if invalid is None:
                 continue
             _append_attempt(item, status="invalidated", error=invalid)
@@ -889,7 +895,9 @@ def _requested_pause(pause: PauseToken | None) -> PauseRequest | None:
 
 
 def _batch_has_pauseable_work(record: BatchRecord, *, retry: int) -> bool:
-    if any(item.status in {BatchItemStatus.PENDING, BatchItemStatus.RUNNING} for item in record.items):
+    if any(
+        item.status in {BatchItemStatus.PENDING, BatchItemStatus.RUNNING} for item in record.items
+    ):
         return True
     return retry > 0 and any(item.status is BatchItemStatus.FAILED for item in record.items)
 
@@ -902,8 +910,7 @@ def _pause_batch(
     request: PauseRequest,
 ) -> None:
     completed = sum(
-        item.status in {BatchItemStatus.SUCCEEDED, BatchItemStatus.SKIPPED}
-        for item in record.items
+        item.status in {BatchItemStatus.SUCCEEDED, BatchItemStatus.SKIPPED} for item in record.items
     )
     remaining = len(record.items) - completed
     details: dict[str, Any] = {

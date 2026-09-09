@@ -23,6 +23,8 @@ function item(overrides: Partial<UpscaleBatchItem> = {}): UpscaleBatchItem {
     outputSizeBytes: 12,
     outputWidth: 200,
     outputHeight: 400,
+    outputFormat: "png",
+    deliverySource: "inherit",
     conflictAction: "rename",
     deliveryVerificationStatus: "verified",
     error: null,
@@ -43,7 +45,7 @@ describe("batch comparison presentation", () => {
     expect(batchItemEffectiveScale(selected)).toBe(4);
     expect(batchItemComparisonGeometry(selected)).toMatchObject({
       scale: 4,
-      description: "Original 100 × 200 px · résultat 4× 400 × 800 px enregistré localement",
+      description: "Original 100 × 200 px · résultat 4× 400 × 800 px PNG enregistré localement",
     });
   });
 
@@ -57,13 +59,13 @@ describe("batch comparison presentation", () => {
 
     expect(batchItemEffectiveScale(selected)).toBeNull();
     expect(batchItemComparisonGeometry(selected).description).toBe(
-      "Original 100 × 200 px · résultat enregistré localement",
+      "Original 100 × 200 px · résultat PNG enregistré localement",
     );
   });
 
   it("keeps a portrait source without swapping axes", () => {
     expect(batchItemComparisonGeometry(item()).description).toBe(
-      "Original 100 × 200 px · résultat 2× 200 × 400 px enregistré localement",
+      "Original 100 × 200 px · résultat 2× 200 × 400 px PNG enregistré localement",
     );
   });
 
@@ -77,8 +79,19 @@ describe("batch comparison presentation", () => {
 
     expect(batchItemEffectiveScale(selected)).toBeNull();
     expect(batchItemComparisonGeometry(selected).description).toBe(
-      "Original 100 × 200 px · résultat 400 × 600 px enregistré localement",
+      "Original 100 × 200 px · résultat 400 × 600 px PNG enregistré localement",
     );
+  });
+
+  it("names the delivered format when an item left the batch envelope", () => {
+    expect(
+      batchItemComparisonGeometry(
+        item({
+          outputFormat: "jpeg",
+          deliverySource: "override",
+        }),
+      ).description,
+    ).toBe("Original 100 × 200 px · résultat 2× 200 × 400 px JPEG enregistré localement");
   });
 
   it("names compare, reveal and retry actions with the file name", () => {

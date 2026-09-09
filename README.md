@@ -26,6 +26,20 @@ visiblement la main et permet de partir aussi depuis le séparateur. `Échap` an
 
 Aucun moteur neural n’est déclaré « meilleur que Topaz » (ou équivalent) sans protocole partagé, corpus verrouillé et validation humaine.
 
+## Utilisateur Mac, sans terminal
+
+Ouvre l’app **Raster Upscale**. Le parcours image → destination → comparaison est décrit dans
+le [guide utilisateur](docs/GUIDE_UTILISATEUR.md) : premier résultat, file d’attente, reprise,
+déplacement des preuves, cache d’aperçus et modèles.
+
+Quatre objets distincts : le **résultat** (fichier dans le dossier choisi), la **preuve**
+(`.raster-upscale-evidence` à côté de cette destination), l’**aperçu** (copie écran, parfois
+réduite, dans le cache de l’app) et les **poids** (écran Modèles). Oublier un raccourci n’efface
+pas ces fichiers. Ne supprime pas `.raster-upscale-evidence` pour « réparer » un incident.
+
+La CLI ci-dessous reste le contrat du laboratoire. Elle n’est pas requise pour un premier
+Lanczos dans l’app.
+
 ---
 
 ## État du projet (0.5.x)

@@ -83,6 +83,36 @@ export function outputFileName(inputName: string, scale: 2 | 4, format: OutputFo
   return `${stem}-upscaled-${scale}x.${OUTPUT_EXTENSIONS[format]}`;
 }
 
+export function previewBatchDeliveryName(
+  inputName: string,
+  batchScale: 2 | 4,
+  format: OutputFormat,
+): string {
+  return outputFileName(inputName, batchScale, format);
+}
+
+export function collidingPreviewNames(
+  images: readonly { path: string; fileName: string }[],
+  batchScale: 2 | 4,
+  batchFormat: OutputFormat,
+  formatOverlays: ReadonlyMap<string, OutputFormat>,
+): Set<string> {
+  const names = images.map((image) =>
+    previewBatchDeliveryName(
+      image.fileName,
+      batchScale,
+      formatOverlays.get(image.path) ?? batchFormat,
+    ),
+  );
+  const counts = new Map<string, number>();
+  for (const name of names) {
+    counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  return new Set(
+    images.filter((_, index) => (counts.get(names[index]) ?? 0) > 1).map((image) => image.path),
+  );
+}
+
 export function scaledDimensions(
   dimensions: { width: number; height: number } | null,
   scale: 2 | 4,

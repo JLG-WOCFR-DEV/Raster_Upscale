@@ -4,6 +4,7 @@ import { AlertTriangle, FolderOpen, ImagePlus, Play, RotateCcw } from "lucide-re
 
 import { ActivitySpinner } from "../ActivitySpinner";
 import type { WorkspaceMode } from "../workspaceMode";
+import { batchResultFormatSummary } from "./batchItemIdentity";
 import type { BatchProjection } from "./batchProjection";
 import { formatMegapixels, formatPixelCharge } from "./batchProjection";
 import { batchQueueStyles as styles } from "./batchQueueStyles";
@@ -92,14 +93,21 @@ export function BatchQueueSidebar({
       {!result ? (
         <>
           <div {...stylex.props(styles.settingsFooter, styles.stickySettingsFooter)}>
-            <Button {...stylex.props(styles.primaryButton)} onClick={onRun} disabled={!canRun}>
+            <Button
+              {...stylex.props(styles.primaryButton)}
+              onClick={onRun}
+              disabled={!canRun}
+              aria-describedby={!canRun && disabledReason ? "batch-launch-reason" : undefined}
+            >
               {busy ? <ActivitySpinner size={16} /> : <Play aria-hidden="true" size={16} />}
               {busy
                 ? "Opération en cours…"
                 : `Lancer ${images.length ? formatFrenchCount(images.length, "image", "images") : "la file"}`}
             </Button>
             {!canRun && disabledReason ? (
-              <p {...stylex.props(styles.disabledReason)}>{disabledReason}</p>
+              <output id="batch-launch-reason" {...stylex.props(styles.disabledReason)}>
+                {disabledReason}
+              </output>
             ) : null}
           </div>
           <div {...stylex.props(styles.settingsSection)}>
@@ -121,14 +129,15 @@ export function BatchQueueSidebar({
             state={recipeState}
             tauri={tauri}
           />
-          <div {...stylex.props(styles.settingsSection)}>
-            <span {...stylex.props(styles.fieldLabel)}>Facteur</span>
+          <fieldset {...stylex.props(styles.settingsSection, styles.scaleFieldset)}>
+            <legend {...stylex.props(styles.fieldLabel)}>Facteur</legend>
             <div {...stylex.props(styles.segmented)}>
               {([2, 4] as const).map((value) => (
                 <button
                   key={value}
                   {...stylex.props(styles.segment, scale === value && styles.segmentSelected)}
                   type="button"
+                  aria-pressed={scale === value}
                   onClick={() => onScaleChange(value)}
                   disabled={busy}
                 >
@@ -136,7 +145,7 @@ export function BatchQueueSidebar({
                 </button>
               ))}
             </div>
-          </div>
+          </fieldset>
           {workspaceMode === "lab" ? (
             <details {...stylex.props(styles.advancedDetails)}>
               <summary {...stylex.props(styles.advancedSummary)}>
@@ -211,6 +220,11 @@ export function BatchQueueSidebar({
               {...stylex.props(styles.pathButton)}
               onClick={onChooseDestination}
               disabled={busy}
+              aria-label={
+                outputRoot
+                  ? `Dossier de destination : ${fileName(outputRoot)}`
+                  : "Choisir le dossier de destination"
+              }
             >
               <FolderOpen aria-hidden="true" size={15} />
               <span>{outputRoot ? fileName(outputRoot) : "Choisir un dossier"}</span>
@@ -283,7 +297,7 @@ export function BatchQueueSidebar({
               <div {...stylex.props(styles.factRow)}>
                 <dt {...stylex.props(styles.factLabel)}>Réglages</dt>
                 <dd {...stylex.props(styles.factValue)}>
-                  {result.scale}× · {result.outputFormat.toUpperCase()}
+                  {result.scale}× · {batchResultFormatSummary(result.items, result.outputFormat)}
                 </dd>
               </div>
               <div {...stylex.props(styles.factRow)}>

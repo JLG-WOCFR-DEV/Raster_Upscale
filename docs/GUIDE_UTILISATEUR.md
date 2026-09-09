@@ -1,95 +1,154 @@
 # Guide utilisateur — Raster Upscale (Mac)
 
 Ce guide décrit le parcours **déjà construit** dans l’app macOS. Il n’ajoute pas de moteur
-et ne promet pas une qualification VoiceOver, notarisation ou machine neuve.
+et ne promet ni qualification VoiceOver, ni notarisation, ni machine neuve.
+
+La référence CLI générée (`docs/CLI_REFERENCE.md`) n’est pas ce guide : elle sert au
+laboratoire et au développement.
+
+## Quatre objets distincts
+
+| Objet | Où | Ce que ce n’est pas |
+| --- | --- | --- |
+| **Résultat** | Fichier écrit dans le dossier de destination que tu as choisi (`affiche-upscaled-2x.png`, etc.) | Ni la preuve, ni un poids de modèle |
+| **Preuve** | Dossier `.raster-upscale-evidence` **à côté** de cette destination (journaux, hashes, batch) | Pas un cache d’écran ; ne pas le vider pour « réparer » |
+| **Aperçu** | Copie écran 8 bits, parfois réduite, dans le cache de l’app | Pas le master 16 bits, pas une mesure de fidélité |
+| **Poids** | Fichiers de modèle dans le cache géré, via l’écran **Modèles** | Jamais dans un livrable ni dans `.raster-upscale-evidence` |
+
+Oublier un raccourci (dernière file, dernier résultat, comparaison) n’efface aucun de ces
+quatre objets, sauf les pointeurs locaux de l’app.
 
 ## Premier résultat sans terminal
 
-1. Ouvre l’app Raster Upscale (pas le dossier de développement).
-2. Dépose une image locale, ou utilise **Ajouter**. Pour un dossier : **Dossier**, et coche
-   **Sous-dossiers** seulement si tu veux descendre dans l’arborescence. Les collisions, liens
-   symboliques et la limite de 200 restent visibles ; le tri affiché ne change pas l’ordre
-   d’exécution.
-3. Choisis un profil, 2× ou 4×, un format et un dossier de destination.
-4. Lance le traitement. L’original n’est pas écrasé.
-5. Compare le résultat, puis retrouve le fichier à côté du dossier choisi.
+1. Ouvre l’app **Raster Upscale** (le paquet, pas le dossier de développement).
+2. Au premier lancement, un guide en trois repères s’affiche. Tu peux le passer ; l’icône
+   d’aide le rouvre.
+3. Reste en mode **Simple**. Dépose une image (PNG, JPEG, WebP, TIFF ou BMP), ou **Ajouter**.
+4. Choisis un profil, 2× ou 4×, un format et un **dossier de destination**.
+5. Lance. L’original n’est pas remplacé. Si le nom existe déjà, un suffixe numérique est ajouté.
+6. Compare avant / après (glisser, ou **Espace** puis glisser). **Échap** annule le geste.
+7. **Finder** révèle le fichier livré. La preuve est dans `.raster-upscale-evidence` du
+   même dossier de destination.
 
-Le mode **Simple** suffit pour ce parcours. Le mode **Lab** ajoute le diagnostic runtime et
-le choix exact du moteur. Aucun service cloud n’est utilisé.
+Aucun service cloud n’est utilisé pour traiter l’image. Le mode **Lab** ajoute le diagnostic
+runtime et le choix exact du moteur ; ce n’est pas requis pour un premier Lanczos.
+
+## File d’attente
+
+Écran **File d’attente** : plusieurs images, ou **Dossier** (coche **Sous-dossiers** seulement
+si tu veux descendre dans l’arborescence). Liens symboliques refusés. Au-delà de **200**
+images, le surplus est rejeté et les fichiers valides restent préparés.
+
+- **Monter / Descendre** change l’ordre d’exécution. Filtrer ou trier l’affichage ne le change
+  pas.
+- Un item peut recevoir un facteur, un format ou une accentuation **différents du lot**. Le
+  moteur reste celui du lot : pas de moteur par image dans le parcours normal.
+- PNG et JPEG (et WebP / TIFF) peuvent coexister dans le même lot. Le nom prévu utilise le
+  facteur **du lot** (`-upscaled-2x` / `-upscaled-4x`), même si un item est en ×4.
+- **Pause** termine l’image active puis enregistre. **Arrêter** interrompt. **Réessayer**
+  vise un item échoué. **Nouvelle file** ne supprime pas les livrables déjà écrits.
 
 ## Profils et risques
 
-| Profil | Moteur | Risque utile à connaître |
+| Profil | Moteur | Risque utile |
 | --- | --- | --- |
 | Fidèle / Texte | Lanczos déterministe | Peut lisser ; n’invente pas de texture |
 | Photo | SeedVR2 MLX, **expérimental** | Peut inventer textures, texte, visages ou structures |
 
 Le moteur réellement exécuté est enregistré dans la preuve. Il n’y a pas de repli silencieux
-vers un autre moteur. Un moteur **par image** n’est pas encore disponible dans la file : le
-lot entier utilise le moteur choisi.
+vers un autre moteur. **Photo** n’est proposé que si SeedVR2 est réellement disponible sur
+ce Mac.
 
 ## Formats et 16 bits
 
-Formats de livraison : PNG, JPEG, WebP, TIFF.
+Livraison : PNG, JPEG, WebP, TIFF. JPEG et WebP : qualité 95. JPEG refuse une source avec
+canal alpha (choisis PNG, WebP ou TIFF pour cette image).
 
-Le chemin **native16** (TIFF/PNG 16 bits) est admis pour un Lanczos **mono-image** qualifié.
-L’aperçu à l’écran reste 8 bits. Une file multi-image native16 et les workers neuronaux
-uint16 ne sont pas qualifiés. SeedVR2 refuse les sources 16 bits.
+Le chemin **native16** (TIFF/PNG 16 bits) est admis pour un Lanczos **mono-image** admissible.
+L’aperçu et la sonde restent 8 bits : ce n’est pas une preuve HDR ni une mesure native16.
+Une file multi-image native16 et les workers neuronaux uint16 ne sont pas qualifiés.
+SeedVR2 refuse les sources 16 bits.
 
 ## Reprendre après une erreur
 
-- **File d’attente :** Pause termine l’image active ; Reprendre relit le journal. Réessayer
-  vise un item échoué. Une nouvelle file n’efface pas les livrables déjà écrits.
-- **Dernière file introuvable :** l’app propose Relocaliser, Réessayer ou Oublier. Oublier
-  n’enlève que le raccourci, pas les fichiers.
-- **Dernier résultat mono-image :** même règle ; l’oubli du pointeur ne supprime pas le
-  livrable ni `.raster-upscale-evidence`.
+- **File d’attente :** Pause / Reprendre relit le journal. Réessayer un échec. Rien n’est
+  relancé tout seul au démarrage.
+- **Dernière file introuvable :** notice Relocaliser / Réessayer / Oublier. L’annulation du
+  sélecteur de dossier **conserve** la notice. Oublier n’enlève que le raccourci.
+- **Dernier résultat mono-image :** même règle sur le pointeur privé ; l’oubli ne supprime
+  ni le livrable ni `.raster-upscale-evidence`.
+- **Bibliothèque / Historique :** la relecture vérifie les empreintes avant d’ouvrir. Aucun
+  traitement ne part du clic.
 
-Ne supprime pas `.raster-upscale-evidence` pour « réparer » un incident. Ce dossier contient
-les preuves. Sans lui, la relecture et la comparaison durables échouent.
+Ne supprime pas `.raster-upscale-evidence` pour « réparer » un incident. Sans ce dossier, la
+relecture et la comparaison durables échouent. Relocalise le dossier déplacé, ou oublie
+uniquement le raccourci.
 
 ## Déplacer ses preuves
 
-Les journaux pointent vers des chemins locaux. Si tu déplaces le dossier de destination :
+Les journaux enregistrent des chemins locaux. Si tu déplaces la destination :
 
 1. Déplace **ensemble** les livrables et `.raster-upscale-evidence`.
-2. Relocalise la file ou la comparaison depuis l’app.
-3. Vérifie que la relecture réussit avant d’oublier l’ancien raccourci.
+2. Dans l’app : **Relocaliser…** (file) ou relocaliser les preuves de comparaison.
+3. Vérifie que la relecture réussit **avant** d’oublier l’ancien raccourci.
+
+Un livrable PNG/JPEG manquant à l’inspect peut encore afficher l’item (formats mixtes
+conservés) avec une invitation à relocaliser. Un fichier **altéré** (hash, format ou
+dimensions qui ne concordent plus) est refusé : ce n’est pas un simple déplacement.
 
 ## Libérer un cache
 
-Les aperçus de comparaison volumineux utilisent un cache PNG éphémère, distinct des
-preuves. Il ne remplace pas le livrable. Pour libérer de l’espace : fermer les comparaisons
-inutiles et laisser l’app évincer les anciennes copies ; ne pas vider le dossier de preuve.
+Les aperçus de comparaison vivent dans le cache de l’app, **hors** preuves :
+
+`~/Library/Caches/dev.wocfr.raster-upscale-evidence/comparison-previews-v1`
+
+Chaque copie est limitée à 96 Mo. L’ensemble conserve au plus 64 fichiers et 512 Mo, en
+évinçant les copies inactives les plus anciennes. Fermer les comparaisons inutiles suffit
+en pratique. Ne vide pas `.raster-upscale-evidence`. Ne confonds pas ce cache avec le cache
+des **poids** (écran Modèles).
 
 ## Installer ou supprimer un modèle
 
-L’écran **Modèles** inventorie les actifs locaux, affiche la licence et le hash, et n’installe
-rien sans action explicite. Le téléchargement, s’il est proposé, exige l’acceptation de la
-licence et vérifie SHA-256. La suppression est confirmée et ne lance aucun traitement.
+Écran **Modèles** : inventaire local, licence et hash visibles. Rien ne s’installe sans
+action explicite.
+
+1. **Télécharger et vérifier** (réseau ouvert seulement ici) : accepter la licence exacte ;
+   SHA-256 contrôlé. **Interrompre** conserve la partie valide ; **Reprendre** continue.
+2. Ou choisir un fichier `.safetensors` déjà présent sur ce Mac, même acceptation et
+   mêmes contrôles.
+3. **Retirer les assets locaux…** demande une confirmation distincte. Sources, résultats et
+   preuves ne sont pas touchés. L’action n’est pas annulable.
+
+Lanczos n’a pas besoin de poids. SeedVR2 reste un worker expérimental séparé, hors du
+sidecar Lanczos du paquet.
 
 ## FAQ liée aux erreurs réelles
 
-**La file affiche un succès Python puis une erreur desktop.** Une livraison JPEG dans un lot
-PNG peut être refusée à la relecture actuelle. Le fichier créé n’est pas détruit. Attendre le
-contrat de lecture (lot A02/G05) avant de s’appuyer sur ce mélange.
+**« JPEG refuse une source avec canal alpha. »** Choisis PNG, WebP ou TIFF pour cette image,
+ou retire-la. Les autres images restent préparées. Le lancement est bloqué tant que le
+conflit existe.
 
-**Un overlay ×4 n’apparaît pas dans le dry-run.** Le plan d’enveloppe peut rester au facteur
-global. Les dimensions réellement livrées se voient après exécution ou dans le comparateur
-d’item.
+**Deux images produiraient le même nom.** Renomme une source ou change le format d’une des
+deux. Le lancement attend la correction.
 
-**Un réglage vise une autre image avec `ß.png` / `t.png`.** Identifiants JavaScript et Python
-divergent encore. Éviter ces paires de noms jusqu’au contrat d’identité.
+**« File introuvable à l’emplacement précédent » / lecture refusée / journal illisible /
+preuve altérée.** Relocaliser, réessayer, ou oublier le raccourci. Pas de lancement
+automatique.
 
-**« Dernière file indisponible ».** Dossier déplacé, permission, JSON illisible ou preuve
-altérée. Relocaliser / réessayer / oublier le raccourci.
+**L’aperçu ne ressemble pas à un TIFF 16 bits.** Normal : l’écran montre 8 bits. Le master
+reste dans le livrable PNG/TIFF 16 bits lorsque ce chemin est admis.
 
-**Le gate local n’est pas vert.** Deux tests Rust restent ouverts (budget de démarrage et
-refus SeedVR2/native16). Ce n’est pas une preuve qu’un moteur 16 bits a été exécuté.
+**La case moteur par image est inactive.** Volontaire. Le lot entier utilise le moteur choisi.
+
+**SeedVR2 invente du texte ou un visage.** C’est le risque du profil Photo expérimental. La
+preuve enregistre le moteur utilisé. Ce n’est pas un classement « meilleur que Lanczos ».
+
+**Le traitement ne démarre pas au clic depuis l’Historique.** Volontaire : d’abord
+vérification des preuves. Une preuve ancienne ou incompatible affiche sa raison.
 
 ## Limites actuelles
 
-- Capacité annoncée 200 images : le transport IPC actuel casse avant 200 overlays complets.
-- L’ordre visuel Monter/Descendre n’est pas encore l’ordre d’exécution.
+- File native16 et workers neuronaux uint16 : non qualifiés.
+- VoiceOver sur le paquet natif, notarisation commerciale, Linux : hors de ce guide.
 - Pas de claim « meilleur que Topaz ».
-- Linux, notarisation commerciale et VoiceOver natif restent hors de ce guide.
+- Une signature ad hoc du build local n’est pas une notarisation.

@@ -1,22 +1,45 @@
-import type { OutputFormat, UpscaleEngineId, UpscaleTreatmentProfile } from "./types";
+import type {
+  OutputFormat,
+  PreparedImage,
+  UpscaleEngineId,
+  UpscaleTreatmentProfile,
+} from "./types";
 
 export const LANCZOS_CRISP_SHARPENING = "0.65";
 export const LANCZOS_FAITHFUL_SHARPENING = "0.0";
 
-export function posixCasefold(path: string): string {
-  return path.replaceAll("\\", "/").toLowerCase();
+export interface CoreItemIdentity {
+  path: string;
+  itemId: string;
 }
 
-export function assignBatchItemIds(paths: readonly string[]): Map<string, string> {
-  const unique = [...new Set(paths)];
-  const sorted = unique.slice().sort((left, right) => {
-    const foldedLeft = posixCasefold(left);
-    const foldedRight = posixCasefold(right);
-    if (foldedLeft < foldedRight) return -1;
-    if (foldedLeft > foldedRight) return 1;
-    return 0;
+export function applyCoreItemIds(
+  images: readonly PreparedImage[],
+  assignments: readonly CoreItemIdentity[],
+): PreparedImage[] {
+  const ids = new Map(assignments.map((entry) => [entry.path, entry.itemId]));
+  return images.map((image) => {
+    const itemId = ids.get(image.path);
+    return itemId ? { ...image, itemId } : image;
   });
-  return new Map(sorted.map((path, index) => [path, `item-${String(index + 1).padStart(6, "0")}`]));
+}
+
+export function requireItemIds(images: readonly PreparedImage[]): Map<string, string> {
+  const ids = new Map<string, string>();
+  for (const image of images) {
+    if (!image.itemId) {
+      throw new Error(
+        "Identifiants d’item absents ; le cœur n’a pas encore attribué les identités.",
+      );
+    }
+    ids.set(image.path, image.itemId);
+  }
+  return ids;
+}
+
+export function itemOrderFromImages(images: readonly PreparedImage[]): string[] {
+  requireItemIds(images);
+  return images.map((image) => image.itemId as string);
 }
 
 export function lanczosItemOverrideLabel(
@@ -52,7 +75,7 @@ function overlaySharpening(
 }
 
 export function lanczosItemParamFlags(
-  paths: readonly string[],
+  ids: ReadonlyMap<string, string>,
   overlayPaths: ReadonlySet<string>,
   engineId: UpscaleEngineId,
   treatmentProfile: UpscaleTreatmentProfile,
@@ -60,7 +83,6 @@ export function lanczosItemParamFlags(
   if (engineId !== "lanczos") return [];
   const sharpening = overlaySharpening(treatmentProfile);
   if (sharpening === null) return [];
-  const ids = assignBatchItemIds(paths);
   const flags: string[] = [];
   for (const path of overlayPaths) {
     const itemId = ids.get(path);
@@ -84,12 +106,11 @@ export function itemGeometryOverrideTitle(batchScale: 2 | 4): string {
 }
 
 export function itemGeometryFlags(
-  paths: readonly string[],
+  ids: ReadonlyMap<string, string>,
   overlayPaths: ReadonlySet<string>,
   batchScale: 2 | 4,
 ): string[] {
   const scale = overlayScale(batchScale);
-  const ids = assignBatchItemIds(paths);
   const flags: string[] = [];
   for (const path of overlayPaths) {
     const itemId = ids.get(path);
@@ -114,11 +135,10 @@ export function itemFormatLabel(format: OutputFormat): string {
 }
 
 export function itemFormatFlags(
-  paths: readonly string[],
+  ids: ReadonlyMap<string, string>,
   overlays: ReadonlyMap<string, OutputFormat>,
   batchFormat: OutputFormat,
 ): string[] {
-  const ids = assignBatchItemIds(paths);
   const flags: string[] = [];
   for (const [path, format] of overlays) {
     if (format === batchFormat) continue;
@@ -138,6 +158,25 @@ export function itemEffectiveScale(
   return overlayPaths.has(path) ? overlayScale(batchScale) : batchScale;
 }
 
+export function itemEffectiveFormat(
+  path: string,
+  batchFormat: OutputFormat,
+  overlays: ReadonlyMap<string, OutputFormat>,
+): OutputFormat {
+  return overlays.get(path) ?? batchFormat;
+}
+
+export function batchResultFormatSummary(
+  items: readonly { outputFormat?: OutputFormat }[],
+  batchFormat: OutputFormat,
+): string {
+  const formats = new Set(items.map((item) => item.outputFormat ?? batchFormat));
+  if (formats.size <= 1) {
+    return itemFormatLabel([...formats][0] ?? batchFormat);
+  }
+  return "formats mixtes";
+}
+
 export const PER_ITEM_ENGINE_UNAVAILABLE_REASON =
   "Le moteur de chaque image suit le lot. Un moteur distinct par image n’est pas encore disponible ; les enregistrements existants restent lisibles.";
 
@@ -154,12 +193,11 @@ export function itemModelOverrideTitle(engineId: UpscaleEngineId): string {
 }
 
 export function itemModelFlags(
-  paths: readonly string[],
+  ids: ReadonlyMap<string, string>,
   overlayPaths: ReadonlySet<string>,
   engineId: UpscaleEngineId,
 ): string[] {
   const model = overlayEngine(engineId);
-  const ids = assignBatchItemIds(paths);
   const flags: string[] = [];
   for (const path of overlayPaths) {
     const itemId = ids.get(path);

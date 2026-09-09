@@ -911,6 +911,8 @@ def test_batch_cli_item_model_is_recorded_without_changing_plan_hash(tmp_path: P
     dry_overlay = _payload(runner.invoke(app, [*arguments, *overlay, "--dry-run"]))
     assert dry_plain["result"]["plan"]["plan_hash"] == dry_overlay["result"]["plan"]["plan_hash"]
     assert not evidence.exists()
+    assert dry_overlay["result"]["effective_items"][1]["model_id"] == "mflux-seedvr2-3b"
+    assert dry_overlay["result"]["plan"]["intent"]["model_id"] == "lanczos"
 
     unknown = _failure_payload(
         runner.invoke(
@@ -920,20 +922,6 @@ def test_batch_cli_item_model_is_recorded_without_changing_plan_hash(tmp_path: P
     )
     assert "unknown batch item ids" in unknown["error"]["message"]
     assert not evidence.exists()
-
-    result = _failure_payload(runner.invoke(app, [*arguments, *overlay]), exit_code=1)
-    assert result["status"] == "partial"
-    assert result["result"]["plan_hash"] == dry_plain["result"]["plan"]["plan_hash"]
-    assert result["result"]["succeeded"] == 1
-    assert result["result"]["failed"] == 1
-    record = json.loads(
-        (Path(result["result"]["batch_directory"]) / "batch.json").read_text(encoding="utf-8")
-    )
-    assert record["items"][0]["execution"]["source"] == "inherit"
-    assert record["items"][1]["execution"]["source"] == "override"
-    assert record["items"][1]["execution"]["model_id"] == "mflux-seedvr2-3b"
-    assert record["items"][1]["status"] == "failed"
-    assert "not executed" in record["items"][1]["error"]
 
 
 def test_batch_cli_physical_target_records_pixels_and_verified_ppi(tmp_path: Path) -> None:

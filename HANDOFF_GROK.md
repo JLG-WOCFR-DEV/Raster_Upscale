@@ -168,3 +168,76 @@ Aucune installation de poids, inférence neurale massive, publication ou
 refonte. Termine les lots disponibles sans demander confirmation à chaque
 étape ; signale les dépendances réelles et remets un bilan exact par lot.
 ```
+
+## Remises de cette session (8 septembre 2026)
+
+Lot : G12 — capacité 200
+Source : `codex/macos-local-workflow` ; working tree local, non committé
+Résultat : le test 198 skips + 2 rendus reste sous son nom exact ; 200 PNG 8×6 Lanczos sont rendus et vérifiés ; trois familles d’overlays (67/67/66) ; collision + échec isolé (196/1/3)
+Fichiers : `tests/test_batch_scheduling.py`, `tests/test_batch_item_contract.py`
+Vérification : `.venv/bin/python -m pytest tests/test_batch_scheduling.py tests/test_batch_fault_matrix.py tests/test_batch_item_contract.py::test_cli_item_contract_dry_run_transports_three_overlay_families tests/test_batch_item_contract.py::test_cli_item_contract_applies_two_hundred_overlays_on_dry_run -q` → 16 passed (~170 s)
+Non vérifié : file Tauri native 200 images ; timings/SLA volontairement absents
+Contrats : `plan_hash` d’enveloppe inchangé ; une lane ; overlays hors empreinte
+Risques ouverts : aucun constaté sur ce lot
+Prochain lot prêt : G13 (fait dans la même session)
+
+Lot : G13 — matrice de panne simulée
+Source : même branche ; working tree local
+Résultat : dix fenêtres (avant inférence, après master, pendant dérivé, avant reçu, après publication, source mutée, destination occupée, ENOSPC, pause vs cancel) avec hashes et compteurs ; ce n’est pas une qualification grande image
+Fichiers : `tests/test_batch_fault_matrix.py`
+Vérification : inclus dans les 16 pytest ci-dessus
+Non vérifié : worker empoisonné, reprise runtime différent, annulation entre sessions (A03)
+Contrats : succès non visés non recalculés ; retry ciblé ; pause `control=pause` distincte de l’interrupt
+Risques ouverts : cancel pendant l’inférence Lanczos peut arriver après `run` (check post-inférence)
+Prochain lot prêt : G09
+
+Lot : G09 — multi-sélection et application explicite
+Source : même branche ; working tree local
+Résultat : sélection individuelle, plage, tout visible / aucune ; barre limitée à la sélection ; état mixte ; facteur/format/accentuation et héritage appliqués seulement aux images visées ; le résumé annonce le nombre visé et les paramètres
+Fichiers : `app/src/upscale/batchItemSelection.ts`, `BatchQueueSelectionBar.tsx`, `BatchQueuePane.tsx`, `BatchQueueScreen.tsx`, `batchQueueStyles.ts`, `app/tests/batch-item-selection.test.ts`, `app/tests/e2e/queue-selection.spec.ts`
+Vérification : `npx vitest run tests/batch-item-selection.test.ts` → 13 passed ; `npx tsc -b` vert ; `npx playwright test tests/e2e/queue-selection.spec.ts tests/e2e/queue.spec.ts` → 3 passed
+Non vérifié : clic dans le paquet Tauri natif ; VoiceOver
+Contrats : pas de moteur par image ; overlays path-keyed ; pas de propagation implicite aux non-sélectionnés
+Risques ouverts : aucun constaté
+Prochain lot prêt : G14
+
+Lot : G14 — reprise visible après déplacement ou erreur de lecture
+Source : même branche ; working tree local, non committé
+Résultat : l’échec d’inspect du dernier lot affiche une notice (relocaliser / réessayer / oublier) au lieu d’effacer le raccourci ; l’annulation du sélecteur conserve la notice ; oublier n’enlève que `raster-upscale:last-batch` ; un inspect lenient garde les formats mixtes PNG/JPEG si un livrable est absent, mais refuse toujours hash/format/dimensions menteurs
+Fichiers : `app/src/upscale/batchRestore.ts`, `BatchRestoreNotice.tsx`, `BatchQueueScreen.tsx`, `app/src/evidence/useHistoryReplay.ts`, `app/src-tauri/src/upscale.rs`, `app/tests/batch-restore.test.ts`, `app/tests/e2e/queue-restore.spec.ts`
+Vérification : `npx vitest run tests/batch-restore.test.ts` → 9 passed ; `npx tsc -b` et `npm run lint` verts ; `npx playwright test tests/e2e/queue-restore.spec.ts tests/e2e/queue.spec.ts` → 4 passed ; `cargo test --lib inspect_keeps_mixed_formats` et `rejects_deliveries_that_break_the_item_contract` verts
+Non vérifié : clic dans le paquet Tauri natif ; dossier réellement déplacé sur disque ; VoiceOver
+Contrats : inspect après run reste strict ; inspect lenient seulement si le fichier livrable est absent ; mount last-batch = `inspect_upscale_batch` seulement ; oublier ≠ supprimer les preuves
+Risques ouverts : le contournement `#[cfg(test)]` de `lib.rs` (`generate_context!`) reste limité aux tests unitaires Cargo
+Prochain lot prêt : G17
+
+Lot : G17 — accessibilité et lisibilité des états de travail
+Source : même branche ; working tree local, non committé
+Résultat : import, facteur, destination, lancement et arrêt de file sont au clavier ; Arrêter / Annuler reçoivent le focus au démarrage ; le comparateur de file restitue le focus à Comparer ; contour de focus sur destination, Arrêter et barre de sélection ; `textTertiary` clair porté à 4,5:1 ; Espace+glisser inchangé
+Fichiers : `app/src/tokens.stylex.ts`, `BatchQueuePane.tsx`, `BatchQueueSidebar.tsx`, `UpscaleStage.tsx`, `UpscaleSettings.tsx`, `batchQueueStyles.ts`, `app/tests/e2e/queue-keyboard.spec.ts`, `app/tests/tokens-contrast.test.ts`
+Vérification : `npx vitest run tests/tokens-contrast.test.ts tests/batch-restore.test.ts` → 11 passed ; `npx tsc -b` et `npm run lint` verts ; `npx playwright test tests/e2e/queue-keyboard.spec.ts tests/e2e/queue-restore.spec.ts tests/e2e/queue-selection.spec.ts tests/e2e/queue.spec.ts` → 6 passed
+Non vérifié : VoiceOver sur le paquet Tauri natif (app native non lancée ; Playwright navigateur seulement) ; zoom de texte du système macOS, seulement `documentElement.zoom = 1.5` dans l’E2E
+Contrats : pan direct et Espace+glisser conservés ; pas de moteur par image
+Risques ouverts : les libellés restent en `px`, donc un zoom « texte seulement » macOS n’agrandit pas autant qu’un zoom de page
+Prochain lot prêt : G23
+
+Lot : G23 — guide utilisateur, dépannage et limites utiles
+Source : même branche ; working tree local, non committé
+Résultat : le guide décrit le parcours actuel (identité/ordre/formats mixtes/200/reprise G14) ; quatre objets distincts (résultat, preuve, aperçu, poids) ; FAQ branchée sur les erreurs réellement affichées ; aucun conseil de vider `.raster-upscale-evidence` ; CLI générée laissée à part
+Fichiers : `docs/GUIDE_UTILISATEUR.md`, `docs/INDEX.md`, `README.md`, `app/README.md`, `app/src/FirstRunGuide.tsx`, `tests/test_user_guide.py`, `app/tests/e2e/upscale.spec.ts`
+Vérification : `.venv/bin/python -m pytest tests/test_user_guide.py -q` → 3 passed ; `npx tsc -b` et `npm run lint` verts ; `npx playwright test tests/e2e/upscale.spec.ts -g "guides the first local upscale"` → 1 passed
+Non vérifié : clic dans le paquet Tauri natif ; parcours SeedVR2 réel (poids locaux) ; VoiceOver
+Contrats : `docs/CLI_REFERENCE.md` non édité à la main ; pas de claim Topaz ; oublier ≠ supprimer
+Risques ouverts : le README app reste un mur de texte développeur ; G23 le pointe, il ne le réécrit pas
+Prochain lot prêt : G18 préparation
+
+Lot : G18 — préparation de matrice de release
+Source : même branche ; working tree local, non committé
+Résultat : matrice actualisée sans figer `0.5.0` / `0.1.0` ; chemins 8/16 bits, file 200, SeedVR2 et Linux distingués ; notes de version centrées sur comportements ; publication toujours hors périmètre
+Fichiers : `docs/RELEASE_MATRIX_PREP_2026-09-08.md`, `tests/test_desktop_versions.py`
+Vérification : `.venv/bin/python -m pytest tests/test_desktop_versions.py tests/test_user_guide.py -q` → 5 passed
+Non vérifié : build G19 depuis source propre ; QA native G20 ; Intel Mac
+Contrats : trio npm/Cargo/Tauri identique et distinct du cœur ; pas de GitHub Actions ; pas d’incrément de version
+Risques ouverts : la mesure de chunk G22 n’a pas été rejouée le 9 septembre
+Prochain lot prêt : G19 seulement après décision de version (sinon lots restants hors freeze)
+

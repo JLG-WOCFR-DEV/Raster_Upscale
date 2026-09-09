@@ -1,8 +1,16 @@
 import { useCallback, type Dispatch, type SetStateAction } from "react";
 
 import { batchProgressOutcome } from "./batchProgress";
-import { itemFormatFlags, itemGeometryFlags, lanczosItemParamFlags } from "./batchItemIdentity";
-import { executeUpscaleBatch } from "./io";
+import { batchDraftPreflight, blockingPreflightReason } from "./batchDraftPreflight";
+import {
+  applyCoreItemIds,
+  itemFormatFlags,
+  itemGeometryFlags,
+  itemOrderFromImages,
+  lanczosItemParamFlags,
+  requireItemIds,
+} from "./batchItemIdentity";
+import { assignBatchItemIds, executeUpscaleBatch } from "./io";
 import type {
   NewUpscaleBatchRequest,
   OutputFormat,
@@ -46,23 +54,19 @@ export function buildNewBatchRequest({
   scale: 2 | 4;
   treatmentProfile: UpscaleTreatmentProfile;
 }): NewUpscaleBatchRequest {
-  const inputPaths = images.map((image) => image.path);
+  const ids = requireItemIds(images);
   return {
-    inputPaths,
+    inputPaths: images.map((image) => image.path),
     outputRoot,
     scale,
     outputFormat,
     engineId,
     domain,
     treatmentProfile,
-    itemParameterOverlays: lanczosItemParamFlags(
-      inputPaths,
-      itemOverlayPaths,
-      engineId,
-      treatmentProfile,
-    ),
-    itemGeometryOverlays: itemGeometryFlags(inputPaths, itemGeometryOverlayPaths, scale),
-    itemFormatOverlays: itemFormatFlags(inputPaths, itemFormatOverlays, outputFormat),
+    itemParameterOverlays: lanczosItemParamFlags(ids, itemOverlayPaths, engineId, treatmentProfile),
+    itemGeometryOverlays: itemGeometryFlags(ids, itemGeometryOverlayPaths, scale),
+    itemFormatOverlays: itemFormatFlags(ids, itemFormatOverlays, outputFormat),
+    itemOrder: itemOrderFromImages(images),
   };
 }
 
@@ -117,10 +121,23 @@ export function useBatchRunRequest({
         if (!images.length) return;
         const destination = outputRoot ?? (await chooseDestination());
         if (!destination) return;
+        const planIssues = batchDraftPreflight({
+          images,
+          batchScale: scale,
+          batchFormat: outputFormat,
+          formatOverlays: itemFormatOverlays,
+        });
+        const blocked = blockingPreflightReason(planIssues);
+        if (blocked) {
+          setError(blocked);
+          return;
+        }
+        const assignments = await assignBatchItemIds(images.map((image) => image.path));
+        const identified = applyCoreItemIds(images, assignments);
         request = buildNewBatchRequest({
           domain,
           engineId,
-          images,
+          images: identified,
           itemFormatOverlays,
           itemGeometryOverlayPaths,
           itemOverlayPaths,

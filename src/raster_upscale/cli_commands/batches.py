@@ -6,8 +6,14 @@ from pathlib import Path
 import typer
 
 from raster_upscale.batch.delivery import resolve_delivery_spec
+from raster_upscale.batch.effective import (
+    materialize_effective_record,
+    serialize_effective_items,
+)
 from raster_upscale.batch.geometry import PhysicalUnit, build_geometry_request
+from raster_upscale.batch.identity import assign_item_ids, mapping_payload
 from raster_upscale.batch.inputs import inventory_batch_sources
+from raster_upscale.batch.item_contract import load_item_contract
 from raster_upscale.batch.runner import BatchRunner
 from raster_upscale.batch.schema import BatchItemStatus, BatchRecord, DeliveryFormat
 from raster_upscale.cli_support import (
@@ -18,6 +24,7 @@ from raster_upscale.cli_support import (
     parse_item_format_flags,
     parse_item_geometry_flags,
     parse_item_model_flags,
+    parse_item_order_flags,
     parse_item_parameter_flags,
     parse_parameters,
     validate_resume_job,
@@ -100,6 +107,39 @@ def inventory_batch(
         typer.echo(f"  {item.relative_source.as_posix()}  {item.path}")
     for rejection in inventory.rejections:
         typer.echo(f"  [{rejection.code}] {rejection.path}: {rejection.message}")
+
+
+@batch_app.command("item-ids")
+def assign_batch_item_ids(
+    paths: list[str] = typer.Argument(
+        ...,
+        metavar="PATH...",
+        help="Source path strings. Files need not exist; identity is the path key.",
+    ),
+    as_json: bool = typer.Option(False, "--json", help="Emit a machine-result envelope."),
+) -> None:
+    """Assign canonical batch item ids without planning or hashing sources."""
+    try:
+        if not paths:
+            raise ValueError("at least one path is required")
+        if len(paths) > 200:
+            raise ValueError("item identity admits at most 200 paths")
+        assignments = assign_item_ids(paths)
+        payload = {"items": mapping_payload(paths, assignments)}
+    except ValueError as exc:
+        exit_with_error(
+            as_json=as_json,
+            command="batch.item-ids",
+            code="batch.item-ids",
+            message=str(exc),
+            exit_code=2,
+        )
+        raise
+    if as_json:
+        emit_machine_result("batch.item-ids", payload)
+        return
+    for item in payload["items"]:
+        typer.echo(f"{item['item_id']}  {item['path']}")
 
 
 @batch_app.command("run")
@@ -196,8 +236,28 @@ def run_batch(
         "--item-model",
         help=(
             "Per-item model overlay as item-000001:model=lanczos. Repeatable. "
-            "Recorded on the item but a distinct model is not executed in this slice. "
+            "Loads a distinct session when the session key changes; one heavy session at a time. "
             "Does not change the batch plan hash; changing an item invalidates only that item."
+        ),
+    ),
+    item_order: list[str] | None = typer.Option(
+        None,
+        "--item-order",
+        help=(
+            "Execution order as item-000002,item-000001. Repeatable or comma-separated. "
+            "Does not change item ids or the batch plan hash. Desktop sends the visual order."
+        ),
+    ),
+    item_contract: Path | None = typer.Option(
+        None,
+        "--item-contract",
+        exists=True,
+        file_okay=True,
+        dir_okay=False,
+        readable=True,
+        help=(
+            "Private bounded JSON with item_order and overlay flags. "
+            "Exclusive with repeated --item-* flags. Desktop uses this when argv would overflow."
         ),
     ),
     preserve_tree: bool = typer.Option(
@@ -280,11 +340,31 @@ def run_batch(
             or any(character not in "0123456789abcdef" for character in expected_plan_hash)
         ):
             raise ValueError("--expected-plan-hash must be a lowercase SHA-256")
+        if item_contract is not None and (
+            item_param or item_geometry or item_format or item_model or item_order
+        ):
+            raise ValueError("--item-contract cannot be combined with --item-* overlay flags")
+        if item_contract is not None:
+            contract = load_item_contract(item_contract)
+            item_param = contract.item_param
+            item_geometry = contract.item_geometry
+            item_format = contract.item_format
+            item_model = contract.item_model
+            item_order = contract.item_order
         parameters = parse_parameters(param or [])
         item_parameter_overrides = parse_item_parameter_flags(item_param or [])
         item_geometry_overrides = parse_item_geometry_flags(item_geometry or [])
         item_format_overrides = parse_item_format_flags(item_format or [])
         item_model_overrides = parse_item_model_flags(item_model or [])
+        requested_item_order = parse_item_order_flags(item_order or [])
+        if resume is not None and (
+            requested_item_order
+            or item_parameter_overrides
+            or item_geometry_overrides
+            or item_format_overrides
+            or item_model_overrides
+        ):
+            raise ValueError("resume refuses new item overlays or a new item order")
         geometry_request = build_geometry_request(
             scale=scale,
             width=width,
@@ -361,14 +441,22 @@ def run_batch(
             )
         unknown_item_formats = sorted(set(item_format_overrides) - planned_ids)
         if unknown_item_formats:
-            raise ValueError(
-                f"unknown batch item ids for --item-format: {unknown_item_formats}"
-            )
+            raise ValueError(f"unknown batch item ids for --item-format: {unknown_item_formats}")
         unknown_item_models = sorted(set(item_model_overrides) - planned_ids)
         if unknown_item_models:
-            raise ValueError(
-                f"unknown batch item ids for --item-model: {unknown_item_models}"
-            )
+            raise ValueError(f"unknown batch item ids for --item-model: {unknown_item_models}")
+        if requested_item_order is not None:
+            unknown_item_order = sorted(set(requested_item_order) - planned_ids)
+            missing_item_order = sorted(planned_ids - set(requested_item_order))
+            if (
+                unknown_item_order
+                or missing_item_order
+                or len(requested_item_order) != len(planned_ids)
+            ):
+                raise ValueError(
+                    "item order must be a permutation of the assigned item ids: "
+                    + ", ".join(sorted(planned_ids))
+                )
         if expected_plan_hash is not None and expected_plan_hash != plan.plan_hash:
             raise ValueError(
                 "The batch plan changed since preview; generate a new dry-run and confirm it "
@@ -378,7 +466,21 @@ def run_batch(
             if resume.expanduser().resolve().parent != output_root.expanduser().resolve():
                 raise ValueError("resume batch parent does not match --output-root")
             validate_resume_job(resume / "job.json", fingerprint)
-        if handle_preflight(plan, as_json=as_json, dry_run=dry_run):
+        extras = None
+        if resume is None:
+            effective = materialize_effective_record(
+                plan,
+                item_parameter_overrides=item_parameter_overrides,
+                item_geometry_overrides=item_geometry_overrides,
+                item_format_overrides=item_format_overrides,
+                item_model_overrides=item_model_overrides,
+                item_order=requested_item_order,
+            )
+            extras = {
+                "effective_items": serialize_effective_items(effective),
+                "item_order": [item.input.item_id for item in effective.items],
+            }
+        if handle_preflight(plan, as_json=as_json, dry_run=dry_run, extras=extras):
             return
         progress = resolve_plain_progress(
             progress_mode,
@@ -403,6 +505,7 @@ def run_batch(
                 item_geometry_overrides=item_geometry_overrides,
                 item_format_overrides=item_format_overrides,
                 item_model_overrides=item_model_overrides,
+                item_order=requested_item_order,
             )
     except JobInterrupted as exc:
         exit_interrupted(

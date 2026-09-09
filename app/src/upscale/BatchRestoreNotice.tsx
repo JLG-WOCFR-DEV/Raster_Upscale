@@ -3,6 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import { FolderSearch, RefreshCw, X } from "lucide-react";
 
 import { ActivitySpinner } from "../ActivitySpinner";
+import { fileName } from "./format";
 import { upscaleStyles as styles } from "./upscaleStyles";
 import type { BatchRestoreIssue } from "./batchRestore";
 
@@ -34,6 +35,9 @@ export function BatchRestoreNotice({
         <h2 id="batch-restore-title" {...stylex.props(styles.storedComparisonTitle)}>
           {issue.title}
         </h2>
+        <p {...stylex.props(styles.storedComparisonMeta)}>
+          {fileName(issue.path)} · raccourci local vers les preuves enregistrées
+        </p>
         <p {...stylex.props(styles.storedComparisonError)} role="alert">
           {issue.detail}
         </p>

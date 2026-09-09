@@ -409,31 +409,25 @@ def test_item_format_override_refuses_jpeg_on_alpha(tmp_path: Path) -> None:
         job_fingerprint=build_job_fingerprint(plan),
     )
     with pytest.raises(ValueError, match="alpha source"):
-        apply_item_format_overrides(
-            record, {"item-000001": {"format": DeliveryFormat.JPEG}}
-        )
+        apply_item_format_overrides(record, {"item-000001": {"format": DeliveryFormat.JPEG}})
 
 
-def test_item_model_override_is_recorded_but_not_executed(tmp_path: Path) -> None:
+def test_item_model_override_is_recorded_without_changing_plan_hash(tmp_path: Path) -> None:
+    from raster_upscale.batch.effective import materialize_effective_record
+
     _image(tmp_path / "inputs" / "a.png", (10, 20, 30))
     _image(tmp_path / "inputs" / "b.png", (40, 50, 60))
     plan = _batch_plan(tmp_path)
-    fingerprint = build_job_fingerprint(plan)
-    record, _ = BatchRunner().run(
-        plan=plan,
-        job_fingerprint=fingerprint,
+    record = materialize_effective_record(
+        plan,
         item_model_overrides={"item-000002": "mflux-seedvr2-3b"},
     )
 
     assert record.plan_hash == plan.plan_hash
-    assert record.items[0].status is BatchItemStatus.SUCCEEDED
     assert record.items[0].execution.source is BatchItemExecutionSource.INHERIT
+    assert record.items[0].execution.model_id == "lanczos"
     assert record.items[1].execution.source is BatchItemExecutionSource.OVERRIDE
     assert record.items[1].execution.model_id == "mflux-seedvr2-3b"
-    assert record.items[1].status is BatchItemStatus.FAILED
-    assert record.items[1].error is not None
-    assert "not executed" in record.items[1].error
-    assert record.items[1].delivered_output is None
 
 
 def test_item_model_override_unknown_id_is_refused(tmp_path: Path) -> None:
@@ -505,7 +499,6 @@ def test_item_format_override_resume_reuses_success_and_finishes_pending(
         plan=resume_plan,
         job_fingerprint=build_job_fingerprint(resume_plan),
         resume_batch=batch_directory,
-        item_format_overrides={"item-000001": {"format": DeliveryFormat.JPEG}},
     )
 
     assert resumed_directory == batch_directory
@@ -514,6 +507,29 @@ def test_item_format_override_resume_reuses_success_and_finishes_pending(
     assert Path(resumed.items[0].delivered_output).suffix == ".jpg"
     assert Path(resumed.items[1].delivered_output).suffix == ".png"
     assert all(item.status is BatchItemStatus.SUCCEEDED for item in resumed.items)
+
+
+def test_resume_refuses_new_item_overlays(tmp_path: Path) -> None:
+    _image(tmp_path / "inputs" / "a.png", (10, 20, 30))
+    _image(tmp_path / "inputs" / "b.png", (40, 50, 60))
+    plan = _batch_plan(tmp_path)
+    fingerprint = build_job_fingerprint(plan)
+    pause, on_progress = _pause_after_first()
+    paused, batch_directory = BatchRunner().run(
+        plan=plan,
+        job_fingerprint=fingerprint,
+        progress=on_progress,
+        pause=pause,
+    )
+    frozen = [item.input.model_dump(mode="json") for item in paused.items]
+    resume_plan = _batch_plan(tmp_path, frozen_items=frozen)
+    with pytest.raises(ValueError, match="resume refuses new item overlays"):
+        BatchRunner().run(
+            plan=resume_plan,
+            job_fingerprint=build_job_fingerprint(resume_plan),
+            resume_batch=batch_directory,
+            item_format_overrides={"item-000002": {"format": DeliveryFormat.JPEG}},
+        )
 
 
 def test_item_geometry_override_resume_keeps_overlay_without_new_flags(

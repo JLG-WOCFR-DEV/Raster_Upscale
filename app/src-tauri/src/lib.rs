@@ -8,7 +8,7 @@ use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default()
         .manage(upscale::UpscaleTasks::default())
         .setup(|app| {
             let executable = std::env::current_exe()?;
@@ -31,6 +31,7 @@ pub fn run() {
             evidence::allow_evidence_directory,
             upscale::prepare_image,
             upscale::inventory_batch_folder,
+            upscale::assign_batch_item_ids,
             upscale::probe_upscale_runtime,
             upscale::repair_upscale_runtime,
             upscale::run_upscale,
@@ -61,7 +62,11 @@ pub fn run() {
             upscale::pause_upscale,
             upscale::cancel_upscale,
             upscale::reveal_output,
-        ])
+        ]);
+    #[cfg(not(test))]
+    builder
         .run(tauri::generate_context!())
         .expect("failed to run Raster Upscale");
+    #[cfg(test)]
+    let _ = builder;
 }

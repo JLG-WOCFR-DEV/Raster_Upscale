@@ -5,6 +5,7 @@ from raster_upscale.cli_support import (
     parse_item_format_flags,
     parse_item_geometry_flags,
     parse_item_model_flags,
+    parse_item_order_flags,
     parse_item_parameter_flags,
 )
 
@@ -78,3 +79,14 @@ def test_parse_item_model_flags_rejects_malformed_or_duplicate_values() -> None:
         parse_item_model_flags(
             ["item-000001:model=lanczos", "item-000001:model=realplksr-nomos"]
         )
+
+
+def test_parse_item_order_flags_accepts_comma_separated_and_repeated_values() -> None:
+    assert parse_item_order_flags(
+        ["item-000002,item-000001", "item-000003"]
+    ) == ["item-000002", "item-000001", "item-000003"]
+    assert parse_item_order_flags([]) is None
+    with pytest.raises(ValueError, match="Invalid --item-order id"):
+        parse_item_order_flags(["item-1"])
+    with pytest.raises(ValueError, match="Duplicate --item-order"):
+        parse_item_order_flags(["item-000001,item-000001"])

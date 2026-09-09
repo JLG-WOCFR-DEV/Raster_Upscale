@@ -31,6 +31,8 @@ const MAX_ERROR_CHARS: usize = 4_096;
 const LANCZOS_ENGINE_ID: &str = "lanczos";
 const MFLUX_ENGINE_ID: &str = "mflux-seedvr2-3b";
 const MAX_BATCH_IMAGES: usize = 200;
+const MAX_DESKTOP_BATCH_ARGUMENTS: usize = 1024;
+const DESKTOP_BATCH_TRAILING_FLAG_COUNT: usize = 8;
 const RUNTIME_PROBE_TIMEOUT: Duration = Duration::from_secs(20);
 const MODEL_VERIFICATION_TIMEOUT: Duration = Duration::from_secs(10 * 60);
 const MODEL_REMOVAL_TIMEOUT: Duration = Duration::from_secs(60);
@@ -389,6 +391,8 @@ pub struct UpscaleBatchRequest {
     item_format_overlays: Vec<String>,
     #[serde(default)]
     item_model_overlays: Vec<String>,
+    #[serde(default)]
+    item_order: Vec<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -432,6 +436,24 @@ struct BatchInventoryMachineResult {
     recursive: bool,
     limit: u32,
     visited: u32,
+}
+
+#[derive(Debug, Deserialize)]
+struct BatchItemIdsMachineItem {
+    path: String,
+    item_id: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct BatchItemIdsMachineResult {
+    items: Vec<BatchItemIdsMachineItem>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BatchItemIdentity {
+    path: String,
+    item_id: String,
 }
 
 #[derive(Debug, Serialize)]
@@ -999,6 +1021,9 @@ pub struct UpscaleBatchItem {
     output_size_bytes: Option<u64>,
     output_width: Option<u32>,
     output_height: Option<u32>,
+    output_format: String,
+    output_bit_depth: Option<u8>,
+    delivery_source: String,
     conflict_action: String,
     delivery_verification_status: Option<String>,
     error: Option<String>,
@@ -1191,6 +1216,14 @@ struct BatchRecipe {
 }
 
 #[derive(Debug, Deserialize)]
+struct BatchItemExecutionSpec {
+    #[serde(default)]
+    source: Option<String>,
+    #[serde(default)]
+    delivery_spec: Option<BatchDeliverySpec>,
+}
+
+#[derive(Debug, Deserialize)]
 struct BatchItemRecord {
     input: BatchInputRecord,
     status: String,
@@ -1202,6 +1235,8 @@ struct BatchItemRecord {
     error: Option<String>,
     #[serde(default)]
     attempts: Vec<serde_json::Value>,
+    #[serde(default)]
+    execution: Option<BatchItemExecutionSpec>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -1223,6 +1258,8 @@ struct BatchDelivery {
     format: String,
     width: u32,
     height: u32,
+    #[serde(default)]
+    bit_depth: Option<u8>,
     verification_status: String,
 }
 
@@ -3263,7 +3300,9 @@ fn validate_item_geometry_overlay(
         return Err(format!("overlay d’échelle hors de la file : {item_id}"));
     }
     let Some(value) = rest.strip_prefix("scale=") else {
-        return Err("seul scale=2 ou scale=4 est autorisé comme overlay d’échelle dans l’app".into());
+        return Err(
+            "seul scale=2 ou scale=4 est autorisé comme overlay d’échelle dans l’app".into(),
+        );
     };
     if !matches!(value, "2" | "4") {
         return Err("l’échelle d’item doit être 2 ou 4".into());
@@ -3327,7 +3366,9 @@ fn validate_item_model_overlay(
         return Err(format!("overlay de moteur hors de la file : {item_id}"));
     }
     let Some(value) = rest.strip_prefix("model=") else {
-        return Err("seul model=lanczos ou mflux-seedvr2-3b est autorisé comme overlay de moteur".into());
+        return Err(
+            "seul model=lanczos ou mflux-seedvr2-3b est autorisé comme overlay de moteur".into(),
+        );
     };
     if !APP_SUPPORTED_MODEL_IDS.contains(&value) {
         return Err("le moteur d’item n’est pas autorisé dans l’app".into());
@@ -3336,6 +3377,44 @@ fn validate_item_model_overlay(
         return Err("le moteur d’item doit différer du moteur du lot".into());
     }
     Ok(())
+}
+
+fn desktop_batch_needs_item_contract(
+    current_argument_count: usize,
+    overlay_argument_count: usize,
+) -> bool {
+    current_argument_count
+        .saturating_add(overlay_argument_count)
+        .saturating_add(DESKTOP_BATCH_TRAILING_FLAG_COUNT)
+        > MAX_DESKTOP_BATCH_ARGUMENTS
+}
+
+fn write_desktop_item_contract(
+    evidence_root: &Path,
+    request: &UpscaleBatchRequest,
+) -> Result<PathBuf, String> {
+    fs::create_dir_all(evidence_root)
+        .map_err(|error| format!("dossier de preuve inaccessible : {error}"))?;
+    let nonce = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|value| value.as_nanos())
+        .unwrap_or(0);
+    let path = evidence_root.join(format!(".item-contract-{nonce}.json"));
+    let payload = serde_json::json!({
+        "schema_version": 1,
+        "item_order": request.item_order,
+        "item_param": request.item_parameter_overlays,
+        "item_geometry": request.item_geometry_overlays,
+        "item_format": request.item_format_overlays,
+        "item_model": request.item_model_overlays,
+    });
+    let encoded = serde_json::to_vec(&payload)
+        .map_err(|error| format!("contrat d’item invalide : {error}"))?;
+    if encoded.len() > 256 * 1024 {
+        return Err("contrat d’item trop volumineux".into());
+    }
+    fs::write(&path, encoded).map_err(|error| format!("contrat d’item illisible : {error}"))?;
+    Ok(path)
 }
 
 fn build_new_batch_execution(request: &UpscaleBatchRequest) -> Result<BatchExecution, String> {
@@ -3449,8 +3528,6 @@ fn build_new_batch_execution(request: &UpscaleBatchRequest) -> Result<BatchExecu
         if !seen_item_overlays.insert(item_id) {
             return Err(format!("overlay d’item répété : {item_id}"));
         }
-        arguments.push("--item-param".into());
-        arguments.push(overlay.clone());
     }
     let mut seen_item_geometries = std::collections::BTreeSet::new();
     for overlay in &request.item_geometry_overlays {
@@ -3462,8 +3539,6 @@ fn build_new_batch_execution(request: &UpscaleBatchRequest) -> Result<BatchExecu
         if !seen_item_geometries.insert(item_id) {
             return Err(format!("overlay d’échelle répété : {item_id}"));
         }
-        arguments.push("--item-geometry".into());
-        arguments.push(overlay.clone());
     }
     let mut seen_item_formats = std::collections::BTreeSet::new();
     for overlay in &request.item_format_overlays {
@@ -3475,8 +3550,6 @@ fn build_new_batch_execution(request: &UpscaleBatchRequest) -> Result<BatchExecu
         if !seen_item_formats.insert(item_id) {
             return Err(format!("overlay de format répété : {item_id}"));
         }
-        arguments.push("--item-format".into());
-        arguments.push(overlay.clone());
     }
     let mut seen_item_models = std::collections::BTreeSet::new();
     for overlay in &request.item_model_overlays {
@@ -3488,8 +3561,59 @@ fn build_new_batch_execution(request: &UpscaleBatchRequest) -> Result<BatchExecu
         if !seen_item_models.insert(item_id) {
             return Err(format!("overlay de moteur répété : {item_id}"));
         }
-        arguments.push("--item-model".into());
-        arguments.push(overlay.clone());
+    }
+    if !request.item_order.is_empty() {
+        let expected: std::collections::BTreeSet<String> = (1..=inputs.len())
+            .map(|index| format!("item-{index:06}"))
+            .collect();
+        let mut seen = std::collections::BTreeSet::new();
+        for item_id in &request.item_order {
+            if !expected.contains(item_id) || !seen.insert(item_id.clone()) {
+                return Err("ordre d’exécution invalide".into());
+            }
+        }
+        if seen != expected {
+            return Err("ordre d’exécution incomplet".into());
+        }
+    }
+    let overlay_argument_count = 2
+        * (request.item_parameter_overlays.len()
+            + request.item_geometry_overlays.len()
+            + request.item_format_overlays.len()
+            + request.item_model_overlays.len())
+        + usize::from(!request.item_order.is_empty()) * 2;
+    let use_item_contract =
+        desktop_batch_needs_item_contract(arguments.len(), overlay_argument_count);
+    if use_item_contract {
+        let contract_path = write_desktop_item_contract(&evidence_root, request)?;
+        arguments.push("--item-contract".into());
+        arguments.push(
+            contract_path
+                .to_str()
+                .ok_or_else(|| "chemin de contrat d’item non UTF-8".to_string())?
+                .into(),
+        );
+    } else {
+        for overlay in &request.item_parameter_overlays {
+            arguments.push("--item-param".into());
+            arguments.push(overlay.clone());
+        }
+        for overlay in &request.item_geometry_overlays {
+            arguments.push("--item-geometry".into());
+            arguments.push(overlay.clone());
+        }
+        for overlay in &request.item_format_overlays {
+            arguments.push("--item-format".into());
+            arguments.push(overlay.clone());
+        }
+        for overlay in &request.item_model_overlays {
+            arguments.push("--item-model".into());
+            arguments.push(overlay.clone());
+        }
+        if !request.item_order.is_empty() {
+            arguments.push("--item-order".into());
+            arguments.push(request.item_order.join(","));
+        }
     }
     arguments.extend([
         format!("--name-suffix=-upscaled-{scale}x"),
@@ -3521,6 +3645,7 @@ fn build_resume_batch_execution(request: &UpscaleBatchRequest) -> Result<BatchEx
         || !request.item_geometry_overlays.is_empty()
         || !request.item_format_overlays.is_empty()
         || !request.item_model_overlays.is_empty()
+        || !request.item_order.is_empty()
     {
         return Err("la reprise utilise exclusivement les réglages figés de la file".into());
     }
@@ -3773,6 +3898,54 @@ pub async fn inventory_batch_folder(
     tauri::async_runtime::spawn_blocking(move || inventory_batch_folder_blocking(&path, recursive))
         .await
         .map_err(|error| format!("inventaire local interrompu : {error}"))?
+}
+
+fn assign_batch_item_ids_blocking(paths: Vec<String>) -> Result<Vec<BatchItemIdentity>, String> {
+    if paths.is_empty() {
+        return Ok(Vec::new());
+    }
+    if paths.len() > MAX_BATCH_IMAGES {
+        return Err(format!(
+            "identités d’item limitées à {MAX_BATCH_IMAGES} chemins"
+        ));
+    }
+    let (interpreter, _) = resolve_runtime()?;
+    let mut arguments = vec!["batch".to_string(), "item-ids".into()];
+    arguments.extend(paths);
+    arguments.push("--json".into());
+    let refs: Vec<&str> = arguments.iter().map(String::as_str).collect();
+    let output = run_python(&interpreter, &refs)?;
+    let envelope: MachineEnvelope<BatchItemIdsMachineResult> = parse_machine_envelope(&output)?;
+    if envelope.status == "failed" || !output.status.success() {
+        if let Some(error) = envelope.error {
+            return Err(format!("{} : {}", error.code, error.message));
+        }
+        return Err("l’attribution des identifiants d’item n’a pas répondu".into());
+    }
+    if envelope.status != "succeeded" {
+        return Err("l’attribution des identifiants d’item a renvoyé un statut inattendu".into());
+    }
+    let result = envelope
+        .result
+        .ok_or_else(|| "identités d’item absentes de la réponse locale".to_string())?;
+    if result.items.len() > MAX_BATCH_IMAGES {
+        return Err("identités d’item trop nombreuses".into());
+    }
+    Ok(result
+        .items
+        .into_iter()
+        .map(|item| BatchItemIdentity {
+            path: item.path,
+            item_id: item.item_id,
+        })
+        .collect())
+}
+
+#[tauri::command]
+pub async fn assign_batch_item_ids(paths: Vec<String>) -> Result<Vec<BatchItemIdentity>, String> {
+    tauri::async_runtime::spawn_blocking(move || assign_batch_item_ids_blocking(paths))
+        .await
+        .map_err(|error| format!("attribution des identifiants interrompue : {error}"))?
 }
 
 fn build_runtime_probe_with_action(controller: &DesktopController, repair: bool) -> RuntimeProbe {
@@ -5586,10 +5759,150 @@ fn forget_latest_upscale_run_at(root: &Path) -> Result<bool, String> {
     Ok(true)
 }
 
+fn effective_item_delivery_format<'a>(item: &'a BatchItemRecord, batch_format: &'a str) -> &'a str {
+    item.execution
+        .as_ref()
+        .and_then(|execution| execution.delivery_spec.as_ref())
+        .map(|spec| spec.format.as_str())
+        .unwrap_or(batch_format)
+}
+
+fn effective_item_delivery_bit_depth(
+    item: &BatchItemRecord,
+    batch_bit_depth: Option<u8>,
+) -> Option<u8> {
+    item.execution
+        .as_ref()
+        .and_then(|execution| execution.delivery_spec.as_ref())
+        .and_then(|spec| spec.bit_depth)
+        .or(batch_bit_depth)
+}
+
+fn item_delivery_source(item: &BatchItemRecord) -> &'static str {
+    match item
+        .execution
+        .as_ref()
+        .and_then(|execution| execution.source.as_deref())
+    {
+        Some("override") => "override",
+        Some(_) => "inherit",
+        None => "inherited-batch",
+    }
+}
+
+fn delivery_extension_matches(extension: &str, format: &str) -> bool {
+    matches!(
+        (format, extension),
+        ("png", "png") | ("jpeg", "jpg" | "jpeg") | ("webp", "webp") | ("tiff", "tif" | "tiff")
+    )
+}
+
+fn verify_succeeded_item_delivery(
+    item: &BatchItemRecord,
+    delivery: &BatchDelivery,
+    canonical_output: &Path,
+    expected_format: &str,
+    expected_bit_depth: Option<u8>,
+) -> Result<(), String> {
+    let extension = image_extension(canonical_output)?;
+    if delivery.format != expected_format
+        || !delivery_extension_matches(&extension, expected_format)
+    {
+        return Err("la sortie et sa preuve de livraison ne concordent pas".into());
+    }
+    if delivery.width != item.input.target_width || delivery.height != item.input.target_height {
+        return Err("les dimensions livrées ne correspondent pas au contrat d’item".into());
+    }
+    if let (Some(expected), Some(actual)) = (expected_bit_depth, delivery.bit_depth)
+        && actual != expected
+    {
+        return Err("la profondeur livrée ne correspond pas au contrat d’item".into());
+    }
+    let actual_hash = sha256_file(canonical_output, "la sortie")?;
+    if actual_hash != delivery.sha256 {
+        return Err("la sortie et sa preuve de livraison ne concordent pas".into());
+    }
+    if let Some(recorded) = item.delivered_output_sha256.as_deref()
+        && recorded != actual_hash
+    {
+        return Err("la sortie et sa preuve de livraison ne concordent pas".into());
+    }
+    Ok(())
+}
+
+struct SucceededItemDelivery {
+    output_path: Option<String>,
+    output_size_bytes: Option<u64>,
+    output_width: Option<u32>,
+    output_height: Option<u32>,
+    verification: Option<String>,
+}
+
+fn is_missing_delivery_error(error: &str) -> bool {
+    let folded = error.to_ascii_lowercase();
+    folded.contains("inaccessible") && !folded.contains("ne concordent")
+}
+
+fn read_succeeded_item_delivery(
+    item: &BatchItemRecord,
+    output_root: &Path,
+    expected_format: &str,
+    expected_bit_depth: Option<u8>,
+) -> Result<SucceededItemDelivery, String> {
+    let delivered = item
+        .delivered_output
+        .as_deref()
+        .ok_or_else(|| "sortie réussie absente de la preuve".to_string())?;
+    let canonical_output = Path::new(delivered)
+        .canonicalize()
+        .map_err(|error| format!("sortie de file inaccessible : {error}"))?;
+    require_path_below(&canonical_output, output_root, "la sortie")?;
+    let delivery = item
+        .delivery
+        .as_ref()
+        .ok_or_else(|| "preuve de livraison absente".to_string())?;
+    let delivery_path = Path::new(&delivery.path)
+        .canonicalize()
+        .map_err(|error| format!("preuve de livraison inaccessible : {error}"))?;
+    if canonical_output != delivery_path {
+        return Err("la sortie et sa preuve de livraison ne concordent pas".into());
+    }
+    verify_succeeded_item_delivery(
+        item,
+        delivery,
+        &canonical_output,
+        expected_format,
+        expected_bit_depth,
+    )?;
+    let size = fs::metadata(&canonical_output)
+        .map_err(|error| format!("taille de sortie inaccessible : {error}"))?
+        .len();
+    Ok(SucceededItemDelivery {
+        output_path: Some(canonical_output.display().to_string()),
+        output_size_bytes: Some(size),
+        output_width: Some(delivery.width),
+        output_height: Some(delivery.height),
+        verification: Some(delivery.verification_status.clone()),
+    })
+}
+
 fn build_batch_response(
     batch_directory: &Path,
     status_override: Option<&str>,
     duration_ms: u128,
+) -> Result<UpscaleBatchResponse, String> {
+    build_batch_response_with_delivery_policy(batch_directory, status_override, duration_ms, true)
+}
+
+fn build_inspect_batch_response(batch_directory: &Path) -> Result<UpscaleBatchResponse, String> {
+    build_batch_response_with_delivery_policy(batch_directory, None, 0, false)
+}
+
+fn build_batch_response_with_delivery_policy(
+    batch_directory: &Path,
+    status_override: Option<&str>,
+    duration_ms: u128,
+    strict_deliveries: bool,
 ) -> Result<UpscaleBatchResponse, String> {
     let (canonical_directory, batch, job) =
         canonical_batch_directory(&batch_directory.display().to_string())?;
@@ -5642,6 +5955,8 @@ fn build_batch_response(
     let mut failed = 0;
     let mut skipped = 0;
     let mut items = Vec::with_capacity(batch.items.len());
+    let batch_format = batch.delivery_spec.format.clone();
+    let batch_bit_depth = batch.delivery_spec.bit_depth;
     for item in batch.items {
         match item.status.as_str() {
             "succeeded" => succeeded += 1,
@@ -5654,41 +5969,46 @@ fn build_batch_response(
             .and_then(|value| value.to_str())
             .ok_or_else(|| "nom d’image de file non UTF-8".to_string())?
             .to_string();
-        let (output_path, output_size_bytes, output_width, output_height, verification) = if item
-            .status
-            == "succeeded"
-        {
-            let delivered = item
-                .delivered_output
-                .as_deref()
-                .ok_or_else(|| "sortie réussie absente de la preuve".to_string())?;
-            let canonical_output = Path::new(delivered)
-                .canonicalize()
-                .map_err(|error| format!("sortie de file inaccessible : {error}"))?;
-            require_path_below(&canonical_output, &output_root, "la sortie")?;
-            image_extension(&canonical_output)?;
-            let delivery = item
-                .delivery
-                .as_ref()
-                .ok_or_else(|| "preuve de livraison absente".to_string())?;
-            let delivery_path = Path::new(&delivery.path)
-                .canonicalize()
-                .map_err(|error| format!("preuve de livraison inaccessible : {error}"))?;
-            if canonical_output != delivery_path || delivery.format != batch.delivery_spec.format {
-                return Err("la sortie et sa preuve de livraison ne concordent pas".into());
-            }
-            let size = fs::metadata(&canonical_output)
-                .map_err(|error| format!("taille de sortie inaccessible : {error}"))?
-                .len();
-            (
-                Some(canonical_output.display().to_string()),
-                Some(size),
-                Some(delivery.width),
-                Some(delivery.height),
-                Some(delivery.verification_status.clone()),
-            )
+        let expected_format = effective_item_delivery_format(&item, &batch_format).to_string();
+        let expected_bit_depth = effective_item_delivery_bit_depth(&item, batch_bit_depth);
+        let delivery_source = item_delivery_source(&item).to_string();
+        let (
+            output_path,
+            output_size_bytes,
+            output_width,
+            output_height,
+            verification,
+            recovered_error,
+        ) = if item.status == "succeeded" {
+            match read_succeeded_item_delivery(
+                    &item,
+                    &output_root,
+                    &expected_format,
+                    expected_bit_depth,
+                ) {
+                    Ok(delivery) => (
+                        delivery.output_path,
+                        delivery.output_size_bytes,
+                        delivery.output_width,
+                        delivery.output_height,
+                        delivery.verification,
+                        None,
+                    ),
+                    Err(error) if !strict_deliveries && is_missing_delivery_error(&error) => (
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        Some(
+                            "Livraison introuvable à l’emplacement enregistré. Relocaliser le dossier de preuves, ou oublier uniquement le raccourci."
+                                .to_string(),
+                        ),
+                    ),
+                    Err(error) => return Err(error),
+                }
         } else {
-            (None, None, None, None, None)
+            (None, None, None, None, None, None)
         };
         items.push(UpscaleBatchItem {
             item_id: item.input.item_id,
@@ -5703,9 +6023,12 @@ fn build_batch_response(
             output_size_bytes,
             output_width,
             output_height,
+            output_format: expected_format,
+            output_bit_depth: expected_bit_depth,
+            delivery_source,
             conflict_action: item.input.conflict_action,
             delivery_verification_status: verification,
-            error: item.error,
+            error: item.error.or(recovered_error),
             attempt_count: item.attempts.len(),
         });
     }
@@ -5878,8 +6201,8 @@ pub fn inspect_upscale_batch(
     app: tauri::AppHandle,
 ) -> Result<UpscaleBatchResponse, String> {
     let (batch_directory, _, _) = canonical_batch_directory(&path)?;
-    let response = build_batch_response(&batch_directory, None, 0)?;
-    allow_batch_preview_assets(&app, &response)?;
+    let response = build_inspect_batch_response(&batch_directory)?;
+    allow_batch_preview_assets_with_policy(&app, &response, false)?;
     Ok(response)
 }
 
@@ -5940,15 +6263,34 @@ fn allow_batch_preview_assets(
     app: &tauri::AppHandle,
     response: &UpscaleBatchResponse,
 ) -> Result<(), String> {
+    allow_batch_preview_assets_with_policy(app, response, true)
+}
+
+fn allow_batch_preview_assets_with_policy(
+    app: &tauri::AppHandle,
+    response: &UpscaleBatchResponse,
+    strict: bool,
+) -> Result<(), String> {
     for item in &response.items {
         for path in batch_preview_paths(&item.source_path, item.output_path.as_deref()) {
-            let canonical = Path::new(path)
-                .canonicalize()
-                .map_err(|error| format!("aperçu de file inaccessible : {error}"))?;
-            image_extension(&canonical)?;
-            app.asset_protocol_scope()
-                .allow_file(&canonical)
-                .map_err(|error| format!("aperçu de file non autorisé : {error}"))?;
+            let canonical = match Path::new(path).canonicalize() {
+                Ok(path) => path,
+                Err(error) if strict => {
+                    return Err(format!("aperçu de file inaccessible : {error}"));
+                }
+                Err(_) => continue,
+            };
+            if let Err(error) = image_extension(&canonical) {
+                if strict {
+                    return Err(error);
+                }
+                continue;
+            }
+            if let Err(error) = app.asset_protocol_scope().allow_file(&canonical) {
+                if strict {
+                    return Err(format!("aperçu de file non autorisé : {error}"));
+                }
+            }
         }
     }
     Ok(())
@@ -6876,14 +7218,757 @@ mod tests {
 
     #[test]
     fn item_model_overlay_accepts_the_other_app_engine_only() {
-        assert!(validate_item_model_overlay(
-            "item-000001:model=mflux-seedvr2-3b",
-            1,
-            "lanczos"
-        )
-        .is_ok());
+        assert!(
+            validate_item_model_overlay("item-000001:model=mflux-seedvr2-3b", 1, "lanczos").is_ok()
+        );
         assert!(validate_item_model_overlay("item-000001:model=lanczos", 1, "lanczos").is_err());
-        assert!(validate_item_model_overlay("item-000001:model=realplksr-nomos", 1, "lanczos").is_err());
+        assert!(
+            validate_item_model_overlay("item-000001:model=realplksr-nomos", 1, "lanczos").is_err()
+        );
+    }
+
+    #[test]
+    fn two_hundred_item_overlays_use_item_contract_before_argv_overflow() {
+        let two_hundred_inputs = 200;
+        let flags_before_overlays = 2 + two_hundred_inputs + 16;
+        let three_overlay_kinds = 2 * 3 * two_hundred_inputs;
+        assert!(
+            flags_before_overlays + DESKTOP_BATCH_TRAILING_FLAG_COUNT
+                <= MAX_DESKTOP_BATCH_ARGUMENTS
+        );
+        assert!(!desktop_batch_needs_item_contract(218, 6));
+        assert!(desktop_batch_needs_item_contract(
+            flags_before_overlays,
+            three_overlay_kinds
+        ));
+        assert!(
+            flags_before_overlays + three_overlay_kinds + DESKTOP_BATCH_TRAILING_FLAG_COUNT
+                > MAX_DESKTOP_BATCH_ARGUMENTS
+        );
+    }
+
+    #[test]
+    fn writes_a_bounded_desktop_item_contract() {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = env::temp_dir().join(format!("raster-upscale-item-contract-{nonce}"));
+        fs::create_dir_all(&root).unwrap();
+        let request = UpscaleBatchRequest {
+            input_paths: Vec::new(),
+            output_root: None,
+            scale: None,
+            output_format: None,
+            engine_id: None,
+            domain: None,
+            treatment_profile: None,
+            resume_batch: None,
+            rerun_item_ids: Vec::new(),
+            item_parameter_overlays: vec!["item-000001:sharpening=0.65".into()],
+            item_geometry_overlays: vec!["item-000002:scale=4".into()],
+            item_format_overlays: vec!["item-000003:format=jpeg".into()],
+            item_model_overlays: Vec::new(),
+            item_order: vec!["item-000002".into(), "item-000001".into()],
+        };
+
+        let path = write_desktop_item_contract(&root, &request).unwrap();
+        let payload: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        assert_eq!(payload["schema_version"], 1);
+        assert_eq!(payload["item_param"][0], "item-000001:sharpening=0.65");
+        assert_eq!(payload["item_geometry"][0], "item-000002:scale=4");
+        assert_eq!(payload["item_format"][0], "item-000003:format=jpeg");
+        assert_eq!(payload["item_order"][0], "item-000002");
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    const TINY_PNG: &[u8] = &[
+        137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 2,
+        0, 0, 0, 144, 119, 83, 222, 0, 0, 0, 12, 73, 68, 65, 84, 120, 156, 99, 248, 207, 192, 0, 0,
+        3, 1, 1, 0, 201, 254, 146, 239, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130,
+    ];
+
+    fn fixture_dirs(root: &Path) -> (PathBuf, PathBuf, PathBuf) {
+        let evidence = root.join(".raster-upscale-evidence");
+        let batch_dir = evidence.join("batch-1");
+        let outputs = root.join("outputs");
+        fs::create_dir_all(&batch_dir).unwrap();
+        fs::create_dir_all(&outputs).unwrap();
+        (
+            evidence.canonicalize().unwrap(),
+            batch_dir.canonicalize().unwrap(),
+            outputs.canonicalize().unwrap(),
+        )
+    }
+
+    fn write_named_bytes(directory: &Path, name: &str, bytes: &[u8]) -> PathBuf {
+        let path = directory.join(name);
+        fs::write(&path, bytes).unwrap();
+        path.canonicalize().unwrap()
+    }
+
+    fn succeeded_item(
+        item_id: &str,
+        source_name: &str,
+        delivered: &Path,
+        format: &str,
+        source_width: u32,
+        source_height: u32,
+        target_width: u32,
+        target_height: u32,
+        bit_depth: Option<u8>,
+        execution: Option<serde_json::Value>,
+    ) -> serde_json::Value {
+        let hash = sha256_file(delivered, "fixture").unwrap();
+        let path = delivered.display().to_string();
+        let mut item = serde_json::json!({
+            "input": {
+                "item_id": item_id,
+                "source_path": format!("/tmp/{source_name}"),
+                "source_sha256": "0".repeat(64),
+                "source_width": source_width,
+                "source_height": source_height,
+                "target_width": target_width,
+                "target_height": target_height,
+                "conflict_action": "rename"
+            },
+            "status": "succeeded",
+            "delivered_output": path,
+            "delivered_output_sha256": hash,
+            "delivery": {
+                "path": path,
+                "sha256": hash,
+                "format": format,
+                "width": target_width,
+                "height": target_height,
+                "verification_status": "verified"
+            },
+            "attempts": []
+        });
+        if let Some(depth) = bit_depth {
+            item["delivery"]["bit_depth"] = depth.into();
+        }
+        if let Some(execution) = execution {
+            item["execution"] = execution;
+        }
+        item
+    }
+
+    fn write_batch_fixture(
+        batch_dir: &Path,
+        evidence: &Path,
+        outputs: &Path,
+        format: &str,
+        bit_depth: Option<u8>,
+        items: Vec<serde_json::Value>,
+    ) {
+        let mut spec = serde_json::json!({ "format": format });
+        if let Some(depth) = bit_depth {
+            spec["bit_depth"] = depth.into();
+        }
+        let batch = serde_json::json!({
+            "batch_id": "batch-1",
+            "model_id": "lanczos",
+            "device": "cpu",
+            "dtype": "uint8",
+            "seed": null,
+            "scale": 2.0,
+            "output_root": evidence.display().to_string(),
+            "output_directory": outputs.display().to_string(),
+            "preserve_tree": false,
+            "name_suffix": "-upscaled-2x",
+            "conflict_policy": "rename",
+            "delivery_spec": spec,
+            "model_session": { "reproducibility_status": "pending" },
+            "items": items
+        });
+        fs::write(
+            batch_dir.join("batch.json"),
+            serde_json::to_vec(&batch).unwrap(),
+        )
+        .unwrap();
+        fs::write(batch_dir.join("job.json"), br#"{"state":"succeeded"}"#).unwrap();
+    }
+
+    fn lanczos_batch_request(
+        input_paths: Vec<String>,
+        output_root: &Path,
+        item_parameter_overlays: Vec<String>,
+        item_geometry_overlays: Vec<String>,
+        item_format_overlays: Vec<String>,
+        item_order: Vec<String>,
+    ) -> UpscaleBatchRequest {
+        UpscaleBatchRequest {
+            input_paths,
+            output_root: Some(output_root.display().to_string()),
+            scale: Some(2),
+            output_format: Some("png".into()),
+            engine_id: Some(LANCZOS_ENGINE_ID.into()),
+            domain: Some("document-text".into()),
+            treatment_profile: Some("lanczos-faithful".into()),
+            resume_batch: None,
+            rerun_item_ids: Vec::new(),
+            item_parameter_overlays,
+            item_geometry_overlays,
+            item_format_overlays,
+            item_model_overlays: Vec::new(),
+            item_order,
+        }
+    }
+
+    #[test]
+    fn reads_mixed_png_and_jpeg_deliveries_from_a_fixture_batch() {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = env::temp_dir().join(format!("raster-upscale-g05-mixed-{nonce}"));
+        let (evidence, batch_dir, outputs) = fixture_dirs(&root);
+        let png = write_named_bytes(&outputs, "premiere-upscaled-2x.png", TINY_PNG);
+        let jpeg = write_named_bytes(&outputs, "seconde-upscaled-2x.jpg", TINY_PNG);
+        write_batch_fixture(
+            &batch_dir,
+            &evidence,
+            &outputs,
+            "png",
+            Some(8),
+            vec![
+                succeeded_item(
+                    "item-000001",
+                    "premiere.png",
+                    &png,
+                    "png",
+                    1,
+                    1,
+                    2,
+                    2,
+                    Some(8),
+                    Some(serde_json::json!({
+                        "source": "inherit",
+                        "delivery_spec": { "format": "png", "bit_depth": 8 }
+                    })),
+                ),
+                succeeded_item(
+                    "item-000002",
+                    "seconde.png",
+                    &jpeg,
+                    "jpeg",
+                    1,
+                    1,
+                    2,
+                    2,
+                    None,
+                    Some(serde_json::json!({
+                        "source": "override",
+                        "delivery_spec": { "format": "jpeg", "quality": 92 }
+                    })),
+                ),
+            ],
+        );
+
+        let response = build_batch_response(&batch_dir, None, 0).unwrap();
+        assert_eq!(response.status, "succeeded");
+        assert_eq!(response.output_format, "png");
+        assert_eq!(response.items[0].output_format, "png");
+        assert_eq!(response.items[0].delivery_source, "inherit");
+        assert_eq!(response.items[0].output_bit_depth, Some(8));
+        assert_eq!(response.items[1].output_format, "jpeg");
+        assert_eq!(response.items[1].delivery_source, "override");
+        assert!(
+            response.items[1]
+                .output_path
+                .as_deref()
+                .is_some_and(|path| path.ends_with(".jpg"))
+        );
+
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn inspect_keeps_mixed_formats_when_a_jpeg_delivery_file_is_missing() {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let missing_root = env::temp_dir().join(format!("raster-upscale-g14-missing-{nonce}"));
+        let (evidence, batch_dir, outputs) = fixture_dirs(&missing_root);
+        let png = write_named_bytes(&outputs, "premiere-upscaled-2x.png", TINY_PNG);
+        let jpeg = write_named_bytes(&outputs, "seconde-upscaled-2x.jpg", TINY_PNG);
+        write_batch_fixture(
+            &batch_dir,
+            &evidence,
+            &outputs,
+            "png",
+            Some(8),
+            vec![
+                succeeded_item(
+                    "item-000001",
+                    "premiere.png",
+                    &png,
+                    "png",
+                    1,
+                    1,
+                    2,
+                    2,
+                    Some(8),
+                    Some(serde_json::json!({
+                        "source": "inherit",
+                        "delivery_spec": { "format": "png", "bit_depth": 8 }
+                    })),
+                ),
+                succeeded_item(
+                    "item-000002",
+                    "seconde.png",
+                    &jpeg,
+                    "jpeg",
+                    1,
+                    1,
+                    2,
+                    2,
+                    None,
+                    Some(serde_json::json!({
+                        "source": "override",
+                        "delivery_spec": { "format": "jpeg", "quality": 92 }
+                    })),
+                ),
+            ],
+        );
+        fs::remove_file(&jpeg).unwrap();
+
+        let strict = build_batch_response(&batch_dir, None, 0).unwrap_err();
+        assert!(strict.contains("inaccessible"));
+        let inspected = build_inspect_batch_response(&batch_dir).unwrap();
+        assert_eq!(inspected.items[0].output_format, "png");
+        assert_eq!(inspected.items[1].output_format, "jpeg");
+        assert_eq!(inspected.items[1].delivery_source, "override");
+        assert!(inspected.items[1].output_path.is_none());
+        assert!(
+            inspected.items[1]
+                .error
+                .as_deref()
+                .is_some_and(|error| error.contains("Relocaliser"))
+        );
+
+        fs::remove_dir_all(missing_root).unwrap();
+    }
+
+    #[test]
+    fn inherits_v6_batch_format_when_item_execution_is_absent() {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = env::temp_dir().join(format!("raster-upscale-g05-v6-{nonce}"));
+        let (evidence, batch_dir, outputs) = fixture_dirs(&root);
+        let png = write_named_bytes(&outputs, "affiche-upscaled-2x.png", TINY_PNG);
+        write_batch_fixture(
+            &batch_dir,
+            &evidence,
+            &outputs,
+            "png",
+            Some(8),
+            vec![succeeded_item(
+                "item-000001",
+                "affiche.png",
+                &png,
+                "png",
+                160,
+                120,
+                320,
+                240,
+                Some(8),
+                None,
+            )],
+        );
+
+        let response = build_batch_response(&batch_dir, None, 0).unwrap();
+        assert_eq!(response.items[0].output_format, "png");
+        assert_eq!(response.items[0].delivery_source, "inherited-batch");
+        assert_eq!(response.items[0].output_bit_depth, Some(8));
+
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn reads_webp_and_tiff_deliveries_by_extension() {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = env::temp_dir().join(format!("raster-upscale-g05-ext-{nonce}"));
+        let (evidence, batch_dir, outputs) = fixture_dirs(&root);
+        let webp = write_named_bytes(&outputs, "affiche-upscaled-2x.webp", TINY_PNG);
+        let tiff = write_named_bytes(&outputs, "scan-upscaled-2x.tif", TINY_PNG);
+        write_batch_fixture(
+            &batch_dir,
+            &evidence,
+            &outputs,
+            "png",
+            None,
+            vec![
+                succeeded_item(
+                    "item-000001",
+                    "affiche.png",
+                    &webp,
+                    "webp",
+                    1,
+                    1,
+                    2,
+                    2,
+                    None,
+                    Some(serde_json::json!({
+                        "source": "override",
+                        "delivery_spec": { "format": "webp" }
+                    })),
+                ),
+                succeeded_item(
+                    "item-000002",
+                    "scan.png",
+                    &tiff,
+                    "tiff",
+                    1,
+                    1,
+                    2,
+                    2,
+                    None,
+                    Some(serde_json::json!({
+                        "source": "override",
+                        "delivery_spec": { "format": "tiff" }
+                    })),
+                ),
+            ],
+        );
+
+        let response = build_batch_response(&batch_dir, None, 0).unwrap();
+        assert_eq!(response.items[0].output_format, "webp");
+        assert_eq!(response.items[1].output_format, "tiff");
+
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn rejects_deliveries_that_break_the_item_contract() {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = env::temp_dir().join(format!("raster-upscale-g05-reject-{nonce}"));
+        let (evidence, batch_dir, outputs) = fixture_dirs(&root);
+        let png = write_named_bytes(&outputs, "affiche-upscaled-2x.png", TINY_PNG);
+
+        write_batch_fixture(
+            &batch_dir,
+            &evidence,
+            &outputs,
+            "png",
+            None,
+            vec![succeeded_item(
+                "item-000001",
+                "affiche.png",
+                &png,
+                "jpeg",
+                1,
+                1,
+                2,
+                2,
+                None,
+                Some(serde_json::json!({
+                    "source": "override",
+                    "delivery_spec": { "format": "jpeg" }
+                })),
+            )],
+        );
+        assert!(
+            build_batch_response(&batch_dir, None, 0)
+                .unwrap_err()
+                .contains("preuve de livraison")
+        );
+        assert!(
+            build_inspect_batch_response(&batch_dir)
+                .unwrap_err()
+                .contains("preuve de livraison")
+        );
+
+        let mut wrong_size = succeeded_item(
+            "item-000001",
+            "affiche.png",
+            &png,
+            "png",
+            1,
+            1,
+            2,
+            2,
+            None,
+            None,
+        );
+        wrong_size["delivery"]["width"] = 4.into();
+        wrong_size["delivery"]["height"] = 4.into();
+        write_batch_fixture(
+            &batch_dir,
+            &evidence,
+            &outputs,
+            "png",
+            None,
+            vec![wrong_size],
+        );
+        assert!(
+            build_batch_response(&batch_dir, None, 0)
+                .unwrap_err()
+                .contains("dimensions livrées")
+        );
+
+        let mut mutated = succeeded_item(
+            "item-000001",
+            "affiche.png",
+            &png,
+            "png",
+            1,
+            1,
+            2,
+            2,
+            None,
+            None,
+        );
+        mutated["delivery"]["sha256"] = serde_json::json!("0".repeat(64));
+        write_batch_fixture(&batch_dir, &evidence, &outputs, "png", None, vec![mutated]);
+        assert!(
+            build_batch_response(&batch_dir, None, 0)
+                .unwrap_err()
+                .contains("preuve de livraison")
+        );
+        assert!(
+            build_inspect_batch_response(&batch_dir)
+                .unwrap_err()
+                .contains("preuve de livraison")
+        );
+
+        let outside = write_named_bytes(&root, "stolen.png", TINY_PNG);
+        let wrong_path = succeeded_item(
+            "item-000001",
+            "affiche.png",
+            &outside,
+            "png",
+            1,
+            1,
+            2,
+            2,
+            None,
+            None,
+        );
+        write_batch_fixture(
+            &batch_dir,
+            &evidence,
+            &outputs,
+            "png",
+            None,
+            vec![wrong_path],
+        );
+        assert!(
+            build_batch_response(&batch_dir, None, 0)
+                .unwrap_err()
+                .contains("sortie")
+        );
+
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn two_hundred_mixed_overlays_use_the_production_item_contract() {
+        if !repo_root().join(".venv/bin/python").is_file() {
+            return;
+        }
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = env::temp_dir().join(format!("raster-upscale-g07-200-{nonce}"));
+        let inputs_dir = root.join("inputs");
+        fs::create_dir_all(&inputs_dir).unwrap();
+        let mut input_paths = Vec::with_capacity(200);
+        let mut item_parameter_overlays = Vec::with_capacity(200);
+        let mut item_geometry_overlays = Vec::with_capacity(200);
+        let mut item_format_overlays = Vec::with_capacity(200);
+        for index in 1..=200 {
+            let path = inputs_dir.join(format!("img-{index:03}.png"));
+            fs::write(&path, TINY_PNG).unwrap();
+            input_paths.push(path.display().to_string());
+            let item_id = format!("item-{index:06}");
+            item_parameter_overlays.push(format!("{item_id}:sharpening=0.65"));
+            item_geometry_overlays.push(format!("{item_id}:scale=4"));
+            item_format_overlays.push(format!("{item_id}:format=jpeg"));
+        }
+        let execution = build_new_batch_execution(&lanczos_batch_request(
+            input_paths,
+            &root,
+            item_parameter_overlays,
+            item_geometry_overlays,
+            item_format_overlays,
+            Vec::new(),
+        ))
+        .unwrap();
+        assert!(execution.arguments.len() <= MAX_DESKTOP_BATCH_ARGUMENTS);
+        assert!(
+            execution
+                .arguments
+                .iter()
+                .any(|flag| flag == "--item-contract")
+        );
+        assert!(
+            !execution
+                .arguments
+                .iter()
+                .any(|flag| flag == "--item-param")
+        );
+        assert!(
+            !execution
+                .arguments
+                .iter()
+                .any(|flag| flag == "--item-format")
+        );
+        let contract_index = execution
+            .arguments
+            .iter()
+            .position(|flag| flag == "--item-contract")
+            .unwrap();
+        let contract_path = Path::new(&execution.arguments[contract_index + 1]);
+        assert!(contract_path.is_file());
+        let encoded = fs::read(contract_path).unwrap();
+        assert!(encoded.len() <= 256 * 1024);
+        let payload: serde_json::Value = serde_json::from_slice(&encoded).unwrap();
+        assert_eq!(payload["item_format"].as_array().unwrap().len(), 200);
+        assert_eq!(payload["item_geometry"].as_array().unwrap().len(), 200);
+        assert_eq!(payload["item_param"][0], "item-000001:sharpening=0.65");
+        assert_eq!(payload["item_format"][199], "item-000200:format=jpeg");
+
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_small_batch_keeps_overlays_on_argv() {
+        if !repo_root().join(".venv/bin/python").is_file() {
+            return;
+        }
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = env::temp_dir().join(format!("raster-upscale-g07-one-{nonce}"));
+        fs::create_dir_all(&root).unwrap();
+        let input = write_named_bytes(&root, "affiche.png", TINY_PNG);
+        let execution = build_new_batch_execution(&lanczos_batch_request(
+            vec![input.display().to_string()],
+            &root,
+            vec!["item-000001:sharpening=0.65".into()],
+            vec!["item-000001:scale=4".into()],
+            vec!["item-000001:format=jpeg".into()],
+            Vec::new(),
+        ))
+        .unwrap();
+        assert!(
+            !execution
+                .arguments
+                .iter()
+                .any(|flag| flag == "--item-contract")
+        );
+        assert!(
+            execution
+                .arguments
+                .iter()
+                .any(|flag| flag == "--item-param")
+        );
+        assert!(
+            execution
+                .arguments
+                .iter()
+                .any(|flag| flag == "--item-format")
+        );
+
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn two_hundred_and_one_inputs_are_refused_before_launch() {
+        let paths = (0..201)
+            .map(|index| format!("/tmp/img-{index}.png"))
+            .collect();
+        let error = build_new_batch_execution(&lanczos_batch_request(
+            paths,
+            Path::new("/tmp"),
+            Vec::new(),
+            Vec::new(),
+            Vec::new(),
+            Vec::new(),
+        ))
+        .map(|_| ())
+        .unwrap_err();
+        assert!(error.contains("1 et 200"));
+    }
+
+    #[test]
+    fn an_overlay_beyond_the_file_is_refused_before_launch() {
+        if !repo_root().join(".venv/bin/python").is_file() {
+            return;
+        }
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = env::temp_dir().join(format!("raster-upscale-g07-bound-{nonce}"));
+        fs::create_dir_all(&root).unwrap();
+        let input = write_named_bytes(&root, "affiche.png", TINY_PNG);
+        let error = build_new_batch_execution(&lanczos_batch_request(
+            vec![input.display().to_string()],
+            &root,
+            Vec::new(),
+            Vec::new(),
+            vec!["item-000002:format=jpeg".into()],
+            Vec::new(),
+        ))
+        .map(|_| ())
+        .unwrap_err();
+        assert!(error.contains("hors de la file"));
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn visual_item_order_is_forwarded_to_the_scheduler() {
+        if !repo_root().join(".venv/bin/python").is_file() {
+            return;
+        }
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = env::temp_dir().join(format!("raster-upscale-g08-order-{nonce}"));
+        fs::create_dir_all(&root).unwrap();
+        let first = write_named_bytes(&root, "a.png", TINY_PNG);
+        let second = write_named_bytes(&root, "b.png", TINY_PNG);
+        let execution = build_new_batch_execution(&lanczos_batch_request(
+            vec![first.display().to_string(), second.display().to_string()],
+            &root,
+            Vec::new(),
+            Vec::new(),
+            Vec::new(),
+            vec!["item-000002".into(), "item-000001".into()],
+        ))
+        .unwrap();
+        let order_index = execution
+            .arguments
+            .iter()
+            .position(|flag| flag == "--item-order")
+            .unwrap();
+        assert_eq!(
+            execution.arguments[order_index + 1],
+            "item-000002,item-000001"
+        );
+        assert_eq!(
+            execution.arguments[order_index + 1]
+                .split(',')
+                .collect::<Vec<_>>(),
+            ["item-000002", "item-000001"]
+        );
+
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
@@ -8257,6 +9342,7 @@ mod tests {
                 item_geometry_overlays: Vec::new(),
                 item_format_overlays: Vec::new(),
                 item_model_overlays: Vec::new(),
+                item_order: Vec::new(),
             },
             "test-batch-operation".into(),
             Channel::new(|_| Ok(())),
@@ -8291,6 +9377,92 @@ mod tests {
             build_upscale_inspection(&response.batch_directory)
                 .unwrap_err()
                 .contains("exactement une image")
+        );
+
+        fs::remove_dir_all(output_root).unwrap();
+    }
+
+    #[test]
+    fn executes_and_reloads_a_real_mixed_png_jpeg_lanczos_queue() {
+        if !repo_root().join(".venv/bin/python").is_file() {
+            return;
+        }
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let output_root = env::temp_dir().join(format!("raster-upscale-batch-mixed-{nonce}"));
+        let input_root = output_root.join("inputs");
+        fs::create_dir_all(&input_root).unwrap();
+        let fixture = repo_root().join(
+            "app/public/fixtures/evidence-root/benchmarks/macos-fixture/runs/\
+             macos-text-01/artifacts/output-preview.png",
+        );
+        let first = input_root.join("premiere.png");
+        let second = input_root.join("seconde.png");
+        fs::copy(&fixture, &first).unwrap();
+        fs::copy(&fixture, &second).unwrap();
+
+        let tasks = UpscaleTasks::default();
+        let task_guard = tasks.reserve("test-batch-mixed-format").unwrap();
+        let response = run_upscale_batch_blocking(
+            lanczos_batch_request(
+                vec![first.display().to_string(), second.display().to_string()],
+                &output_root,
+                Vec::new(),
+                Vec::new(),
+                vec!["item-000002:format=jpeg".into()],
+                Vec::new(),
+            ),
+            "test-batch-mixed-format".into(),
+            Channel::new(|_| Ok(())),
+            tasks,
+            DesktopController::default(),
+            task_guard,
+        )
+        .unwrap();
+
+        assert_eq!(response.status, "succeeded");
+        assert_eq!(
+            (response.succeeded, response.failed, response.skipped),
+            (2, 0, 0)
+        );
+        let png = response
+            .items
+            .iter()
+            .find(|item| item.file_name == "premiere.png")
+            .unwrap();
+        let jpeg = response
+            .items
+            .iter()
+            .find(|item| item.file_name == "seconde.png")
+            .unwrap();
+        assert_eq!(png.output_format, "png");
+        assert_eq!(png.delivery_source, "inherit");
+        assert!(
+            png.output_path
+                .as_deref()
+                .is_some_and(|path| path.ends_with(".png") && Path::new(path).is_file())
+        );
+        assert_eq!(jpeg.output_format, "jpeg");
+        assert_eq!(jpeg.delivery_source, "override");
+        assert!(
+            jpeg.output_path
+                .as_deref()
+                .is_some_and(|path| path.ends_with(".jpg") && Path::new(path).is_file())
+        );
+
+        let inspected =
+            build_batch_response(Path::new(&response.batch_directory), None, 0).unwrap();
+        assert_eq!(inspected.batch_id, response.batch_id);
+        assert_eq!(inspected.items[0].output_format, png.output_format);
+        assert_eq!(
+            inspected
+                .items
+                .iter()
+                .find(|item| item.file_name == "seconde.png")
+                .map(|item| item.output_format.as_str()),
+            Some("jpeg")
         );
 
         fs::remove_dir_all(output_root).unwrap();
@@ -8474,6 +9646,7 @@ mod tests {
                 item_geometry_overlays: Vec::new(),
                 item_format_overlays: Vec::new(),
                 item_model_overlays: Vec::new(),
+                item_order: Vec::new(),
             },
             "test-pause-operation".into(),
             Channel::new(|_| Ok(())),
@@ -8506,6 +9679,7 @@ mod tests {
                 item_geometry_overlays: Vec::new(),
                 item_format_overlays: Vec::new(),
                 item_model_overlays: Vec::new(),
+                item_order: Vec::new(),
             },
             "test-resume-operation".into(),
             Channel::new(|_| Ok(())),

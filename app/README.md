@@ -1,8 +1,12 @@
 # Raster Upscale · macOS U1
 
 Application Tauri 2 locale pour agrandir une image depuis un Mac sans passer par le terminal.
-Le [guide utilisateur](../docs/GUIDE_UTILISATEUR.md) décrit le premier résultat, la reprise et
-les limites actuelles. Au premier lancement, un guide local en trois repères explique le dépôt, l’intention et la
+Le [guide utilisateur](../docs/GUIDE_UTILISATEUR.md) décrit le premier résultat, la reprise,
+le cache d’aperçus et les limites actuelles. Quatre objets restent distincts : le **résultat**
+dans le dossier choisi, la **preuve** dans `.raster-upscale-evidence` à côté, l’**aperçu**
+écran (cache `comparison-previews-v1`, hors preuves) et les **poids** (écran Modèles). Oublier
+un raccourci n’efface aucun livrable. Ne vide pas le dossier de preuve pour réparer un incident.
+Au premier lancement, un guide local en trois repères explique le dépôt, l’intention et la
 comparaison en moins d’une minute ; il est mémorisé sur ce Mac, reste skippable et peut être
 rouvert depuis la barre d’outils. Le mode `Simple`, actif par défaut, conserve les décisions
 produit ; le mode `Lab` ajoute le diagnostic local, le détail mémoire et le contrôle direct du
@@ -30,8 +34,11 @@ profils orientés contenu rendent la recette explicite : `Fidèle` et
 `Texte / illustration` utilisent la lane déterministe Lanczos avec leur domaine enregistré ;
 `Photo` n’est sélectionnable que si le moteur SeedVR2 MLX/Metal expérimental est réellement
 disponible. Le moteur exact reste visible dans les options avancées et aucun repli silencieux
-n’est autorisé. La file d’attente locale accepte plusieurs images ou un dossier choisi, affiche des vignettes et une
-projection géométrique du lot, permet de réordonner les sources, reste annulable, reprend après
+n’est autorisé. La file d’attente locale accepte plusieurs images ou un dossier choisi, jusqu’à 200 fichiers,
+avec des formats mixtes par item. **Monter / Descendre** est l’ordre d’exécution ; le filtre
+n’est que de consultation. Une file indisponible affiche Relocaliser / Réessayer / Oublier
+sans lancer de traitement. Elle affiche des vignettes et une
+projection géométrique du lot, reste annulable, reprend après
 interruption ou redémarrage, se met en pause à la frontière sûre suivant l’image active et permet
 de retenter un échec précis. Chaque sortie terminée rouvre le même comparateur résultat, wipe ou
 côte à côte avec zoom/pan synchronisé et la même commande `Espace + glisser`. Le viewer U0 reste disponible

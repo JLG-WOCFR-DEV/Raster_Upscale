@@ -7,7 +7,7 @@ accessibles ; elles ne déterminent plus le prochain lot.
 
 | Document | Contenu |
 | --- | --- |
-| [Guide utilisateur](GUIDE_UTILISATEUR.md) | Premier résultat sans terminal, profils, formats, 16 bits, reprise, preuves, cache, modèles |
+| [Guide utilisateur](GUIDE_UTILISATEUR.md) | Premier résultat sans terminal ; résultat ≠ preuve ≠ aperçu ≠ poids ; reprise, cache, modèles |
 | [app/README.md](../app/README.md) | Périmètre de l’app macOS, permissions, build local |
 | [PRODUCT.md](../PRODUCT.md) | Engagements produit déjà décidés |
 | [Matrice de release (préparation)](RELEASE_MATRIX_PREP_2026-09-08.md) | Versions, architectures et chemins qualifiés — sans publication |
@@ -26,6 +26,7 @@ accessibles ; elles ne déterminent plus le prochain lot.
 ## Contrats de la tranche actuelle
 
 - [docs/r5-per-image-contract.md](r5-per-image-contract.md)
+- [docs/a02-effective-plan.md](a02-effective-plan.md)
 - [docs/precision-contract.md](precision-contract.md)
 - [docs/native16-conversion.md](native16-conversion.md)
 - [docs/color-pipeline.md](color-pipeline.md)

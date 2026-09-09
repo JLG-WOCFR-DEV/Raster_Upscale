@@ -154,6 +154,25 @@ def parse_item_model_flags(values: list[str]) -> dict[str, str]:
     return overlays
 
 
+def parse_item_order_flags(values: list[str]) -> list[str] | None:
+    if not values:
+        return None
+    parsed: list[str] = []
+    for raw in values:
+        for part in raw.split(","):
+            item_id = part.strip()
+            if not item_id:
+                continue
+            if _ITEM_ID.fullmatch(item_id) is None:
+                raise ValueError(f"Invalid --item-order id '{item_id}'")
+            parsed.append(item_id)
+    if not parsed:
+        return None
+    if len(parsed) != len(set(parsed)):
+        raise ValueError("Duplicate --item-order ids")
+    return parsed
+
+
 def emit_machine_result(
     command: str,
     result: dict[str, Any],
@@ -222,8 +241,11 @@ def handle_preflight(
     *,
     as_json: bool,
     dry_run: bool,
+    extras: dict[str, Any] | None = None,
 ) -> bool:
     payload = {"dry_run": dry_run, "plan": plan.model_dump(mode="json")}
+    if extras:
+        payload.update(extras)
     if not plan.can_execute:
         if as_json:
             write_machine_result(

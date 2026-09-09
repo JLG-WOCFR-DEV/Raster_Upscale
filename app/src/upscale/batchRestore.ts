@@ -36,7 +36,9 @@ export function classifyBatchRestoreFailure(path: string, reason: unknown): Batc
     folded.includes("invalide") ||
     folded.includes("json") ||
     folded.includes("expected") ||
-    folded.includes("syntax")
+    folded.includes("syntax") ||
+    folded.includes("preuve batch") ||
+    folded.includes("journal de file")
   ) {
     return {
       kind: "invalid",
@@ -92,4 +94,20 @@ export function rememberLastBatchShortcut(
   storage: Pick<Storage, "setItem"> = window.localStorage,
 ): void {
   storage.setItem(LAST_BATCH_KEY, path);
+}
+
+export type RestorePickerDecision =
+  | { action: "cancelled"; issue: BatchRestoreIssue }
+  | { action: "picked"; path: string };
+
+export function applyRestorePicker(
+  previous: BatchRestoreIssue,
+  pickedPath: string | null,
+): RestorePickerDecision {
+  if (!pickedPath) return { action: "cancelled", issue: previous };
+  return { action: "picked", path: pickedPath };
+}
+
+export function isBatchLaunchCommand(command: string): boolean {
+  return command === "run_upscale_batch" || command === "run_upscale";
 }

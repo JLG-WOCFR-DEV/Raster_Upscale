@@ -1,7 +1,7 @@
 import { Button } from "@base-ui/react/button";
 import * as stylex from "@stylexjs/stylex";
 import { CircleStop, ScanSearch, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { ActivitySpinner } from "../ActivitySpinner";
 import { ComparisonViewer } from "./ComparisonViewer";
@@ -92,12 +92,16 @@ export function UpscaleStage({
   source,
   startedAtMs,
 }: UpscaleStageProps) {
+  const cancelRef = useRef<HTMLButtonElement>(null);
   const [clockMs, setClockMs] = useState(() => Date.now());
   useEffect(() => {
     if (!isRunning || startedAtMs === null) return;
     const timer = window.setInterval(() => setClockMs(Date.now()), 1_000);
     return () => window.clearInterval(timer);
   }, [isRunning, startedAtMs]);
+  useEffect(() => {
+    if (isRunning) cancelRef.current?.focus();
+  }, [isRunning]);
   const phase = progressPhase(progress?.phase ?? null);
   const percentage = progressPercentage(progress?.current ?? null, progress?.total ?? null);
   const elapsedSeconds = Math.max(
@@ -203,6 +207,7 @@ export function UpscaleStage({
             </div>
 
             <Button
+              ref={cancelRef}
               {...stylex.props(styles.cancelAction)}
               onClick={onCancel}
               disabled={cancelRequested}

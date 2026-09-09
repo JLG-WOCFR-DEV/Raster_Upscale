@@ -1,3 +1,4 @@
+import { itemFormatLabel } from "./batchItemIdentity";
 import type { UpscaleBatchItem } from "./types";
 
 export interface BatchItemComparisonGeometry {
@@ -43,6 +44,7 @@ export function batchItemComparisonGeometry(item: UpscaleBatchItem): BatchItemCo
   const source = `Original ${item.sourceWidth} × ${item.sourceHeight} px`;
   const scaleLabel = scale ? `résultat ${scale}×` : "résultat";
   const resultSize = width && height ? `${width} × ${height} px` : null;
+  const formatLabel = item.outputFormat ? ` ${itemFormatLabel(item.outputFormat)}` : "";
   return {
     scale,
     sourceWidth: item.sourceWidth,
@@ -50,8 +52,8 @@ export function batchItemComparisonGeometry(item: UpscaleBatchItem): BatchItemCo
     resultWidth: width,
     resultHeight: height,
     description: resultSize
-      ? `${source} · ${scaleLabel} ${resultSize} enregistré localement`
-      : `${source} · ${scaleLabel} enregistré localement`,
+      ? `${source} · ${scaleLabel} ${resultSize}${formatLabel} enregistré localement`
+      : `${source} · ${scaleLabel}${formatLabel} enregistré localement`,
   };
 }
 

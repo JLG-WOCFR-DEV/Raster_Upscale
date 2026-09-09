@@ -5,6 +5,7 @@ import os
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
+from raster_upscale.batch.identity import canonical_identity_key
 from raster_upscale.batch.naming import render_output_name
 from raster_upscale.image.gainmap import GainMapObservation, observe_jpeg_gain_map
 from raster_upscale.image.io import inspect_image, sha256_file
@@ -51,7 +52,10 @@ def resolve_batch_inputs(
 
     items: list[ResolvedBatchInput] = []
     relative_owners: dict[str, Path] = {}
-    for source in sorted(discovered, key=lambda path: path.as_posix().casefold()):
+    for source in sorted(
+        discovered,
+        key=lambda path: (canonical_identity_key(path), path.as_posix()),
+    ):
         original, root = discovered[source]
         _reject_symlink_below_root(original, root)
         if source.suffix.lower() not in SUPPORTED_IMAGE_SUFFIXES:
@@ -63,7 +67,7 @@ def resolve_batch_inputs(
             else PurePosixPath(source.name)
         )
         _validate_relative(relative)
-        key = relative.as_posix().casefold()
+        key = canonical_identity_key(relative.as_posix())
         owner = relative_owners.get(key)
         if owner is not None and owner != source:
             raise ValueError(
@@ -145,7 +149,7 @@ def _supported_files(paths) -> list[Path]:
             for path in paths
             if path.is_file() and path.suffix.lower() in SUPPORTED_IMAGE_SUFFIXES
         ),
-        key=lambda path: path.as_posix().casefold(),
+        key=lambda path: (canonical_identity_key(path), path.as_posix()),
     )
 
 
@@ -342,7 +346,7 @@ def inventory_batch_sources(
                 BatchInventoryRejection(path=str(resolved), code="unsafe", message=str(error))
             )
             continue
-        key = relative.as_posix().casefold()
+        key = canonical_identity_key(relative.as_posix())
         owner = owners.get(key)
         if owner is not None:
             if owner != resolved:
@@ -361,7 +365,11 @@ def inventory_batch_sources(
         items.append(BatchInventoryItem(path=resolved, relative_source=relative))
 
     items.sort(
-        key=lambda item: (item.relative_source.as_posix().casefold(), str(item.path).casefold())
+        key=lambda item: (
+            canonical_identity_key(item.relative_source.as_posix()),
+            canonical_identity_key(item.path),
+            str(item.path),
+        )
     )
     if overflow:
         truncated = True
@@ -429,7 +437,10 @@ def _bounded_directory_files(
                 found.append(current / name)
     else:
         try:
-            entries = sorted(directory.iterdir(), key=lambda path: path.as_posix().casefold())
+            entries = sorted(
+                directory.iterdir(),
+                key=lambda path: (canonical_identity_key(path), path.as_posix()),
+            )
         except OSError:
             return [], False, 0, skipped
         for entry in entries:

@@ -7,6 +7,8 @@
 ┌─ Commands ─┐
 │ inventory  List supported images in a folder without hashing, planning, or │
 │            execution. │
+│ item-ids   Assign canonical batch item ids without planning or hashing │
+│            sources. │
 │ run        Upscale files, directories, or globs with one bounded model │
 │            session. │
 └─┘

@@ -196,7 +196,7 @@ const STEPS = [
   },
   {
     title: "Crée puis compare",
-    text: "Choisis la destination, suis la progression et inspecte le résultat avant / après.",
+    text: "Choisis la destination, suis la progression, puis inspecte. L’aperçu écran n’est pas la preuve enregistrée à côté du fichier.",
   },
 ] as const;
 
@@ -237,7 +237,8 @@ export function FirstRunGuide({
               </Dialog.Title>
               <Dialog.Description {...stylex.props(styles.description)}>
                 <span {...stylex.props(styles.timing)}>3 repères · moins d’une minute.</span> Aucun
-                compte, aucun envoi réseau, aucun réglage caché.
+                compte. Aucun envoi pendant le traitement. Le fichier livré, la preuve et l’aperçu
+                restent distincts.
               </Dialog.Description>
             </header>
             <div {...stylex.props(styles.routeWrap)}>

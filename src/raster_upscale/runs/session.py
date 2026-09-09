@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -15,6 +16,62 @@ from raster_upscale.runs.runtime_cache import (
     RuntimeCacheIdentity,
     remove_session_cache_directory,
 )
+
+
+def load_identity_parameters(model_id: str, parameters: dict[str, Any]) -> dict[str, Any]:
+    """Lanczos sharpening/reducing_gap are inference-only; neural engines reload on any param."""
+    if model_id == "lanczos":
+        return {}
+    return dict(parameters)
+
+
+@dataclass(frozen=True)
+class ModelSessionKey:
+    model_id: str
+    device: str
+    dtype: str
+    seed: int | None
+    load_parameters: str
+    model_path: str | None
+    model_path_sha256: str | None
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "model_id": self.model_id,
+            "device": self.device,
+            "dtype": self.dtype,
+            "seed": self.seed,
+            "load_parameters": json.loads(self.load_parameters),
+            "model_path": self.model_path,
+            "model_path_sha256": self.model_path_sha256,
+        }
+
+
+def model_session_key(
+    *,
+    model_id: str,
+    device: str,
+    dtype: str,
+    seed: int | None,
+    parameters: dict[str, Any],
+    model_path: Path | None,
+    model_path_sha256: str | None,
+) -> ModelSessionKey:
+    load_parameters = load_identity_parameters(model_id, parameters)
+    return ModelSessionKey(
+        model_id=model_id,
+        device=device,
+        dtype=dtype,
+        seed=seed,
+        load_parameters=json.dumps(
+            load_parameters,
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
+        ),
+        model_path=str(model_path.resolve()) if model_path else None,
+        model_path_sha256=model_path_sha256,
+    )
 
 
 @dataclass
@@ -69,8 +126,10 @@ class ModelSession:
             mismatches.append(f"dtype {dtype!r} != {self.dtype!r}")
         if self.seed != seed:
             mismatches.append(f"seed {seed!r} != {self.seed!r}")
-        if self.parameters != parameters:
-            mismatches.append("resolved parameters differ")
+        if load_identity_parameters(self.manifest.id, self.parameters) != load_identity_parameters(
+            model_id, parameters
+        ):
+            mismatches.append("resolved load parameters differ")
         if expected_path != actual_path:
             mismatches.append("model path differs")
         if self.model_path_sha256 != model_path_sha256:

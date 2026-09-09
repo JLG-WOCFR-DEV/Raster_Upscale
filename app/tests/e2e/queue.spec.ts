@@ -180,6 +180,8 @@ test("compares a durable batch result and restores focus to its row", async ({ p
                   outputSizeBytes: 4096,
                   outputWidth: 320,
                   outputHeight: 240,
+                  outputFormat: "png",
+                  deliverySource: "inherit",
                   conflictAction: "use",
                   deliveryVerificationStatus: "verified",
                   error: null,

@@ -3,6 +3,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 
 import { withOperationDeadline } from "../operationDeadline";
 import type { BatchFolderInventory } from "./batchInventory";
+import type { CoreItemIdentity } from "./batchItemIdentity";
 import type { ComparisonPreview } from "./comparisonPreviews";
 import type {
   AuditionRequest,
@@ -113,6 +114,15 @@ export async function chooseComparisonRunDirectories(): Promise<string[]> {
 
 export async function prepareImage(path: string): Promise<PreparedImage> {
   return invoke<PreparedImage>("prepare_image", { path });
+}
+
+export async function assignBatchItemIds(paths: readonly string[]): Promise<CoreItemIdentity[]> {
+  if (!paths.length) return [];
+  return withOperationDeadline(
+    invoke<CoreItemIdentity[]>("assign_batch_item_ids", { paths: [...paths] }),
+    20_000,
+    "L’attribution des identifiants d’item n’a pas répondu après 20 secondes.",
+  );
 }
 
 export function probeRuntime(): Promise<RuntimeProbe> {

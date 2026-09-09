@@ -24,9 +24,9 @@ MAX_DESKTOP_CONTROLLER_LINE_BYTES: Final = 64 * 1024
 MAX_DESKTOP_EXECUTION_REQUEST_BYTES: Final = 1024 * 1024
 MAX_DESKTOP_EXECUTION_RESPONSE_BYTES: Final = 8 * 1024 * 1024
 MAX_DESKTOP_EXECUTION_STDERR_BYTES: Final = 64 * 1024
-# 200 inputs + overlays `--item-param` / `--item-geometry` / `--item-format` /
-# `--item-model` + flags fixes restent sous ce plafond (tous les overlays à 200
-# items dépassent ; le contrôleur refuse alors la requête).
+# 200 inputs + flags fixes restent sous ce plafond. Tous les overlays à 200 items
+# dépassent argv ; le pont desktop émet alors `--item-contract` (JSON ≤ 256 KiB)
+# au lieu d’empiler des `--item-*` répétés.
 MAX_DESKTOP_EXECUTION_ARGUMENTS: Final = 1024
 MAX_DESKTOP_EXECUTION_ARGUMENT_BYTES: Final = 4096
 
@@ -79,6 +79,8 @@ _VALUE_OPTIONS: Final = frozenset(
         "--item-geometry",
         "--item-format",
         "--item-model",
+        "--item-order",
+        "--item-contract",
         "--progress",
     }
 )
@@ -99,6 +101,7 @@ _ITEM_PARAM_VALUE: Final = re.compile(r"^item-[0-9]{6}:sharpening=(?:0(?:\.0)?|0
 _ITEM_GEOMETRY_VALUE: Final = re.compile(r"^item-[0-9]{6}:scale=[24]$")
 _ITEM_FORMAT_VALUE: Final = re.compile(r"^item-[0-9]{6}:format=(?:png|jpeg|webp|tiff)$")
 _ITEM_MODEL_VALUE: Final = re.compile(r"^item-[0-9]{6}:model=(?:lanczos|mflux-seedvr2-3b)$")
+_ITEM_ORDER_VALUE: Final = re.compile(r"^item-[0-9]{6}(?:,item-[0-9]{6})*$")
 _REQUIRED_OPTIONS: Final = frozenset(
     {
         "--model",
@@ -320,6 +323,8 @@ class DesktopExecutionRequest(StrictModel):
         self._validate_item_geometry_overlays(inputs, values)
         self._validate_item_format_overlays(inputs, values)
         self._validate_item_model_overlays(inputs, values)
+        self._validate_item_order(inputs, values)
+        self._validate_item_contract(values)
 
         self._validate_environment_contract()
         return self
@@ -370,7 +375,9 @@ class DesktopExecutionRequest(StrictModel):
                 raise ValueError("desktop execution --item-geometry id is outside the input list")
             overlay_scale = rest.rsplit("=", 1)[1]
             if overlay_scale == batch_scale:
-                raise ValueError("desktop execution --item-geometry must differ from the batch scale")
+                raise ValueError(
+                    "desktop execution --item-geometry must differ from the batch scale"
+                )
 
     def _validate_item_format_overlays(
         self,
@@ -426,6 +433,49 @@ class DesktopExecutionRequest(StrictModel):
             overlay_model = rest.rsplit("=", 1)[1]
             if overlay_model == batch_model:
                 raise ValueError("desktop execution --item-model must differ from the batch model")
+
+    def _validate_item_order(
+        self,
+        inputs: list[str],
+        values: dict[str, list[str]],
+    ) -> None:
+        raw_values = values.get("--item-order")
+        if not raw_values:
+            return
+        if len(raw_values) != 1:
+            raise ValueError("desktop execution --item-order must be a single permutation")
+        raw = raw_values[0]
+        if _ITEM_ORDER_VALUE.fullmatch(raw) is None:
+            raise ValueError("desktop execution --item-order must be item-000001,item-000002,...")
+        ordered = raw.split(",")
+        if len(ordered) != len(set(ordered)):
+            raise ValueError("desktop execution --item-order ids must be unique")
+        expected = {f"item-{index:06d}" for index in range(1, len(inputs) + 1)}
+        if set(ordered) != expected or len(ordered) != len(inputs):
+            raise ValueError(
+                "desktop execution --item-order must be a permutation of the assigned item ids"
+            )
+
+    def _validate_item_contract(self, values: dict[str, list[str]]) -> None:
+        raw_values = values.get("--item-contract")
+        if not raw_values:
+            return
+        if len(raw_values) != 1:
+            raise ValueError("desktop execution --item-contract must be a single file")
+        path = Path(raw_values[0])
+        if not path.is_absolute():
+            raise ValueError("desktop execution --item-contract must be an absolute path")
+        overlay_options = (
+            "--item-param",
+            "--item-geometry",
+            "--item-format",
+            "--item-model",
+            "--item-order",
+        )
+        if any(option in values for option in overlay_options):
+            raise ValueError(
+                "desktop execution --item-contract cannot be combined with overlay flags"
+            )
 
     def _validate_delivery_contract(self) -> DesktopExecutionRequest:
         args = self.arguments

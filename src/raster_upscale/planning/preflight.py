@@ -18,6 +18,7 @@ from raster_upscale.batch.geometry import (
     ResolvedBatchGeometry,
     resolve_batch_geometry,
 )
+from raster_upscale.batch.identity import assign_item_ids
 from raster_upscale.batch.inputs import (
     ResolvedBatchInput,
     output_relative_path,
@@ -260,10 +261,12 @@ def build_batch_plan(
     frozen_by_source = {str(item.get("source_path")): dict(item) for item in (frozen_items or [])}
     if frozen_items is not None and len(frozen_by_source) != len(inputs):
         raise ValueError("resume batch inputs differ from the frozen item set")
+    assigned_ids = assign_item_ids([str(item.source) for item in inputs])
     for index, item in enumerate(inputs, start=1):
         frozen = frozen_by_source.get(str(item.source)) if frozen_items is not None else None
         if frozen_items is not None and frozen is None:
             raise ValueError(f"resume batch contains a different source: {item.source}")
+        item_id = str(frozen["item_id"]) if frozen is not None else assigned_ids[str(item.source)]
         geometry = resolve_batch_geometry(
             geometry_request,
             source_width=item.width,
@@ -316,7 +319,7 @@ def build_batch_plan(
         estimated += target_width * target_height * bytes_per_pixel * 3
         planned_items.append(
             {
-                "item_id": f"item-{index:06d}",
+                "item_id": item_id,
                 "source_path": str(item.source),
                 "source_sha256": item.source_sha256,
                 "source_width": item.width,
@@ -339,9 +342,7 @@ def build_batch_plan(
                 "conflict_action": conflict_action,
             }
         )
-    depth_entries = [
-        (f"item-{index:06d}", item.bit_depth) for index, item in enumerate(inputs, start=1)
-    ]
+    depth_entries = [(planned["item_id"], planned["source_bit_depth"]) for planned in planned_items]
     if _admits_single_lanczos_native16(
         model_id=model_id, inputs=inputs, delivery_spec=delivery_spec
     ):
@@ -372,10 +373,7 @@ def build_batch_plan(
     )
     checks.append(
         _gain_map_check(
-            [
-                (f"item-{index:06d}", item.gain_map)
-                for index, item in enumerate(inputs, start=1)
-            ]
+            [(planned["item_id"], item.gain_map) for planned, item in zip(planned_items, inputs)]
         )
     )
     checks.append(_disk_check(evidence_root, estimated))

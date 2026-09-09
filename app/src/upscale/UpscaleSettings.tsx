@@ -508,6 +508,11 @@ export function UpscaleSettings({
           {...stylex.props(styles.destinationButton)}
           onClick={onChooseDestination}
           disabled={locked || !tauri}
+          aria-label={
+            outputRoot
+              ? `Dossier de destination : ${outputRoot}`
+              : "Choisir le dossier de destination"
+          }
         >
           <FolderOpen aria-hidden="true" size={16} />
           <span {...stylex.props(styles.destinationPath)}>

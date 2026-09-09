@@ -7,10 +7,18 @@ import { isTauriRuntime } from "../tauriRuntime";
 import type { WorkspaceMode } from "../workspaceMode";
 import { batchProjection } from "./batchProjection";
 import { moveBatchImage } from "./batchOrder";
+import { batchDraftPreflight, blockingPreflightReason } from "./batchDraftPreflight";
+import {
+  applyFormatToSelection,
+  applyOverlayFlagToSelection,
+  omitPathsFromMap,
+  omitPathsFromSet,
+} from "./batchItemSelection";
 import { BatchQueuePane } from "./BatchQueuePane";
 import { BatchQueueSidebar } from "./BatchQueueSidebar";
 import { BatchRestoreNotice } from "./BatchRestoreNotice";
 import {
+  applyRestorePicker,
   classifyBatchRestoreFailure,
   forgetLastBatchShortcut,
   rememberLastBatchShortcut,
@@ -224,6 +232,17 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
     }
     return next;
   }, [images, itemFormatOverlays, outputFormat]);
+  const preflightIssues = useMemo(
+    () =>
+      batchDraftPreflight({
+        images,
+        batchScale: scale,
+        batchFormat: outputFormat,
+        formatOverlays: liveFormatOverlays,
+      }),
+    [images, liveFormatOverlays, outputFormat, scale],
+  );
+  const preflightReason = blockingPreflightReason(preflightIssues);
   const projection = useMemo(
     () => batchProjection(images, scale, liveGeometryOverlayPaths),
     [images, liveGeometryOverlayPaths, scale],
@@ -380,16 +399,16 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
     setRestoreBusy(true);
     setRelocating(true);
     try {
-      const path = await chooseBatchDirectory();
-      if (!path) return;
+      const picked = applyRestorePicker(restoreIssue, await chooseBatchDirectory());
+      if (picked.action === "cancelled") return;
       try {
-        const inspected = await inspectUpscaleBatch(path);
+        const inspected = await inspectUpscaleBatch(picked.path);
         setResult(inspected);
         setImages([]);
         setRestoreIssue(null);
         rememberLastBatchShortcut(inspected.batchDirectory);
       } catch (reason) {
-        setRestoreIssue(classifyBatchRestoreFailure(path, reason));
+        setRestoreIssue(classifyBatchRestoreFailure(picked.path, reason));
       }
     } finally {
       setRestoreBusy(false);
@@ -421,6 +440,8 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
     runtime,
     tauri,
   });
+  const launchBlockedReason = busy ? disabledReason : (preflightReason ?? disabledReason);
+  const canLaunch = canRun && !preflightReason;
 
   return (
     <div {...stylex.props(styles.screen)}>
@@ -503,6 +524,13 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
           onRemoveImage={(path) =>
             setImages((current) => current.filter((entry) => entry.path !== path))
           }
+          onRemoveImages={(paths) => {
+            const drop = new Set(paths);
+            setImages((current) => current.filter((entry) => !drop.has(entry.path)));
+            setItemOverlayPaths((current) => omitPathsFromSet(current, drop));
+            setItemGeometryOverlayPaths((current) => omitPathsFromSet(current, drop));
+            setItemFormatOverlays((current) => omitPathsFromMap(current, drop));
+          }}
           onToggleItemOverride={(path, enabled) => {
             setItemOverlayPaths((current) => {
               const next = new Set(current);
@@ -523,6 +551,7 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
           geometryOverlayPaths={liveGeometryOverlayPaths}
           outputFormat={outputFormat}
           formatOverlays={liveFormatOverlays}
+          preflightIssues={preflightIssues}
           onItemFormatChange={(path, format) => {
             setItemFormatOverlays((current) => {
               const next = new Map(current);
@@ -530,6 +559,24 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
               else next.set(path, format);
               return next;
             });
+          }}
+          onApplySelectionOverlays={({ paths, geometry, format, sharpening }) => {
+            const selected = new Set(paths);
+            if (geometry !== undefined) {
+              setItemGeometryOverlayPaths((current) =>
+                applyOverlayFlagToSelection(current, selected, geometry),
+              );
+            }
+            if (format !== undefined) {
+              setItemFormatOverlays((current) =>
+                applyFormatToSelection(current, selected, format, outputFormat),
+              );
+            }
+            if (sharpening !== undefined) {
+              setItemOverlayPaths((current) =>
+                applyOverlayFlagToSelection(current, selected, sharpening),
+              );
+            }
           }}
           engineId={engineId}
           treatmentProfile={treatmentProfile}
@@ -566,8 +613,8 @@ export function BatchQueueScreen({ workspaceMode }: { workspaceMode: WorkspaceMo
           onChooseDestination={() => void chooseDestination()}
           projection={projection}
           resourceProjection={resourceProjection}
-          canRun={canRun}
-          disabledReason={disabledReason}
+          canRun={canLaunch}
+          disabledReason={launchBlockedReason}
           onRun={() => void runRequest()}
           result={result}
           summary={summary}

@@ -122,14 +122,15 @@ def apply_item_model_overrides(record: BatchRecord, overlays: dict[str, str]) ->
         if model_id is None:
             continue
         try:
-            repository.get(model_id)
+            manifest = repository.get(model_id)
         except ManifestError as error:
             raise ValueError(str(error)) from error
+        resolved = resolve_parameters(manifest, {})
         _set_item_execution(
             record,
             item,
             model_id=model_id,
-            parameters=item.execution.parameters,
+            parameters=resolved,
             geometry_request=item.execution.geometry_request,
             delivery_spec=item.execution.delivery_spec,
         )

@@ -24,3 +24,14 @@ def test_declared_core_and_desktop_versions_match_their_manifests() -> None:
     assert package == cargo["version"] == tauri["version"] == locked["version"] == "0.1.0"
     # Distinct numbers are the current policy, not a compatibility proof.
     assert package != core
+
+
+def test_release_matrix_prep_quotes_the_declared_versions() -> None:
+    root = Path(__file__).resolve().parents[1]
+    text = (root / "docs" / "RELEASE_MATRIX_PREP_2026-09-08.md").read_text(encoding="utf-8")
+    assert "`0.5.0`" in text
+    assert "`0.1.0`" in text
+    assert "Aucune version n’est figée" in text
+    assert "200 images Lanczos **exécutées**" in text
+    assert "moteur par item" in text
+    assert "GitHub Actions" in text

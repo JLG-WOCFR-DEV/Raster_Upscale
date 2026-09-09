@@ -18,11 +18,19 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useMemo, useState, type RefObject } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type RefObject,
+} from "react";
 
 import { ActivitySpinner } from "../ActivitySpinner";
 import { BatchComparisonDialog, type BatchComparisonSelection } from "./BatchComparisonDialog";
 import {
+  itemEffectiveFormat,
   itemFormatLabel,
   itemGeometryOverrideLabel,
   itemGeometryOverrideTitle,
@@ -33,17 +41,34 @@ import {
   PRODUCT_OUTPUT_FORMATS,
 } from "./batchItemIdentity";
 import {
+  applySelectionCommand,
+  emptyBatchSelection,
+  formatSelectionState,
+  hiddenSelectedCount,
+  overlayTriState,
+  pruneSelectionState,
+  selectedPathList,
+  selectionChangeAnnouncement,
+  selectionCommandFromKeyboard,
+  selectionCommandFromPointer,
+  selectionValueSummary,
+  visibleCheckboxState,
+  type BatchSelectionOverlayPatch,
+} from "./batchItemSelection";
+import { BatchQueueSelectionBar } from "./BatchQueueSelectionBar";
+import {
   batchItemCompareLabel,
   batchItemRevealLabel,
   batchItemRetryLabel,
 } from "./batchItemComparison";
 import { batchQueueStyles as styles } from "./batchQueueStyles";
+import type { BatchPreflightIssue } from "./batchDraftPreflight";
 import {
   batchConsultationView,
   isBatchExecutionOrderView,
   type BatchConsultationSort,
 } from "./batchQueueView";
-import { formatBytes, formatFrenchCount } from "./format";
+import { formatBytes, formatFrenchCount, previewBatchDeliveryName } from "./format";
 import { localImageUrl } from "./io";
 import type { BatchPreparationProgress, BatchPreparationReport } from "./useBatchImageSelection";
 import type { QueueState } from "./useBatchRunRequest";
@@ -141,8 +166,18 @@ function QueueItemRow({
         <strong {...stylex.props(styles.itemName)} title={item.sourcePath}>
           {item.fileName}
         </strong>
-        <span {...stylex.props(styles.itemMeta)}>
+        <span
+          {...stylex.props(styles.itemMeta)}
+          title={
+            item.deliverySource === "override"
+              ? "Livraison propre à l’item"
+              : item.deliverySource === "inherited-batch"
+                ? "Livraison héritée d’une file homogène"
+                : "Livraison héritée du lot"
+          }
+        >
           {item.sourceWidth} × {item.sourceHeight} → {item.targetWidth} × {item.targetHeight}
+          {item.outputFormat ? ` · ${itemFormatLabel(item.outputFormat)}` : ""}
           {item.attemptCount > 1 ? ` · ${item.attemptCount} tentatives` : ""}
         </span>
         {item.error ? (
@@ -314,6 +349,7 @@ export function BatchQueuePane({
   onRememberDimensions,
   onDismissPreparationReport,
   onRemoveImage,
+  onRemoveImages,
   onMoveImage,
   onReveal,
   onRetry,
@@ -325,6 +361,8 @@ export function BatchQueuePane({
   outputFormat,
   formatOverlays,
   onItemFormatChange,
+  onApplySelectionOverlays,
+  preflightIssues,
   engineId,
   treatmentProfile,
   portalContainer,
@@ -353,6 +391,7 @@ export function BatchQueuePane({
   onRememberDimensions: (path: string, width: number, height: number) => void;
   onDismissPreparationReport: () => void;
   onRemoveImage: (path: string) => void;
+  onRemoveImages: (paths: readonly string[]) => void;
   onMoveImage: (path: string, direction: "up" | "down") => void;
   onReveal: (path: string) => void;
   onRetry: (itemId: string) => void;
@@ -364,6 +403,8 @@ export function BatchQueuePane({
   outputFormat: OutputFormat;
   formatOverlays: ReadonlyMap<string, OutputFormat>;
   onItemFormatChange: (path: string, format: OutputFormat | null) => void;
+  onApplySelectionOverlays: (patch: BatchSelectionOverlayPatch) => void;
+  preflightIssues: readonly BatchPreflightIssue[];
   engineId: UpscaleEngineId;
   treatmentProfile: UpscaleTreatmentProfile;
   portalContainer: RefObject<HTMLDivElement | null>;
@@ -372,17 +413,103 @@ export function BatchQueuePane({
   const [includeSubfolders, setIncludeSubfolders] = useState(false);
   const [consultationQuery, setConsultationQuery] = useState("");
   const [consultationSort, setConsultationSort] = useState<BatchConsultationSort>("queue");
+  const [selectionState, setSelection] = useState(emptyBatchSelection);
+  const [selectionNotice, setSelectionNotice] = useState<string | null>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const pendingFocusRef = useRef(false);
+  const stopButtonRef = useRef<HTMLButtonElement>(null);
+  const pointerModsRef = useRef({ shiftKey: false, metaKey: false, ctrlKey: false });
   const overrideLabel = lanczosItemOverrideLabel(engineId, treatmentProfile);
   const overrideTitle = lanczosItemOverrideTitle(engineId, treatmentProfile);
   const geometryLabel = itemGeometryOverrideLabel(scale);
   const geometryTitle = itemGeometryOverrideTitle(scale);
   const executionOrderView = isBatchExecutionOrderView(consultationQuery, consultationSort);
+  const issuesByPath = useMemo(() => {
+    const grouped = new Map<string, BatchPreflightIssue[]>();
+    for (const issue of preflightIssues) {
+      const list = grouped.get(issue.path) ?? [];
+      list.push(issue);
+      grouped.set(issue.path, list);
+    }
+    return grouped;
+  }, [preflightIssues]);
+  const blockingCount = preflightIssues.filter((issue) => issue.severity === "blocking").length;
   const visibleImages = useMemo(
     () => batchConsultationView(images, consultationQuery, consultationSort),
     [consultationQuery, consultationSort, images],
   );
+  const visiblePaths = useMemo(() => visibleImages.map((image) => image.path), [visibleImages]);
+  const livePaths = useMemo(() => new Set(images.map((image) => image.path)), [images]);
+  const selection = pruneSelectionState(selectionState, livePaths);
+  if (selection !== selectionState) setSelection(selection);
+  const selectedPaths = selectedPathList(selection.selected);
+  const geometryState = overlayTriState(selectedPaths, geometryOverlayPaths);
+  const formatState = formatSelectionState(selectedPaths, formatOverlays);
+  const sharpeningState = overrideLabel
+    ? overlayTriState(selectedPaths, overlayPaths)
+    : ("hidden" as const);
+  const overlayScaleLabel = itemGeometryOverrideLabel(scale);
+  const selectionSummary = selectionValueSummary({
+    count: selection.selected.size,
+    geometry: geometryState,
+    overlayScaleLabel,
+    format: formatState,
+    sharpening: sharpeningState,
+    batchFormatLabel: itemFormatLabel(outputFormat),
+  });
+  const visibleState = visibleCheckboxState(visiblePaths, selection.selected);
+  const hiddenCount = hiddenSelectedCount(selection.selected, visiblePaths);
   const moveUnavailableReason =
     "Le tri ou le filtre affiché ne change pas l’ordre d’exécution ni les identifiants.";
+
+  useEffect(() => {
+    if (!pendingFocusRef.current || !selection.focus) return;
+    pendingFocusRef.current = false;
+    const node = listRef.current?.querySelector(
+      `[data-selection-path="${CSS.escape(selection.focus)}"]`,
+    );
+    if (node instanceof HTMLElement) node.focus();
+  }, [selection.focus]);
+
+  useEffect(() => {
+    if (state === "running") stopButtonRef.current?.focus();
+  }, [state]);
+
+  function announce(message: string) {
+    setSelectionNotice(message);
+  }
+
+  function handleSelectionKeyDown(event: KeyboardEvent<HTMLElement>) {
+    if (busy) return;
+    const target = event.target;
+    if (
+      target instanceof HTMLSelectElement ||
+      target instanceof HTMLInputElement ||
+      target instanceof HTMLTextAreaElement
+    ) {
+      return;
+    }
+    const command = selectionCommandFromKeyboard(event);
+    if (!command) return;
+    if (command.type === "toggle-focus") return;
+    event.preventDefault();
+    if (command.type === "move-focus") pendingFocusRef.current = true;
+    setSelection((current) => applySelectionCommand(current, visiblePaths, command));
+  }
+
+  function applyPointerSelection(
+    path: string,
+    event: { shiftKey: boolean; metaKey: boolean; ctrlKey: boolean },
+    source: "checkbox" | "row",
+  ) {
+    setSelection((current) =>
+      applySelectionCommand(
+        current,
+        visiblePaths,
+        selectionCommandFromPointer(path, event, source),
+      ),
+    );
+  }
 
   return (
     <div {...stylex.props(styles.queuePane)}>
@@ -471,6 +598,18 @@ export function BatchQueuePane({
               {percent === null ? "…" : `${percent} %`}
             </output>
           </div>
+          <progress
+            {...stylex.props(styles.visuallyHidden)}
+            aria-label={
+              state === "pausing"
+                ? "Pause après l’image active"
+                : state === "cancelling"
+                  ? "Arrêt du traitement en cours"
+                  : phase.label
+            }
+            max={100}
+            value={percent ?? undefined}
+          />
           <div {...stylex.props(styles.progressTrack)} aria-hidden="true">
             <span {...stylex.props(styles.progressFill)} style={{ width: `${percent ?? 7}%` }} />
           </div>
@@ -490,6 +629,7 @@ export function BatchQueuePane({
               </Button>
             ) : null}
             <Button
+              ref={stopButtonRef}
               {...stylex.props(styles.stopButton)}
               onClick={onCancel}
               disabled={state === "cancelling"}
@@ -532,6 +672,7 @@ export function BatchQueuePane({
         <button
           {...stylex.props(styles.dropZone, dragging && styles.dropActive)}
           type="button"
+          aria-label="Choisir des images pour la file d’attente"
           aria-busy={state === "preparing"}
           disabled={state === "preparing"}
           onClick={onChooseImages}
@@ -600,16 +741,157 @@ export function BatchQueuePane({
           {executionOrderView ? null : (
             <p {...stylex.props(styles.queueHint)}>{moveUnavailableReason}</p>
           )}
-          <ul {...stylex.props(styles.draftList)}>
+          {blockingCount ? (
+            <p {...stylex.props(styles.queueHint)}>
+              {formatFrenchCount(blockingCount, "blocage", "blocages")} dans le plan actuel. Les
+              images valides restent dans la file ; le lancement attend une correction.
+            </p>
+          ) : null}
+          <BatchQueueSelectionBar
+            busy={busy}
+            visibleCount={visiblePaths.length}
+            selectedCount={selection.selected.size}
+            hiddenCount={hiddenCount}
+            visibleState={visibleState}
+            summary={selectionSummary}
+            notice={selectionNotice}
+            geometry={geometryState}
+            overlayScaleLabel={overlayScaleLabel}
+            format={formatState}
+            batchFormat={outputFormat}
+            sharpening={sharpeningState}
+            sharpeningLabel={overrideLabel}
+            onSelectVisible={() =>
+              setSelection((current) =>
+                applySelectionCommand(current, visiblePaths, { type: "select-visible" }),
+              )
+            }
+            onDeselectVisible={() =>
+              setSelection((current) =>
+                applySelectionCommand(current, visiblePaths, { type: "deselect-visible" }),
+              )
+            }
+            onDeselectAll={() =>
+              setSelection((current) =>
+                applySelectionCommand(current, visiblePaths, { type: "deselect-all" }),
+              )
+            }
+            onApplyGeometry={(enabled) => {
+              onApplySelectionOverlays({ paths: selectedPaths, geometry: enabled });
+              announce(
+                selectionChangeAnnouncement({
+                  count: selectedPaths.length,
+                  geometry: enabled,
+                  overlayScaleLabel,
+                  batchFormatLabel: itemFormatLabel(outputFormat),
+                  sharpeningLabel: overrideLabel,
+                }),
+              );
+            }}
+            onApplyFormat={(format) => {
+              onApplySelectionOverlays({ paths: selectedPaths, format });
+              announce(
+                selectionChangeAnnouncement({
+                  count: selectedPaths.length,
+                  overlayScaleLabel,
+                  format,
+                  batchFormatLabel: itemFormatLabel(outputFormat),
+                  sharpeningLabel: overrideLabel,
+                }),
+              );
+            }}
+            onApplySharpening={(enabled) => {
+              onApplySelectionOverlays({ paths: selectedPaths, sharpening: enabled });
+              announce(
+                selectionChangeAnnouncement({
+                  count: selectedPaths.length,
+                  overlayScaleLabel,
+                  sharpening: enabled,
+                  batchFormatLabel: itemFormatLabel(outputFormat),
+                  sharpeningLabel: overrideLabel,
+                }),
+              );
+            }}
+            onRevertInheritance={() => {
+              onApplySelectionOverlays({
+                paths: selectedPaths,
+                geometry: false,
+                format: null,
+                sharpening: overrideLabel ? false : undefined,
+              });
+              announce(
+                selectionChangeAnnouncement({
+                  count: selectedPaths.length,
+                  inheritAll: true,
+                  overlayScaleLabel,
+                  batchFormatLabel: itemFormatLabel(outputFormat),
+                  sharpeningLabel: overrideLabel,
+                }),
+              );
+            }}
+            onRemoveSelected={() => {
+              onRemoveImages(selectedPaths);
+              announce(
+                selectionChangeAnnouncement({
+                  count: selectedPaths.length,
+                  overlayScaleLabel,
+                  batchFormatLabel: itemFormatLabel(outputFormat),
+                  sharpeningLabel: overrideLabel,
+                  removed: true,
+                }),
+              );
+              setSelection(emptyBatchSelection());
+            }}
+            onKeyDown={handleSelectionKeyDown}
+          />
+          <ul ref={listRef} {...stylex.props(styles.draftList)} aria-label="Images de la file">
             {visibleImages.map((image) => {
               const queueIndex = images.findIndex((entry) => entry.path === image.path);
               const itemScale = geometryOverlayPaths.has(image.path) ? overlayScale(scale) : scale;
+              const itemFormat = itemEffectiveFormat(image.path, outputFormat, formatOverlays);
+              const deliveryName = previewBatchDeliveryName(image.fileName, scale, itemFormat);
               const canReorder = executionOrderView && !busy;
+              const selected = selection.selected.has(image.path);
               return (
                 <li
                   key={image.path}
-                  {...stylex.props(styles.draftRow, styles.draftRowWithOverride)}
+                  {...stylex.props(
+                    styles.draftRow,
+                    styles.draftRowWithOverride,
+                    selected ? styles.draftRowSelected : null,
+                  )}
                 >
+                  <Checkbox.Root
+                    {...stylex.props(styles.itemOverride)}
+                    checked={selected}
+                    disabled={busy}
+                    data-selection-control="true"
+                    data-selection-path={image.path}
+                    aria-label={`Sélectionner ${image.fileName}`}
+                    onPointerDown={(event) => {
+                      pointerModsRef.current = event;
+                    }}
+                    onKeyDown={handleSelectionKeyDown}
+                    onCheckedChange={() => {
+                      applyPointerSelection(image.path, pointerModsRef.current, "checkbox");
+                      pointerModsRef.current = {
+                        shiftKey: false,
+                        metaKey: false,
+                        ctrlKey: false,
+                      };
+                    }}
+                  >
+                    <span
+                      {...stylex.props(
+                        styles.itemOverrideBox,
+                        selected ? styles.itemOverrideBoxOn : null,
+                      )}
+                    >
+                      <Checkbox.Indicator {...stylex.props(styles.itemOverrideMark)}>
+                        <Check aria-hidden="true" size={11} />
+                      </Checkbox.Indicator>
+                    </span>
+                  </Checkbox.Root>
                   <QueueThumbnail
                     path={image.path}
                     tauri={tauri}
@@ -626,8 +908,19 @@ export function BatchQueuePane({
                       {image.width && image.height
                         ? `${image.width} × ${image.height} → ${image.width * itemScale} × ${image.height * itemScale} · `
                         : ""}
-                      {image.extension.toUpperCase()} · {formatBytes(image.sizeBytes)}
+                      {itemFormatLabel(itemFormat)} · {deliveryName} ·{" "}
+                      {formatBytes(image.sizeBytes)}
                     </span>
+                    {issuesByPath.get(image.path)?.map((issue) => (
+                      <output
+                        key={`${issue.code}:${issue.path}`}
+                        {...stylex.props(
+                          issue.severity === "blocking" ? styles.itemError : styles.queueHint,
+                        )}
+                      >
+                        {issue.message} {issue.action}
+                      </output>
+                    ))}
                   </span>
                   <span {...stylex.props(styles.itemOverrides)}>
                     <ItemOverrideCheckbox
@@ -679,8 +972,12 @@ export function BatchQueuePane({
                   <span {...stylex.props(styles.draftActions)}>
                     <Button
                       {...stylex.props(styles.iconButton)}
-                      aria-label={`Monter ${image.fileName}`}
-                      title={executionOrderView ? "Monter" : moveUnavailableReason}
+                      aria-label={`Monter ${image.fileName} dans l’ordre d’exécution`}
+                      title={
+                        executionOrderView
+                          ? "Monter dans l’ordre d’exécution. L’identifiant d’item ne change pas."
+                          : moveUnavailableReason
+                      }
                       onClick={() => onMoveImage(image.path, "up")}
                       disabled={!canReorder || queueIndex <= 0}
                     >
@@ -688,8 +985,12 @@ export function BatchQueuePane({
                     </Button>
                     <Button
                       {...stylex.props(styles.iconButton)}
-                      aria-label={`Descendre ${image.fileName}`}
-                      title={executionOrderView ? "Descendre" : moveUnavailableReason}
+                      aria-label={`Descendre ${image.fileName} dans l’ordre d’exécution`}
+                      title={
+                        executionOrderView
+                          ? "Descendre dans l’ordre d’exécution. L’identifiant d’item ne change pas."
+                          : moveUnavailableReason
+                      }
                       onClick={() => onMoveImage(image.path, "down")}
                       disabled={!canReorder || queueIndex < 0 || queueIndex >= images.length - 1}
                     >
