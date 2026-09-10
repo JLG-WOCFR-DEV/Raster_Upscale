@@ -11,6 +11,8 @@ accessibles ; elles ne déterminent plus le prochain lot.
 | [app/README.md](../app/README.md) | Périmètre de l’app macOS, permissions, build local |
 | [PRODUCT.md](../PRODUCT.md) | Engagements produit déjà décidés |
 | [Matrice de release (préparation)](RELEASE_MATRIX_PREP_2026-09-08.md) | Versions, architectures et chemins qualifiés — sans publication |
+| [Reçu G19](G19_BUILD_RECEIPT_2026-09-09.md) | Build Mac local arm64, hashes, signature ad hoc, pas de publication |
+| [Runbook G20](G20_NATIVE_QA_RUNBOOK_2026-09-09.md) | Gestes natifs 8 bits puis TIFF16 sur le paquet G19 |
 
 ## Développeur — reprise active
 

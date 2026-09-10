@@ -239,5 +239,15 @@ Vérification : `.venv/bin/python -m pytest tests/test_desktop_versions.py tests
 Non vérifié : build G19 depuis source propre ; QA native G20 ; Intel Mac
 Contrats : trio npm/Cargo/Tauri identique et distinct du cœur ; pas de GitHub Actions ; pas d’incrément de version
 Risques ouverts : la mesure de chunk G22 n’a pas été rejouée le 9 septembre
-Prochain lot prêt : G19 seulement après décision de version (sinon lots restants hors freeze)
+Prochain lot prêt : G19 (exécuté sans geler une candidate ; versions inchangées)
+
+Lot : G19 — build Mac reproductible depuis un état propre
+Source : `codex/macos-local-workflow` @ `c7457f77ea38b85162ecd2ebf42e084cdaec97cf` ; worktree propre ; pas d’incrément `0.5.0` / `0.1.0`
+Résultat : `scripts/macos/build-app.sh` produit `Raster Upscale.app` arm64 signé ad hoc ; helper sans `.venv` ni PyTorch ; trois démarrages sans réparation
+Fichiers : `docs/G19_BUILD_RECEIPT_2026-09-09.md`, `docs/G20_NATIVE_QA_RUNBOOK_2026-09-09.md`, `docs/INDEX.md`, `docs/RELEASE_MATRIX_PREP_2026-09-08.md` ; artefacts `.app` gitignorés
+Vérification : `scripts/macos/build-app.sh` → exit 0, 859 s ; startups 1,170 s / 498 ms / 721 ms, `generation=1`, `recovered=false` ; Lanczos extrait 8×6 relu `d4a7c5d9…` ; `doctor` hors dépôt `installed-package`, `torch=null` ; `models list` Lanczos ready, Spandrel « PyTorch is not installed » ; `resolves_the_ready_to_run_macos_runtime` vert
+Non vérifié : clics dans le `.app` (G20) ; Intel ; compte neuf ; notarisation
+Contrats : signature ad hoc exactement (`Signature=adhoc`, `TeamIdentifier` unset) ; runtime incomplet n’emprunte pas `.venv` ; pas d’Actions ni publication
+Risques ouverts : métadonnées `spandrel-0.4.2.dist-info` sans module (doctor affiche 0.4.2) ; `worker-reference` reste listé ready dans le sidecar (fixture protocole, pas un moteur neural)
+Prochain lot prêt : G20 (runbook prêt ; Computer Use absent ici)
 

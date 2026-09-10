@@ -2,8 +2,10 @@
 
 Préparation seulement. **Aucune version n’est figée, aucun artefact n’est publié.**
 H0 (stabilisation des P0 d’intégration) reste un préalable pour figer un numéro de
-candidate Mac. Ce fichier actualise l’état connu après A01–A03 et G05–G14 / G17 / G23 ;
-il ne remplace pas G19 (build propre) ni G20 (QA native du paquet).
+candidate Mac. Ce fichier actualise l’état connu après A01–A03 et G05–G14 / G17 / G23.
+G19 a été exécuté le 9 septembre 2026 depuis `c7457f7` **sans geler** ces
+numéros (reçu [G19_BUILD_RECEIPT_2026-09-09.md](G19_BUILD_RECEIPT_2026-09-09.md)).
+Il ne remplace pas G20 (QA native du paquet).
 
 ## Versions actuellement déclarées
 
@@ -18,7 +20,7 @@ il ne remplace pas G19 (build propre) ni G20 (QA native du paquet).
 n’est pas une preuve de compatibilité avec tous les runtimes (sidecar PyInstaller, `.venv`
 de développement, worker MLX externe).
 
-## Politique proposée (à valider avant G19)
+## Politique proposée (à valider avant une candidate)
 
 1. **Cœur** : SemVer du paquet `raster-upscale`. Changement de schéma de preuve ou de CLI
    machine → mineur au minimum ; rupture de lecture des anciennes preuves → majeur.
@@ -35,8 +37,9 @@ Les numéros lus ci-dessus sont vérifiés par `tests/test_desktop_versions.py` 
 npm/Cargo/Tauri doit rester identique, distinct du cœur jusqu’à un gel de candidate.
 
 Mesure G22 (Vite production, 8 septembre 2026) : chunk initial **478,0 kB** (gzip 140 kB)
-après extraction paresseuse de la Bibliothèque. Le seuil Vite 500 kB n’a pas été relevé.
-Ce chiffre n’a pas été rejoué le 9 septembre.
+après extraction paresseuse de la Bibliothèque. Rejeu G19 (9 septembre) :
+`index-rCeJ_KWN.js` **480,90 kB** (gzip 141,84 kB). Le seuil Vite 500 kB n’a pas
+été relevé.
 
 ## Matrice (état connu, pas un gel)
 
@@ -67,5 +70,5 @@ Centrer sur comportements et limites, sans slogan commercial :
 ## Hors périmètre de cette préparation
 
 Publication, GitHub Releases, notarisation, achat de certificats, GitHub Actions.
-Ne pas incrémenter `0.5.0` / `0.1.0` ici. G19 exécute un build depuis un état propre
-**après** décision de version.
+Ne pas incrémenter `0.5.0` / `0.1.0` ici. G19 a construit depuis cet état identifié
+sans décision de candidate ; figer un numéro reste un acte séparé.
