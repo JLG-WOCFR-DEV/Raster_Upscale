@@ -249,5 +249,15 @@ Vérification : `scripts/macos/build-app.sh` → exit 0, 859 s ; startups 1,170 
 Non vérifié : clics dans le `.app` (G20) ; Intel ; compte neuf ; notarisation
 Contrats : signature ad hoc exactement (`Signature=adhoc`, `TeamIdentifier` unset) ; runtime incomplet n’emprunte pas `.venv` ; pas d’Actions ni publication
 Risques ouverts : métadonnées `spandrel-0.4.2.dist-info` sans module (doctor affiche 0.4.2) ; `worker-reference` reste listé ready dans le sidecar (fixture protocole, pas un moteur neural)
-Prochain lot prêt : G20 (runbook prêt ; Computer Use absent ici)
+Prochain lot prêt : G20 (ouvert le 10 septembre, non fermé)
+
+Lot : G20 — QA native du paquet G19 (partiel)
+Source : même branche @ `686f3a8` ; paquet G19 inchangé (`553ddb2a…` / `CDHash` `37e506ef…`)
+Résultat : le `.app` s’ouvre avec sidecar 0.5.0 intégré ; le NSOpenPanel natif s’ouvre ; le rendu 8 bits/TIFF16 des sources `~/Desktop/g20-qa-2026-09-10/` n’a pas été livré (focus volé, AX instable)
+Fichiers : `docs/G20_NATIVE_QA_2026-09-10.md`, `docs/INDEX.md` ; captures hors git
+Vérification : `open` du bundle ; badge « sidecar intégré » ; panneau « Choisir une image à agrandir » ; Quit menu puis plus de processus après ~3 s
+Non vérifié : fichier 320×240 créé par clic ; TIFF16 + aperçu 8 bits ; historique après fermeture complète du parcours G20
+Contrats : pas de Playwright / Rust à la place du geste ; pas de publication
+Risques ouverts : le WebView ne reçoit pas les clics HID s’il est recouvert ; le panneau fichiers disparaît si le focus part ; Lab peut rester collé après une session
+Prochain lot prêt : G20 (terminer à la souris) puis G25
 

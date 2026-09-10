@@ -1,9 +1,10 @@
 # Runbook G20 — QA native du paquet G19
 
 G20 exige des **gestes dans le `.app`**, pas Playwright, pas `tauri dev`,
-pas un test Rust seul. Computer Use / capture native n’étaient pas
-disponibles dans cette session : ce fichier est le déroulé exact pour le
-propriétaire. Ne pas cocher G20 sans les captures et hashes ci-dessous.
+pas un test Rust seul. Une session du 10 septembre a ouvert le paquet et le
+panneau fichiers, sans livrer les sources synthétiques : voir
+[G20_NATIVE_QA_2026-09-10.md](G20_NATIVE_QA_2026-09-10.md). Ne pas cocher G20
+sans les captures et hashes du rendu.
 
 Paquet à ouvrir (reçu [G19](G19_BUILD_RECEIPT_2026-09-09.md)) :
 
@@ -22,8 +23,13 @@ mode **Simple**, moteur Lanczos.
 
 ## Préparer deux sources identifiables
 
-Dossier de travail hors du dépôt, par exemple `~/Desktop/g20-qa-2026-09-09/`.
+Dossier de travail hors du dépôt, par exemple `~/Desktop/g20-qa-2026-09-10/`
+(préparé le 10 septembre ; hashes dans [G20_NATIVE_QA_2026-09-10.md](G20_NATIVE_QA_2026-09-10.md)).
 Destination des livrables : un sous-dossier vide `out-8bit/` puis `out-16bit/`.
+
+Garde la fenêtre **au premier plan** jusqu’à la confirmation du panneau. Une
+capture ou un autre overlay annule le NSOpenPanel. Sur cet hôte le panneau
+affiche **Open** / **Cancel** (anglais) même si l’app est en français.
 
 ### 8 bits (PNG 160×120, aplats)
 
@@ -31,7 +37,7 @@ Destination des livrables : un sous-dossier vide `out-8bit/` puis `out-16bit/`.
 .venv/bin/python - <<'PY'
 from pathlib import Path
 from PIL import Image
-out = Path.home() / "Desktop/g20-qa-2026-09-09"
+out = Path.home() / "Desktop/g20-qa-2026-09-10"
 out.mkdir(parents=True, exist_ok=True)
 im = Image.new("RGB", (160, 120), (18, 36, 72))
 im.putpixel((0, 0), (255, 0, 0))
@@ -40,7 +46,7 @@ path = out / "g20-8bit-160x120.png"
 im.save(path)
 print(path)
 PY
-shasum -a 256 ~/Desktop/g20-qa-2026-09-09/g20-8bit-160x120.png
+shasum -a 256 ~/Desktop/g20-qa-2026-09-10/g20-8bit-160x120.png
 ```
 
 Noter le SHA-256 **avant** ouverture de l’app. L’original ne doit pas changer
@@ -56,7 +62,7 @@ from raster_upscale.color.chart import profile_bytes
 from raster_upscale.image.native import Native16Image
 from raster_upscale.image.tiff16 import write_tiff16
 
-out = Path.home() / "Desktop/g20-qa-2026-09-09"
+out = Path.home() / "Desktop/g20-qa-2026-09-10"
 pixels = np.zeros((120, 160, 4), dtype=np.uint16)
 pixels[..., 0] = 257
 pixels[..., 1] = 32769
@@ -67,7 +73,7 @@ path = out / "g20-16bit-160x120.tif"
 write_tiff16(path, Native16Image(pixels, profile_bytes("display-p3")), bigtiff=False, byteorder=">")
 print(path)
 PY
-shasum -a 256 ~/Desktop/g20-qa-2026-09-09/g20-16bit-160x120.tif
+shasum -a 256 ~/Desktop/g20-qa-2026-09-10/g20-16bit-160x120.tif
 ```
 
 ## Parcours 8 bits
@@ -89,10 +95,10 @@ shasum -a 256 ~/Desktop/g20-qa-2026-09-09/g20-16bit-160x120.tif
 8. Mesurer le résultat :
 
 ```bash
-sips -g pixelWidth -g pixelHeight -g format ~/Desktop/g20-qa-2026-09-09/out-8bit/g20-8bit-160x120-upscaled-2x.png
-shasum -a 256 ~/Desktop/g20-qa-2026-09-09/out-8bit/g20-8bit-160x120-upscaled-2x.png
-shasum -a 256 ~/Desktop/g20-qa-2026-09-09/g20-8bit-160x120.png   # inchangé
-ls ~/Desktop/g20-qa-2026-09-09/out-8bit/.raster-upscale-evidence
+sips -g pixelWidth -g pixelHeight -g format ~/Desktop/g20-qa-2026-09-10/out-8bit/g20-8bit-160x120-upscaled-2x.png
+shasum -a 256 ~/Desktop/g20-qa-2026-09-10/out-8bit/g20-8bit-160x120-upscaled-2x.png
+shasum -a 256 ~/Desktop/g20-qa-2026-09-10/g20-8bit-160x120.png   # inchangé
+ls ~/Desktop/g20-qa-2026-09-10/out-8bit/.raster-upscale-evidence
 ```
 
 Attendu : **320 × 240**, PNG 8 bits (source 160×120 ×2).
@@ -115,7 +121,7 @@ from pathlib import Path
 from raster_upscale.image.png16 import read_png16
 from raster_upscale.image.tiff16 import read_tiff16
 # Ajuster le chemin réellement livré.
-root = Path.home() / "Desktop/g20-qa-2026-09-09/out-16bit"
+root = Path.home() / "Desktop/g20-qa-2026-09-10/out-16bit"
 cands = list(root.glob("g20-16bit-160x120-upscaled-2x.*"))
 print("deliveries", cands)
 for path in cands:
