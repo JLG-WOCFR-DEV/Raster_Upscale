@@ -20,7 +20,7 @@ dependencies = [
   # PaddleX 3.7.x (pulled by the OCR extra) requires exactly 6.0.2.
   "PyYAML>=6.0.2,<7",
   # CLI help snapshots are part of the public contract; pin their renderers.
-  "typer==0.27.1",
+  "typer==0.27.2",
   "rich==15.0.0",
 ]
 
