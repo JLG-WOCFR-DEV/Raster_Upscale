@@ -261,3 +261,23 @@ Contrats : pas de Playwright / Rust à la place du geste ; pas de publication
 Risques ouverts : le WebView ne reçoit pas les clics HID s’il est recouvert ; le panneau fichiers disparaît si le focus part ; Lab peut rester collé après une session
 Prochain lot prêt : G20 (terminer à la souris) puis G25
 
+Lot : présentation Simple (hors numérotation G20)
+Source : `codex/macos-local-workflow` @ `232ac2d`
+Résultat : drop/wipe plein cadre en Simple ; sidecar relégué ; notices G14 en overlay ; Lab conserve diagnostic et challenge
+Fichiers : `app/src/upscale/UpscaleScreen.tsx`, `UpscaleDropSurface.tsx`, `upscaleStyles.ts`, e2e upscale/navigation
+Vérification : `npx tsc -b` ; Playwright upscale + navigation → 11 passed
+Non vérifié : geste natif G20 dans le `.app`
+Contrats : pas de moteur par image ; sidecar non masqué
+Risques ouverts : G20 toujours à la souris
+Prochain lot prêt : G25 (préparation) ; G20 reste ouvert
+
+Lot : G25 — préparation install / désinstall / signature
+Source : même branche après `232ac2d`
+Résultat : carte des données ; désinstallation qui préserve livrables et `.raster-upscale-evidence` ; inspecteur de paquet qui refuse la notarisation ; 0 identité Developer ID sur l’hôte
+Fichiers : `docs/G25_INSTALL_UNINSTALL_2026-09-11.md`, `scripts/macos/inspect-local-bundle.sh`, `tests/test_g25_install_pack.py`, `docs/INDEX.md`, `docs/GUIDE_UTILISATEUR.md`
+Vérification : `.venv/bin/python -m pytest tests/test_g25_install_pack.py tests/test_user_guide.py tests/test_desktop_versions.py -q` → 7 passed
+Non vérifié : compte neuf ; Intel ; Developer ID ; notarisation ; geste G20 dépôt→fichier
+Contrats : pas d’Actions, pas d’achat, pas de publication ; ad hoc ≠ notarisation
+Risques ouverts : G20 non fermé ; aucune identité de signature commerciale dans le trousseau
+Prochain lot prêt : G20 (souris) puis G26 une fois G20 clos
+

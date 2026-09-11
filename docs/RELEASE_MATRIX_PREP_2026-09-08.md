@@ -53,6 +53,8 @@ après extraction paresseuse de la Bibliothèque. Rejeu G19 (9 septembre) :
 | Linux | — | — | A08/G28 |
 
 Guide utilisateur : [GUIDE_UTILISATEUR.md](GUIDE_UTILISATEUR.md).
+Préparation install/désinstall (G25) :
+[G25_INSTALL_UNINSTALL_2026-09-11.md](G25_INSTALL_UNINSTALL_2026-09-11.md).
 
 ## Notes de version attendues (quand une candidate sera gelée)
 

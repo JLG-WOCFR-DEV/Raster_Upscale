@@ -14,6 +14,7 @@ accessibles ; elles ne déterminent plus le prochain lot.
 | [Reçu G19](G19_BUILD_RECEIPT_2026-09-09.md) | Build Mac local arm64, hashes, signature ad hoc, pas de publication |
 | [Runbook G20](G20_NATIVE_QA_RUNBOOK_2026-09-09.md) | Gestes natifs 8 bits puis TIFF16 sur le paquet G19 |
 | [Session G20 (partielle)](G20_NATIVE_QA_2026-09-10.md) | Ouverture réelle du `.app` ; dépôt→livrer encore à faire à la souris |
+| [G25 install / désinstall](G25_INSTALL_UNINSTALL_2026-09-11.md) | Carte des données, retrait de l’app sans toucher aux livrables, signature ad hoc ; pas de notarisation |
 
 ## Développeur — reprise active
 

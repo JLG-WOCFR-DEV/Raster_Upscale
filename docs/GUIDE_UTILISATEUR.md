@@ -152,3 +152,10 @@ vérification des preuves. Une preuve ancienne ou incompatible affiche sa raison
 - VoiceOver sur le paquet natif, notarisation commerciale, Linux : hors de ce guide.
 - Pas de claim « meilleur que Topaz ».
 - Une signature ad hoc du build local n’est pas une notarisation.
+
+## Installer ou retirer l’app
+
+Le paquet local et la carte des dossiers (résultat, preuve, cache, chrome) sont
+dans [G25 — installation / désinstallation](G25_INSTALL_UNINSTALL_2026-09-11.md).
+Retirer l’app ne doit pas supprimer tes photos ni `.raster-upscale-evidence`.
+Pas de notarisation ni de publication dans ce guide.
