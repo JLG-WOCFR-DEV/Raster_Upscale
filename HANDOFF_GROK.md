@@ -276,18 +276,18 @@ Source : même branche après `232ac2d`
 Résultat : carte des données ; désinstallation qui préserve livrables et `.raster-upscale-evidence` ; inspecteur de paquet qui refuse la notarisation ; 0 identité Developer ID sur l’hôte
 Fichiers : `docs/G25_INSTALL_UNINSTALL_2026-09-11.md`, `scripts/macos/inspect-local-bundle.sh`, `tests/test_g25_install_pack.py`, `docs/INDEX.md`, `docs/GUIDE_UTILISATEUR.md`
 Vérification : `.venv/bin/python -m pytest tests/test_g25_install_pack.py tests/test_user_guide.py tests/test_desktop_versions.py -q` → 7 passed
-Non vérifié : compte neuf ; Intel ; Developer ID ; notarisation ; TIFF16 G20
+Non vérifié : compte neuf ; Intel ; Developer ID ; notarisation ; master uint16 G20
 Contrats : pas d’Actions, pas d’achat, pas de publication ; ad hoc ≠ notarisation
-Risques ouverts : G20 non fermé ; aucune identité de signature commerciale dans le trousseau
-Prochain lot prêt : G20 (TIFF16 + quit menu à la souris) puis G26 une fois G20 clos
+Risques ouverts : G20 non fermé (échec JSON TIFF16 du paquet G19) ; aucune identité de signature commerciale dans le trousseau
+Prochain lot prêt : diagnostiquer l’enveloppe `batch.run` failed sans `batch_id` (G19) puis G26 seulement si G20 clos
 
-Lot : G20 — QA native du paquet G19 (11 septembre, encore partiel)
-Source : paquet G19 inchangé (`553ddb2a…` / `CDHash` `37e506ef…`) ; UI G19, pas le drop plein cadre `232ac2d`
-Résultat : geste natif 8 bits Simple / Fidèle / Lanczos → PNG 320×240 et preuve locale ; destination = dossier parent QA, pas `out-8bit/` ; TIFF16 non livré ; quit Apple Event (pas le menu) puis `pgrep` vide ; relance sans « Réparer et vérifier »
-Fichiers : `docs/G20_NATIVE_QA_2026-09-11.md`, `docs/INDEX.md` ; captures et livrable hors git sous `~/Desktop/g20-qa-2026-09-10/`
-Vérification : `sips` 320×240 PNG ; livrable SHA-256 `cd35071222420e00fbc3a0baf15a15873a5b5c9524526eb4090b32dccbc5cac7` ; source 8 bits inchangée `d91844ccc0…` ; batch `20260911t174609z_batch_8494e65b` moteur `pillow-lanczos`
-Non vérifié : TIFF16 + aperçu 8 bits / master uint16 ; destination `out-8bit/` du runbook ; quit menu ; captures après le second relance (fenêtre hors arbre AX)
-Contrats : pas de Playwright / Rust à la place du geste 16 bits ; pas de rebuild G19
-Risques ouverts : NSOpenPanel et WebView meurent sous overlay Cursor ; après Finder, `screencapture -l` et AX fenêtre cassés
-Prochain lot prêt : G20 (terminer TIFF16 à la souris) puis G26
+Lot : G20 — QA native du paquet G19 (11 septembre soir, encore partiel)
+Source : paquet G19 inchangé (`553ddb2a…` / `CDHash` `37e506ef…`)
+Résultat : 8 bits natif 320×240 + preuve ; TIFF16 chargé, destination `out-16bit/`, **Créer 2×** → `réponse JSON locale invalide (missing field batch_id)` ; `out-16bit/` vide ; **Quit Raster Upscale** menu, `pgrep` vide, relance sans réparation
+Fichiers : `docs/G20_NATIVE_QA_2026-09-11.md`, `docs/INDEX.md`
+Vérification : livrable 8 bits SHA-256 `cd350712…` ; source TIFF `7f04288f…` inchangée ; aucun `g20-16bit-160x120-upscaled-2x.*`
+Non vérifié : master uint16 (240, 320, …) ; destination `out-8bit/` du runbook
+Contrats : pas de rebuild G19 dans ce lot ; pas de Playwright à la place du livrable 16 bits
+Risques ouverts : Rust G19 exige `BatchRunResult.batch_id` sur un `status=failed` sidecar
+Prochain lot prêt : ne pas fermer G20 ; traiter l’enveloppe d’échec native16 du paquet
 
