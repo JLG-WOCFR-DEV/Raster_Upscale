@@ -484,8 +484,17 @@ function useUpscaleImageSelection({
   return { chooseSource, loadBrowserFile };
 }
 
-function UpscaleStatusStack({
-  historyNotice,
+function runtimeStatusLabel(runtime: RuntimeState): string {
+  if (runtime.status === "ready") {
+    return `Raster Upscale ${runtime.probe.version ?? ""} · ${runtime.probe.source ?? "runtime local"}`;
+  }
+  if (runtime.status === "checking") {
+    return runtime.action === "repair" ? "Réparation du runtime…" : "Vérification du runtime…";
+  }
+  return "Runtime indisponible";
+}
+
+function UpscaleRestoreNotices({
   latestResultState,
   onForgetLatestResult,
   onForgetStoredComparison,
@@ -496,15 +505,9 @@ function UpscaleStatusStack({
   restoreError,
   relocalizing,
   restoring,
-  retryRuntime,
-  runtime,
-  session,
   showStoredComparison,
   storedComparison,
-  tauri,
-  workspaceMode,
 }: {
-  historyNotice: string | null;
   latestResultState: LatestResultDiscoveryState;
   onForgetLatestResult: () => void;
   onForgetStoredComparison: () => void;
@@ -515,40 +518,74 @@ function UpscaleStatusStack({
   restoreError: string | null;
   relocalizing: boolean;
   restoring: boolean;
+  showStoredComparison: boolean;
+  storedComparison: StoredVariantComparison | null;
+}) {
+  return (
+    <>
+      <LatestResultNotice
+        onForget={onForgetLatestResult}
+        onOpen={onOpenLatestResult}
+        onRetry={onRetryLatestResult}
+        state={latestResultState}
+      />
+      {showStoredComparison && storedComparison ? (
+        <StoredComparisonNotice
+          comparison={storedComparison}
+          error={restoreError}
+          onForget={onForgetStoredComparison}
+          onRelocalize={onRelocalize}
+          onRestore={onRestore}
+          relocalizing={relocalizing}
+          restoring={restoring}
+        />
+      ) : null}
+    </>
+  );
+}
+
+function UpscaleStatusStack({
+  historyNotice,
+  restoreNotices,
+  retryRuntime,
+  runtime,
+  session,
+  tauri,
+  workspaceMode,
+}: {
+  historyNotice: string | null;
+  restoreNotices: Parameters<typeof UpscaleRestoreNotices>[0];
   retryRuntime: () => void;
   runtime: RuntimeState;
   session: UpscaleSession;
-  showStoredComparison: boolean;
-  storedComparison: StoredVariantComparison | null;
   tauri: boolean;
   workspaceMode: WorkspaceMode;
 }) {
-  const runtimeLabel =
-    runtime.status === "ready"
-      ? `Raster Upscale ${runtime.probe.version ?? ""} · ${runtime.probe.source ?? "runtime local"}`
-      : runtime.status === "checking"
-        ? runtime.action === "repair"
-          ? "Réparation du runtime…"
-          : "Vérification du runtime…"
-        : "Runtime indisponible";
+  const showLabChrome = workspaceMode === "lab";
+  const showDiagnostic = workspaceMode === "lab" || (tauri && runtime.status === "unavailable");
+  const hasAlerts =
+    session.status === "failed" || session.status === "cancelled" || Boolean(historyNotice);
+  if (!showLabChrome && !showDiagnostic && !hasAlerts) return null;
   return (
     <>
-      <output
-        {...stylex.props(styles.localNotice)}
-        aria-busy={runtime.status === "checking"}
-        aria-live="polite"
-      >
-        <span {...stylex.props(styles.localNoticeLead)}>
-          <Lock {...stylex.props(styles.localNoticeIcon)} aria-hidden="true" size={15} />
-          Image et résultat restent sur ce Mac. Aucun envoi réseau.
-        </span>
-        <span {...stylex.props(styles.runtimeText)}>
-          {runtime.status === "checking" ? <ActivitySpinner size={12} /> : null}
-          {runtimeLabel}
-        </span>
-      </output>
+      {showLabChrome ? (
+        <output
+          {...stylex.props(styles.localNotice)}
+          aria-busy={runtime.status === "checking"}
+          aria-live="polite"
+        >
+          <span {...stylex.props(styles.localNoticeLead)}>
+            <Lock {...stylex.props(styles.localNoticeIcon)} aria-hidden="true" size={15} />
+            Image et résultat restent sur ce Mac. Aucun envoi réseau.
+          </span>
+          <span {...stylex.props(styles.runtimeText)}>
+            {runtime.status === "checking" ? <ActivitySpinner size={12} /> : null}
+            {runtimeStatusLabel(runtime)}
+          </span>
+        </output>
+      ) : null}
 
-      {workspaceMode === "lab" || (tauri && runtime.status === "unavailable") ? (
+      {showDiagnostic ? (
         <RuntimeDiagnostic
           canExport={tauri}
           canRetry={tauri}
@@ -593,24 +630,7 @@ function UpscaleStatusStack({
         </output>
       ) : null}
 
-      <LatestResultNotice
-        onForget={onForgetLatestResult}
-        onOpen={onOpenLatestResult}
-        onRetry={onRetryLatestResult}
-        state={latestResultState}
-      />
-
-      {showStoredComparison && storedComparison ? (
-        <StoredComparisonNotice
-          comparison={storedComparison}
-          error={restoreError}
-          onForget={onForgetStoredComparison}
-          onRelocalize={onRelocalize}
-          onRestore={onRestore}
-          relocalizing={relocalizing}
-          restoring={restoring}
-        />
-      ) : null}
+      {workspaceMode === "lab" ? <UpscaleRestoreNotices {...restoreNotices} /> : null}
     </>
   );
 }
@@ -967,6 +987,21 @@ export function UpscaleScreen({
     tauri,
   });
 
+  const restoreNotices = {
+    latestResultState: latestResult.state,
+    onForgetLatestResult: () => void latestResult.forget(),
+    onForgetStoredComparison: forgetComparisonShortcut,
+    onOpenLatestResult: latestResult.open,
+    onRelocalize: () => void relocalize(),
+    onRestore: () => void restore(),
+    onRetryLatestResult: () => void latestResult.discover(),
+    restoreError,
+    relocalizing,
+    restoring,
+    showStoredComparison: !source && tauri && (storedComparison?.runDirectories.length ?? 0) >= 2,
+    storedComparison,
+  };
+
   return (
     <div {...stylex.props(styles.screen)}>
       <input
@@ -980,35 +1015,44 @@ export function UpscaleScreen({
       />
       <UpscaleStatusStack
         historyNotice={workspaceNotice}
-        latestResultState={latestResult.state}
-        onForgetLatestResult={() => void latestResult.forget()}
-        onForgetStoredComparison={forgetComparisonShortcut}
-        onOpenLatestResult={latestResult.open}
-        onRelocalize={() => void relocalize()}
-        onRestore={() => void restore()}
-        onRetryLatestResult={() => void latestResult.discover()}
-        restoreError={restoreError}
-        relocalizing={relocalizing}
-        restoring={restoring}
+        restoreNotices={restoreNotices}
         retryRuntime={retryRuntime}
         runtime={runtime}
         session={session}
-        showStoredComparison={
-          !source && tauri && (storedComparison?.runDirectories.length ?? 0) >= 2
-        }
-        storedComparison={storedComparison}
         tauri={tauri}
         workspaceMode={workspaceMode}
       />
 
       {!source ? (
-        <UpscaleDropSurface
-          active={dragging}
-          loading={session.status === "preparing"}
-          onChoose={() => void chooseSource()}
-          onBrowserDrag={setDragging}
-          onBrowserDrop={(file) => void loadBrowserFile(file)}
-        />
+        workspaceMode === "simple" ? (
+          <div {...stylex.props(styles.heroDrop)}>
+            <div {...stylex.props(styles.heroNoticeStack)}>
+              <div {...stylex.props(styles.heroNoticeItem)}>
+                <UpscaleRestoreNotices {...restoreNotices} />
+              </div>
+            </div>
+            <UpscaleDropSurface
+              active={dragging}
+              hero
+              loading={session.status === "preparing"}
+              onChoose={() => void chooseSource()}
+              onBrowserDrag={setDragging}
+              onBrowserDrop={(file) => void loadBrowserFile(file)}
+              runtimeChecking={runtime.status === "checking"}
+              runtimeLabel={
+                tauri && runtime.status !== "unavailable" ? runtimeStatusLabel(runtime) : null
+              }
+            />
+          </div>
+        ) : (
+          <UpscaleDropSurface
+            active={dragging}
+            loading={session.status === "preparing"}
+            onChoose={() => void chooseSource()}
+            onBrowserDrag={setDragging}
+            onBrowserDrop={(file) => void loadBrowserFile(file)}
+          />
+        )
       ) : (
         <section {...stylex.props(styles.workspace)} aria-busy={isRunning}>
           <UpscaleStage

@@ -6,20 +6,26 @@ import { upscaleStyles as styles } from "./upscaleStyles";
 
 export function UpscaleDropSurface({
   active,
+  hero,
   loading,
   onChoose,
   onBrowserDrag,
   onBrowserDrop,
+  runtimeChecking,
+  runtimeLabel,
 }: {
   active: boolean;
+  hero?: boolean;
   loading: boolean;
   onChoose: () => void;
   onBrowserDrag: (active: boolean) => void;
   onBrowserDrop: (file: File | null) => void;
+  runtimeChecking?: boolean;
+  runtimeLabel?: string | null;
 }) {
   return (
     <button
-      {...stylex.props(styles.dropZone, active && styles.dropActive)}
+      {...stylex.props(styles.dropZone, hero && styles.dropZoneHero, active && styles.dropActive)}
       id="upscale-drop-zone"
       type="button"
       aria-label="Déposer ou choisir une image à agrandir"
@@ -49,13 +55,23 @@ export function UpscaleDropSurface({
           {active ? "Relâche l’image ici" : loading ? "Lecture de l’image…" : "Dépose une image"}
         </span>
         <span {...stylex.props(styles.dropText)}>
-          Elle reste sur ce Mac. Tu choisiras ensuite 2× ou 4× et le dossier de destination.
+          2× ou 4×, dossier local. L’original n’est pas remplacé.
         </span>
         <span {...stylex.props(styles.dropAction)}>
           <ImagePlus aria-hidden="true" size={17} />
           Choisir une image
         </span>
         <span {...stylex.props(styles.dropFormats)}>PNG · JPEG · WebP · TIFF · BMP</span>
+        {runtimeLabel ? (
+          <span
+            {...stylex.props(styles.runtimeQuiet)}
+            aria-live="polite"
+            aria-busy={runtimeChecking}
+          >
+            {runtimeChecking ? <ActivitySpinner size={10} /> : null}
+            {runtimeLabel}
+          </span>
+        ) : null}
       </span>
     </button>
   );

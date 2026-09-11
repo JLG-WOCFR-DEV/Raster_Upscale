@@ -20,6 +20,7 @@ test("persists the workspace depth across local processing screens", async ({ pa
   );
 
   await page.getByRole("button", { name: "File d’attente" }).click();
+  await expect(page.getByText("Chargement de l’écran local…")).toBeHidden({ timeout: 15_000 });
   await expect(page.getByText("Diagnostic local", { exact: true })).toBeVisible();
   modeSwitch = page.getByRole("group", { name: "Niveau d’interface" });
   await modeSwitch.getByRole("button", { name: "Simple", exact: true }).click();
@@ -53,6 +54,7 @@ test("groups evidence in a four-destination Simple navigation at narrow width", 
 
   await library.focus();
   await page.keyboard.press("Enter");
+  await expect(page.getByText("Chargement de l’écran local…")).toBeHidden({ timeout: 15_000 });
   await expect(page.getByRole("heading", { name: "Bibliothèque", exact: true })).toBeVisible();
 
   const modeSwitch = page.getByRole("group", { name: "Niveau d’interface" });

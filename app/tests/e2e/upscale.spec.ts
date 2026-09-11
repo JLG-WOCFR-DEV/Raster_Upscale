@@ -8,7 +8,9 @@ test("guides the first local upscale and stays available from the toolbar", asyn
   const guide = page.getByRole("dialog", { name: "De l’image au résultat, sans quitter ce Mac" });
   await expect(guide).toBeVisible();
   await expect(guide.getByText("3 repères · moins d’une minute")).toBeVisible();
-  await expect(guide.getByText("L’aperçu écran n’est pas la preuve enregistrée à côté du fichier.")).toBeVisible();
+  await expect(
+    guide.getByText("L’aperçu écran n’est pas la preuve enregistrée à côté du fichier."),
+  ).toBeVisible();
   await expect(guide.getByRole("listitem")).toHaveCount(3);
   await guide.getByRole("button", { name: "Passer le guide" }).click();
   await expect(guide).toBeHidden();
@@ -40,8 +42,15 @@ test("prepares an image through the practical upscale surface", async ({ page })
   const labMode = modeSwitch.getByRole("button", { name: "Lab", exact: true });
   await expect(simpleMode).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText("Diagnostic local", { exact: true })).toBeHidden();
+  await expect(page.getByText("Challenge externe", { exact: true })).toBeHidden();
+  await expect(
+    page.getByText("Image et résultat restent sur ce Mac. Aucun envoi réseau."),
+  ).toBeHidden();
   await expect(
     page.getByRole("button", { name: "Déposer ou choisir une image à agrandir" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("2× ou 4×, dossier local. L’original n’est pas remplacé."),
   ).toBeVisible();
 
   await page
@@ -63,6 +72,9 @@ test("prepares an image through the practical upscale surface", async ({ page })
   await page.keyboard.press("Space");
   await expect(labMode).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText("Moteur exact", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Image et résultat restent sur ce Mac. Aucun envoi réseau."),
+  ).toBeVisible();
   await page.getByText("Diagnostic local", { exact: true }).click();
   await expect(page.getByText("Le traitement réel s’exécute dans l’app macOS.")).toBeVisible();
   await expect(
@@ -855,30 +867,40 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
   });
   const beforeAfterBox = await beforeAfterViewport.boundingBox();
   expect(beforeAfterBox).not.toBeNull();
-  await page.mouse.move(
-    beforeAfterBox!.x + beforeAfterBox!.width / 2,
-    beforeAfterBox!.y + beforeAfterBox!.height * 0.75,
-  );
+  const panX = beforeAfterBox!.x + beforeAfterBox!.width / 2;
+  const panY = beforeAfterBox!.y + beforeAfterBox!.height * 0.72;
+  await page.mouse.move(panX, panY);
   await page.mouse.down();
-  await page.mouse.move(
-    beforeAfterBox!.x + beforeAfterBox!.width / 2 - 80,
-    beforeAfterBox!.y + beforeAfterBox!.height * 0.75 - 45,
-    { steps: 4 },
-  );
+  await page.mouse.move(panX - 80, panY - 45, { steps: 4 });
   await expect
     .poll(() => beforeAfterViewport.evaluate((element) => element.scrollLeft))
     .toBeGreaterThan(30);
+  const probePoint = await beforeAfterViewport.evaluate((viewport) => {
+    const image = viewport.querySelector("[data-inspector-probe-image='true']");
+    if (!(image instanceof HTMLElement)) return null;
+    const view = viewport.getBoundingClientRect();
+    const bitmap = image.getBoundingClientRect();
+    const left = Math.max(view.left, bitmap.left) + 4;
+    const right = Math.min(view.right, bitmap.right) - 4;
+    const top = Math.max(view.top, bitmap.top) + 4;
+    const bottom = Math.min(view.bottom, bitmap.bottom) - 4;
+    if (right - left < 8 || bottom - top < 8) return null;
+    const wipeY = view.top + view.height / 2;
+    const x = left + (right - left) * 0.35;
+    let y = top + (bottom - top) * 0.82;
+    if (Math.abs(y - wipeY) < 28) y = top + (bottom - top) * 0.18;
+    if (Math.abs(y - wipeY) < 28) return null;
+    return { x, y };
+  });
+  expect(probePoint).not.toBeNull();
+  await page.mouse.move(probePoint!.x, probePoint!.y);
   await expect(
     beforeAfter.getByRole("status", { name: "Sonde du pixel sous le pointeur" }),
   ).toContainText(/x \d+ · y \d+ · RGBA/);
   await page.keyboard.press("Escape");
   await expect(beforeAfterViewport).toHaveCSS("cursor", "grab");
   const cancelledPanLeft = await beforeAfterViewport.evaluate((element) => element.scrollLeft);
-  await page.mouse.move(
-    beforeAfterBox!.x + beforeAfterBox!.width / 2 - 140,
-    beforeAfterBox!.y + beforeAfterBox!.height * 0.75 - 80,
-    { steps: 3 },
-  );
+  await page.mouse.move(panX - 140, panY - 80, { steps: 3 });
   await expect
     .poll(() => beforeAfterViewport.evaluate((element) => element.scrollLeft))
     .toBe(cancelledPanLeft);
