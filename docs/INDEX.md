@@ -7,7 +7,7 @@ accessibles ; elles ne déterminent plus le prochain lot.
 
 | Document | Contenu |
 | --- | --- |
-| [Guide utilisateur](GUIDE_UTILISATEUR.md) | Premier résultat sans terminal ; résultat ≠ preuve ≠ aperçu ≠ poids ; reprise, cache, modèles |
+| [Guide utilisateur](GUIDE_UTILISATEUR.md) | Premier résultat sans terminal ; cils vs Lanczos ; résultat ≠ preuve ≠ aperçu ≠ poids ; reprise, cache, modèles |
 | [app/README.md](../app/README.md) | Périmètre de l’app macOS, permissions, build local |
 | [PRODUCT.md](../PRODUCT.md) | Engagements produit déjà décidés |
 | [Matrice de release (préparation)](RELEASE_MATRIX_PREP_2026-09-08.md) | Versions, architectures et chemins qualifiés — sans publication |

@@ -61,6 +61,24 @@ Le moteur réellement exécuté est enregistré dans la preuve. Il n’y a pas d
 vers un autre moteur. **Créatif IA** n’est proposé que si SeedVR2 est réellement disponible
 sur ce Mac, et seulement hors document. L’invention est annoncée **avant** le lancement.
 
+## Cils, texture, texte : que lancer
+
+Page courte, gestes déjà présents. Aucune comparaison avec un logiciel commercial.
+
+| Ce que tu inspectes | Rester Lanczos | Tester puis comparer |
+| --- | --- | --- |
+| Cils, cheveux, texture d’une **photo** | Fidèle ou Netteté douce si l’invention est inacceptable | **Tester une zone** (Fidèle / Netteté douce / Créatif IA). Si tu lances **Créatif IA**, **Comparer** Fidèle (intermédiaire) et Créatif IA en 1:1, sans relancer Lanczos. **Retenir cette zone** reprend le même cadre dans le wipe. |
+| Document **encore lisible** (UI, scan propre, ×2) | **Fidèle** ou **Texte / illustration** | Ne pas lancer Créatif IA : le profil document le refuse. Texte n’est pas une restauration OCR. |
+| Document **illisible** (scan ruin, ×4 dur) | **Fidèle** ou **Texte / illustration** | Créatif IA reste refusé sur un document. Si tu as lancé Créatif IA sur une **photo** qui contient du texte, **relis les lettres toi-même** : le moteur peut en changer une. |
+| Archive, identité, preuve | **Fidèle** | Pas de Créatif IA. |
+
+Après **Créatif IA**, le résumé « 2 passes · intermédiaire fidèle conservé » veut dire que
+Lanczos à la taille cible est déjà là. **Afficher l’intermédiaire fidèle** l’ouvre dans le
+Finder. « Fichier vérifié » est une empreinte locale, pas une fidélité certifiée.
+
+Créatif IA reste **refusé** sur le domaine document. Il n’existe pas de collage automatique
+« plus de détail sur les cils ».
+
 ## Formats et 16 bits
 
 Livraison : PNG, JPEG, WebP, TIFF. JPEG et WebP : qualité 95. JPEG refuse une source avec
