@@ -45,6 +45,7 @@ import type {
   UpscaleTreatmentProfile,
   UpscaleVariant,
 } from "./types";
+import { expandFaithfulIntermediateVariants } from "./faithfulIntermediate";
 import { LatestResultNotice } from "./LatestResultNotice";
 import { CommercialChallengeExport } from "./CommercialChallengeExport";
 import { VariantComparisonDialog } from "./VariantComparisonDialog";
@@ -754,8 +755,13 @@ export function UpscaleScreen({
     restoreVariants,
     saveComparisonRois,
     storedComparison,
+    retainAuditionRoi,
     variants,
   } = useVariantComparison(historySurface.variants);
+  const comparisonVariants = useMemo(
+    () => expandFaithfulIntermediateVariants(variants),
+    [variants],
+  );
   const { retryRuntime, runtime } = useRuntimeState(tauri);
   const {
     domain,
@@ -1152,6 +1158,7 @@ export function UpscaleScreen({
             tauri={tauri}
             treatmentProfile={treatmentProfile}
             variantCount={variants.length}
+            comparisonCount={comparisonVariants.length}
             workspaceMode={workspaceMode}
             sourceBitDepth={source?.image.bitDepth ?? outputPlanning.plan?.sourceBitDepth ?? null}
             sourceIcc={outputPlanning.plan?.sourceIccProfileSha256 ?? null}
@@ -1162,7 +1169,9 @@ export function UpscaleScreen({
       )}
       <VariantComparisonDialog
         key={
-          comparisonTrigger ? variants.map(({ result: item }) => item.runId).join(":") : "closed"
+          comparisonTrigger
+            ? comparisonVariants.map(({ result: item }) => item.runId).join(":")
+            : "closed"
         }
         namedRois={comparisonRois}
         onClose={closeComparison}
@@ -1170,7 +1179,7 @@ export function UpscaleScreen({
         portalContainer={dialogPortal}
         sourceFileName={source?.image.fileName ?? "image"}
         trigger={comparisonTrigger}
-        variants={variants}
+        variants={comparisonVariants}
         workspaceMode={workspaceMode}
       />
       {auditionTrigger && inputDimensions && source && scale ? (
@@ -1180,6 +1189,15 @@ export function UpscaleScreen({
           domain={domain}
           onClose={() => setAuditionTrigger(null)}
           onPrepareTreatment={prepareAuditionTreatment}
+          onRetainZone={(roi, label) =>
+            retainAuditionRoi(
+              source.image,
+              roi,
+              inputDimensions.width,
+              inputDimensions.height,
+              label,
+            )
+          }
           portalContainer={dialogPortal}
           runtime={runtime}
           scale={scale}

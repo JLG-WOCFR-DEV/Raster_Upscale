@@ -34,8 +34,8 @@ export const UPSCALE_PRESETS: readonly UpscalePreset[] = [
   },
   {
     id: "restore",
-    label: "Restauration",
-    description: "Accentue modérément les détails sans génération IA.",
+    label: "Netteté douce",
+    description: "Accentue légèrement le détail. Toujours Lanczos, sans génération.",
     technicalLabel: "Lanczos · netteté mesurée",
     engineId: "lanczos",
     intent: "restore",
@@ -45,8 +45,9 @@ export const UPSCALE_PRESETS: readonly UpscalePreset[] = [
   },
   {
     id: "photo",
-    label: "Photo",
-    description: "Crée des détails ; peut modifier textures et structures.",
+    label: "Créatif IA",
+    description:
+      "SeedVR2 peut inventer textures, texte ou structures. Réservé aux photos, pas aux documents.",
     technicalLabel: "SeedVR2 · créatif expérimental",
     engineId: "mflux-seedvr2-3b",
     intent: "creative-experimental",
@@ -57,7 +58,7 @@ export const UPSCALE_PRESETS: readonly UpscalePreset[] = [
   {
     id: "text-illustration",
     label: "Texte / illustration",
-    description: "Lanczos déterministe pour glyphes, contours et aplats.",
+    description: "Lanczos pour glyphes, contours et aplats. Ce n’est pas une restauration OCR.",
     technicalLabel: "Lanczos · illustration/écran",
     engineId: "lanczos",
     intent: "faithful",

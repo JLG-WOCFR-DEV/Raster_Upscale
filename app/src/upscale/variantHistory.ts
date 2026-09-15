@@ -6,6 +6,7 @@ export function appendUpscaleVariant(
   current: UpscaleVariant[],
   next: UpscaleVariant,
 ): UpscaleVariant[] {
+  if (next.result.variantRole === "faithful-intermediate") return current;
   if (current.some(({ result }) => result.runId === next.result.runId)) {
     return current;
   }

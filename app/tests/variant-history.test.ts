@@ -31,6 +31,17 @@ describe("appendUpscaleVariant", () => {
 
     expect(history).toHaveLength(1);
   });
+
+  it("refuses to persist a synthetic faithful-intermediate pane", () => {
+    const history = appendUpscaleVariant([], {
+      previewUrl: "asset://localhost/intermediate.png",
+      result: {
+        runId: "photo-1::faithful-intermediate",
+        variantRole: "faithful-intermediate",
+      } as UpscaleVariant["result"],
+    });
+    expect(history).toEqual([]);
+  });
 });
 
 describe("durable variant comparison index", () => {

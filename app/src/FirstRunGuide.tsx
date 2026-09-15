@@ -192,7 +192,7 @@ const STEPS = [
   },
   {
     title: "Choisis ton intention",
-    text: "Fidèle, Photo ou Texte / illustration. Le moteur exact reste visible avant le lancement.",
+    text: "Fidèle, Netteté douce, Créatif IA ou Texte / illustration. Trois choix sont Lanczos ; Texte n’est pas une restauration OCR. Créatif IA peut inventer des détails, le moteur reste visible avant le lancement.",
   },
   {
     title: "Crée puis compare",

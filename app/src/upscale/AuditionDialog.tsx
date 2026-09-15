@@ -1,7 +1,7 @@
 import { Button } from "@base-ui/react/button";
 import { Dialog } from "@base-ui/react/dialog";
 import * as stylex from "@stylexjs/stylex";
-import { AlertTriangle, Check, CircleStop, ScanSearch, X } from "lucide-react";
+import { AlertTriangle, Check, CircleStop, Pin, ScanSearch, X } from "lucide-react";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
@@ -9,6 +9,7 @@ import {
   type UIEvent,
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -24,6 +25,11 @@ import {
   roiFromFittedPoint,
 } from "./auditionSelection";
 import { auditionStyles as styles } from "./auditionStyles";
+import {
+  DEFAULT_AUDITION_COMPARISON_ROI_LABEL,
+  MAX_COMPARISON_ROI_LABEL_LENGTH,
+  type RetainAuditionComparisonRoiResult,
+} from "./comparisonRois";
 import { formatProgressDuration, progressPercentage, progressPhase } from "./format";
 import { localImageUrl } from "./io";
 import type {
@@ -38,11 +44,97 @@ import type {
 import {
   AUDITION_PROFILE_DETAILS,
   auditionProfileForLabel,
+  displayAuditionProfileLabel,
   type AuditionState,
   useAudition,
 } from "./useAudition";
 import { useDragToPan } from "./useDragToPan";
 import type { Dimensions } from "./UpscaleStage";
+
+function retainStatusMessage(result: RetainAuditionComparisonRoiResult): string {
+  if (result.status === "retained") {
+    return `${result.roi.label} · retenue pour le comparateur 1:1`;
+  }
+  if (result.status === "full") {
+    return "Huit zones déjà retenues pour cette image.";
+  }
+  if (result.status === "duplicate") {
+    return "Ce nom est déjà utilisé dans la comparaison.";
+  }
+  return "Cette zone n’est pas reportable vers le comparateur.";
+}
+
+function AuditionRetainZone({
+  compact,
+  onRetain,
+  roi,
+}: {
+  compact?: boolean;
+  onRetain: (roi: AuditionPixelRect, label?: string) => RetainAuditionComparisonRoiResult;
+  roi: AuditionPixelRect;
+}) {
+  const inputId = useId();
+  const roiKey = `${roi.x}:${roi.y}:${roi.width}:${roi.height}`;
+  const [label, setLabel] = useState(DEFAULT_AUDITION_COMPARISON_ROI_LABEL);
+  const [status, setStatus] = useState<RetainAuditionComparisonRoiResult | null>(null);
+  const [seenRoi, setSeenRoi] = useState(roiKey);
+  if (seenRoi !== roiKey) {
+    setSeenRoi(roiKey);
+    setStatus(null);
+  }
+
+  const retain = () => setStatus(onRetain(roi, label));
+
+  return (
+    <div {...stylex.props(compact ? styles.retainInline : styles.retainBlock)}>
+      <label {...stylex.props(styles.retainFieldLabel)} htmlFor={inputId}>
+        Nom de la zone
+        <input
+          {...stylex.props(styles.retainInput)}
+          autoComplete="off"
+          id={inputId}
+          maxLength={MAX_COMPARISON_ROI_LABEL_LENGTH}
+          name="audition-retain-label"
+          onChange={(event) => {
+            setLabel(event.currentTarget.value);
+            setStatus(null);
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter") return;
+            event.preventDefault();
+            retain();
+          }}
+          type="text"
+          value={label}
+        />
+      </label>
+      <Button
+        {...stylex.props(compact ? styles.secondary : styles.retainAction)}
+        type="button"
+        onClick={retain}
+      >
+        <Pin aria-hidden="true" size={16} />
+        Retenir cette zone
+      </Button>
+      {status ? (
+        <p
+          {...stylex.props(
+            styles.retainStatus,
+            status.status !== "retained" && styles.retainStatusError,
+          )}
+          role={status.status === "retained" ? "status" : "alert"}
+        >
+          {retainStatusMessage(status)}
+        </p>
+      ) : compact ? null : (
+        <p {...stylex.props(styles.retainHint)}>
+          Centre relatif et zoom 1:1, sans relancer le traitement. Le nom reste éditable ; il n’est
+          jamais déduit du contenu.
+        </p>
+      )}
+    </div>
+  );
+}
 
 function auditionCandidateMeta(candidate: AuditionCandidateResult, blind: boolean): string {
   if (candidate.status !== "succeeded") return "Traitement indisponible";
@@ -331,10 +423,12 @@ function shuffledCandidates(candidates: AuditionCandidateResult[]): AuditionCand
 
 function AuditionResults({
   onPrepare,
+  onRetain,
   result,
   onRestart,
 }: {
   onPrepare: (profile: AuditionProfile, label: string) => void;
+  onRetain: (roi: AuditionPixelRect, label?: string) => RetainAuditionComparisonRoiResult;
   result: AuditionResult;
   onRestart: () => void;
 }) {
@@ -361,7 +455,7 @@ function AuditionResults({
     ) ?? result.candidates.find((candidate) => candidate.status === "succeeded");
   const successfulCandidates = candidates.filter((candidate) => candidate.status === "succeeded");
   const displayLabel = (candidate: AuditionCandidateResult) => {
-    if (!blind) return candidate.label;
+    if (!blind) return displayAuditionProfileLabel(candidate.label);
     const index = blindOrder.findIndex((item) => item.candidateId === candidate.candidateId);
     return `Version ${String.fromCharCode(65 + Math.max(0, index))}`;
   };
@@ -522,25 +616,30 @@ function AuditionResults({
       ) : (
         <output {...stylex.props(styles.resultFailure)}>Aucun résultat comparable.</output>
       )}
-      <footer {...stylex.props(styles.resultFooter)}>
-        <p {...stylex.props(styles.resultHint)}>
-          À 1:1, glissez directement dans chaque image — ou maintenez Espace puis glissez. Ton choix
-          prépare les réglages ; il ne lance jamais le rendu complet.
-        </p>
-        <div {...stylex.props(styles.resultActions)}>
-          <Button {...stylex.props(styles.secondary)} onClick={onRestart}>
-            Tester une autre zone
-          </Button>
-          <Button
-            {...stylex.props(styles.prepareTreatment)}
-            disabled={!selected || !selectedProfile}
-            onClick={() => {
-              if (selected && selectedProfile) onPrepare(selectedProfile, selected.label);
-            }}
-          >
-            <Check aria-hidden="true" size={16} />
-            Préparer ce traitement
-          </Button>
+      <footer {...stylex.props(styles.resultFooterStack)}>
+        <AuditionRetainZone compact onRetain={onRetain} roi={result.plan.roi} />
+        <div {...stylex.props(styles.resultFooter)}>
+          <p {...stylex.props(styles.resultHint)}>
+            À 1:1, glissez directement dans chaque image — ou maintenez Espace puis glissez. Ton
+            choix prépare les réglages ; il ne lance jamais le rendu complet.
+          </p>
+          <div {...stylex.props(styles.resultActions)}>
+            <Button {...stylex.props(styles.secondary)} onClick={onRestart}>
+              Tester une autre zone
+            </Button>
+            <Button
+              {...stylex.props(styles.prepareTreatment)}
+              disabled={!selected || !selectedProfile}
+              onClick={() => {
+                if (selected && selectedProfile) {
+                  onPrepare(selectedProfile, displayAuditionProfileLabel(selected.label));
+                }
+              }}
+            >
+              <Check aria-hidden="true" size={16} />
+              Préparer ce traitement
+            </Button>
+          </div>
         </div>
       </footer>
     </div>
@@ -735,6 +834,7 @@ function AuditionConfiguration({
   mfluxAvailable,
   mfluxUnavailableReason,
   onProfileToggle,
+  onRetain,
   onRoiChange,
   onRun,
   profileSet,
@@ -749,6 +849,7 @@ function AuditionConfiguration({
   mfluxAvailable: boolean;
   mfluxUnavailableReason: string;
   onProfileToggle: (profile: AuditionProfile) => void;
+  onRetain: (roi: AuditionPixelRect, label?: string) => RetainAuditionComparisonRoiResult;
   onRoiChange: (roi: AuditionPixelRect) => void;
   onRun: () => void;
   profileSet: ReadonlySet<AuditionProfile>;
@@ -799,6 +900,8 @@ function AuditionConfiguration({
           </div>
         </fieldset>
 
+        <AuditionRetainZone onRetain={onRetain} roi={roi} />
+
         <fieldset {...stylex.props(styles.fieldGroup, styles.fieldGroupSpaced)}>
           <legend {...stylex.props(styles.legend)}>2. Compare 2 ou 3 traitements</legend>
           <div {...stylex.props(styles.candidateList)}>
@@ -829,8 +932,8 @@ function AuditionConfiguration({
           {profileSet.has("seedvr2-balanced") ? (
             <p {...stylex.props(styles.warning)}>
               <AlertTriangle aria-hidden="true" size={14} />
-              Photo IA est expérimental et peut inventer des détails. L’app ne le présente jamais
-              comme fidèle par défaut.
+              Créatif IA est expérimental et peut inventer des détails. L’app ne le présente jamais
+              comme fidèle par défaut. Il reste refusé sur un document.
             </p>
           ) : null}
         </fieldset>
@@ -866,6 +969,7 @@ export function AuditionDialog({
   domain,
   onClose,
   onPrepareTreatment,
+  onRetainZone,
   portalContainer,
   runtime,
   scale,
@@ -876,6 +980,7 @@ export function AuditionDialog({
   domain: UpscaleDomain;
   onClose: () => void;
   onPrepareTreatment: (profile: AuditionProfile, label: string) => void;
+  onRetainZone: (roi: AuditionPixelRect, label?: string) => RetainAuditionComparisonRoiResult;
   portalContainer: RefObject<HTMLDivElement | null>;
   runtime: RuntimeState;
   scale: 2 | 4;
@@ -909,7 +1014,7 @@ export function AuditionDialog({
     );
   const mfluxUnavailableReason =
     domain !== "photo"
-      ? "Photo IA est réservé au domaine photo pour éviter un traitement incohérent."
+      ? "Créatif IA est réservé aux photos. Un document reste en Fidèle ou Texte / illustration (Lanczos, pas d’OCR)."
       : "Moteur IA local indisponible sur ce Mac.";
   const updateRoi = useCallback(
     (next: AuditionPixelRect) => {
@@ -959,6 +1064,7 @@ export function AuditionDialog({
               <AuditionResults
                 result={audition.state.result}
                 onPrepare={onPrepareTreatment}
+                onRetain={onRetainZone}
                 onRestart={audition.restart}
               />
             ) : audition.state.status === "running" ? (
@@ -969,6 +1075,7 @@ export function AuditionDialog({
                 mfluxAvailable={mfluxAvailable}
                 mfluxUnavailableReason={mfluxUnavailableReason}
                 onProfileToggle={audition.toggleProfile}
+                onRetain={onRetainZone}
                 onRoiChange={updateRoi}
                 onRun={() => void audition.run()}
                 profileSet={audition.profileSet}

@@ -1,0 +1,15 @@
+npm notice run raster-upscale-evidence-app@0.1.0 check
+npm notice run npm run typegen:check && npm run lint && npm run format:check && npm run test && npm run build
+npm notice run raster-upscale-evidence-app@0.1.0 typegen:check
+npm notice run node scripts/generate-types.mjs --check
+npm notice run raster-upscale-evidence-app@0.1.0 lint
+npm notice run oxlint --deny-warnings --react-plugin --jsx-a11y-plugin --vitest-plugin --ignore-pattern 'src/generated/**' src tests vite.config.ts vitest.config.ts playwright.config.ts
+npm notice run raster-upscale-evidence-app@0.1.0 format:check
+npm notice run oxfmt --check .
+Checking formatting...
+
+src/upscale/BatchQueuePane.tsx (1ms)
+
+Format issues found in above 1 files. Run without `--check` to fix.
+Finished in 330ms on 191 files using 10 threads.
+No config found, using defaults. Please add a config file or try `oxfmt --init` if needed.

@@ -21,25 +21,44 @@ export const AUDITION_PROFILE_DETAILS: readonly AuditionProfileDetail[] = [
   {
     profile: "lanczos-faithful",
     label: "Fidèle",
-    detail: "Interpolation locale, sans accentuation.",
+    detail: "Lanczos local, sans accentuation ni génération.",
     experimental: false,
   },
   {
     profile: "lanczos-crisp",
-    label: "Net",
-    detail: "Même interpolation, avec une netteté mesurée.",
+    label: "Netteté douce",
+    detail: "Même interpolation Lanczos, avec une netteté mesurée.",
     experimental: false,
   },
   {
     profile: "seedvr2-balanced",
-    label: "Photo IA",
-    detail: "SeedVR2 local sur Apple Silicon, plus inventif.",
+    label: "Créatif IA",
+    detail: "SeedVR2 local : peut inventer des détails. Réservé aux photos.",
     experimental: true,
   },
 ];
 
+const AUDITION_PROFILE_LABEL_ALIASES: Readonly<Record<string, AuditionProfile>> = {
+  Fidèle: "lanczos-faithful",
+  Net: "lanczos-crisp",
+  Restauration: "lanczos-crisp",
+  "Netteté douce": "lanczos-crisp",
+  Photo: "seedvr2-balanced",
+  "Photo IA": "seedvr2-balanced",
+  "Créatif IA": "seedvr2-balanced",
+};
+
 export function auditionProfileForLabel(label: string): AuditionProfile | null {
-  return AUDITION_PROFILE_DETAILS.find((item) => item.label === label)?.profile ?? null;
+  return (
+    AUDITION_PROFILE_LABEL_ALIASES[label] ??
+    AUDITION_PROFILE_DETAILS.find((item) => item.label === label)?.profile ??
+    null
+  );
+}
+
+export function displayAuditionProfileLabel(label: string): string {
+  const profile = auditionProfileForLabel(label);
+  return AUDITION_PROFILE_DETAILS.find((item) => item.profile === profile)?.label ?? label;
 }
 
 export type AuditionState =

@@ -8,11 +8,14 @@ import { fileName, formatDuration } from "./format";
 import type { InspectorZoom } from "./imageInspector";
 import { imageInspectorStyles } from "./imageInspectorStyles";
 import { ImageInspectorViewport } from "./ImageInspectorViewport";
-import { presetLabelForRecipe } from "./presets";
+import { comparisonRecipeLabel, isFaithfulIntermediateVariant } from "./faithfulIntermediate";
 import type { UpscaleVariant } from "./types";
 import { variantComparisonStyles as styles } from "./variantComparisonStyles";
 
 function technicalLabel(variant: UpscaleVariant): string {
+  if (isFaithfulIntermediateVariant(variant)) {
+    return "Lanczos · déterministe · non relancé";
+  }
   const runtime = variant.result.runtime;
   return [runtime.runtimeId ?? runtime.provider ?? "runtime local", runtime.device]
     .filter(Boolean)
@@ -82,9 +85,12 @@ export function VariantComparisonPane({
       <figcaption {...stylex.props(styles.caption)}>
         <span {...stylex.props(styles.variantName)}>{comparisonPaneLabel(index, mode)}</span>
         <span {...stylex.props(styles.variantMeta)}>
-          {presetLabelForRecipe(result.engineId, result.domain, result.intent)}
+          {comparisonRecipeLabel(variant)}
           {result.scale ? ` · ${result.scale}×` : ""} · {result.outputWidth} × {result.outputHeight}{" "}
-          px · {formatDuration(result.durationMs)}
+          px
+          {isFaithfulIntermediateVariant(variant)
+            ? " · non relancé"
+            : ` · ${formatDuration(result.durationMs)}`}
         </span>
         <span {...stylex.props(styles.variantRuntime)}>{technicalLabel(variant)}</span>
       </figcaption>

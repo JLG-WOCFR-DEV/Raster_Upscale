@@ -110,6 +110,16 @@ export interface UpscaleRuntime {
   dtype: string | null;
 }
 
+export interface FaithfulIntermediate {
+  path: string;
+  sha256: string;
+  width: number;
+  height: number;
+  sizeBytes: number;
+}
+
+export type UpscaleVariantRole = "delivery" | "faithful-intermediate";
+
 export interface UpscaleResult {
   runId: string;
   runDirectory: string;
@@ -133,6 +143,8 @@ export interface UpscaleResult {
   intent: UpscaleIntent | null;
   domain: UpscaleDomain | null;
   outputBitDepth?: 8 | 16;
+  variantRole?: UpscaleVariantRole;
+  faithfulIntermediate?: FaithfulIntermediate | null;
 }
 
 export interface UpscaleVariant {

@@ -13,15 +13,10 @@ import {
   comparisonRoiScrollPosition,
   MAX_COMPARISON_ROI_LABEL_LENGTH,
   MAX_NAMED_COMPARISON_ROIS,
+  newComparisonRoiId,
   type NamedComparisonRoi,
   viewportGeometry,
 } from "./comparisonRois";
-
-function newRoiId(): string {
-  return typeof globalThis.crypto?.randomUUID === "function"
-    ? globalThis.crypto.randomUUID()
-    : `roi-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-}
 
 export function useNamedComparisonRois({
   namedRois,
@@ -115,7 +110,7 @@ export function useNamedComparisonRois({
         setRoiError("La zone commune n’est pas encore disponible.");
         return;
       }
-      const roi = captureComparisonRoi(newRoiId(), label, zoom, viewportGeometry(viewport));
+      const roi = captureComparisonRoi(newComparisonRoiId(), label, zoom, viewportGeometry(viewport));
       onNamedRoisChange([...namedRois, roi]);
       setActiveRoiId(roi.id);
       cancelNaming();

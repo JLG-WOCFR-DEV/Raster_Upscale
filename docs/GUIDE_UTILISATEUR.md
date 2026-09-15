@@ -52,12 +52,14 @@ images, le surplus est rejeté et les fichiers valides restent préparés.
 
 | Profil | Moteur | Risque utile |
 | --- | --- | --- |
-| Fidèle / Texte | Lanczos déterministe | Peut lisser ; n’invente pas de texture |
-| Photo | SeedVR2 MLX, **expérimental** | Peut inventer textures, texte, visages ou structures |
+| Fidèle | Lanczos déterministe | Peut lisser ; n’invente pas de texture |
+| Netteté douce | Lanczos, accentuation mesurée | Peut durcir le grain ; toujours sans génération |
+| Texte / illustration | Lanczos, domaine illustration/écran | Peut lisser les glyphes ; **pas** une restauration OCR |
+| Créatif IA | SeedVR2 MLX, **expérimental** | Peut inventer textures, texte, visages ou structures. Réservé aux photos, refusé sur un document |
 
 Le moteur réellement exécuté est enregistré dans la preuve. Il n’y a pas de repli silencieux
-vers un autre moteur. **Photo** n’est proposé que si SeedVR2 est réellement disponible sur
-ce Mac.
+vers un autre moteur. **Créatif IA** n’est proposé que si SeedVR2 est réellement disponible
+sur ce Mac, et seulement hors document. L’invention est annoncée **avant** le lancement.
 
 ## Formats et 16 bits
 
@@ -140,8 +142,9 @@ reste dans le livrable PNG/TIFF 16 bits lorsque ce chemin est admis.
 
 **La case moteur par image est inactive.** Volontaire. Le lot entier utilise le moteur choisi.
 
-**SeedVR2 invente du texte ou un visage.** C’est le risque du profil Photo expérimental. La
+**Créatif IA invente du texte ou un visage.** C’est le risque annoncé avant lancement. La
 preuve enregistre le moteur utilisé. Ce n’est pas un classement « meilleur que Lanczos ».
+Un document lisible reste en Fidèle ou Texte / illustration.
 
 **Le traitement ne démarre pas au clic depuis l’Historique.** Volontaire : d’abord
 vérification des preuves. Une preuve ancienne ou incompatible affiche sa raison.

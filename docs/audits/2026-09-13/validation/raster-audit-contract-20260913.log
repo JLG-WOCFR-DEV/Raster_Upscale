@@ -1,0 +1,8 @@
+exit=1; stdout_envelopes=2
+{"status": "failed", "error": "preflight.failed"}
+{"status": "failed", "error": "batch.execution"}
+Traceback (most recent call last):
+  File "/Volumes/Dev/Code/ChatGPT-Upscale_Lab/docs/audits/2026-09-13/repro_machine_contract.py", line 32, in <module>
+    assert len(lines) == 1, "A rejected preflight must emit exactly one JSON envelope"
+           ^^^^^^^^^^^^^^^
+AssertionError: A rejected preflight must emit exactly one JSON envelope

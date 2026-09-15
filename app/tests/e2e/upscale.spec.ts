@@ -12,6 +12,10 @@ test("guides the first local upscale and stays available from the toolbar", asyn
     guide.getByText("L’aperçu écran n’est pas la preuve enregistrée à côté du fichier."),
   ).toBeVisible();
   await expect(guide.getByRole("listitem")).toHaveCount(3);
+  await expect(
+    guide.getByText(/Fidèle, Netteté douce, Créatif IA ou Texte \/ illustration/),
+  ).toBeVisible();
+  await expect(guide.getByText(/pas une restauration OCR/)).toBeVisible();
   await guide.getByRole("button", { name: "Passer le guide" }).click();
   await expect(guide).toBeHidden();
 
@@ -232,7 +236,7 @@ test("announces an 8-bit screen preview for a 16-bit Lanczos source", async ({ p
       "Source 16 bits : SeedVR2 reste refusé. Lanczos native16 produit un master PNG/TIFF uint16.",
     ),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: /Détails IA/ })).toBeDisabled();
+  await expect(page.getByRole("button", { name: /SeedVR2 · MLX/ })).toBeDisabled();
   await expect(page.getByText("Refusé sur une source 16 bits")).toBeVisible();
 });
 
@@ -1138,6 +1142,450 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
   await expect(page.getByRole("button", { name: "Comparer les 2 versions" })).toBeFocused();
 });
 
+test("compares the hashed faithful intermediate after a single Photo IA run", async ({ page }) => {
+  const fixtureUrl =
+    "/fixtures/evidence-root/benchmarks/macos-fixture/runs/macos-text-01/artifacts/output-preview.png";
+  const intermediateHash = "a".repeat(64);
+  await page.addInitScript(
+    ({ assetUrl, hash }) => {
+      window.localStorage.setItem("raster-upscale:first-run-guide:v1", "completed");
+      const photoResult = {
+        runId: "photo-1",
+        runDirectory: "/mock/runs/photo-1",
+        outputPath: "/mock/output/affiche-upscaled-2x.png",
+        jobJournal: "/mock/runs/photo-1/job.json",
+        status: "succeeded",
+        scale: 2,
+        durationMs: 4_200,
+        reproducibilityStatus: "verified",
+        qualityMetrics: {},
+        runtime: {
+          status: "ready",
+          runtimeId: "mlx",
+          framework: "MLX",
+          provider: "mlx",
+          device: "mlx",
+          dtype: "fp16",
+        },
+        outputFormat: "png",
+        outputWidth: 320,
+        outputHeight: 240,
+        outputSizeBytes: 24_690,
+        conflictAction: "use",
+        deliveryVerificationStatus: "verified",
+        engineId: "mflux-seedvr2-3b",
+        intent: "creative-experimental",
+        domain: "photo",
+        faithfulIntermediate: {
+          path: "/mock/runs/photo-1/artifacts/faithful-intermediate.png",
+          sha256: hash,
+          width: 320,
+          height: 240,
+          sizeBytes: 12_000,
+        },
+      };
+      const photoInspection = {
+        source: {
+          path: "/mock/source/affiche.png",
+          fileName: "affiche.png",
+          extension: "png",
+          sizeBytes: 12_345,
+          width: 160,
+          height: 120,
+        },
+        outputRoot: "/mock/output",
+        result: photoResult,
+      };
+      Object.defineProperty(window, "__TAURI_INTERNALS__", {
+        configurable: true,
+        value: {
+          metadata: {
+            currentWindow: { label: "main" },
+            currentWebview: { label: "main" },
+          },
+          convertFileSrc: () => assetUrl,
+          transformCallback: () => 1,
+          unregisterCallback: () => {},
+          invoke: async (
+            command: string,
+            args?: {
+              candidatePath?: string | null;
+              options?: { directory?: boolean };
+              paths?: string[];
+            },
+          ) => {
+            if (command === "probe_upscale_runtime") {
+              return {
+                available: true,
+                version: "0.1.0-test",
+                interpreter: "/mock/python",
+                source: "fixture Playwright",
+                totalMemoryBytes: 16 * 1024 ** 3,
+                detail: "Runtime local simulé pour le test navigateur.",
+                engines: [
+                  {
+                    engineId: "lanczos",
+                    label: "Lanczos local",
+                    available: true,
+                    experimental: false,
+                    runtimeId: "pillow-cpu",
+                    provider: "Pillow",
+                    device: "CPU",
+                    dtype: "uint8",
+                    detail: "Disponible",
+                  },
+                  {
+                    engineId: "mflux-seedvr2-3b",
+                    label: "SeedVR2 expérimental",
+                    available: true,
+                    experimental: true,
+                    runtimeId: "mlx",
+                    provider: "mlx",
+                    device: "mlx",
+                    dtype: "fp16",
+                    detail: "Disponible",
+                  },
+                ],
+              };
+            }
+            if (command === "plugin:dialog|open") {
+              return args?.options?.directory ? "/mock/output" : "/mock/source/affiche.png";
+            }
+            if (command === "prepare_image") {
+              return photoInspection.source;
+            }
+            if (command === "run_upscale") return photoResult;
+            if (command === "inspect_upscale_run") return photoInspection;
+            if (command === "discover_latest_upscale_run") {
+              return args?.candidatePath ? photoInspection : null;
+            }
+            if (command === "prepare_comparison_previews") {
+              return (args?.paths ?? []).map((path, index) => ({
+                cacheHit: index > 0,
+                optimized: true,
+                previewHeight: 240,
+                previewPath: `/mock/cache/comparison-${index + 1}.png`,
+                previewWidth: 320,
+                sourceHeight: 240,
+                sourcePath: path,
+                sourceWidth: 320,
+              }));
+            }
+            if (command === "read_comparison_image") {
+              return fetch(assetUrl).then((response) => response.arrayBuffer());
+            }
+            if (command === "plugin:event|listen") return 1;
+            if (command === "plugin:event|unlisten") return null;
+            throw new Error(`Commande Tauri inattendue : ${command}`);
+          },
+        },
+      });
+      Object.defineProperty(window, "__TAURI_EVENT_PLUGIN_INTERNALS__", {
+        configurable: true,
+        value: { unregisterListener: () => {} },
+      });
+    },
+    { assetUrl: fixtureUrl, hash: intermediateHash },
+  );
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Déposer ou choisir une image à agrandir" }).click();
+  await expect(page.getByRole("heading", { name: "Préparer l’upscale" })).toBeVisible();
+  await page.getByRole("button", { name: /^Créatif IA\b/ }).click();
+  await page.getByRole("button", { name: "Choisir le dossier et créer" }).click();
+  await expect(page.getByText("1 version conservée pour cette image.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Créer une autre version" })).toBeVisible();
+
+  const compare = page.getByRole("button", { name: "Comparer les 2 versions" });
+  await compare.click();
+  const dialog = page.getByRole("dialog", { name: "Comparer 2 versions" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText("Fidèle (intermédiaire)")).toBeVisible();
+  await expect(dialog.getByText("Créatif IA")).toBeVisible();
+  await expect(dialog.getByText("Lanczos · déterministe · non relancé")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Dernier résultat vérifié" })).toBeVisible();
+  await page.getByRole("button", { name: "Rouvrir le résultat" }).click();
+  await expect(page.getByRole("heading", { name: "Upscale terminé" })).toBeVisible();
+  await expect(page.getByText("1 version conservée pour cette image.")).toBeVisible();
+  await page.getByRole("button", { name: "Comparer les 2 versions" }).click();
+  const reopened = page.getByRole("dialog", { name: "Comparer 2 versions" });
+  await expect(reopened).toBeVisible();
+  await expect(reopened.getByText("Fidèle (intermédiaire)")).toBeVisible();
+  await expect(reopened.getByText("Créatif IA")).toBeVisible();
+});
+
+test("retains a blind audition ROI as Zone testée at 100% in the comparison", async ({ page }) => {
+  const fixtureUrl =
+    "/fixtures/evidence-root/benchmarks/macos-fixture/runs/macos-text-01/artifacts/output-preview.png";
+  const intermediateHash = "a".repeat(64);
+  await page.addInitScript(
+    ({ assetUrl, hash }) => {
+      window.localStorage.setItem("raster-upscale:first-run-guide:v1", "completed");
+      const photoResult = {
+        runId: "photo-1",
+        runDirectory: "/mock/runs/photo-1",
+        outputPath: "/mock/output/affiche-upscaled-2x.png",
+        jobJournal: "/mock/runs/photo-1/job.json",
+        status: "succeeded",
+        scale: 2,
+        durationMs: 4_200,
+        reproducibilityStatus: "verified",
+        qualityMetrics: {},
+        runtime: {
+          status: "ready",
+          runtimeId: "mlx",
+          framework: "MLX",
+          provider: "mlx",
+          device: "mlx",
+          dtype: "fp16",
+        },
+        outputFormat: "png",
+        outputWidth: 320,
+        outputHeight: 240,
+        outputSizeBytes: 24_690,
+        conflictAction: "use",
+        deliveryVerificationStatus: "verified",
+        engineId: "mflux-seedvr2-3b",
+        intent: "creative-experimental",
+        domain: "photo",
+        faithfulIntermediate: {
+          path: "/mock/runs/photo-1/artifacts/faithful-intermediate.png",
+          sha256: hash,
+          width: 320,
+          height: 240,
+          sizeBytes: 12_000,
+        },
+      };
+      const photoInspection = {
+        source: {
+          path: "/mock/source/affiche.png",
+          fileName: "affiche.png",
+          extension: "png",
+          sizeBytes: 12_345,
+          width: 160,
+          height: 120,
+        },
+        outputRoot: "/mock/output",
+        result: photoResult,
+      };
+      Object.defineProperty(window, "__TAURI_INTERNALS__", {
+        configurable: true,
+        value: {
+          metadata: {
+            currentWindow: { label: "main" },
+            currentWebview: { label: "main" },
+          },
+          convertFileSrc: () => assetUrl,
+          transformCallback: () => 1,
+          unregisterCallback: () => {},
+          invoke: async (
+            command: string,
+            args?: {
+              options?: { directory?: boolean };
+              paths?: string[];
+            },
+          ) => {
+            if (command === "probe_upscale_runtime") {
+              return {
+                available: true,
+                version: "0.1.0-test",
+                interpreter: "/mock/python",
+                source: "fixture Playwright",
+                totalMemoryBytes: 16 * 1024 ** 3,
+                detail: "Runtime local simulé pour le test navigateur.",
+                engines: [
+                  {
+                    engineId: "lanczos",
+                    label: "Lanczos local",
+                    available: true,
+                    experimental: false,
+                    runtimeId: "pillow-cpu",
+                    provider: "Pillow",
+                    device: "CPU",
+                    dtype: "uint8",
+                    detail: "Disponible",
+                  },
+                  {
+                    engineId: "mflux-seedvr2-3b",
+                    label: "SeedVR2 expérimental",
+                    available: true,
+                    experimental: true,
+                    runtimeId: "mlx",
+                    provider: "mlx",
+                    device: "mlx",
+                    dtype: "fp16",
+                    detail: "Disponible",
+                  },
+                ],
+              };
+            }
+            if (command === "plugin:dialog|open") {
+              return args?.options?.directory ? "/mock/output" : "/mock/source/affiche.png";
+            }
+            if (command === "prepare_image") return photoInspection.source;
+            if (command === "run_audition") {
+              return {
+                schemaVersion: 1,
+                documentType: "audition-roi-result",
+                auditionId: "audition-0123456789abcdef",
+                auditionDirectory: "/mock/cache/audition",
+                status: "succeeded",
+                plan: {
+                  scale: 2,
+                  roi: { x: 48, y: 28, width: 64, height: 64 },
+                  outputRoi: { x: 0, y: 0, width: 128, height: 128 },
+                  contextPixels: 64,
+                  planSha256: "a".repeat(64),
+                },
+                crop: {
+                  path: "/mock/cache/audition/crop.png",
+                  sourceRoiPath: "/mock/cache/audition/source-roi.png",
+                  sourceSha256: "b".repeat(64),
+                  planSha256: "a".repeat(64),
+                  cropSha256: "c".repeat(64),
+                  sourceRoiSha256: "d".repeat(64),
+                  width: 160,
+                  height: 120,
+                  hasAlpha: false,
+                  iccProfileSha256: null,
+                  orientationApplied: false,
+                  metadataPolicy: "icc-only-exif-stripped",
+                },
+                cropCacheHit: false,
+                candidates: [
+                  {
+                    candidateId: "candidate-1",
+                    label: "Fidèle",
+                    modelId: "lanczos",
+                    recipeSha256: "e".repeat(64),
+                    treatmentSha256: "f".repeat(64),
+                    planSha256: "a".repeat(64),
+                    status: "succeeded",
+                    cacheHit: false,
+                    cacheKey: "1".repeat(64),
+                    outputPath: "/mock/cache/audition/faithful.png",
+                    outputSha256: "2".repeat(64),
+                    outputWidth: 128,
+                    outputHeight: 128,
+                    runDirectory: "/mock/cache/audition/faithful-run",
+                    runtime: {
+                      runtimeId: "pillow-cpu",
+                      provider: "Pillow",
+                      device: "cpu",
+                      dtype: "uint8",
+                      fingerprintSha256: "3".repeat(64),
+                    },
+                    reproducibilityStatus: "unqualified",
+                    durationMs: 120,
+                    error: null,
+                  },
+                  {
+                    candidateId: "candidate-2",
+                    label: "Net",
+                    modelId: "lanczos",
+                    recipeSha256: "4".repeat(64),
+                    treatmentSha256: "5".repeat(64),
+                    planSha256: "a".repeat(64),
+                    status: "succeeded",
+                    cacheHit: false,
+                    cacheKey: "6".repeat(64),
+                    outputPath: "/mock/cache/audition/crisp.png",
+                    outputSha256: "7".repeat(64),
+                    outputWidth: 128,
+                    outputHeight: 128,
+                    runDirectory: "/mock/cache/audition/crisp-run",
+                    runtime: {
+                      runtimeId: "pillow-cpu",
+                      provider: "Pillow",
+                      device: "cpu",
+                      dtype: "uint8",
+                      fingerprintSha256: "8".repeat(64),
+                    },
+                    reproducibilityStatus: "unqualified",
+                    durationMs: 140,
+                    error: null,
+                  },
+                ],
+                durationMs: 260,
+                warnings: [],
+              };
+            }
+            if (command === "run_upscale") return photoResult;
+            if (command === "inspect_upscale_run") return photoInspection;
+            if (command === "discover_latest_upscale_run") return null;
+            if (command === "prepare_comparison_previews") {
+              return (args?.paths ?? []).map((path, index) => ({
+                cacheHit: index > 0,
+                optimized: true,
+                previewHeight: 240,
+                previewPath: `/mock/cache/comparison-${index + 1}.png`,
+                previewWidth: 320,
+                sourceHeight: 240,
+                sourcePath: path,
+                sourceWidth: 320,
+              }));
+            }
+            if (command === "read_comparison_image") {
+              return fetch(assetUrl).then((response) => response.arrayBuffer());
+            }
+            if (command === "plugin:event|listen") return 1;
+            if (command === "plugin:event|unlisten") return null;
+            throw new Error(`Commande Tauri inattendue : ${command}`);
+          },
+        },
+      });
+      Object.defineProperty(window, "__TAURI_EVENT_PLUGIN_INTERNALS__", {
+        configurable: true,
+        value: { unregisterListener: () => {} },
+      });
+    },
+    { assetUrl: fixtureUrl, hash: intermediateHash },
+  );
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Déposer ou choisir une image à agrandir" }).click();
+  await expect(page.getByRole("heading", { name: "Préparer l’upscale" })).toBeVisible();
+  await page.getByRole("button", { name: "Tester une zone" }).click();
+  const audition = page.getByRole("dialog", { name: "Tester une zone" });
+  await audition.getByRole("button", { name: "Lancer 2 traitements locaux" }).click();
+  await expect(audition.getByRole("button", { name: "Révéler les noms" })).toBeVisible();
+  await expect(audition.getByText("Fidèle", { exact: true })).toBeHidden();
+  await expect(audition.getByRole("radio", { name: /Version A|Version B/ })).toHaveCount(2);
+
+  const zoneName = audition.getByRole("textbox", { name: "Nom de la zone" });
+  await expect(zoneName).toHaveValue("Zone testée");
+  expect(await zoneName.inputValue()).not.toMatch(/cils|Fidèle|Net|Version/);
+  await zoneName.focus();
+  await page.keyboard.press("Enter");
+  await expect(audition.getByRole("status")).toContainText(
+    "Zone testée · retenue pour le comparateur 1:1",
+  );
+
+  await page.keyboard.press("Escape");
+  await expect(audition).toBeHidden();
+
+  await page.getByRole("button", { name: /^Créatif IA\b/ }).click();
+  await page.getByRole("button", { name: "Choisir le dossier et créer" }).click();
+  await expect(page.getByText("1 version conservée pour cette image.")).toBeVisible();
+
+  const stored = await page.evaluate(() =>
+    JSON.parse(window.localStorage.getItem("raster-upscale:last-comparison:v1") ?? "null"),
+  );
+  expect(stored?.rois?.[0]?.label).toBe("Zone testée");
+  expect(stored?.rois?.[0]?.zoom).toBe(100);
+
+  await page.getByRole("button", { name: "Comparer les 2 versions" }).click();
+  const comparison = page.getByRole("dialog", { name: "Comparer 2 versions" });
+  await expect(comparison).toBeVisible();
+  await expect(
+    comparison.getByRole("button", { name: "Afficher la zone Zone testée, zoom 100 %" }),
+  ).toBeVisible();
+});
+
 test("imports and exports a canonical local recipe without starting a treatment", async ({
   page,
 }) => {
@@ -1441,12 +1889,14 @@ test("compares a local ROI blindly and only prepares the chosen full treatment",
   await expect(dialog.getByText("RVB écran · noir = identique")).toBeVisible();
   await dialog.getByRole("button", { name: "Révéler les noms" }).click();
   await dialog.getByRole("button", { name: "Côte à côte" }).click();
-  await dialog.getByRole("radio", { name: "Net" }).check();
+  await dialog.getByRole("radio", { name: "Netteté douce" }).check();
   await dialog.getByRole("button", { name: "Préparer ce traitement" }).click();
 
   await expect(dialog).toBeHidden();
-  await expect(page.getByText(/Traitement « Net » préparé depuis la zone testée/)).toBeVisible();
-  await expect(page.getByRole("button", { name: /Restauration/ })).toHaveAttribute(
+  await expect(
+    page.getByText(/Traitement « Netteté douce » préparé depuis la zone testée/),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: /Netteté douce/ })).toHaveAttribute(
     "aria-pressed",
     "true",
   );

@@ -88,6 +88,7 @@ interface UpscaleSettingsProps {
   tauri: boolean;
   treatmentProfile: UpscaleTreatmentProfile;
   variantCount: number;
+  comparisonCount: number;
   workspaceMode: WorkspaceMode;
   sourceBitDepth: number | null;
   sourceIcc: string | null;
@@ -104,6 +105,7 @@ function UpscaleResultBlock({
   onReveal,
   result,
   variantCount,
+  comparisonCount,
 }: {
   deliveryPortal: RefObject<HTMLDivElement | null>;
   onDeliveryOpenChange: (open: boolean) => void;
@@ -113,6 +115,7 @@ function UpscaleResultBlock({
   onReveal: () => void;
   result: UpscaleResult;
   variantCount: number;
+  comparisonCount: number;
 }) {
   return (
     <div {...stylex.props(styles.resultBlock)} aria-live="polite">
@@ -165,18 +168,18 @@ function UpscaleResultBlock({
           ? "1 version conservée pour cette image."
           : `${variantCount} versions conservées pour cette image.`}
       </p>
-      {variantCount >= 2 ? (
+      {comparisonCount >= 2 ? (
         <Button
           ref={comparisonButtonRef}
           {...stylex.props(styles.primaryAction)}
           onClick={(event) => onCompareVariants(event.currentTarget)}
         >
           <GalleryHorizontal aria-hidden="true" size={17} />
-          Comparer les {variantCount} versions
+          Comparer les {comparisonCount} versions
         </Button>
       ) : null}
       <Button
-        {...stylex.props(variantCount >= 2 ? styles.secondaryAction : styles.primaryAction)}
+        {...stylex.props(comparisonCount >= 2 ? styles.secondaryAction : styles.primaryAction)}
         onClick={onReveal}
       >
         <FolderOpen aria-hidden="true" size={17} />
@@ -245,6 +248,7 @@ export function UpscaleSettings({
   tauri,
   treatmentProfile,
   variantCount,
+  comparisonCount,
   workspaceMode,
   sourceBitDepth,
   sourceIcc,
@@ -319,6 +323,7 @@ export function UpscaleSettings({
           onReveal={onReveal}
           result={result}
           variantCount={variantCount}
+          comparisonCount={comparisonCount}
         />
       )}
 
@@ -402,7 +407,7 @@ export function UpscaleSettings({
                   },
                   {
                     id: "mflux-seedvr2-3b",
-                    name: "Détails IA",
+                    name: "Créatif IA",
                     meta: "SeedVR2 · MLX",
                     Icon: Sparkles,
                   },
@@ -455,8 +460,9 @@ export function UpscaleSettings({
         <p {...stylex.props(styles.engineWarning)}>
           <AlertTriangle aria-hidden="true" size={15} />
           <span>
-            Expérimental : ce moteur peut inventer textures, texte, visages ou structures. La preuve
-            enregistre le moteur et l’intention réellement utilisés, sans repli silencieux.
+            Créatif IA (SeedVR2) peut inventer textures, texte, visages ou structures. Annoncé avant
+            lancement : la preuve enregistre le moteur réellement utilisé, sans repli silencieux.
+            Pas un traitement de document.
           </span>
         </p>
       ) : null}

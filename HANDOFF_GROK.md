@@ -1,4 +1,19 @@
-# Handoff Grok — Raster Upscale, 8 septembre 2026
+# Handoff Grok — Raster Upscale
+
+## Reprise actualisée — 13 septembre 2026
+
+Lire d’abord le [plan R13 prêt à transmettre](docs/audits/2026-09-13/PLAN_GROK.md)
+et le [nouvel état de l’art / audit](docs/audits/2026-09-13/AUDIT.md).
+Ils examinent HEAD `862e143`, distinguent le code actuel du paquet G19 et apportent
+des reproductions indépendantes des erreurs JSON Python/Rust, du décalage native16
+du helper et du gate frontend. Les captures sont issues de cette nouvelle revue.
+
+Le plan R13 actualise l’ordre de travail et le statut des défauts. La suite de ce
+document conserve le mandat, les contrats et les remises historiques du 8 septembre ;
+ses listes de bugs initiaux ne doivent pas être reprises comme encore toutes ouvertes.
+Aucun correctif applicatif n’a été fait pendant la revue du 13 septembre.
+
+## Handoff historique — 8 septembre 2026
 
 ## Mission et mandat
 
@@ -290,4 +305,3 @@ Non vérifié : master uint16 (240, 320, …) ; destination `out-8bit/` du runbo
 Contrats : pas de rebuild G19 dans ce lot ; pas de Playwright à la place du livrable 16 bits
 Risques ouverts : Rust G19 exige `BatchRunResult.batch_id` sur un `status=failed` sidecar
 Prochain lot prêt : ne pas fermer G20 ; traiter l’enveloppe d’échec native16 du paquet
-

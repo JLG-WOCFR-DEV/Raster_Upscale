@@ -7,6 +7,12 @@ d'implémentation bornée à Grok. Le [bilan actuel](docs/BILAN_APP_2026-09-08.m
 défauts d'intégration R5 à stabiliser avant la suite. Lire [HANDOFF_GROK.md](HANDOFF_GROK.md)
 pour l'ordre immédiat ; aucun de ces lots n'est déclaré implémenté par le seul bilan.
 
+**Feuille satellite (15 septembre 2026), non exécutoire :**
+[`docs/ROADMAP_HYBRID_DETAIL_2026-09-15.md`](docs/ROADMAP_HYBRID_DETAIL_2026-09-15.md)
+détaille une voie hybride cils / texte / détails fins. Elle n'admet aucun moteur,
+ne réordonne pas H0–H2, et n'ouvre qu'un slice UI (HY-01–HY-05) en parallèle de
+R13-06/R13-08. Le collage spatial reste de la recherche.
+
 Les séquences M0–M5 ci-dessous et le plan
 [`docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md`](docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md)
 sont historiques. Ils conservent les acquis et les identifiants ; ils ne déterminent plus

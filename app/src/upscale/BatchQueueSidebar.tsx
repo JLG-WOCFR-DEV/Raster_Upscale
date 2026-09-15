@@ -191,9 +191,9 @@ export function BatchQueueSidebar({
             <p {...stylex.props(styles.engineWarning)}>
               <AlertTriangle aria-hidden="true" size={15} />
               <span>
-                Expérimental : ce moteur peut inventer textures, texte, visages ou structures. La
-                preuve enregistre le moteur et l’intention réellement utilisés, sans repli
-                silencieux.
+                Créatif IA (SeedVR2) peut inventer textures, texte, visages ou structures. Annoncé
+                avant lancement : la preuve enregistre le moteur réellement utilisé, sans repli
+                silencieux. Pas un traitement de document.
               </span>
             </p>
           ) : null}

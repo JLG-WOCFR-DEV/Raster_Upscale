@@ -1,6 +1,7 @@
 import type { PreparedImage, UpscaleVariant } from "./types";
 import { MAX_UPSCALE_VARIANTS } from "./variantHistory";
 import { parseNamedComparisonRois, type NamedComparisonRoi } from "./comparisonRois";
+import { deliveryVariants } from "./faithfulIntermediate";
 
 export const LAST_UPSCALE_COMPARISON_KEY = "raster-upscale:last-comparison:v1";
 
@@ -49,7 +50,7 @@ export function storedVariantComparison(
   variants: readonly UpscaleVariant[],
   rois: readonly NamedComparisonRoi[] = [],
 ): StoredVariantComparison | null {
-  const runDirectories = variants
+  const runDirectories = deliveryVariants(variants)
     .slice(0, MAX_UPSCALE_VARIANTS)
     .map(({ result }) => result.runDirectory);
   if (!isNonEmptyString(source.path) || !isNonEmptyString(source.fileName)) return null;

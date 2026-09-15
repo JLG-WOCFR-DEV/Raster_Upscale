@@ -1,6 +1,7 @@
 import { type RefObject, useCallback, useEffect, useReducer, useRef } from "react";
 
 import { chooseComparisonRunDirectories, inspectUpscaleRun, localImageUrl } from "./io";
+import { expandFaithfulIntermediateVariants } from "./faithfulIntermediate";
 import type { PreparedImage, UpscaleResult, UpscaleVariant } from "./types";
 import type { StoredVariantComparison } from "./variantPersistence";
 
@@ -76,7 +77,7 @@ export function useStoredComparisonRestoration({
         result,
         previewUrl: localImageUrl(result.outputPath),
       }));
-      pendingOpen.current = variants.length >= 2;
+      pendingOpen.current = expandFaithfulIntermediateVariants(variants).length >= 2;
       if (relocalized) relinkVariants(first.source, variants);
       else restoreVariants(first.source, variants);
       onRestored({

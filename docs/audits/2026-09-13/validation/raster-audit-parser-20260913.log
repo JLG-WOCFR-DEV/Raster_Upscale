@@ -1,0 +1,31 @@
+     Locking 11 packages to latest compatible versions
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.24
+   Compiling serde_core v1.0.229
+   Compiling zmij v1.0.23
+   Compiling serde v1.0.229
+   Compiling serde_json v1.0.151
+   Compiling itoa v1.0.18
+   Compiling memchr v2.8.3
+   Compiling syn v3.0.5
+   Compiling serde_derive v1.0.229
+   Compiling raster-audit-envelope v0.0.0 (/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/raster-rust-envelope-audit-l74qud69)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.85s
+     Running unittests src/lib.rs (/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/raster-rust-envelope-audit-l74qud69/target/debug/deps/raster_audit_envelope-512fd6d45cd3879c)
+
+running 1 test
+
+thread 'accepts_a_valid_failed_preflight_before_decoding_success_fields' (43567972) panicked at src/lib.rs:46:5:
+A valid failure must reach its structured error: Err(Error("missing field `batch_id`", line: 1, column: 55))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test accepts_a_valid_failed_preflight_before_decoding_success_fields ... FAILED
+
+failures:
+
+failures:
+    accepts_a_valid_failed_preflight_before_decoding_success_fields
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--lib`

@@ -1,0 +1,93 @@
+{
+  "temporary_root": "/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/raster-audit-20260913-dihbrk34",
+  "cases": [
+    {
+      "case": "workspace-8",
+      "exit": 0,
+      "status": "succeeded",
+      "result_keys": [
+        "batch_id",
+        "batch_directory",
+        "job_journal",
+        "plan_hash",
+        "succeeded",
+        "failed",
+        "skipped",
+        "paused",
+        "resumed",
+        "attempts",
+        "delivery_spec",
+        "geometry_request",
+        "recipe",
+        "outputs"
+      ],
+      "error": {},
+      "source_unchanged": true
+    },
+    {
+      "case": "workspace-16",
+      "exit": 0,
+      "status": "succeeded",
+      "result_keys": [
+        "batch_id",
+        "batch_directory",
+        "job_journal",
+        "plan_hash",
+        "succeeded",
+        "failed",
+        "skipped",
+        "paused",
+        "resumed",
+        "attempts",
+        "delivery_spec",
+        "geometry_request",
+        "recipe",
+        "outputs"
+      ],
+      "error": {},
+      "source_unchanged": true,
+      "output_shape": [
+        12,
+        16,
+        3
+      ],
+      "output_dtype": "uint16"
+    },
+    {
+      "case": "bundle-G19-8",
+      "exit": 0,
+      "status": "succeeded",
+      "result_keys": [
+        "batch_id",
+        "batch_directory",
+        "job_journal",
+        "plan_hash",
+        "succeeded",
+        "failed",
+        "skipped",
+        "paused",
+        "resumed",
+        "attempts",
+        "delivery_spec",
+        "geometry_request",
+        "recipe",
+        "outputs"
+      ],
+      "error": {},
+      "source_unchanged": true
+    },
+    {
+      "case": "bundle-G19-16",
+      "exit": 2,
+      "status": "failed",
+      "result_keys": [],
+      "error": {
+        "code": "batch.configuration",
+        "message": "Only verified 8-bit delivery is available; 16-bit delivery remains gated by S5",
+        "details": {},
+        "retryable": false
+      },
+      "source_unchanged": true
+    }
+  ]
+}

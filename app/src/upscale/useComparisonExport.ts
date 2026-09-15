@@ -5,8 +5,8 @@ import {
   saveComparisonPng,
   type ComparisonDisplayMode,
 } from "./comparisonExport";
+import { comparisonRecipeLabel } from "./faithfulIntermediate";
 import { fileName } from "./format";
-import { presetLabelForRecipe } from "./presets";
 import type { UpscaleVariant } from "./types";
 
 export type ComparisonExportState =
@@ -62,7 +62,7 @@ export function useComparisonExport({
         const result = variant.result;
         const previewPath = variant.previewPath ?? result.outputPath;
         return {
-          detail: `${presetLabelForRecipe(result.engineId, result.domain, result.intent)} · ${result.outputWidth} × ${result.outputHeight} px · ${fileName(result.outputPath)}`,
+          detail: `${comparisonRecipeLabel(variant)} · ${result.outputWidth} × ${result.outputHeight} px · ${fileName(result.outputPath)}`,
           differenceReference: differenceReferences.current[index] ?? null,
           differenceReferencePath:
             mode === "differences" && index > 0

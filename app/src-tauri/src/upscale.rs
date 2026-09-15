@@ -3,6 +3,7 @@ use crate::controller::{
 };
 #[path = "deliveries.rs"]
 pub mod deliveries;
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -16,7 +17,7 @@ use std::io::{BufReader, Read, Write};
 use std::os::unix::process::ExitStatusExt;
 #[cfg(windows)]
 use std::os::windows::process::ExitStatusExt;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::thread;
@@ -74,6 +75,8 @@ const SUPPORT_DIAGNOSTIC_EXCLUDED_FIELDS: &[&str] = &[
     "runtime-details",
 ];
 const PNG_SIGNATURE: &[u8; 8] = b"\x89PNG\r\n\x1a\n";
+const FAITHFUL_INTERMEDIATE_RELATIVE: &str = "artifacts/faithful-intermediate.png";
+const CREATIVE_EXPERIMENTAL_INTENT: &str = "creative-experimental";
 static BUNDLED_RUNTIME: OnceLock<PathBuf> = OnceLock::new();
 
 #[derive(Debug, Default)]
@@ -913,6 +916,16 @@ pub struct UpscaleRuntime {
     dtype: Option<String>,
 }
 
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FaithfulIntermediate {
+    path: String,
+    sha256: String,
+    width: u32,
+    height: u32,
+    size_bytes: u64,
+}
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UpscaleResponse {
@@ -938,6 +951,8 @@ pub struct UpscaleResponse {
     intent: Option<String>,
     domain: Option<String>,
     output_bit_depth: u8,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    faithful_intermediate: Option<FaithfulIntermediate>,
 }
 
 #[derive(Debug, Serialize)]
@@ -1070,6 +1085,15 @@ struct MachineProgressValue {
 struct MachineEnvelope<T> {
     status: String,
     result: Option<T>,
+    error: Option<MachineError>,
+}
+
+#[derive(Debug, Deserialize)]
+struct RawMachineEnvelope {
+    status: String,
+    #[serde(default)]
+    result: Option<serde_json::Value>,
+    #[serde(default)]
     error: Option<MachineError>,
 }
 
@@ -1263,15 +1287,19 @@ struct BatchDelivery {
     verification_status: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 struct RunEvidence {
     run_id: String,
     timings: RunTimings,
     #[serde(default)]
     quality_metrics: BTreeMap<String, serde_json::Value>,
+    #[serde(default)]
+    artifacts: BTreeMap<String, serde_json::Value>,
+    #[serde(default)]
+    context: serde_json::Value,
 }
 
-#[derive(Debug, Default, Deserialize)]
+#[derive(Debug, Default, Clone, Deserialize)]
 struct RunTimings {
     #[serde(default)]
     total_seconds: f64,
@@ -1434,18 +1462,36 @@ fn bounded_text(bytes: &[u8]) -> String {
     format!("{prefix}…")
 }
 
-fn parse_machine_envelope<T: for<'de> Deserialize<'de>>(
+fn json_output_error(error: serde_json::Error, output: &Output) -> String {
+    let stderr = bounded_text(&output.stderr);
+    let detail = if stderr.is_empty() {
+        bounded_text(&output.stdout)
+    } else {
+        stderr
+    };
+    format!("réponse JSON locale invalide ({error}) : {detail}")
+}
+
+fn parse_machine_envelope<T: DeserializeOwned>(
     output: &Output,
 ) -> Result<MachineEnvelope<T>, String> {
     let stdout = String::from_utf8_lossy(&output.stdout);
-    serde_json::from_str(stdout.trim()).map_err(|error| {
-        let stderr = bounded_text(&output.stderr);
-        let detail = if stderr.is_empty() {
-            bounded_text(&output.stdout)
-        } else {
-            stderr
-        };
-        format!("réponse JSON locale invalide ({error}) : {detail}")
+    let raw: RawMachineEnvelope =
+        serde_json::from_str(stdout.trim()).map_err(|error| json_output_error(error, output))?;
+    let result = if matches!(raw.status.as_str(), "succeeded" | "partial") {
+        match raw.result {
+            None | Some(serde_json::Value::Null) => None,
+            Some(value) => Some(
+                serde_json::from_value(value).map_err(|error| json_output_error(error, output))?,
+            ),
+        }
+    } else {
+        None
+    };
+    Ok(MachineEnvelope {
+        status: raw.status,
+        result,
+        error: raw.error,
     })
 }
 
@@ -4446,6 +4492,115 @@ fn is_sha256(value: &str) -> bool {
             .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
 }
 
+fn json_u32(value: &serde_json::Value) -> Option<u32> {
+    if let Some(int) = value.as_u64() {
+        return u32::try_from(int).ok();
+    }
+    if let Some(int) = value.as_i64() {
+        return u32::try_from(int).ok();
+    }
+    let number = value.as_f64()?;
+    if !number.is_finite() || number.fract() != 0.0 || number < 0.0 || number > f64::from(u32::MAX) {
+        return None;
+    }
+    Some(number as u32)
+}
+
+fn relative_faithful_intermediate(relative: &str) -> Option<&Path> {
+    if relative != FAITHFUL_INTERMEDIATE_RELATIVE {
+        return None;
+    }
+    let path = Path::new(relative);
+    if path.is_absolute()
+        || path.components().any(|component| {
+            matches!(
+                component,
+                Component::ParentDir | Component::Prefix(_) | Component::RootDir
+            )
+        })
+    {
+        return None;
+    }
+    Some(path)
+}
+
+fn verified_faithful_intermediate(
+    intent: Option<&str>,
+    inner_run: &Path,
+    output_path: &Path,
+    output_width: u32,
+    output_height: u32,
+    evidence: &RunEvidence,
+) -> Option<FaithfulIntermediate> {
+    if intent != Some(CREATIVE_EXPERIMENTAL_INTENT) {
+        return None;
+    }
+    let claimed_relative = evidence
+        .artifacts
+        .get("faithful_intermediate")
+        .and_then(serde_json::Value::as_str)?;
+    let claimed = evidence
+        .context
+        .get("recipe")?
+        .get("faithful_intermediate")?;
+    if claimed.get("artifact").and_then(serde_json::Value::as_str) != Some(claimed_relative) {
+        return None;
+    }
+    let relative = relative_faithful_intermediate(claimed_relative)?;
+    let sha256 = claimed.get("sha256").and_then(serde_json::Value::as_str)?;
+    if !is_sha256(sha256) {
+        return None;
+    }
+    let claimed_width = claimed.get("width").and_then(json_u32)?;
+    let claimed_height = claimed.get("height").and_then(json_u32)?;
+    if claimed_width != output_width || claimed_height != output_height {
+        return None;
+    }
+    let joined = inner_run.join(relative);
+    let metadata = fs::symlink_metadata(&joined).ok()?;
+    if metadata.file_type().is_symlink() || !metadata.is_file() {
+        return None;
+    }
+    let canonical = joined.canonicalize().ok()?;
+    require_path_below(&canonical, inner_run, "l’intermédiaire fidèle").ok()?;
+    if image_extension(&canonical).ok()?.as_str() != "png" {
+        return None;
+    }
+    if canonical == output_path {
+        return None;
+    }
+    let actual = sha256_file(&canonical, "intermédiaire fidèle").ok()?;
+    if actual != sha256 {
+        return None;
+    }
+    let precision = crate::image_header::inspect_source_precision(&canonical, "png").ok()?;
+    let width = precision.width?;
+    let height = precision.height?;
+    if width != claimed_width || height != claimed_height {
+        return None;
+    }
+    Some(FaithfulIntermediate {
+        path: canonical.display().to_string(),
+        sha256: actual,
+        width,
+        height,
+        size_bytes: metadata.len(),
+    })
+}
+
+fn allow_faithful_intermediate_preview(app: &tauri::AppHandle, result: &mut UpscaleResponse) {
+    let Some(path) = result
+        .faithful_intermediate
+        .as_ref()
+        .map(|item| item.path.clone())
+    else {
+        return;
+    };
+    if app.asset_protocol_scope().allow_file(&path).is_err() {
+        result.faithful_intermediate = None;
+    }
+}
+
 fn validate_audition_result(
     result: AuditionResponse,
     request: &AuditionRequest,
@@ -5051,45 +5206,6 @@ fn build_single_upscale_execution(
             return Err(".raster-upscale-evidence existe mais n’est pas un dossier".into());
         }
     }
-    let (interpreter, _) = resolve_runtime()?;
-    let input = input_path
-        .to_str()
-        .ok_or_else(|| "chemin source non UTF-8".to_string())?;
-    let destination = output_root
-        .to_str()
-        .ok_or_else(|| "chemin de destination non UTF-8".to_string())?;
-    let evidence = evidence_root
-        .to_str()
-        .ok_or_else(|| "chemin de preuve non UTF-8".to_string())?;
-    let name_suffix = geometry.scale().map_or_else(
-        || "--name-suffix=-upscaled".into(),
-        |scale| format!("--name-suffix=-upscaled-{scale}x"),
-    );
-    let domain = validated_recipe_domain(&request.engine_id, &request.domain)?;
-    let (model, intent, profile_parameters) =
-        recipe_execution_contract(&request.treatment_profile, &domain)?;
-    if request.engine_id != model {
-        return Err("le moteur et le profil de traitement ne concordent pas".into());
-    }
-    let parameters = profile_parameters
-        .into_iter()
-        .map(str::to_string)
-        .collect::<Vec<_>>();
-    let (device, dtype, environment) = match request.engine_id.as_str() {
-        LANCZOS_ENGINE_ID => ("cpu", "uint8", Vec::<(OsString, OsString)>::new()),
-        MFLUX_ENGINE_ID => {
-            let runtime = probe_mflux_runtime(&interpreter)?;
-            let mut environment = mflux_parent_environment(&runtime.interpreter);
-            environment.push((
-                OsString::from("RASTER_UPSCALE_MFLUX_MODEL_PATH"),
-                runtime.model_root.as_os_str().to_owned(),
-            ));
-            ("mlx", "fp16", environment)
-        }
-        _ => {
-            return Err("le moteur doit être Lanczos fidèle ou SeedVR2/MLX expérimental".into());
-        }
-    };
     let precision = crate::image_header::inspect_source_precision(&input_path, &extension).ok();
     let source_bit_depth = precision.as_ref().map(|value| value.bit_depth).unwrap_or(8);
     if source_bit_depth == 16 {
@@ -5123,6 +5239,45 @@ fn build_single_upscale_execution(
         16u8
     } else {
         8u8
+    };
+    let domain = validated_recipe_domain(&request.engine_id, &request.domain)?;
+    let (model, intent, profile_parameters) =
+        recipe_execution_contract(&request.treatment_profile, &domain)?;
+    if request.engine_id != model {
+        return Err("le moteur et le profil de traitement ne concordent pas".into());
+    }
+    let parameters = profile_parameters
+        .into_iter()
+        .map(str::to_string)
+        .collect::<Vec<_>>();
+    let (interpreter, _) = resolve_runtime()?;
+    let input = input_path
+        .to_str()
+        .ok_or_else(|| "chemin source non UTF-8".to_string())?;
+    let destination = output_root
+        .to_str()
+        .ok_or_else(|| "chemin de destination non UTF-8".to_string())?;
+    let evidence = evidence_root
+        .to_str()
+        .ok_or_else(|| "chemin de preuve non UTF-8".to_string())?;
+    let name_suffix = geometry.scale().map_or_else(
+        || "--name-suffix=-upscaled".into(),
+        |scale| format!("--name-suffix=-upscaled-{scale}x"),
+    );
+    let (device, dtype, environment) = match request.engine_id.as_str() {
+        LANCZOS_ENGINE_ID => ("cpu", "uint8", Vec::<(OsString, OsString)>::new()),
+        MFLUX_ENGINE_ID => {
+            let runtime = probe_mflux_runtime(&interpreter)?;
+            let mut environment = mflux_parent_environment(&runtime.interpreter);
+            environment.push((
+                OsString::from("RASTER_UPSCALE_MFLUX_MODEL_PATH"),
+                runtime.model_root.as_os_str().to_owned(),
+            ));
+            ("mlx", "fp16", environment)
+        }
+        _ => {
+            return Err("le moteur doit être Lanczos fidèle ou SeedVR2/MLX expérimental".into());
+        }
     };
     let mut arguments = vec![
         "batch".to_string(),
@@ -5356,6 +5511,14 @@ fn run_upscale_blocking(
     let output_size_bytes = fs::metadata(&output_path)
         .map_err(|error| format!("taille de sortie inaccessible : {error}"))?
         .len();
+    let faithful_intermediate = verified_faithful_intermediate(
+        recipe_intent.as_deref(),
+        &run_directory,
+        &output_path,
+        delivery.width,
+        delivery.height,
+        &run_evidence,
+    );
     Ok(UpscaleResponse {
         name_template: batch.name_template,
         run_id: item
@@ -5384,6 +5547,7 @@ fn run_upscale_blocking(
         intent: recipe_intent,
         domain: recipe_domain,
         output_bit_depth: bit_depth,
+        faithful_intermediate,
     })
 }
 
@@ -5531,6 +5695,14 @@ fn build_upscale_inspection(path: &str) -> Result<UpscaleInspection, String> {
             intent: Some(recipe.intent.clone()),
             domain: Some(recipe.domain.clone()),
             output_bit_depth: batch.delivery_spec.bit_depth.unwrap_or(8),
+            faithful_intermediate: verified_faithful_intermediate(
+                Some(recipe.intent.as_str()),
+                &run_directory,
+                &output_path,
+                delivery.width,
+                delivery.height,
+                &run_evidence,
+            ),
         },
     })
 }
@@ -6211,7 +6383,7 @@ pub async fn inspect_upscale_run(
     path: String,
     app: tauri::AppHandle,
 ) -> Result<UpscaleInspection, String> {
-    let inspection = tauri::async_runtime::spawn_blocking(move || build_upscale_inspection(&path))
+    let mut inspection = tauri::async_runtime::spawn_blocking(move || build_upscale_inspection(&path))
         .await
         .map_err(|error| format!("vérification du run interrompue : {error}"))??;
     if let Ok(root) = latest_upscale_run_registry_root(&app) {
@@ -6223,6 +6395,7 @@ pub async fn inspect_upscale_run(
             .allow_file(asset)
             .map_err(|error| format!("aperçu du run non autorisé : {error}"))?;
     }
+    allow_faithful_intermediate_preview(&app, &mut inspection.result);
     Ok(inspection)
 }
 
@@ -6232,17 +6405,18 @@ pub async fn discover_latest_upscale_run(
     app: tauri::AppHandle,
 ) -> Result<Option<UpscaleInspection>, String> {
     let root = latest_upscale_run_registry_root(&app)?;
-    let inspection = tauri::async_runtime::spawn_blocking(move || {
+    let mut inspection = tauri::async_runtime::spawn_blocking(move || {
         discover_latest_upscale_run_at(&root, candidate_path.as_deref())
     })
     .await
     .map_err(|error| format!("découverte du dernier résultat interrompue : {error}"))??;
-    if let Some(inspection) = inspection.as_ref() {
+    if let Some(inspection) = inspection.as_mut() {
         for asset in [&inspection.source.path, &inspection.result.output_path] {
             app.asset_protocol_scope()
                 .allow_file(asset)
                 .map_err(|error| format!("aperçu du dernier résultat non autorisé : {error}"))?;
         }
+        allow_faithful_intermediate_preview(&app, &mut inspection.result);
     }
     Ok(inspection)
 }
@@ -6351,7 +6525,7 @@ pub async fn run_upscale(
     let tasks = tasks.inner().clone();
     let controller = controller.inner().clone();
     let task_guard = tasks.reserve(&operation_id)?;
-    let response = tauri::async_runtime::spawn_blocking(move || {
+    let mut response = tauri::async_runtime::spawn_blocking(move || {
         run_upscale_blocking(
             request,
             operation_id,
@@ -6369,6 +6543,7 @@ pub async fn run_upscale(
     app.asset_protocol_scope()
         .allow_file(&response.output_path)
         .map_err(|error| format!("sortie créée mais aperçu non autorisé : {error}"))?;
+    allow_faithful_intermediate_preview(&app, &mut response);
     Ok(response)
 }
 
@@ -8563,20 +8738,161 @@ mod tests {
         );
     }
 
+    #[cfg(unix)]
+    fn machine_stdout(stdout: &str, code: i32) -> Output {
+        Output {
+            status: exit_status(code),
+            stdout: stdout.as_bytes().to_vec(),
+            stderr: Vec::new(),
+        }
+    }
+
+    #[cfg(unix)]
+    fn parse_batch_envelope(
+        stdout: &str,
+        code: i32,
+    ) -> Result<MachineEnvelope<BatchRunResult>, String> {
+        parse_machine_envelope(&machine_stdout(stdout, code))
+    }
+
+    #[cfg(unix)]
+    fn machine_ui_error(envelope: &MachineEnvelope<BatchRunResult>) -> String {
+        envelope.error.as_ref().map_or_else(
+            || "le traitement local a échoué sans détail".into(),
+            |error| format!("{} : {}", error.code, error.message),
+        )
+    }
+
     #[test]
     #[cfg(unix)]
     fn parses_the_typed_batch_envelope() {
-        let stdout = br#"{"status":"succeeded","result":{"batch_id":"batch-1","batch_directory":"/tmp/batch-1","job_journal":"/tmp/batch-1/job.json","succeeded":1,"failed":0,"outputs":["/tmp/photo-upscaled-2x.png"],"delivery_spec":{"format":"png"}},"error":null}"#;
-        let output = Output {
-            status: exit_status(0),
-            stdout: stdout.to_vec(),
-            stderr: Vec::new(),
-        };
-        let envelope: MachineEnvelope<BatchRunResult> = parse_machine_envelope(&output).unwrap();
+        let stdout = r#"{"status":"succeeded","result":{"batch_id":"batch-1","batch_directory":"/tmp/batch-1","job_journal":"/tmp/batch-1/job.json","succeeded":1,"failed":0,"outputs":["/tmp/photo-upscaled-2x.png"],"delivery_spec":{"format":"png"}},"error":null}"#;
+        let envelope = parse_batch_envelope(stdout, 0).unwrap();
         let result = envelope.result.unwrap();
         assert_eq!(result.batch_id, "batch-1");
         assert_eq!(result.outputs, vec!["/tmp/photo-upscaled-2x.png"]);
         assert_eq!(result.delivery_spec.format, "png");
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn reads_failed_preflight_status_before_success_fields() {
+        let stdout = r#"{"status":"failed","result":{"dry_run":false,"plan":{}},"error":{"code":"preflight.failed","message":"Preflight checks failed","details":{"failed_checks":[{"code":"runtime.device","status":"failed","detail":"Device 'cuda' is not declared by lanczos"}]},"retryable":false}}"#;
+        let envelope = parse_batch_envelope(stdout, 2).unwrap();
+        assert_eq!(envelope.status, "failed");
+        assert!(envelope.result.is_none());
+        assert_eq!(envelope.error.as_ref().unwrap().code, "preflight.failed");
+        let message = machine_ui_error(&envelope);
+        assert!(message.starts_with("preflight.failed : "));
+        assert!(!message.contains("batch_id"));
+        assert!(!message.contains("JSON"));
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn reads_failed_envelope_with_null_result() {
+        let stdout = r#"{"status":"failed","result":null,"error":{"code":"batch.configuration","message":"destination is not writable","details":{},"retryable":false}}"#;
+        let envelope = parse_batch_envelope(stdout, 2).unwrap();
+        assert_eq!(envelope.status, "failed");
+        assert!(envelope.result.is_none());
+        assert_eq!(
+            machine_ui_error(&envelope),
+            "batch.configuration : destination is not writable"
+        );
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn keeps_retryable_interruption_details_without_a_batch_result() {
+        let stdout = r#"{"status":"failed","result":null,"error":{"code":"batch.run.interrupted","message":"interrupted by SIGINT","details":{"source":"sigint","batch_directory":"/tmp/batch-1"},"retryable":true}}"#;
+        let envelope = parse_batch_envelope(stdout, 130).unwrap();
+        let error = envelope.error.unwrap();
+        assert_eq!(envelope.status, "failed");
+        assert!(envelope.result.is_none());
+        assert_eq!(error.code, "batch.run.interrupted");
+        assert!(error.retryable);
+        assert_eq!(error.details["batch_directory"], "/tmp/batch-1");
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn still_requires_batch_id_on_partial_and_successful_envelopes() {
+        let partial = r#"{"status":"partial","result":{"batch_id":"batch-2","batch_directory":"/tmp/batch-2","job_journal":"/tmp/batch-2/job.json","succeeded":1,"failed":1,"outputs":["/tmp/ok.png"],"delivery_spec":{"format":"png"}},"error":null}"#;
+        let envelope = parse_batch_envelope(partial, 1).unwrap();
+        assert_eq!(envelope.status, "partial");
+        assert_eq!(envelope.result.unwrap().batch_id, "batch-2");
+
+        let malformed =
+            r#"{"status":"succeeded","result":{"dry_run":false,"plan":{}},"error":null}"#;
+        let error = parse_batch_envelope(malformed, 0).unwrap_err();
+        assert!(error.contains("réponse JSON locale invalide"));
+        assert!(error.contains("batch_id"));
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn still_rejects_invalid_machine_json() {
+        let error = parse_batch_envelope("{not-json", 1).unwrap_err();
+        assert!(error.contains("réponse JSON locale invalide"));
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn reports_a_rejected_python_preflight_without_demanding_success_fields() {
+        let python = repo_root().join(".venv/bin/python");
+        if !python.is_file() {
+            return;
+        }
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = env::temp_dir().join(format!("raster-upscale-preflight-envelope-{nonce}"));
+        fs::create_dir_all(&root).unwrap();
+        let source = write_named_bytes(&root, "input.png", TINY_PNG);
+        let proofs = root.join("proofs");
+        let outputs = root.join("outputs");
+        let output = Command::new(&python)
+            .args([
+                "-m",
+                "raster_upscale",
+                "batch",
+                "run",
+                source.to_str().unwrap(),
+                "--model",
+                "lanczos",
+                "--device",
+                "cuda",
+                "--dtype",
+                "uint8",
+                "--scale",
+                "2",
+                "--output-root",
+                proofs.to_str().unwrap(),
+                "--output-dir",
+                outputs.to_str().unwrap(),
+                "--json",
+                "--progress",
+                "off",
+            ])
+            .current_dir(&root)
+            .output()
+            .unwrap();
+        assert_eq!(
+            output.status.code(),
+            Some(2),
+            "{}",
+            bounded_text(&output.stderr)
+        );
+        let envelope: MachineEnvelope<BatchRunResult> = parse_machine_envelope(&output).unwrap();
+        assert_eq!(envelope.status, "failed");
+        assert!(envelope.result.is_none());
+        let message = machine_ui_error(&envelope);
+        assert!(message.starts_with("preflight.failed : "));
+        assert!(!message.contains("missing field"));
+        assert!(!proofs.exists());
+        assert!(!outputs.exists());
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
@@ -8947,6 +9263,100 @@ mod tests {
         assert!(status.success(), "failed to write native16 TIFF fixture");
     }
 
+    fn native16_request(
+        input_path: &Path,
+        output_root: &Path,
+        output_format: &str,
+        engine_id: &str,
+        treatment_profile: &str,
+    ) -> UpscaleRequest {
+        UpscaleRequest {
+            name_template: None,
+            input_path: input_path.display().to_string(),
+            output_root: output_root.display().to_string(),
+            scale: Some(2),
+            geometry: None,
+            expected_plan_hash: None,
+            output_format: output_format.into(),
+            engine_id: engine_id.into(),
+            domain: "photo".into(),
+            treatment_profile: treatment_profile.into(),
+        }
+    }
+
+    #[test]
+    fn refuses_native16_capacity_without_gpu_or_weight_load() {
+        if !repo_root().join(".venv/bin/python").is_file() {
+            return;
+        }
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let output_root = env::temp_dir().join(format!("raster-upscale-ui-native16-admit-{nonce}"));
+        fs::create_dir_all(&output_root).unwrap();
+        let input_path = output_root.join("chart16.tif");
+        write_tiny_native16_tiff(&input_path);
+        let source = crate::image_header::inspect_source_precision(&input_path, "tif").unwrap();
+        assert_eq!(source.bit_depth, 16);
+        assert!(source.native16_admissible);
+
+        let jpeg = build_single_upscale_execution(&native16_request(
+            &input_path,
+            &output_root,
+            "jpeg",
+            LANCZOS_ENGINE_ID,
+            "lanczos-faithful",
+        ));
+        assert!(
+            match jpeg {
+                Err(message) => message.contains("PNG et TIFF"),
+                Ok(_) => false,
+            },
+            "native16 JPEG should be refused"
+        );
+
+        let webp = build_single_upscale_execution(&native16_request(
+            &input_path,
+            &output_root,
+            "webp",
+            LANCZOS_ENGINE_ID,
+            "lanczos-faithful",
+        ));
+        assert!(
+            match webp {
+                Err(message) => message.contains("PNG et TIFF"),
+                Ok(_) => false,
+            },
+            "native16 WebP should be refused"
+        );
+
+        let seedvr = build_single_upscale_execution(&native16_request(
+            &input_path,
+            &output_root,
+            "tiff",
+            MFLUX_ENGINE_ID,
+            "seedvr2-balanced",
+        ));
+        let seedvr_detail = match &seedvr {
+            Err(message) => message.as_str(),
+            Ok(_) => "Ok(admitted)",
+        };
+        assert!(
+            match &seedvr {
+                Err(message) => message.contains("SeedVR2 refuse"),
+                Ok(_) => false,
+            },
+            "native16 SeedVR2 should be refused without Metal, got {seedvr_detail}"
+        );
+        assert!(
+            !seedvr_detail.contains("Metal"),
+            "native16 SeedVR2 refusal must not depend on a GPU probe, got {seedvr_detail}"
+        );
+
+        fs::remove_dir_all(output_root).unwrap();
+    }
+
     #[test]
     fn executes_the_real_lanczos_native16_lane_from_a_tiff16_source() {
         if !repo_root().join(".venv/bin/python").is_file() {
@@ -8964,61 +9374,16 @@ mod tests {
         assert_eq!(source.bit_depth, 16);
         assert!(source.native16_admissible);
 
-        let jpeg = UpscaleRequest {
-            name_template: None,
-            input_path: input_path.display().to_string(),
-            output_root: output_root.display().to_string(),
-            scale: Some(2),
-            geometry: None,
-            expected_plan_hash: None,
-            output_format: "jpeg".into(),
-            engine_id: LANCZOS_ENGINE_ID.into(),
-            domain: "photo".into(),
-            treatment_profile: "lanczos-faithful".into(),
-        };
-        assert!(
-            match build_single_upscale_execution(&jpeg) {
-                Err(message) => message.contains("PNG et TIFF"),
-                Ok(_) => false,
-            },
-            "native16 JPEG should be refused"
-        );
-
-        let seedvr = UpscaleRequest {
-            output_format: "tiff".into(),
-            engine_id: "mflux-seedvr2-3b".into(),
-            treatment_profile: "seedvr2-balanced".into(),
-            ..jpeg
-        };
-        let seedvr_outcome = build_single_upscale_execution(&seedvr);
-        let seedvr_detail = match &seedvr_outcome {
-            Err(message) => message.as_str(),
-            Ok(_) => "Ok(admitted)",
-        };
-        eprintln!("native16 SeedVR2 admission outcome: {seedvr_detail}");
-        assert!(
-            match &seedvr_outcome {
-                Err(message) => message.contains("SeedVR2 refuse"),
-                Ok(_) => false,
-            },
-            "native16 SeedVR2 should be refused, got {seedvr_detail}"
-        );
-
         let tasks = UpscaleTasks::default();
         let task_guard = tasks.reserve("test-native16-operation").unwrap();
         let response = run_upscale_blocking(
-            UpscaleRequest {
-                name_template: None,
-                input_path: input_path.display().to_string(),
-                output_root: output_root.display().to_string(),
-                scale: Some(2),
-                geometry: None,
-                expected_plan_hash: None,
-                output_format: "tiff".into(),
-                engine_id: LANCZOS_ENGINE_ID.into(),
-                domain: "photo".into(),
-                treatment_profile: "lanczos-faithful".into(),
-            },
+            native16_request(
+                &input_path,
+                &output_root,
+                "tiff",
+                LANCZOS_ENGINE_ID,
+                "lanczos-faithful",
+            ),
             "test-native16-operation".into(),
             Channel::new(|_| Ok(())),
             tasks,
@@ -9693,5 +10058,113 @@ mod tests {
         assert_eq!(resumed.succeeded, 1);
         assert_eq!(resumed.items[0].status, "succeeded");
         fs::remove_dir_all(output_root).unwrap();
+    }
+
+    fn creative_intermediate_evidence(sha256: &str, width: u32, height: u32) -> RunEvidence {
+        RunEvidence {
+            run_id: "run-1".into(),
+            timings: RunTimings::default(),
+            quality_metrics: BTreeMap::new(),
+            artifacts: BTreeMap::from([(
+                "faithful_intermediate".into(),
+                serde_json::Value::String(FAITHFUL_INTERMEDIATE_RELATIVE.into()),
+            )]),
+            context: serde_json::json!({
+                "recipe": {
+                    "faithful_intermediate": {
+                        "artifact": FAITHFUL_INTERMEDIATE_RELATIVE,
+                        "sha256": sha256,
+                        "width": width,
+                        "height": height,
+                    }
+                }
+            }),
+        }
+    }
+
+    fn isolated_intermediate_run() -> (PathBuf, PathBuf, PathBuf, String) {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = env::temp_dir().join(format!("raster-hy01-{nonce}"));
+        let run_dir = root.join("inner-run");
+        fs::create_dir_all(run_dir.join("artifacts")).unwrap();
+        let run_dir = run_dir.canonicalize().unwrap();
+        let intermediate = write_named_bytes(
+            &run_dir.join("artifacts"),
+            "faithful-intermediate.png",
+            TINY_PNG,
+        );
+        let output = write_named_bytes(&root, "delivery.png", TINY_PNG);
+        let sha256 = sha256_file(&intermediate, "intermédiaire de test").unwrap();
+        (root, run_dir, output, sha256)
+    }
+
+    #[test]
+    fn exposes_creative_faithful_intermediate_when_hash_and_geometry_match() {
+        let (root, run_dir, output, sha256) = isolated_intermediate_run();
+        let evidence = creative_intermediate_evidence(&sha256, 1, 1);
+        let found = verified_faithful_intermediate(
+            Some(CREATIVE_EXPERIMENTAL_INTENT),
+            &run_dir,
+            &output,
+            1,
+            1,
+            &evidence,
+        )
+        .expect("intermédiaire vérifié");
+        assert_eq!(found.width, 1);
+        assert_eq!(found.height, 1);
+        assert_eq!(found.sha256, sha256);
+        assert!(found.path.ends_with("artifacts/faithful-intermediate.png"));
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn omits_faithful_intermediate_when_hash_diverges() {
+        let (root, run_dir, output, _sha256) = isolated_intermediate_run();
+        let evidence = creative_intermediate_evidence(&"b".repeat(64), 1, 1);
+        assert!(
+            verified_faithful_intermediate(
+                Some(CREATIVE_EXPERIMENTAL_INTENT),
+                &run_dir,
+                &output,
+                1,
+                1,
+                &evidence,
+            )
+            .is_none()
+        );
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn omits_faithful_intermediate_for_faithful_intent() {
+        let (root, run_dir, output, sha256) = isolated_intermediate_run();
+        let evidence = creative_intermediate_evidence(&sha256, 1, 1);
+        assert!(
+            verified_faithful_intermediate(Some("faithful"), &run_dir, &output, 1, 1, &evidence)
+                .is_none()
+        );
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn omits_faithful_intermediate_when_geometry_does_not_match_delivery() {
+        let (root, run_dir, output, sha256) = isolated_intermediate_run();
+        let evidence = creative_intermediate_evidence(&sha256, 1, 1);
+        assert!(
+            verified_faithful_intermediate(
+                Some(CREATIVE_EXPERIMENTAL_INTENT),
+                &run_dir,
+                &output,
+                320,
+                240,
+                &evidence,
+            )
+            .is_none()
+        );
+        fs::remove_dir_all(root).unwrap();
     }
 }
