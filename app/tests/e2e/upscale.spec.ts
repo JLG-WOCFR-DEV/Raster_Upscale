@@ -614,6 +614,44 @@ test("discovers and reopens the last verified macOS result without selecting a r
                 engineId: "lanczos",
                 intent: "faithful",
                 domain: "illustration-screen",
+                auditionLab: {
+                  planSha256: "f".repeat(64),
+                  sourceSha256: "a".repeat(64),
+                  scale: 4,
+                  roi: { x: 8, y: 12, width: 32, height: 32 },
+                  crop: { x: 0, y: 0, width: 48, height: 48 },
+                  outputRoi: { x: 32, y: 48, width: 128, height: 128 },
+                  contextPixels: 16,
+                  cropCacheHit: true,
+                  cropSha256: "1".repeat(64),
+                  sourceRoiSha256: "2".repeat(64),
+                  candidates: [
+                    {
+                      candidateId: "candidate-1",
+                      label: "Fidèle",
+                      modelId: "lanczos",
+                      recipeSha256: "b".repeat(64),
+                      treatmentSha256: "c".repeat(64),
+                      status: "succeeded",
+                      cacheHit: true,
+                      runtimeId: "pillow-lanczos",
+                      device: "cpu",
+                      dtype: "uint8",
+                    },
+                    {
+                      candidateId: "candidate-2",
+                      label: "Net",
+                      modelId: "lanczos",
+                      recipeSha256: "d".repeat(64),
+                      treatmentSha256: "e".repeat(64),
+                      status: "succeeded",
+                      cacheHit: false,
+                      runtimeId: "pillow-lanczos",
+                      device: "cpu",
+                      dtype: "uint8",
+                    },
+                  ],
+                },
               },
             };
           }
@@ -654,6 +692,12 @@ test("discovers and reopens the last verified macOS result without selecting a r
 
   await page.getByRole("button", { name: "Lab", exact: true }).click();
   await expect(page.getByText("verified · verified")).toBeVisible();
+  await expect(page.getByText("8, 12 · 32 × 32 px source")).toBeVisible();
+  await expect(page.getByText(/crop cache/)).toBeVisible();
+  await expect(page.getByText(/Fidèle · cache · pillow-lanczos · cpu · uint8/)).toBeVisible();
+  await expect(
+    page.getByText(/Netteté douce · recalculé · pillow-lanczos · cpu · uint8/),
+  ).toBeVisible();
 });
 
 test("keeps two local versions and compares the same relative zone", async ({ page }) => {

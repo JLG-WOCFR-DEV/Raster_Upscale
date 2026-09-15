@@ -23,6 +23,11 @@ l’alpha et le profil ICC sont conservés, tandis que l’EXIF, le GPS et les m
 Cette copie est un artefact temporaire de calcul, pas une sortie utilisateur ni une preuve de
 livraison.
 
+Après un upscale macOS, si un plan d’audition hashé existe déjà pour la même source, le run
+recopie `audition-roi-plan.json` et `audition-roi-lab.json` à côté de `run.json` (géométrie,
+candidats, runtime, cache hit). Le mode Lab les affiche. Aucun score n’y est ajouté. Un
+chercheur reconstitue la zone depuis le dossier de preuve / le ZIP, sans l’UI.
+
 ## Identité de cache
 
 Une sortie d’audition ne peut être réutilisée qu’après résolution du runtime. Sa clé SHA-256

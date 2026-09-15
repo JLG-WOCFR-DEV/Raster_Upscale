@@ -76,6 +76,8 @@ const SUPPORT_DIAGNOSTIC_EXCLUDED_FIELDS: &[&str] = &[
 ];
 const PNG_SIGNATURE: &[u8; 8] = b"\x89PNG\r\n\x1a\n";
 const FAITHFUL_INTERMEDIATE_RELATIVE: &str = "artifacts/faithful-intermediate.png";
+const AUDITION_LAB_PLAN_RELATIVE: &str = "audition-roi-plan.json";
+const AUDITION_LAB_SUMMARY_RELATIVE: &str = "audition-roi-lab.json";
 const CREATIVE_EXPERIMENTAL_INTENT: &str = "creative-experimental";
 static BUNDLED_RUNTIME: OnceLock<PathBuf> = OnceLock::new();
 
@@ -926,6 +928,65 @@ pub struct FaithfulIntermediate {
     size_bytes: u64,
 }
 
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AuditionLabCandidate {
+    candidate_id: String,
+    label: String,
+    model_id: String,
+    recipe_sha256: String,
+    treatment_sha256: String,
+    status: String,
+    cache_hit: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    runtime_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    provider: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    device: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    dtype: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AuditionLabEvidence {
+    plan_sha256: String,
+    source_sha256: String,
+    scale: u8,
+    roi: AuditionPixelRect,
+    crop: AuditionPixelRect,
+    output_roi: AuditionPixelRect,
+    context_pixels: u16,
+    crop_cache_hit: bool,
+    crop_sha256: String,
+    source_roi_sha256: String,
+    candidates: Vec<AuditionLabCandidate>,
+}
+
+#[derive(Debug, Deserialize)]
+struct StoredAuditionLabCandidate {
+    candidate_id: String,
+    label: String,
+    model_id: String,
+    recipe_sha256: String,
+    treatment_sha256: String,
+    status: String,
+    cache_hit: bool,
+    #[serde(default)]
+    runtime: Option<AuditionRuntimeRecord>,
+}
+
+#[derive(Debug, Deserialize)]
+struct StoredAuditionLab {
+    document_type: String,
+    plan_sha256: String,
+    crop_cache_hit: bool,
+    crop_sha256: String,
+    source_roi_sha256: String,
+    candidates: Vec<StoredAuditionLabCandidate>,
+}
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UpscaleResponse {
@@ -959,6 +1020,8 @@ pub struct UpscaleResponse {
     output_sha256: Option<String>,
     #[serde(default, skip_serializing_if = "is_false")]
     invention_allowed: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    audition_lab: Option<AuditionLabEvidence>,
 }
 
 #[derive(Debug, Serialize)]
@@ -4533,6 +4596,280 @@ fn invention_allowed_from_evidence(intent: Option<&str>, evidence: &RunEvidence)
         })
 }
 
+fn audition_roi_in_bounds(rect: &AuditionPixelRect) -> bool {
+    (32..=1024).contains(&rect.width) && (32..=1024).contains(&rect.height)
+}
+
+fn write_private_json(path: &Path, value: &serde_json::Value) -> Result<(), String> {
+    let payload = serde_json::to_vec_pretty(value)
+        .map_err(|error| format!("preuve d’audition Lab invalide : {error}"))?;
+    let temporary = path.with_extension("json.tmp");
+    if let Err(error) = fs::write(&temporary, payload) {
+        let _ = fs::remove_file(&temporary);
+        return Err(format!("écriture de la preuve d’audition Lab impossible : {error}"));
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if let Err(error) = fs::set_permissions(&temporary, fs::Permissions::from_mode(0o600)) {
+            let _ = fs::remove_file(&temporary);
+            return Err(format!("permissions de la preuve d’audition Lab invalides : {error}"));
+        }
+    }
+    if let Err(error) = fs::rename(&temporary, path) {
+        let _ = fs::remove_file(&temporary);
+        return Err(format!("finalisation de la preuve d’audition Lab impossible : {error}"));
+    }
+    Ok(())
+}
+
+fn copy_regular_file(from: &Path, to: &Path) -> Result<(), String> {
+    let metadata = fs::symlink_metadata(from)
+        .map_err(|error| format!("plan d’audition inaccessible : {error}"))?;
+    if metadata.file_type().is_symlink() || !metadata.is_file() {
+        return Err("le plan d’audition n’est pas un fichier régulier".into());
+    }
+    fs::copy(from, to).map_err(|error| format!("copie du plan d’audition impossible : {error}"))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(to, fs::Permissions::from_mode(0o600))
+            .map_err(|error| format!("permissions du plan d’audition invalides : {error}"))?;
+    }
+    Ok(())
+}
+
+fn lab_candidate_from_result(candidate: &AuditionCandidateResponse) -> Option<AuditionLabCandidate> {
+    if !is_sha256(&candidate.recipe_sha256) || !is_sha256(&candidate.treatment_sha256) {
+        return None;
+    }
+    let runtime = candidate.runtime.as_ref();
+    Some(AuditionLabCandidate {
+        candidate_id: candidate.candidate_id.clone(),
+        label: candidate.label.clone(),
+        model_id: candidate.model_id.clone(),
+        recipe_sha256: candidate.recipe_sha256.clone(),
+        treatment_sha256: candidate.treatment_sha256.clone(),
+        status: candidate.status.clone(),
+        cache_hit: candidate.cache_hit,
+        runtime_id: runtime.map(|value| value.runtime_id.clone()),
+        provider: runtime.map(|value| value.provider.clone()),
+        device: runtime.map(|value| value.device.clone()),
+        dtype: runtime.map(|value| value.dtype.clone()),
+    })
+}
+
+fn audition_lab_from_parts(
+    plan: &AuditionPlanRecord,
+    summary: &StoredAuditionLab,
+) -> Option<AuditionLabEvidence> {
+    if plan.document_type != "audition-roi-plan"
+        || plan.schema_version != 1
+        || !is_sha256(&plan.plan_sha256)
+        || !is_sha256(&plan.source_sha256)
+        || !matches!(plan.scale, 2 | 4)
+        || !audition_roi_in_bounds(&plan.roi)
+        || summary.document_type != "audition-roi-lab"
+        || summary.plan_sha256 != plan.plan_sha256
+        || !is_sha256(&summary.crop_sha256)
+        || !is_sha256(&summary.source_roi_sha256)
+        || summary.candidates.len() != plan.candidates.len()
+        || !(2..=4).contains(&summary.candidates.len())
+    {
+        return None;
+    }
+    let candidates = summary
+        .candidates
+        .iter()
+        .zip(plan.candidates.iter())
+        .map(|(stored, planned)| {
+            if stored.candidate_id != planned.candidate_id
+                || stored.model_id != planned.model_id
+                || stored.recipe_sha256 != planned.recipe_sha256
+                || stored.treatment_sha256 != planned.treatment_sha256
+                || !is_sha256(&stored.recipe_sha256)
+            {
+                return None;
+            }
+            Some(AuditionLabCandidate {
+                candidate_id: stored.candidate_id.clone(),
+                label: stored.label.clone(),
+                model_id: stored.model_id.clone(),
+                recipe_sha256: stored.recipe_sha256.clone(),
+                treatment_sha256: stored.treatment_sha256.clone(),
+                status: stored.status.clone(),
+                cache_hit: stored.cache_hit,
+                runtime_id: stored.runtime.as_ref().map(|value| value.runtime_id.clone()),
+                provider: stored.runtime.as_ref().map(|value| value.provider.clone()),
+                device: stored.runtime.as_ref().map(|value| value.device.clone()),
+                dtype: stored.runtime.as_ref().map(|value| value.dtype.clone()),
+            })
+        })
+        .collect::<Option<Vec<_>>>()?;
+    Some(AuditionLabEvidence {
+        plan_sha256: plan.plan_sha256.clone(),
+        source_sha256: plan.source_sha256.clone(),
+        scale: plan.scale,
+        roi: plan.roi.clone(),
+        crop: plan.crop.clone(),
+        output_roi: plan.output_roi.clone(),
+        context_pixels: plan.context_pixels,
+        crop_cache_hit: summary.crop_cache_hit,
+        crop_sha256: summary.crop_sha256.clone(),
+        source_roi_sha256: summary.source_roi_sha256.clone(),
+        candidates,
+    })
+}
+
+fn verified_audition_lab_evidence(inner_run: &Path) -> Option<AuditionLabEvidence> {
+    let plan: AuditionPlanRecord =
+        read_json_file(&inner_run.join(AUDITION_LAB_PLAN_RELATIVE), "plan d’audition").ok()?;
+    let summary: StoredAuditionLab = read_json_file(
+        &inner_run.join(AUDITION_LAB_SUMMARY_RELATIVE),
+        "résumé d’audition Lab",
+    )
+    .ok()?;
+    audition_lab_from_parts(&plan, &summary)
+}
+
+fn latest_audition_for_source(
+    cache_root: &Path,
+    source_sha256: &str,
+    scale: Option<u8>,
+) -> Option<AuditionResponse> {
+    let root = cache_root.join("auditions-v1");
+    let mut ranked: Vec<(u8, std::time::SystemTime, PathBuf)> = Vec::new();
+    for entry in fs::read_dir(&root).ok()?.flatten() {
+        let path = entry.path();
+        let metadata = match fs::symlink_metadata(&path) {
+            Ok(value) if value.is_dir() && !value.file_type().is_symlink() => value,
+            _ => continue,
+        };
+        let name = path.file_name().and_then(|value| value.to_str()).unwrap_or("");
+        if !is_sha256(name) {
+            continue;
+        }
+        let plan: AuditionPlanRecord = match read_json_file(&path.join("plan.json"), "plan") {
+            Ok(value) => value,
+            Err(_) => continue,
+        };
+        if plan.source_sha256 != source_sha256 || plan.plan_sha256 != name {
+            continue;
+        }
+        let scale_rank = if scale == Some(plan.scale) { 0 } else { 1 };
+        let modified = metadata.modified().unwrap_or(std::time::UNIX_EPOCH);
+        ranked.push((scale_rank, modified, path));
+    }
+    ranked.sort_by(|left, right| left.0.cmp(&right.0).then(right.1.cmp(&left.1)));
+    let workspace = ranked.into_iter().next()?.2;
+    read_json_file(&workspace.join("audition.json"), "audition").ok()
+}
+
+fn persist_audition_lab_evidence(
+    inner_run: &Path,
+    audition: &AuditionResponse,
+) -> Result<AuditionLabEvidence, String> {
+    let plan_source = Path::new(&audition.audition_directory).join("plan.json");
+    let candidates = audition
+        .candidates
+        .iter()
+        .map(lab_candidate_from_result)
+        .collect::<Option<Vec<_>>>()
+        .ok_or_else(|| "candidats d’audition incomplets".to_string())?;
+    if candidates.len() != audition.plan.candidates.len() {
+        return Err("le résumé d’audition contredit son plan".into());
+    }
+    copy_regular_file(&plan_source, &inner_run.join(AUDITION_LAB_PLAN_RELATIVE))?;
+    let stored_candidates = audition.candidates.iter().map(|candidate| {
+        let runtime = candidate.runtime.as_ref().map(|runtime| {
+            serde_json::json!({
+                "runtime_id": runtime.runtime_id,
+                "provider": runtime.provider,
+                "device": runtime.device,
+                "dtype": runtime.dtype,
+                "fingerprint_sha256": runtime.fingerprint_sha256,
+            })
+        });
+        serde_json::json!({
+            "candidate_id": candidate.candidate_id,
+            "label": candidate.label,
+            "model_id": candidate.model_id,
+            "recipe_sha256": candidate.recipe_sha256,
+            "treatment_sha256": candidate.treatment_sha256,
+            "status": candidate.status,
+            "cache_hit": candidate.cache_hit,
+            "runtime": runtime,
+        })
+    });
+    write_private_json(
+        &inner_run.join(AUDITION_LAB_SUMMARY_RELATIVE),
+        &serde_json::json!({
+            "schema_version": 1,
+            "document_type": "audition-roi-lab",
+            "plan_sha256": audition.plan.plan_sha256,
+            "crop_cache_hit": audition.crop_cache_hit,
+            "crop_sha256": audition.crop.crop_sha256,
+            "source_roi_sha256": audition.crop.source_roi_sha256,
+            "candidates": stored_candidates.collect::<Vec<_>>(),
+        }),
+    )?;
+    verified_audition_lab_evidence(inner_run)
+        .ok_or_else(|| "preuve d’audition Lab illisible après copie".to_string())
+}
+
+fn inner_run_and_source(batch_directory: &Path) -> Result<(PathBuf, String), String> {
+    let batch: BatchRecord = read_json_file(&batch_directory.join("batch.json"), "preuve batch")?;
+    if batch.items.len() != 1 {
+        return Err("la preuve batch ne contient pas exactement une image".into());
+    }
+    let item = batch
+        .items
+        .into_iter()
+        .next()
+        .ok_or_else(|| "preuve de run absente".to_string())?;
+    let source_sha256 = item.input.source_sha256;
+    if !is_sha256(&source_sha256) {
+        return Err("empreinte de source absente de la preuve".into());
+    }
+    let relative = item
+        .run_directory
+        .ok_or_else(|| "dossier du run absent de la preuve".to_string())?;
+    let run_directory = batch_directory
+        .join(relative)
+        .canonicalize()
+        .map_err(|error| format!("run prouvé mais inaccessible : {error}"))?;
+    require_path_below(&run_directory, batch_directory, "le run")?;
+    Ok((run_directory, source_sha256))
+}
+
+fn enrich_audition_lab_on_batch(
+    cache_root: Option<&Path>,
+    batch_directory: &Path,
+    scale: Option<u8>,
+    response: &mut UpscaleResponse,
+) {
+    let Ok((inner_run, source_sha256)) = inner_run_and_source(batch_directory) else {
+        return;
+    };
+    if let Some(existing) = verified_audition_lab_evidence(&inner_run) {
+        response.audition_lab = Some(existing);
+        return;
+    }
+    let Some(cache) = cache_root else {
+        return;
+    };
+    let Some(audition) = latest_audition_for_source(cache, &source_sha256, scale) else {
+        return;
+    };
+    if let Ok(evidence) = persist_audition_lab_evidence(&inner_run, &audition) {
+        response.audition_lab = Some(evidence);
+    }
+}
+
+fn audition_cache_from_app(app: &tauri::AppHandle) -> Option<PathBuf> {
+    audition_cache_directory(&app.path().app_cache_dir().ok()?).ok()
+}
+
 fn json_u32(value: &serde_json::Value) -> Option<u32> {
     if let Some(int) = value.as_u64() {
         return u32::try_from(int).ok();
@@ -5592,6 +5929,7 @@ fn run_upscale_blocking(
         recipe_hash: recipe_hash_from_evidence(&run_evidence),
         output_sha256: verified_sha256(&delivery.sha256),
         invention_allowed: invention_allowed_from_evidence(recipe_intent.as_deref(), &run_evidence),
+        audition_lab: verified_audition_lab_evidence(&run_directory),
     })
 }
 
@@ -5753,6 +6091,7 @@ fn build_upscale_inspection(path: &str) -> Result<UpscaleInspection, String> {
                 Some(recipe.intent.as_str()),
                 &run_evidence,
             ),
+            audition_lab: verified_audition_lab_evidence(&run_directory),
         },
     })
 }
@@ -6446,6 +6785,15 @@ pub async fn inspect_upscale_run(
             .map_err(|error| format!("aperçu du run non autorisé : {error}"))?;
     }
     allow_faithful_intermediate_preview(&app, &mut inspection.result);
+    let cache = audition_cache_from_app(&app);
+    let batch_directory = inspection.result.run_directory.clone();
+    let scale = inspection.result.scale;
+    enrich_audition_lab_on_batch(
+        cache.as_deref(),
+        Path::new(&batch_directory),
+        scale,
+        &mut inspection.result,
+    );
     Ok(inspection)
 }
 
@@ -6467,6 +6815,15 @@ pub async fn discover_latest_upscale_run(
                 .map_err(|error| format!("aperçu du dernier résultat non autorisé : {error}"))?;
         }
         allow_faithful_intermediate_preview(&app, &mut inspection.result);
+        let cache = audition_cache_from_app(&app);
+        let batch_directory = inspection.result.run_directory.clone();
+        let scale = inspection.result.scale;
+        enrich_audition_lab_on_batch(
+            cache.as_deref(),
+            Path::new(&batch_directory),
+            scale,
+            &mut inspection.result,
+        );
     }
     Ok(inspection)
 }
@@ -6594,6 +6951,15 @@ pub async fn run_upscale(
         .allow_file(&response.output_path)
         .map_err(|error| format!("sortie créée mais aperçu non autorisé : {error}"))?;
     allow_faithful_intermediate_preview(&app, &mut response);
+    let cache = audition_cache_from_app(&app);
+    let batch_directory = response.run_directory.clone();
+    let scale = response.scale;
+    enrich_audition_lab_on_batch(
+        cache.as_deref(),
+        Path::new(&batch_directory),
+        scale,
+        &mut response,
+    );
     Ok(response)
 }
 
@@ -10243,5 +10609,176 @@ mod tests {
         assert!(!invention_allowed_from_evidence(Some("faithful"), &evidence));
         assert_eq!(verified_sha256(&"d".repeat(64)), Some("d".repeat(64)));
         assert!(verified_sha256("not-a-hash").is_none());
+    }
+
+    fn write_audition_lab_fixture(cache: &Path, inner_run: &Path, source_sha: &str, plan_sha: &str) {
+        let workspace = cache.join("auditions-v1").join(plan_sha);
+        fs::create_dir_all(&workspace).unwrap();
+        let recipe_a = "b".repeat(64);
+        let recipe_b = "c".repeat(64);
+        let treatment_a = "d".repeat(64);
+        let treatment_b = "e".repeat(64);
+        let crop_sha = "1".repeat(64);
+        let source_roi_sha = "2".repeat(64);
+        let plan = serde_json::json!({
+            "schema_version": 1,
+            "document_type": "audition-roi-plan",
+            "source_sha256": source_sha,
+            "source_width": 160,
+            "source_height": 120,
+            "scale": 2,
+            "roi": { "x": 8, "y": 12, "width": 32, "height": 32 },
+            "context_pixels": 16,
+            "crop": { "x": 0, "y": 0, "width": 48, "height": 48 },
+            "output_roi": { "x": 16, "y": 24, "width": 64, "height": 64 },
+            "candidates": [
+                {
+                    "candidate_id": "candidate-1",
+                    "label": "Fidèle",
+                    "model_id": "lanczos",
+                    "seed": 42,
+                    "recipe_sha256": recipe_a,
+                    "treatment_sha256": treatment_a
+                },
+                {
+                    "candidate_id": "candidate-2",
+                    "label": "Net",
+                    "model_id": "lanczos",
+                    "seed": 42,
+                    "recipe_sha256": recipe_b,
+                    "treatment_sha256": treatment_b
+                }
+            ],
+            "plan_sha256": plan_sha
+        });
+        fs::write(workspace.join("plan.json"), plan.to_string()).unwrap();
+        let audition = serde_json::json!({
+            "schema_version": 1,
+            "document_type": "audition-roi-result",
+            "audition_id": format!("audition-{}", &plan_sha[..16]),
+            "audition_directory": workspace.display().to_string(),
+            "status": "succeeded",
+            "plan": plan,
+            "crop": {
+                "path": workspace.join("crop.png").display().to_string(),
+                "source_roi_path": workspace.join("source-roi.png").display().to_string(),
+                "source_sha256": source_sha,
+                "plan_sha256": plan_sha,
+                "crop_sha256": crop_sha,
+                "source_roi_sha256": source_roi_sha,
+                "width": 48,
+                "height": 48,
+                "has_alpha": false,
+                "icc_profile_sha256": null,
+                "orientation_applied": true,
+                "metadata_policy": "icc-only-exif-stripped"
+            },
+            "crop_cache_hit": true,
+            "candidates": [
+                {
+                    "candidate_id": "candidate-1",
+                    "label": "Fidèle",
+                    "model_id": "lanczos",
+                    "recipe_sha256": recipe_a,
+                    "treatment_sha256": treatment_a,
+                    "plan_sha256": plan_sha,
+                    "status": "succeeded",
+                    "cache_hit": true,
+                    "cache_key": "3".repeat(64),
+                    "output_path": workspace.join("out-1.png").display().to_string(),
+                    "output_sha256": "4".repeat(64),
+                    "output_width": 64,
+                    "output_height": 64,
+                    "run_directory": workspace.join("run-1").display().to_string(),
+                    "runtime": {
+                        "runtime_id": "pillow-lanczos",
+                        "provider": "pillow-cpu",
+                        "device": "cpu",
+                        "dtype": "uint8",
+                        "fingerprint_sha256": "5".repeat(64)
+                    },
+                    "reproducibility_status": "unqualified",
+                    "duration_ms": 12,
+                    "error": null
+                },
+                {
+                    "candidate_id": "candidate-2",
+                    "label": "Net",
+                    "model_id": "lanczos",
+                    "recipe_sha256": recipe_b,
+                    "treatment_sha256": treatment_b,
+                    "plan_sha256": plan_sha,
+                    "status": "succeeded",
+                    "cache_hit": false,
+                    "cache_key": "6".repeat(64),
+                    "output_path": workspace.join("out-2.png").display().to_string(),
+                    "output_sha256": "7".repeat(64),
+                    "output_width": 64,
+                    "output_height": 64,
+                    "run_directory": workspace.join("run-2").display().to_string(),
+                    "runtime": {
+                        "runtime_id": "pillow-lanczos",
+                        "provider": "pillow-cpu",
+                        "device": "cpu",
+                        "dtype": "uint8",
+                        "fingerprint_sha256": "8".repeat(64)
+                    },
+                    "reproducibility_status": "unqualified",
+                    "duration_ms": 18,
+                    "error": null
+                }
+            ],
+            "duration_ms": 40,
+            "warnings": []
+        });
+        fs::write(workspace.join("audition.json"), audition.to_string()).unwrap();
+        fs::create_dir_all(inner_run).unwrap();
+        let found = latest_audition_for_source(cache, source_sha, Some(2)).expect("audition cache");
+        persist_audition_lab_evidence(inner_run, &found).unwrap();
+    }
+
+    #[test]
+    fn copies_hashed_audition_geometry_into_run_evidence_without_scores() {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = env::temp_dir().join(format!("raster-hy06-{nonce}"));
+        let cache = audition_cache_directory(&root).unwrap();
+        let inner = root.join("inner-run");
+        let source_sha = "a".repeat(64);
+        let plan_sha = "f".repeat(64);
+        write_audition_lab_fixture(&cache, &inner, &source_sha, &plan_sha);
+        let evidence = verified_audition_lab_evidence(&inner).expect("lab evidence");
+        assert_eq!(evidence.plan_sha256, plan_sha);
+        assert_eq!(evidence.roi, AuditionPixelRect { x: 8, y: 12, width: 32, height: 32 });
+        assert!(evidence.crop_cache_hit);
+        assert!(evidence.candidates[0].cache_hit);
+        assert!(!evidence.candidates[1].cache_hit);
+        assert_eq!(evidence.candidates[0].runtime_id.as_deref(), Some("pillow-lanczos"));
+        let payload = fs::read_to_string(inner.join(AUDITION_LAB_SUMMARY_RELATIVE)).unwrap();
+        assert!(!payload.contains("psnr"));
+        assert!(!payload.contains("lpips"));
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn omits_audition_lab_when_plan_hash_diverges() {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = env::temp_dir().join(format!("raster-hy06-bad-{nonce}"));
+        let cache = audition_cache_directory(&root).unwrap();
+        let inner = root.join("inner-run");
+        write_audition_lab_fixture(&cache, &inner, &"a".repeat(64), &"f".repeat(64));
+        let mut summary: serde_json::Value = serde_json::from_str(
+            &fs::read_to_string(inner.join(AUDITION_LAB_SUMMARY_RELATIVE)).unwrap(),
+        )
+        .unwrap();
+        summary["plan_sha256"] = serde_json::Value::String("0".repeat(64));
+        fs::write(inner.join(AUDITION_LAB_SUMMARY_RELATIVE), summary.to_string()).unwrap();
+        assert!(verified_audition_lab_evidence(&inner).is_none());
+        fs::remove_dir_all(root).unwrap();
     }
 }

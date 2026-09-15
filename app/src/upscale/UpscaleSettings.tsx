@@ -23,6 +23,12 @@ import {
   verifiedFaithfulIntermediate,
   verifiedSha256,
 } from "./faithfulIntermediate";
+import {
+  auditionCacheHitCopy,
+  auditionCandidateLabCopy,
+  auditionRoiCopy,
+  verifiedAuditionLab,
+} from "./auditionLab";
 import { presetLabelForRecipe, type UpscalePresetId } from "./presets";
 import { ResourcePreflight } from "./ResourcePreflight";
 import { RecipePortability } from "./RecipePortability";
@@ -130,6 +136,7 @@ function UpscaleResultBlock({
   const intermediate = verifiedFaithfulIntermediate(result);
   const recipeHash = verifiedSha256(result.recipeHash);
   const outputSha256 = verifiedSha256(result.outputSha256);
+  const auditionLab = lab ? verifiedAuditionLab(result.auditionLab) : null;
   return (
     <div {...stylex.props(styles.resultBlock)} aria-live="polite">
       <div {...stylex.props(styles.resultHeader)}>
@@ -198,6 +205,21 @@ function UpscaleResultBlock({
                   {" · "}
                   {intermediate.sha256}
                 </dd>
+              </>
+            ) : null}
+            {auditionLab ? (
+              <>
+                <dt {...stylex.props(styles.resultTerm)}>Audition</dt>
+                <dd {...stylex.props(styles.resultValue)}>
+                  {auditionRoiCopy(auditionLab.roi)} · ×{auditionLab.scale} · crop{" "}
+                  {auditionCacheHitCopy(auditionLab.cropCacheHit)}
+                </dd>
+                <dt {...stylex.props(styles.resultTerm)}>Candidats</dt>
+                <dd {...stylex.props(styles.resultValue)}>
+                  {auditionLab.candidates.map(auditionCandidateLabCopy).join(" · ")}
+                </dd>
+                <dt {...stylex.props(styles.resultTerm)}>Plan</dt>
+                <dd {...stylex.props(styles.resultValue)}>{auditionLab.planSha256}</dd>
               </>
             ) : null}
           </>

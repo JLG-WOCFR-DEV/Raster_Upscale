@@ -148,6 +148,7 @@ export interface UpscaleResult {
   recipeHash?: string | null;
   outputSha256?: string | null;
   inventionAllowed?: boolean;
+  auditionLab?: AuditionLabEvidence | null;
 }
 
 export interface UpscaleVariant {
@@ -325,6 +326,34 @@ export interface AuditionPixelRect {
   y: number;
   width: number;
   height: number;
+}
+
+export interface AuditionLabCandidate {
+  candidateId: string;
+  label: string;
+  modelId: string;
+  recipeSha256: string;
+  treatmentSha256: string;
+  status: string;
+  cacheHit: boolean;
+  runtimeId?: string | null;
+  provider?: string | null;
+  device?: string | null;
+  dtype?: string | null;
+}
+
+export interface AuditionLabEvidence {
+  planSha256: string;
+  sourceSha256: string;
+  scale: 2 | 4;
+  roi: AuditionPixelRect;
+  crop: AuditionPixelRect;
+  outputRoi: AuditionPixelRect;
+  contextPixels: number;
+  cropCacheHit: boolean;
+  cropSha256: string;
+  sourceRoiSha256: string;
+  candidates: AuditionLabCandidate[];
 }
 
 export interface AuditionCandidateRequest {
