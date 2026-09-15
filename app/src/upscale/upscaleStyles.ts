@@ -1132,7 +1132,7 @@ export const upscaleStyles = stylex.create({
   resultFacts: {
     margin: "13px 0 0",
     display: "grid",
-    gridTemplateColumns: "84px minmax(0, 1fr)",
+    gridTemplateColumns: "108px minmax(0, 1fr)",
     gap: "8px",
     fontSize: "10px",
   },

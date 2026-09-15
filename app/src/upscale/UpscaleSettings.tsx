@@ -17,6 +17,12 @@ import type { RefObject } from "react";
 import { ActivitySpinner } from "../ActivitySpinner";
 import type { WorkspaceMode } from "../workspaceMode";
 import { fileName, formatBytes, formatDuration } from "./format";
+import {
+  inventionAllowedLabel,
+  twoPassResultCopy,
+  verifiedFaithfulIntermediate,
+  verifiedSha256,
+} from "./faithfulIntermediate";
 import { presetLabelForRecipe, type UpscalePresetId } from "./presets";
 import { ResourcePreflight } from "./ResourcePreflight";
 import { RecipePortability } from "./RecipePortability";
@@ -68,7 +74,7 @@ interface UpscaleSettingsProps {
   onExportRecipe: () => void;
   onImportRecipe: () => void;
   onPresetSelect: (presetId: UpscalePresetId) => void;
-  onReveal: () => void;
+  onReveal: (path: string) => void;
   onRun: () => void;
   outputFormat: OutputFormat;
   outputRoot: string | null;
@@ -106,17 +112,24 @@ function UpscaleResultBlock({
   result,
   variantCount,
   comparisonCount,
+  workspaceMode,
 }: {
   deliveryPortal: RefObject<HTMLDivElement | null>;
   onDeliveryOpenChange: (open: boolean) => void;
   comparisonButtonRef: RefObject<HTMLButtonElement | null>;
   onCompareVariants: (trigger: HTMLButtonElement) => void;
   onCreateAnother: () => void;
-  onReveal: () => void;
+  onReveal: (path: string) => void;
   result: UpscaleResult;
   variantCount: number;
   comparisonCount: number;
+  workspaceMode: WorkspaceMode;
 }) {
+  const lab = workspaceMode === "lab";
+  const twoPassCopy = twoPassResultCopy(result);
+  const intermediate = verifiedFaithfulIntermediate(result);
+  const recipeHash = verifiedSha256(result.recipeHash);
+  const outputSha256 = verifiedSha256(result.outputSha256);
   return (
     <div {...stylex.props(styles.resultBlock)} aria-live="polite">
       <div {...stylex.props(styles.resultHeader)}>
@@ -140,18 +153,69 @@ function UpscaleResultBlock({
         <dd {...stylex.props(styles.resultValue)}>{formatDuration(result.durationMs)}</dd>
         <dt {...stylex.props(styles.resultTerm)}>Profil</dt>
         <dd {...stylex.props(styles.resultValue)}>
-          {presetLabelForRecipe(result.engineId, result.domain, result.intent)} ·{" "}
-          {result.intent ?? "inconnu"}
+          {presetLabelForRecipe(result.engineId, result.domain, result.intent)}
+          {lab ? ` · ${result.intent ?? "inconnu"}` : null}
         </dd>
-        <dt {...stylex.props(styles.resultTerm)}>Runtime</dt>
-        <dd {...stylex.props(styles.resultValue)}>
-          {result.runtime.runtimeId ?? result.runtime.provider ?? "Lanczos CPU"}
-        </dd>
-        <dt {...stylex.props(styles.resultTerm)}>Preuve</dt>
-        <dd {...stylex.props(styles.resultValue)}>
-          {result.reproducibilityStatus} · {result.deliveryVerificationStatus}
-        </dd>
+        {twoPassCopy ? (
+          <>
+            <dt {...stylex.props(styles.resultTerm)}>Passes</dt>
+            <dd {...stylex.props(styles.resultValue)}>{twoPassCopy}</dd>
+          </>
+        ) : null}
+        {lab ? (
+          <>
+            <dt {...stylex.props(styles.resultTerm)}>Runtime</dt>
+            <dd {...stylex.props(styles.resultValue)}>
+              {result.runtime.runtimeId ?? result.runtime.provider ?? "Lanczos CPU"}
+            </dd>
+            <dt {...stylex.props(styles.resultTerm)}>Preuve</dt>
+            <dd {...stylex.props(styles.resultValue)}>
+              {result.reproducibilityStatus} · {result.deliveryVerificationStatus}
+            </dd>
+            {recipeHash ? (
+              <>
+                <dt {...stylex.props(styles.resultTerm)}>Recette</dt>
+                <dd {...stylex.props(styles.resultValue)}>{recipeHash}</dd>
+              </>
+            ) : null}
+            <dt {...stylex.props(styles.resultTerm)}>Invention</dt>
+            <dd {...stylex.props(styles.resultValue)}>{inventionAllowedLabel(result)}</dd>
+            {outputSha256 ? (
+              <>
+                <dt {...stylex.props(styles.resultTerm)}>Livrable</dt>
+                <dd {...stylex.props(styles.resultValue)}>
+                  {result.outputPath}
+                  {" · "}
+                  {outputSha256}
+                </dd>
+              </>
+            ) : null}
+            {intermediate ? (
+              <>
+                <dt {...stylex.props(styles.resultTerm)}>Intermédiaire</dt>
+                <dd {...stylex.props(styles.resultValue)}>
+                  {intermediate.path}
+                  {" · "}
+                  {intermediate.sha256}
+                </dd>
+              </>
+            ) : null}
+          </>
+        ) : (
+          <>
+            <dt {...stylex.props(styles.resultTerm)}>Fichier vérifié</dt>
+            <dd {...stylex.props(styles.resultValue)}>
+              Empreinte locale du fichier. Ce n’est pas une fidélité ni une qualité certifiée.
+            </dd>
+          </>
+        )}
       </dl>
+      {twoPassCopy ? (
+        <p {...stylex.props(styles.settingHint)}>
+          L’intermédiaire Lanczos à la taille cible est conservé. Compare-le à Créatif IA sans
+          relancer.
+        </p>
+      ) : null}
       {result.outputBitDepth === 16 ? (
         <p {...stylex.props(styles.settingHint)}>
           Master 16 bits. L’aperçu et la sonde écran restent 8 bits et ne prouvent pas les
@@ -180,11 +244,20 @@ function UpscaleResultBlock({
       ) : null}
       <Button
         {...stylex.props(comparisonCount >= 2 ? styles.secondaryAction : styles.primaryAction)}
-        onClick={onReveal}
+        onClick={() => onReveal(result.outputPath)}
       >
         <FolderOpen aria-hidden="true" size={17} />
         Afficher dans le Finder
       </Button>
+      {intermediate ? (
+        <Button
+          {...stylex.props(styles.secondaryAction)}
+          onClick={() => onReveal(intermediate.path)}
+        >
+          <FolderOpen aria-hidden="true" size={17} />
+          Afficher l’intermédiaire fidèle
+        </Button>
+      ) : null}
       {variantCount < 4 ? (
         <Button {...stylex.props(styles.secondaryAction)} onClick={onCreateAnother}>
           <RotateCcw aria-hidden="true" size={16} />
@@ -324,6 +397,7 @@ export function UpscaleSettings({
           result={result}
           variantCount={variantCount}
           comparisonCount={comparisonCount}
+          workspaceMode={workspaceMode}
         />
       )}
 

@@ -145,6 +145,9 @@ export interface UpscaleResult {
   outputBitDepth?: 8 | 16;
   variantRole?: UpscaleVariantRole;
   faithfulIntermediate?: FaithfulIntermediate | null;
+  recipeHash?: string | null;
+  outputSha256?: string | null;
+  inventionAllowed?: boolean;
 }
 
 export interface UpscaleVariant {

@@ -4,7 +4,11 @@ import {
   comparisonRecipeLabel,
   expandFaithfulIntermediateVariants,
   FAITHFUL_INTERMEDIATE_RUN_SUFFIX,
+  inventionAllowedLabel,
   isFaithfulIntermediateVariant,
+  twoPassResultCopy,
+  verifiedFaithfulIntermediate,
+  verifiedSha256,
 } from "../src/upscale/faithfulIntermediate";
 import type { UpscaleResult, UpscaleVariant } from "../src/upscale/types";
 import { appendUpscaleVariant } from "../src/upscale/variantHistory";
@@ -147,5 +151,26 @@ describe("persistence of creative pairs", () => {
       expanded,
     );
     expect(stored?.runDirectories).toEqual(["/proofs/photo-1"]);
+  });
+});
+
+describe("two-pass result summary", () => {
+  it("names the conserved Lanczos intermediate after Photo IA", () => {
+    const creative = photo("photo-1").result;
+    expect(twoPassResultCopy(creative)).toBe("2 passes · intermédiaire fidèle conservé");
+    expect(verifiedFaithfulIntermediate(creative)?.path).toBe(
+      "/proofs/photo-1/artifacts/faithful-intermediate.png",
+    );
+    expect(inventionAllowedLabel(creative)).toBe("autorisée");
+  });
+
+  it("stays silent for a faithful-only run and refuses a truncated hash", () => {
+    const faithful = variant({ engineId: "lanczos", intent: "faithful" }).result;
+    expect(twoPassResultCopy(faithful)).toBeNull();
+    expect(verifiedFaithfulIntermediate(faithful)).toBeNull();
+    expect(inventionAllowedLabel(faithful)).toBe("non autorisée");
+    expect(inventionAllowedLabel({ ...faithful, inventionAllowed: false })).toBe("non autorisée");
+    expect(verifiedSha256("b".repeat(63))).toBeNull();
+    expect(verifiedSha256(HASH)).toBe(HASH);
   });
 });

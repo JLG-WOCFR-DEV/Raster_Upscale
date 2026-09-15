@@ -953,6 +953,12 @@ pub struct UpscaleResponse {
     output_bit_depth: u8,
     #[serde(skip_serializing_if = "Option::is_none")]
     faithful_intermediate: Option<FaithfulIntermediate>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    recipe_hash: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    output_sha256: Option<String>,
+    #[serde(default, skip_serializing_if = "is_false")]
+    invention_allowed: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -4492,6 +4498,41 @@ fn is_sha256(value: &str) -> bool {
             .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
 }
 
+fn is_false(value: &bool) -> bool {
+    !*value
+}
+
+fn verified_sha256(value: &str) -> Option<String> {
+    is_sha256(value).then(|| value.to_string())
+}
+
+fn recipe_hash_from_evidence(evidence: &RunEvidence) -> Option<String> {
+    evidence
+        .context
+        .get("recipe")
+        .and_then(|recipe| recipe.get("recipe_hash"))
+        .and_then(serde_json::Value::as_str)
+        .and_then(verified_sha256)
+}
+
+fn invention_allowed_from_evidence(intent: Option<&str>, evidence: &RunEvidence) -> bool {
+    if intent == Some(CREATIVE_EXPERIMENTAL_INTENT) {
+        return true;
+    }
+    evidence
+        .context
+        .get("recipe")
+        .and_then(|recipe| recipe.get("passes"))
+        .and_then(serde_json::Value::as_array)
+        .is_some_and(|passes| {
+            passes.iter().any(|pass| {
+                pass.get("invention_allowed")
+                    .and_then(serde_json::Value::as_bool)
+                    == Some(true)
+            })
+        })
+}
+
 fn json_u32(value: &serde_json::Value) -> Option<u32> {
     if let Some(int) = value.as_u64() {
         return u32::try_from(int).ok();
@@ -5544,10 +5585,13 @@ fn run_upscale_blocking(
         conflict_action: item.input.conflict_action,
         delivery_verification_status: delivery.verification_status,
         engine_id: request.engine_id,
-        intent: recipe_intent,
+        intent: recipe_intent.clone(),
         domain: recipe_domain,
         output_bit_depth: bit_depth,
         faithful_intermediate,
+        recipe_hash: recipe_hash_from_evidence(&run_evidence),
+        output_sha256: verified_sha256(&delivery.sha256),
+        invention_allowed: invention_allowed_from_evidence(recipe_intent.as_deref(), &run_evidence),
     })
 }
 
@@ -5701,6 +5745,12 @@ fn build_upscale_inspection(path: &str) -> Result<UpscaleInspection, String> {
                 &output_path,
                 delivery.width,
                 delivery.height,
+                &run_evidence,
+            ),
+            recipe_hash: recipe_hash_from_evidence(&run_evidence),
+            output_sha256: verified_sha256(&actual_output_sha256),
+            invention_allowed: invention_allowed_from_evidence(
+                Some(recipe.intent.as_str()),
                 &run_evidence,
             ),
         },
@@ -10071,6 +10121,11 @@ mod tests {
             )]),
             context: serde_json::json!({
                 "recipe": {
+                    "recipe_hash": "c".repeat(64),
+                    "passes": [
+                        { "invention_allowed": false },
+                        { "invention_allowed": true }
+                    ],
                     "faithful_intermediate": {
                         "artifact": FAITHFUL_INTERMEDIATE_RELATIVE,
                         "sha256": sha256,
@@ -10166,5 +10221,27 @@ mod tests {
             .is_none()
         );
         fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn reads_recipe_hash_and_invention_from_creative_evidence() {
+        let evidence = creative_intermediate_evidence(&"a".repeat(64), 1, 1);
+        assert_eq!(recipe_hash_from_evidence(&evidence), Some("c".repeat(64)));
+        assert!(invention_allowed_from_evidence(
+            Some(CREATIVE_EXPERIMENTAL_INTENT),
+            &evidence
+        ));
+        assert!(invention_allowed_from_evidence(Some("restore"), &evidence));
+    }
+
+    #[test]
+    fn omits_malformed_recipe_hash_and_denies_invention_without_pass_or_intent() {
+        let mut evidence = creative_intermediate_evidence(&"a".repeat(64), 1, 1);
+        evidence.context["recipe"]["recipe_hash"] = serde_json::Value::String("nope".into());
+        evidence.context["recipe"]["passes"] = serde_json::json!([{ "invention_allowed": false }]);
+        assert!(recipe_hash_from_evidence(&evidence).is_none());
+        assert!(!invention_allowed_from_evidence(Some("faithful"), &evidence));
+        assert_eq!(verified_sha256(&"d".repeat(64)), Some("d".repeat(64)));
+        assert!(verified_sha256("not-a-hash").is_none());
     }
 }

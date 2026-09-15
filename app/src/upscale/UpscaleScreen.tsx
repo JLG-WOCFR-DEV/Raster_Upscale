@@ -1127,8 +1127,8 @@ export function UpscaleScreen({
             onExportRecipe={() => void exportRecipe()}
             onImportRecipe={() => void importRecipe()}
             onPresetSelect={selectPreset}
-            onReveal={() => {
-              if (result) void revealOutput(result.outputPath);
+            onReveal={(path) => {
+              void revealOutput(path);
             }}
             onRun={() => void runOrPreview()}
             outputFormat={outputFormat}

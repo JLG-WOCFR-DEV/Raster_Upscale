@@ -22,7 +22,7 @@ export function comparisonRecipeLabel(variant: UpscaleVariant): string {
   );
 }
 
-function verifiedFaithfulIntermediate(result: UpscaleResult): FaithfulIntermediate | null {
+export function verifiedFaithfulIntermediate(result: UpscaleResult): FaithfulIntermediate | null {
   if (result.intent !== "creative-experimental") return null;
   if (result.variantRole === "faithful-intermediate") return null;
   const intermediate = result.faithfulIntermediate;
@@ -39,6 +39,21 @@ function verifiedFaithfulIntermediate(result: UpscaleResult): FaithfulIntermedia
     return null;
   }
   return intermediate;
+}
+
+export function twoPassResultCopy(result: UpscaleResult): string | null {
+  return verifiedFaithfulIntermediate(result) ? "2 passes · intermédiaire fidèle conservé" : null;
+}
+
+export function verifiedSha256(value: string | null | undefined): string | null {
+  if (!value || value.length !== 64 || !/^[0-9a-f]{64}$/.test(value)) return null;
+  return value;
+}
+
+export function inventionAllowedLabel(result: UpscaleResult): string {
+  if (result.inventionAllowed === true) return "autorisée";
+  if (result.inventionAllowed === false) return "non autorisée";
+  return result.intent === "creative-experimental" ? "autorisée" : "non autorisée";
 }
 
 export function faithfulIntermediateVariant(parent: UpscaleVariant): UpscaleVariant | null {

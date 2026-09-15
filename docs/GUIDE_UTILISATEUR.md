@@ -146,6 +146,12 @@ reste dans le livrable PNG/TIFF 16 bits lorsque ce chemin est admis.
 preuve enregistre le moteur utilisé. Ce n’est pas un classement « meilleur que Lanczos ».
 Un document lisible reste en Fidèle ou Texte / illustration.
 
+Après un **Créatif IA**, le résumé indique « 2 passes · intermédiaire fidèle conservé ».
+Compare Fidèle (intermédiaire) et Créatif IA sans relancer Lanczos. Le Finder peut ouvrir
+l’intermédiaire et le livrable. « Fichier vérifié » confirme l’empreinte locale du fichier,
+pas une fidélité ni une qualité certifiée. Le mode Lab montre aussi `recipe_hash`,
+`invention_allowed` et les SHA-256.
+
 **Le traitement ne démarre pas au clic depuis l’Historique.** Volontaire : d’abord
 vérification des preuves. Une preuve ancienne ou incompatible affiche sa raison.
 

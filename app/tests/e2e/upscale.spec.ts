@@ -644,6 +644,15 @@ test("discovers and reopens the last verified macOS result without selecting a r
   await page.getByRole("button", { name: "Rouvrir le résultat" }).click();
   await expect(page.getByRole("heading", { name: "Upscale terminé" })).toBeVisible();
   await expect(page.getByText("poster-upscaled-4x.png").first()).toBeVisible();
+  await expect(page.getByText("Fichier vérifié")).toBeVisible();
+  await expect(
+    page.getByText(
+      "Empreinte locale du fichier. Ce n’est pas une fidélité ni une qualité certifiée.",
+    ),
+  ).toBeVisible();
+  await expect(page.getByText("verified · verified")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Lab", exact: true }).click();
   await expect(page.getByText("verified · verified")).toBeVisible();
 });
 
@@ -1146,9 +1155,16 @@ test("compares the hashed faithful intermediate after a single Photo IA run", as
   const fixtureUrl =
     "/fixtures/evidence-root/benchmarks/macos-fixture/runs/macos-text-01/artifacts/output-preview.png";
   const intermediateHash = "a".repeat(64);
+  const recipeHash = "c".repeat(64);
+  const outputHash = "d".repeat(64);
   await page.addInitScript(
-    ({ assetUrl, hash }) => {
+    ({ assetUrl, hash, recipe, output }) => {
       window.localStorage.setItem("raster-upscale:first-run-guide:v1", "completed");
+      const revealedPaths: string[] = [];
+      Object.defineProperty(window, "__revealedPaths", {
+        configurable: true,
+        get: () => revealedPaths,
+      });
       const photoResult = {
         runId: "photo-1",
         runDirectory: "/mock/runs/photo-1",
@@ -1176,6 +1192,9 @@ test("compares the hashed faithful intermediate after a single Photo IA run", as
         engineId: "mflux-seedvr2-3b",
         intent: "creative-experimental",
         domain: "photo",
+        recipeHash: recipe,
+        outputSha256: output,
+        inventionAllowed: true,
         faithfulIntermediate: {
           path: "/mock/runs/photo-1/artifacts/faithful-intermediate.png",
           sha256: hash,
@@ -1211,6 +1230,7 @@ test("compares the hashed faithful intermediate after a single Photo IA run", as
             args?: {
               candidatePath?: string | null;
               options?: { directory?: boolean };
+              path?: string;
               paths?: string[];
             },
           ) => {
@@ -1274,6 +1294,10 @@ test("compares the hashed faithful intermediate after a single Photo IA run", as
             if (command === "read_comparison_image") {
               return fetch(assetUrl).then((response) => response.arrayBuffer());
             }
+            if (command === "reveal_output") {
+              if (args?.path) revealedPaths.push(args.path);
+              return null;
+            }
             if (command === "plugin:event|listen") return 1;
             if (command === "plugin:event|unlisten") return null;
             throw new Error(`Commande Tauri inattendue : ${command}`);
@@ -1285,7 +1309,7 @@ test("compares the hashed faithful intermediate after a single Photo IA run", as
         value: { unregisterListener: () => {} },
       });
     },
-    { assetUrl: fixtureUrl, hash: intermediateHash },
+    { assetUrl: fixtureUrl, hash: intermediateHash, recipe: recipeHash, output: outputHash },
   );
 
   await page.goto("/");
@@ -1294,7 +1318,23 @@ test("compares the hashed faithful intermediate after a single Photo IA run", as
   await page.getByRole("button", { name: /^Créatif IA\b/ }).click();
   await page.getByRole("button", { name: "Choisir le dossier et créer" }).click();
   await expect(page.getByText("1 version conservée pour cette image.")).toBeVisible();
+  await expect(page.getByText("2 passes · intermédiaire fidèle conservé")).toBeVisible();
+  await expect(
+    page.getByText(
+      "Empreinte locale du fichier. Ce n’est pas une fidélité ni une qualité certifiée.",
+    ),
+  ).toBeVisible();
   await expect(page.getByRole("button", { name: "Créer une autre version" })).toBeVisible();
+  await page.getByRole("button", { name: "Afficher dans le Finder" }).click();
+  await page.getByRole("button", { name: "Afficher l’intermédiaire fidèle" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(() => (window as unknown as { __revealedPaths: string[] }).__revealedPaths),
+    )
+    .toEqual([
+      "/mock/output/affiche-upscaled-2x.png",
+      "/mock/runs/photo-1/artifacts/faithful-intermediate.png",
+    ]);
 
   const compare = page.getByRole("button", { name: "Comparer les 2 versions" });
   await compare.click();
@@ -1306,11 +1346,22 @@ test("compares the hashed faithful intermediate after a single Photo IA run", as
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 
+  await page.getByRole("button", { name: "Lab", exact: true }).click();
+  await expect(page.getByText(recipeHash)).toBeVisible();
+  await expect(page.getByText(outputHash)).toBeVisible();
+  await expect(page.getByText(intermediateHash).first()).toBeVisible();
+  await expect(page.getByText("autorisée")).toBeVisible();
+  await expect(
+    page.getByText("/mock/runs/photo-1/artifacts/faithful-intermediate.png"),
+  ).toBeVisible();
+  await expect(page.getByText("/mock/output/affiche-upscaled-2x.png").first()).toBeVisible();
+
   await page.reload();
   await expect(page.getByRole("heading", { name: "Dernier résultat vérifié" })).toBeVisible();
   await page.getByRole("button", { name: "Rouvrir le résultat" }).click();
   await expect(page.getByRole("heading", { name: "Upscale terminé" })).toBeVisible();
   await expect(page.getByText("1 version conservée pour cette image.")).toBeVisible();
+  await expect(page.getByText("2 passes · intermédiaire fidèle conservé")).toBeVisible();
   await page.getByRole("button", { name: "Comparer les 2 versions" }).click();
   const reopened = page.getByRole("dialog", { name: "Comparer 2 versions" });
   await expect(reopened).toBeVisible();
