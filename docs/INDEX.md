@@ -40,6 +40,8 @@ accessibles ; elles ne déterminent plus le prochain lot.
 - [docs/color-pipeline.md](color-pipeline.md)
 - [docs/multiple-deliveries.md](multiple-deliveries.md)
 - [docs/a05-conservative-corpus.md](a05-conservative-corpus.md)
+- [docs/a05-conservative-decision.md](a05-conservative-decision.md)
+- [docs/hy11-pisa-lambda-grid.md](hy11-pisa-lambda-grid.md)
 
 ## Histoire (ne plus exécuter comme plan actif)
 

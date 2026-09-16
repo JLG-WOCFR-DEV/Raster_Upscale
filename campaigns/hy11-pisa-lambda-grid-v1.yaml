@@ -1,0 +1,84 @@
+schema_version: 1
+id: hy11-pisa-lambda-grid-v1
+title: HY-11 PiSA λpix / λsem grid (preregistered, zero inference)
+description: >
+  Four declared (lambda_pix, lambda_sem) points on CUDA, native ×4, one seed
+  per point. Not a sweep. Not a product slot. Axes stay un-averaged.
+  Do not run this campaign in this lot. A7 hashes remain unresolved;
+  upstream LICENSE 404; no managed cache.
+corpus: corpus/a05-hybrid-smoke-v1/corpus.json
+evaluation_output: evaluations/campaigns
+judges:
+  - lpips
+  - redgradation
+  - roi
+  - face
+  - face_artifact
+  - ocr
+  - annotation_ocr
+benchmarks:
+  - id: pisa-lp1-ls05
+    model: pisasr
+    device: cuda
+    dtype: fp16
+    seed: 2026091601
+    output_root: benchmarks/hy11-pisa-lambda/lp1-ls05
+    case_ids:
+      - portrait-01
+      - portrait-02
+    parameters:
+      mode: adjustable
+      lambda_pix: 1.0
+      lambda_sem: 0.5
+      color_fix: wavelet
+  - id: pisa-lp1-ls1
+    model: pisasr
+    device: cuda
+    dtype: fp16
+    seed: 2026091602
+    output_root: benchmarks/hy11-pisa-lambda/lp1-ls1
+    case_ids:
+      - portrait-01
+      - portrait-02
+    parameters:
+      mode: adjustable
+      lambda_pix: 1.0
+      lambda_sem: 1.0
+      color_fix: wavelet
+  - id: pisa-lp1-ls15
+    model: pisasr
+    device: cuda
+    dtype: fp16
+    seed: 2026091603
+    output_root: benchmarks/hy11-pisa-lambda/lp1-ls15
+    case_ids:
+      - portrait-01
+      - portrait-02
+    parameters:
+      mode: adjustable
+      lambda_pix: 1.0
+      lambda_sem: 1.5
+      color_fix: wavelet
+  - id: pisa-lp08-ls1
+    model: pisasr
+    device: cuda
+    dtype: fp16
+    seed: 2026091604
+    output_root: benchmarks/hy11-pisa-lambda/lp08-ls1
+    case_ids:
+      - portrait-01
+      - portrait-02
+    parameters:
+      mode: adjustable
+      lambda_pix: 0.8
+      lambda_sem: 1.0
+      color_fix: wavelet
+notes: >
+  Registered 2026-09-16 before any HY-11 inference. HY-12 owns CUDA execution.
+  This Darwin/CPU host is not the study host. Do not mix Mac duration with CUDA.
+  Lash cells: HY-09 role lashes on portrait-01 and portrait-02 (single-face).
+  Text cells (separate tables, not in this smoke corpus): glyph-s6 and
+  word-funsd, judged with S6 scripts and OCR Paddle+docTR. DISTS, seams, and
+  S6 stay on existing scripts — not a scoreboard mean. best-of-n forbidden
+  (one seed per point). No Simple slider. No managed cache while LICENSE 404.
+  Do not fetch pisa_sr.pkl or SD 2.1 from this lot. research-external-only.

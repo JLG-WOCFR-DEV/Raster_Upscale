@@ -254,6 +254,12 @@ humains, sorties commerciales, licences.
   redgrad. Une moyenne qui « améliore le look » n’admet pas Texte.
 - **Done :** `admis` | `rejeté` | `preuves insuffisantes`. Un rejet ferme
   HY-C. HY-A reste valable sans CNN.
+- **Livré (16 sept. 2026) :** décision **`preuves insuffisantes`**
+  ([a05-conservative-decision.md](a05-conservative-decision.md)). Pas d’enveloppe
+  CUDA/MPS, pas de contrôle Real-ESRGAN (licence unresolved, pas de fetch),
+  PaddleOCR non prêt, cellules HY-09 non observées. R4 Nomos **non retenu**
+  inchangé, chiffres non recopiés. HY-C n’est **pas** fermé par un rejet CNN.
+  HY-A reste valable. A06 fermé.
 
 ---
 
@@ -273,6 +279,11 @@ humains, sorties commerciales, licences.
   redgrad, seams. Axes **non** moyennés.
 - **Done :** YAML de campagne + `preregistration` datée. Zéro inférence dans
   ce lot.
+- **Livré (16 sept. 2026) :** grille figée
+  `(1,0.5), (1,1), (1,1.5), (0.8,1)` une seed chacun, ×4, CUDA plus tard
+  ([hy11-pisa-lambda-grid.md](hy11-pisa-lambda-grid.md)). Exception A7
+  documentée (`LICENSE` 404, hashes nuls, pas de cache géré). Zéro inférence.
+  Pas de slider Simple. HY-12 reste `blocked_hardware`.
 
 #### HY-12 — Exécution CUDA et bundles · Propriétaire + Grok scripts · L · `blocked_hardware`
 

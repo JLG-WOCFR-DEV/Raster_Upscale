@@ -1,0 +1,57 @@
+schema_version: 1
+id: a05-conservative-hybrid-v1
+title: A05 conservative CNN · hybrid ROIs (HY-10)
+description: >
+  Lanczos anchor, Real-PLKSR Nomos candidate, Real-ESRGAN x4plus control.
+  Judges stay un-averaged. Scoreboard is not an admission gate. Do not run
+  until HY-09 cells, OCR, and the control checkpoint are actually available.
+  CPU durations on this Mac are not CUDA results. Do not reuse R4 tables.
+corpus: corpus/a05-hybrid-smoke-v1/corpus.json
+evaluation_output: evaluations/campaigns
+judges:
+  - lpips
+  - redgradation
+  - roi
+  - face_artifact
+  - ocr
+benchmarks:
+  - id: lanczos
+    model: lanczos
+    device: cpu
+    dtype: uint8
+    output_root: benchmarks/a05-conservative/lanczos
+    families:
+      - portrait
+      - illustration
+    parameters: {}
+  - id: realplksr-nomos
+    model: realplksr-nomos-webphoto-4x
+    device: cpu
+    dtype: fp32
+    output_root: benchmarks/a05-conservative/realplksr-nomos
+    families:
+      - portrait
+      - illustration
+    parameters:
+      tile_size: 0
+      tile_overlap: 32
+      allow_tf32: false
+  - id: realesrgan-control
+    model: realesrgan-x4plus-control
+    device: cpu
+    dtype: fp32
+    output_root: benchmarks/a05-conservative/realesrgan-control
+    families:
+      - portrait
+      - illustration
+    parameters:
+      tile_size: 0
+      tile_overlap: 32
+      allow_tf32: false
+notes: >
+  Generate the smoke with hybrid ROIs (do not regenerate R4 smoke-v0.2):
+  raster-upscale corpus generate-smoke --output corpus/a05-hybrid-smoke-v1
+  Fetch Real-ESRGAN only after licence review. S6 glyph/line charts stay on
+  scripts/evaluate_glyph_hallucination.py and evaluate_line_hallucination.py.
+  FUNSD/XFUND ×2/×4 OCR are separate real cells. No ranking. No Texte admis
+  from a photo mean.

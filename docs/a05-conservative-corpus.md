@@ -36,5 +36,7 @@ composite NTIRE n’est pas un critère d’admission.
 
 Pas de ranking. Pas d’Advisor. Pas d’admission Texte parce que la moyenne
 « s’améliore ». HY-10 tranche `admis` | `rejeté` | `preuves insuffisantes`
-avec ces ROI déjà nommés. Real-PLKSR et le contrôle Real-ESRGAN restent
-les seuls candidats déjà sur la table.
+avec ces ROI déjà nommés : le 16 septembre 2026, la porte d’admission est
+**`preuves insuffisantes`**
+([a05-conservative-decision.md](a05-conservative-decision.md)). Real-PLKSR
+et le contrôle Real-ESRGAN restent les seuls candidats déjà sur la table.

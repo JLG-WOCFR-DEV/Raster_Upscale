@@ -13,6 +13,9 @@ Upscale Lab does not install PiSA-SR into the core environment. The pinned resea
 
 Checkpoint and base-model weights are not distributed by Upscale Lab. Their licences remain separate from the Apache-2.0 application code and must be reviewed before redistribution or commercial use.
 
+HY-11 grid (16 September 2026, **zero inference**):
+[docs/hy11-pisa-lambda-grid.md](hy11-pisa-lambda-grid.md). CUDA execution is HY-12.
+
 ## License status (13 August 2026)
 
 PiSA-SR is **in use** as the isolated CUDA research worker. It is not a product
