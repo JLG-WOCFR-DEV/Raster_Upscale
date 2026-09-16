@@ -83,6 +83,21 @@ const PNG_SIGNATURE: &[u8; 8] = b"\x89PNG\r\n\x1a\n";
 const FAITHFUL_INTERMEDIATE_RELATIVE: &str = "artifacts/faithful-intermediate.png";
 const AUDITION_LAB_PLAN_RELATIVE: &str = "audition-roi-plan.json";
 const AUDITION_LAB_SUMMARY_RELATIVE: &str = "audition-roi-lab.json";
+const POSTPROCESS_DIAGNOSTICS_RELATIVE: &str = "artifacts/postprocess.json";
+const DIFFICULTY_SIGNAL_IDS: &[&str] = &[
+    "clipping_low_fraction",
+    "clipping_high_fraction",
+    "clipping_total_delta_from_input",
+    "redgrad_input_mae_rgb",
+    "redgrad_input_ssim",
+    "redgrad_input_mae_std",
+    "face_art_residual_hf",
+    "face_art_index",
+    "face_art_oversharpen",
+    "face_art_oversmooth",
+    "face_art_clip_delta",
+    "face_art_chroma_mae",
+];
 const CREATIVE_EXPERIMENTAL_INTENT: &str = "creative-experimental";
 static BUNDLED_RUNTIME: OnceLock<PathBuf> = OnceLock::new();
 
@@ -969,6 +984,67 @@ pub struct AuditionLabEvidence {
     candidates: Vec<AuditionLabCandidate>,
 }
 
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DifficultySignal {
+    signal_id: String,
+    category: String,
+    label: String,
+    value_label: String,
+    unit: String,
+    protocol: String,
+    calibration: String,
+    availability: String,
+    limitation: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DifficultyRoiReading {
+    signal_id: String,
+    value_label: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DifficultyRoi {
+    roi_id: String,
+    label: String,
+    x: u32,
+    y: u32,
+    width: u32,
+    height: u32,
+    readings: Vec<DifficultyRoiReading>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DifficultyMap {
+    signals: Vec<DifficultySignal>,
+    rois: Vec<DifficultyRoi>,
+}
+
+#[derive(Debug, Deserialize)]
+struct StoredPostprocessDiagnostics {
+    document_type: String,
+    #[serde(default)]
+    signals: Vec<StoredPostprocessSignal>,
+}
+
+#[derive(Debug, Deserialize)]
+struct StoredPostprocessSignal {
+    signal_id: String,
+    category: String,
+    label: String,
+    #[serde(default)]
+    value: serde_json::Value,
+    unit: String,
+    protocol: String,
+    calibration: String,
+    availability: String,
+    limitation: String,
+}
+
 #[derive(Debug, Deserialize)]
 struct StoredAuditionLabCandidate {
     candidate_id: String,
@@ -1027,6 +1103,8 @@ pub struct UpscaleResponse {
     invention_allowed: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     audition_lab: Option<AuditionLabEvidence>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    difficulty_map: Option<DifficultyMap>,
 }
 
 #[derive(Debug, Serialize)]
@@ -1406,6 +1484,8 @@ struct RunEvidence {
     quality_metrics: BTreeMap<String, serde_json::Value>,
     #[serde(default)]
     artifacts: BTreeMap<String, serde_json::Value>,
+    #[serde(default)]
+    adapter_metrics: BTreeMap<String, serde_json::Value>,
     #[serde(default)]
     context: serde_json::Value,
 }
@@ -4788,6 +4868,264 @@ fn verified_audition_lab_evidence(inner_run: &Path) -> Option<AuditionLabEvidenc
     audition_lab_from_parts(&plan, &summary)
 }
 
+fn difficulty_signal_allowed(signal_id: &str) -> bool {
+    DIFFICULTY_SIGNAL_IDS.contains(&signal_id)
+}
+
+fn difficulty_value_label(value: &serde_json::Value) -> Option<String> {
+    match value {
+        serde_json::Value::Null => None,
+        serde_json::Value::Bool(flag) => Some(if *flag { "oui".into() } else { "non".into() }),
+        serde_json::Value::Number(number) => {
+            number
+                .as_f64()
+                .filter(|value| value.is_finite())
+                .map(|value| {
+                    if (value.abs() > 0.0 && value.abs() < 0.0001) || value.abs() >= 100_000.0 {
+                        format!("{value:.3e}")
+                    } else {
+                        format!("{value}")
+                    }
+                })
+        }
+        serde_json::Value::String(text) if !text.trim().is_empty() => Some(text.clone()),
+        _ => None,
+    }
+}
+
+fn difficulty_category_for(signal_id: &str, category: &str) -> Option<&'static str> {
+    if !difficulty_signal_allowed(signal_id) {
+        return None;
+    }
+    if category == "clipping" || signal_id.starts_with("clipping_") {
+        return Some("clipping");
+    }
+    if category == "redgradation" || signal_id.starts_with("redgrad_") {
+        return Some("redgradation");
+    }
+    if signal_id.starts_with("face_art_") {
+        return Some("face_art");
+    }
+    None
+}
+
+fn postprocess_relative(evidence: &RunEvidence) -> String {
+    evidence
+        .artifacts
+        .get("postprocess_diagnostics")
+        .and_then(serde_json::Value::as_str)
+        .filter(|value| !value.is_empty() && !Path::new(value).is_absolute())
+        .unwrap_or(POSTPROCESS_DIAGNOSTICS_RELATIVE)
+        .to_string()
+}
+
+fn verified_postprocess_signals(
+    inner_run: &Path,
+    evidence: &RunEvidence,
+) -> Option<Vec<DifficultySignal>> {
+    let relative = postprocess_relative(evidence);
+    let path = inner_run.join(&relative);
+    if path
+        .symlink_metadata()
+        .ok()
+        .is_none_or(|metadata| metadata.file_type().is_symlink() || !metadata.is_file())
+    {
+        return None;
+    }
+    if let Some(expected) = evidence
+        .adapter_metrics
+        .get("postprocess_diagnostics_sha256")
+        .and_then(serde_json::Value::as_str)
+    {
+        if !is_sha256(expected) {
+            return None;
+        }
+        let actual = sha256_file(&path, "postprocess").ok()?;
+        if actual != expected {
+            return None;
+        }
+    }
+    let stored: StoredPostprocessDiagnostics = read_json_file(&path, "postprocess").ok()?;
+    if stored.document_type != "postprocess-diagnostics" {
+        return None;
+    }
+    let mut signals = Vec::new();
+    for signal in stored.signals {
+        if signal.availability != "observed" {
+            continue;
+        }
+        let Some(category) = difficulty_category_for(&signal.signal_id, &signal.category) else {
+            continue;
+        };
+        let Some(value_label) = difficulty_value_label(&signal.value) else {
+            continue;
+        };
+        if signal.label.trim().is_empty()
+            || signal.unit.trim().is_empty()
+            || signal.protocol.trim().is_empty()
+            || signal.limitation.trim().is_empty()
+        {
+            continue;
+        }
+        signals.push(DifficultySignal {
+            signal_id: signal.signal_id,
+            category: category.to_string(),
+            label: signal.label,
+            value_label,
+            unit: signal.unit,
+            protocol: signal.protocol,
+            calibration: signal.calibration,
+            availability: signal.availability,
+            limitation: signal.limitation,
+        });
+    }
+    Some(signals)
+}
+
+fn difficulty_signals_from_quality_metrics(
+    metrics: &BTreeMap<String, serde_json::Value>,
+    existing: &[DifficultySignal],
+) -> Vec<DifficultySignal> {
+    let mut signals = Vec::new();
+    for signal_id in DIFFICULTY_SIGNAL_IDS {
+        if existing.iter().any(|signal| signal.signal_id == *signal_id) {
+            continue;
+        }
+        let Some(value) = metrics.get(*signal_id) else {
+            continue;
+        };
+        let Some(value_label) = difficulty_value_label(value) else {
+            continue;
+        };
+        let Some(category) = difficulty_category_for(signal_id, "") else {
+            continue;
+        };
+        let (label, unit, protocol, limitation) = match *signal_id {
+            id if id.starts_with("clipping_") => (
+                "Clipping encodé",
+                "fraction",
+                "encoded-rgb-clipping-reference-free-v1",
+                "Les extrema RGB encodés peuvent être intentionnels.",
+            ),
+            id if id.starts_with("redgrad_") => (
+                "Redégradation vers la source",
+                "code-value",
+                "redgradation-cycle-v1",
+                "La consistance de cycle n’est pas un score d’hallucination calibré.",
+            ),
+            _ => (
+                "Haute fréquence / artefact portrait",
+                "code-value",
+                "portrait-artifact-v1",
+                "Proxy structurel de ROI, pas un détecteur de visage ni un verdict.",
+            ),
+        };
+        signals.push(DifficultySignal {
+            signal_id: (*signal_id).to_string(),
+            category: category.to_string(),
+            label: label.to_string(),
+            value_label,
+            unit: unit.to_string(),
+            protocol: protocol.to_string(),
+            calibration: "uncalibrated".to_string(),
+            availability: "observed".to_string(),
+            limitation: limitation.to_string(),
+        });
+    }
+    signals
+}
+
+fn difficulty_rois_from_quality_metrics(
+    metrics: &BTreeMap<String, serde_json::Value>,
+) -> Vec<DifficultyRoi> {
+    let Some(entries) = metrics
+        .get("roi_metrics")
+        .and_then(serde_json::Value::as_object)
+    else {
+        return Vec::new();
+    };
+    let mut rois = Vec::new();
+    for (roi_id, raw) in entries {
+        if roi_id.is_empty() || roi_id.len() > 80 {
+            continue;
+        }
+        let Some(object) = raw.as_object() else {
+            continue;
+        };
+        let label = object
+            .get("label")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or(roi_id)
+            .trim();
+        if label.is_empty() || label.len() > 80 {
+            continue;
+        }
+        let Some(box_object) = object.get("box").and_then(serde_json::Value::as_object) else {
+            continue;
+        };
+        let Some(x) = box_object.get("x").and_then(serde_json::Value::as_u64) else {
+            continue;
+        };
+        let Some(y) = box_object.get("y").and_then(serde_json::Value::as_u64) else {
+            continue;
+        };
+        let Some(width) = box_object.get("width").and_then(serde_json::Value::as_u64) else {
+            continue;
+        };
+        let Some(height) = box_object.get("height").and_then(serde_json::Value::as_u64) else {
+            continue;
+        };
+        if width == 0 || height == 0 || x > u32::MAX as u64 || y > u32::MAX as u64 {
+            continue;
+        }
+        let mut readings = Vec::new();
+        for signal_id in DIFFICULTY_SIGNAL_IDS {
+            let Some(value) = object.get(*signal_id) else {
+                continue;
+            };
+            let Some(value_label) = difficulty_value_label(value) else {
+                continue;
+            };
+            readings.push(DifficultyRoiReading {
+                signal_id: (*signal_id).to_string(),
+                value_label,
+            });
+        }
+        rois.push(DifficultyRoi {
+            roi_id: roi_id.clone(),
+            label: label.to_string(),
+            x: x as u32,
+            y: y as u32,
+            width: width as u32,
+            height: height as u32,
+            readings,
+        });
+        if rois.len() >= 8 {
+            break;
+        }
+    }
+    rois.sort_by(|left, right| left.roi_id.cmp(&right.roi_id));
+    rois
+}
+
+fn verified_difficulty_map(inner_run: &Path, evidence: &RunEvidence) -> Option<DifficultyMap> {
+    let mut signals = verified_postprocess_signals(inner_run, evidence).unwrap_or_default();
+    signals.extend(difficulty_signals_from_quality_metrics(
+        &evidence.quality_metrics,
+        &signals,
+    ));
+    signals.sort_by(|left, right| {
+        left.category
+            .cmp(&right.category)
+            .then_with(|| left.signal_id.cmp(&right.signal_id))
+    });
+    let rois = difficulty_rois_from_quality_metrics(&evidence.quality_metrics);
+    if signals.is_empty() && rois.is_empty() {
+        return None;
+    }
+    Some(DifficultyMap { signals, rois })
+}
+
 fn latest_audition_for_source(
     cache_root: &Path,
     source_sha256: &str,
@@ -5990,6 +6328,7 @@ fn run_upscale_blocking(
         output_sha256: verified_sha256(&delivery.sha256),
         invention_allowed: invention_allowed_from_evidence(recipe_intent.as_deref(), &run_evidence),
         audition_lab: verified_audition_lab_evidence(&run_directory),
+        difficulty_map: verified_difficulty_map(&run_directory, &run_evidence),
     })
 }
 
@@ -6152,6 +6491,7 @@ fn build_upscale_inspection(path: &str) -> Result<UpscaleInspection, String> {
                 &run_evidence,
             ),
             audition_lab: verified_audition_lab_evidence(&run_directory),
+            difficulty_map: verified_difficulty_map(&run_directory, &run_evidence),
         },
     })
 }
@@ -10960,6 +11300,7 @@ mod tests {
                 "faithful_intermediate".into(),
                 serde_json::Value::String(FAITHFUL_INTERMEDIATE_RELATIVE.into()),
             )]),
+            adapter_metrics: BTreeMap::new(),
             context: serde_json::json!({
                 "recipe": {
                     "recipe_hash": "c".repeat(64),
@@ -11371,6 +11712,159 @@ mod tests {
             fs::read(&first.crop_path).unwrap(),
             fs::read(&shifted.crop_path).unwrap()
         );
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    fn isolated_difficulty_run() -> (PathBuf, PathBuf) {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = env::temp_dir().join(format!("raster-hy08-{nonce}"));
+        let inner = root.join("inner-run");
+        fs::create_dir_all(inner.join("artifacts")).unwrap();
+        (root, inner.canonicalize().unwrap())
+    }
+
+    fn write_postprocess_sidecar(inner: &Path, payload: &str) -> String {
+        let path = inner.join(POSTPROCESS_DIAGNOSTICS_RELATIVE);
+        fs::write(&path, payload).unwrap();
+        sha256_file(&path, "postprocess de test").unwrap()
+    }
+
+    #[test]
+    fn reads_existing_clipping_redgrad_and_roi_without_inventing_a_score() {
+        let (root, inner) = isolated_difficulty_run();
+        let sidecar = serde_json::json!({
+            "document_type": "postprocess-diagnostics",
+            "schema_version": 1,
+            "run_id": "run-1",
+            "created_at": "2026-09-16T00:00:00Z",
+            "input_sha256": "a".repeat(64),
+            "output_sha256": "b".repeat(64),
+            "signals": [
+                {
+                    "signal_id": "clipping_total_delta_from_input",
+                    "category": "clipping",
+                    "label": "Clipping fraction delta from input",
+                    "value": 0.02,
+                    "unit": "fraction",
+                    "protocol": "encoded-rgb-clipping-reference-free-v1",
+                    "calibration": "uncalibrated",
+                    "availability": "observed",
+                    "limitation": "Encoded-RGB extrema can be intentional."
+                },
+                {
+                    "signal_id": "redgrad_input_mae_rgb",
+                    "category": "redgradation",
+                    "label": "Redgradation MAE",
+                    "value": 10.3,
+                    "unit": "code-value",
+                    "protocol": "redgradation-cycle-v1",
+                    "calibration": "uncalibrated",
+                    "availability": "observed",
+                    "limitation": "Cycle consistency is not a calibrated score."
+                },
+                {
+                    "signal_id": "geometry_dimensions",
+                    "category": "geometry",
+                    "label": "Output geometry",
+                    "value": "640×480",
+                    "unit": "pixels",
+                    "protocol": "exact-target-geometry-v1",
+                    "calibration": "descriptive",
+                    "availability": "observed",
+                    "limitation": "Transport fact."
+                }
+            ]
+        });
+        let hash = write_postprocess_sidecar(&inner, &sidecar.to_string());
+        let mut evidence = creative_intermediate_evidence(&"c".repeat(64), 1, 1);
+        evidence.adapter_metrics.insert(
+            "postprocess_diagnostics_sha256".into(),
+            serde_json::Value::String(hash),
+        );
+        evidence
+            .quality_metrics
+            .insert("face_art_residual_hf".into(), serde_json::json!(0.42));
+        evidence
+            .quality_metrics
+            .insert("reference_psnr_db".into(), serde_json::json!(31.2));
+        evidence.quality_metrics.insert(
+            "roi_metrics".into(),
+            serde_json::json!({
+                "lashes": {
+                    "label": "Cils",
+                    "box": { "x": 48, "y": 12, "width": 64, "height": 48 },
+                    "face_art_residual_hf": 0.51,
+                    "reference_psnr_db": 28.1
+                }
+            }),
+        );
+        let map = verified_difficulty_map(&inner, &evidence).expect("difficulty map");
+        let ids: Vec<_> = map
+            .signals
+            .iter()
+            .map(|signal| signal.signal_id.as_str())
+            .collect();
+        assert!(ids.contains(&"clipping_total_delta_from_input"));
+        assert!(ids.contains(&"redgrad_input_mae_rgb"));
+        assert!(ids.contains(&"face_art_residual_hf"));
+        assert!(!ids.contains(&"geometry_dimensions"));
+        assert!(!ids.iter().any(|id| id.contains("psnr")));
+        assert_eq!(map.rois.len(), 1);
+        assert_eq!(map.rois[0].label, "Cils");
+        assert_eq!(map.rois[0].x, 48);
+        assert_eq!(map.rois[0].readings.len(), 1);
+        assert_eq!(map.rois[0].readings[0].signal_id, "face_art_residual_hf");
+        let encoded = serde_json::to_value(&map).unwrap();
+        assert!(encoded.get("score").is_none());
+        assert!(encoded.get("recommend").is_none());
+        let blob = encoded.to_string();
+        assert!(!blob.contains("recommend"));
+        assert!(!blob.contains("advisor"));
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn reads_quality_face_art_when_sidecar_is_absent() {
+        let (root, inner) = isolated_difficulty_run();
+        let mut evidence = creative_intermediate_evidence(&"c".repeat(64), 1, 1);
+        evidence
+            .quality_metrics
+            .insert("face_art_residual_hf".into(), serde_json::json!(0.42));
+        let map = verified_difficulty_map(&inner, &evidence).expect("quality fallback");
+        assert_eq!(map.signals.len(), 1);
+        assert_eq!(map.signals[0].signal_id, "face_art_residual_hf");
+        assert_eq!(map.signals[0].calibration, "uncalibrated");
+        assert!(map.rois.is_empty());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn omits_difficulty_map_when_postprocess_hash_diverges() {
+        let (root, inner) = isolated_difficulty_run();
+        let sidecar = serde_json::json!({
+            "document_type": "postprocess-diagnostics",
+            "signals": [{
+                "signal_id": "clipping_total_delta_from_input",
+                "category": "clipping",
+                "label": "Clipping",
+                "value": 0.02,
+                "unit": "fraction",
+                "protocol": "encoded-rgb-clipping-reference-free-v1",
+                "calibration": "uncalibrated",
+                "availability": "observed",
+                "limitation": "Uncalibrated."
+            }]
+        });
+        write_postprocess_sidecar(&inner, &sidecar.to_string());
+        let mut evidence = creative_intermediate_evidence(&"c".repeat(64), 1, 1);
+        evidence.adapter_metrics.insert(
+            "postprocess_diagnostics_sha256".into(),
+            serde_json::Value::String("0".repeat(64)),
+        );
+        assert!(verified_difficulty_map(&inner, &evidence).is_none());
         fs::remove_dir_all(root).unwrap();
     }
 }

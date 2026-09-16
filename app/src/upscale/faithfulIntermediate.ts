@@ -75,6 +75,7 @@ export function faithfulIntermediateVariant(parent: UpscaleVariant): UpscaleVari
       intent: "faithful",
       variantRole: "faithful-intermediate",
       faithfulIntermediate: null,
+      difficultyMap: null,
       runtime: {
         status: "not-executed",
         runtimeId: "lanczos-intermediate",

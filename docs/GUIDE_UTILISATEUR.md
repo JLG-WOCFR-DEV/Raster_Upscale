@@ -79,6 +79,11 @@ Finder. « Fichier vérifié » est une empreinte locale, pas une fidélité cer
 Créatif IA reste **refusé** sur le domaine document. Il n’existe pas de collage automatique
 « plus de détail sur les cils ».
 
+En **Lab**, **Lecture haute fréquence** relit clipping, redégradation et artefacts portrait
+déjà écrits dans `postprocess.json` / métriques ROI. Cadres optionnels sur la comparaison,
+sans fausse couleur. Ce n’est **pas** un masque de mixage, ni un conseil de moteur, ni une
+action.
+
 ## Formats et 16 bits
 
 Livraison : PNG, JPEG, WebP, TIFF. JPEG et WebP : qualité 95. JPEG refuse une source avec

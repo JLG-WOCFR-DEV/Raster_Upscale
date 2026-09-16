@@ -149,6 +149,7 @@ export interface UpscaleResult {
   outputSha256?: string | null;
   inventionAllowed?: boolean;
   auditionLab?: AuditionLabEvidence | null;
+  difficultyMap?: DifficultyMap | null;
 }
 
 export interface UpscaleVariant {
@@ -361,6 +362,38 @@ export interface AuditionLabEvidence {
   cropSha256: string;
   sourceRoiSha256: string;
   candidates: AuditionLabCandidate[];
+}
+
+export interface DifficultyRoiReading {
+  signalId: string;
+  valueLabel: string;
+}
+
+export interface DifficultySignal {
+  signalId: string;
+  category: "clipping" | "redgradation" | "face_art" | string;
+  label: string;
+  valueLabel: string;
+  unit: string;
+  protocol: string;
+  calibration: "uncalibrated" | "descriptive" | "human-calibrated" | string;
+  availability: "observed" | string;
+  limitation: string;
+}
+
+export interface DifficultyRoi {
+  roiId: string;
+  label: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  readings: DifficultyRoiReading[];
+}
+
+export interface DifficultyMap {
+  signals: DifficultySignal[];
+  rois: DifficultyRoi[];
 }
 
 export interface AuditionCandidateRequest {

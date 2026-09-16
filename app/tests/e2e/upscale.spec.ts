@@ -652,6 +652,43 @@ test("discovers and reopens the last verified macOS result without selecting a r
                     },
                   ],
                 },
+                difficultyMap: {
+                  signals: [
+                    {
+                      signalId: "clipping_total_delta_from_input",
+                      category: "clipping",
+                      label: "Clipping fraction delta from input",
+                      valueLabel: "0.02",
+                      unit: "fraction",
+                      protocol: "encoded-rgb-clipping-reference-free-v1",
+                      calibration: "uncalibrated",
+                      availability: "observed",
+                      limitation: "Les extrema RGB encodés peuvent être intentionnels.",
+                    },
+                    {
+                      signalId: "face_art_residual_hf",
+                      category: "face_art",
+                      label: "Haute fréquence / artefact portrait",
+                      valueLabel: "0.42",
+                      unit: "code-value",
+                      protocol: "portrait-artifact-v1",
+                      calibration: "uncalibrated",
+                      availability: "observed",
+                      limitation: "Proxy structurel de ROI, pas un verdict.",
+                    },
+                  ],
+                  rois: [
+                    {
+                      roiId: "lashes",
+                      label: "Cils",
+                      x: 48,
+                      y: 12,
+                      width: 64,
+                      height: 48,
+                      readings: [{ signalId: "face_art_residual_hf", valueLabel: "0.51" }],
+                    },
+                  ],
+                },
               },
             };
           }
@@ -689,6 +726,7 @@ test("discovers and reopens the last verified macOS result without selecting a r
     ),
   ).toBeVisible();
   await expect(page.getByText("verified · verified")).toHaveCount(0);
+  await expect(page.getByText("Lecture haute fréquence")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Lab", exact: true }).click();
   await expect(page.getByText("verified · verified")).toBeVisible();
@@ -698,6 +736,13 @@ test("discovers and reopens the last verified macOS result without selecting a r
   await expect(
     page.getByText(/Netteté douce · recalculé · pillow-lanczos · cpu · uint8/),
   ).toBeVisible();
+  await page.getByText("Lecture haute fréquence").click();
+  await expect(
+    page.getByText(/lecture seule, non calibrée, pas un masque de mixage/i),
+  ).toBeVisible();
+  await expect(page.getByText("Clipping fraction delta from input")).toBeVisible();
+  await expect(page.getByText("Cils · 48, 12 · 64 × 48 px sortie")).toBeVisible();
+  await expect(page.getByRole("button", { name: /lancer|recommander|advisor/i })).toHaveCount(0);
 });
 
 test("keeps two local versions and compares the same relative zone", async ({ page }) => {
@@ -727,6 +772,32 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
             suggestedName?: string;
           },
         ) => {
+          const difficultyMap = {
+            signals: [
+              {
+                signalId: "face_art_residual_hf",
+                category: "face_art",
+                label: "Haute fréquence / artefact portrait",
+                valueLabel: "0.42",
+                unit: "code-value",
+                protocol: "portrait-artifact-v1",
+                calibration: "uncalibrated",
+                availability: "observed",
+                limitation: "Proxy structurel de ROI, pas un verdict.",
+              },
+            ],
+            rois: [
+              {
+                roiId: "lashes",
+                label: "Cils",
+                x: 48,
+                y: 12,
+                width: 64,
+                height: 48,
+                readings: [{ signalId: "face_art_residual_hf", valueLabel: "0.51" }],
+              },
+            ],
+          };
           if (command === "probe_upscale_runtime") {
             return {
               available: true,
@@ -796,6 +867,7 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
               engineId: "lanczos",
               intent: "faithful",
               domain: "photo",
+              difficultyMap,
             };
           }
           if (command === "inspect_upscale_run") {
@@ -842,6 +914,7 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
                 engineId: "lanczos",
                 intent: "faithful",
                 domain: "photo",
+                difficultyMap,
               },
             };
           }
@@ -1191,7 +1264,9 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
   await expect(dialog.getByText(/1:1 = 1 pixel master/)).toBeVisible();
   await expect(dialog.getByText(/crop master \d+, \d+/)).toHaveCount(2);
   await expect(dialog.getByText(/3 072 px max/)).toHaveCount(0);
-  await expect(dialog.getByText(/ni un score qualité ni une mesure native16|sans score global/)).toBeVisible();
+  await expect(
+    dialog.getByText(/ni un score qualité ni une mesure native16|sans score global/),
+  ).toBeVisible();
   expect(
     await page.evaluate(() =>
       JSON.parse(window.localStorage.getItem("raster-upscale:last-master-crop-test") ?? "null"),
@@ -1256,6 +1331,8 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
   await dialog.getByText("Axes bruts enregistrés · 2").first().click();
   await expect(dialog.getByText("reference_psnr_db").first()).toBeVisible();
   await expect(dialog.getByText(/sans score global/)).toBeVisible();
+  await expect(dialog.locator("[data-difficulty-roi='lashes']")).toHaveCount(2);
+  await expect(dialog.getByText("Cils").first()).toBeVisible();
   await dialog.getByRole("button", { name: "Supprimer la zone Texte fin" }).click();
   await expect(dialog.getByText("Texte fin", { exact: true })).toBeHidden();
   await page.keyboard.press("Escape");

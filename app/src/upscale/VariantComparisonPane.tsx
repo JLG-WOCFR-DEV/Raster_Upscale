@@ -8,9 +8,14 @@ import { fileName, formatDuration } from "./format";
 import type { InspectorZoom } from "./imageInspector";
 import { imageInspectorStyles } from "./imageInspectorStyles";
 import { ImageInspectorViewport } from "./ImageInspectorViewport";
+import {
+  difficultyOverlayVisible,
+  difficultyRoiOverlayStyle,
+  verifiedDifficultyMap,
+} from "./difficultyMap";
 import { comparisonRecipeLabel, isFaithfulIntermediateVariant } from "./faithfulIntermediate";
 import { masterCropCaption } from "./masterCrop";
-import type { UpscaleVariant } from "./types";
+import type { DifficultyRoi, UpscaleVariant } from "./types";
 import { variantComparisonStyles as styles } from "./variantComparisonStyles";
 
 function technicalLabel(variant: UpscaleVariant): string {
@@ -21,6 +26,34 @@ function technicalLabel(variant: UpscaleVariant): string {
   return [runtime.runtimeId ?? runtime.provider ?? "runtime local", runtime.device]
     .filter(Boolean)
     .join(" · ");
+}
+
+function DifficultyRoiOverlay({
+  image,
+  rois,
+}: {
+  image: { height: number; width: number };
+  rois: DifficultyRoi[];
+}) {
+  if (!rois.length) return null;
+  return (
+    <div {...stylex.props(styles.difficultyOverlay)} aria-hidden="true">
+      {rois.map((roi) => {
+        const box = difficultyRoiOverlayStyle(roi, image);
+        if (!box) return null;
+        return (
+          <span
+            key={roi.roiId}
+            {...stylex.props(styles.difficultyRoi)}
+            data-difficulty-roi={roi.roiId}
+            style={box}
+          >
+            <span {...stylex.props(styles.difficultyRoiLabel)}>{roi.label}</span>
+          </span>
+        );
+      })}
+    </div>
+  );
 }
 
 function formatMetricValue(value: number): string {
@@ -81,6 +114,13 @@ export function VariantComparisonPane({
     width: variant.previewWidth ?? result.outputWidth,
     height: variant.previewHeight ?? result.outputHeight,
   };
+  const difficultyMap = difficultyOverlayVisible({
+    difference,
+    previewMasterCrop: variant.previewMasterCrop,
+    workspaceMode,
+  })
+    ? verifiedDifficultyMap(result.difficultyMap)
+    : null;
 
   return (
     <figure {...stylex.props(styles.pane)}>
@@ -139,6 +179,12 @@ export function VariantComparisonPane({
             data-inspector-probe-image="true"
             data-comparison-difference-layer={difference ? "true" : undefined}
           />
+          {difficultyMap ? (
+            <DifficultyRoiOverlay
+              image={{ width: result.outputWidth, height: result.outputHeight }}
+              rois={difficultyMap.rois}
+            />
+          ) : null}
         </ImageInspectorViewport>
       </div>
       {workspaceMode === "lab" ? (

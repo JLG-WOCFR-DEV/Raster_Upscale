@@ -221,6 +221,11 @@ humains, sorties commerciales, licences.
   métriques ROI. Légende : non calibré, pas un masque de mixage.
 - **Stop :** si ça ressemble à un Advisor, couper. A06 n’est pas ouvert.
 - **Done :** un humain peut viser les cils plus vite. Zéro action automatique.
+- **Livré (16 sept. 2026) :** Lab, **Lecture haute fréquence** (détails fermés) relit
+  clipping / redgrad / `face_art_*` déjà présents dans `postprocess.json` et les
+  `roi_metrics` du run ; overlay des boîtes ROI existantes, sans fausse couleur ;
+  légende non calibrée, pas un masque de mixage, aucune action. Hash sidecar
+  divergent → carte omise. A06 reste fermé.
 
 ---
 
