@@ -17,11 +17,11 @@ from raster_upscale import __version__
 from raster_upscale.corpus.degradations import apply_degradation
 from raster_upscale.corpus.report import build_corpus_report
 from raster_upscale.corpus.repository import save_corpus
+from raster_upscale.corpus.scanned_forms import _form_rois
 from raster_upscale.corpus.schema import (
     CorpusCase,
     CorpusManifest,
     DegradationStep,
-    RegionOfInterest,
 )
 from raster_upscale.image.io import inspect_image, sha256_file
 from raster_upscale.storage import write_json_atomic
@@ -47,24 +47,6 @@ def _entity_text(document_entities: list[dict]) -> str:
         if text:
             parts.append(text)
     return " ".join(parts)
-
-
-def _rois_for_size(width: int, height: int) -> list[RegionOfInterest]:
-    sx = width / 640.0
-    sy = height / 480.0
-
-    def box(x: int, y: int, w: int, h: int, roi_id: str, label: str) -> RegionOfInterest:
-        rx = max(0, min(width - 8, int(round(x * sx))))
-        ry = max(0, min(height - 8, int(round(y * sy))))
-        rw = max(8, min(width - rx, int(round(w * sx))))
-        rh = max(8, min(height - ry, int(round(h * sy))))
-        return RegionOfInterest(id=roi_id, label=label, x=rx, y=ry, width=rw, height=rh)
-
-    return [
-        box(48, 48, 192, 144, "detail-a", "Upper-left"),
-        box(224, 144, 192, 192, "detail-b", "Centre"),
-        box(400, 288, 192, 144, "detail-c", "Lower-right"),
-    ]
 
 
 def generate_xfund_fr_corpus(
@@ -162,6 +144,9 @@ def generate_xfund_fr_corpus(
                 degraded.save(in_path, format="PNG")
                 ref_meta = inspect_image(ref_path)
                 in_meta = inspect_image(in_path)
+                roi_scale = (
+                    ref_save.width / reference.width if reference.width else 1.0
+                )
                 cases.append(
                     CorpusCase(
                         id=case_id,
@@ -183,7 +168,14 @@ def generate_xfund_fr_corpus(
                         expected_scale=float(scale),
                         recipe_id=f"xfund-fr-s{scale}-j{quality}",
                         degradation_steps=steps,
-                        rois=_rois_for_size(ref_meta.width, ref_meta.height),
+                        rois=_form_rois(
+                            ref_meta.width,
+                            ref_meta.height,
+                            annotation={"form": entities},
+                            roi_id="word-xfund",
+                            label="Mot réel XFUND FR",
+                            scale=roi_scale,
+                        ),
                         tags=[
                             "scanned",
                             "xfund",

@@ -39,6 +39,7 @@ accessibles ; elles ne déterminent plus le prochain lot.
 - [docs/native16-conversion.md](native16-conversion.md)
 - [docs/color-pipeline.md](color-pipeline.md)
 - [docs/multiple-deliveries.md](multiple-deliveries.md)
+- [docs/a05-conservative-corpus.md](a05-conservative-corpus.md)
 
 ## Histoire (ne plus exécuter comme plan actif)
 

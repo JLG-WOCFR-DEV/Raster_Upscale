@@ -15,6 +15,7 @@ from PIL import Image
 
 from raster_upscale import __version__
 from raster_upscale.corpus.degradations import apply_degradation
+from raster_upscale.corpus.hybrid_rois import word_roi_from_entities
 from raster_upscale.corpus.report import build_corpus_report
 from raster_upscale.corpus.repository import save_corpus
 from raster_upscale.corpus.schema import (
@@ -43,6 +44,30 @@ def _extract_annotation_text(annotation_path: Path) -> str:
         if text:
             parts.append(text)
     return " ".join(parts)
+
+
+def _form_rois(
+    width: int,
+    height: int,
+    *,
+    annotation: dict | None,
+    roi_id: str,
+    label: str,
+    scale: float = 1.0,
+) -> list[RegionOfInterest]:
+    rois = _rois_for_size(width, height)
+    entities = list((annotation or {}).get("form") or [])
+    word = word_roi_from_entities(
+        entities,
+        image_width=width,
+        image_height=height,
+        roi_id=roi_id,
+        label=label,
+        scale=scale,
+    )
+    if word is not None:
+        rois.append(word)
+    return rois
 
 
 def _rois_for_size(width: int, height: int) -> list[RegionOfInterest]:
@@ -150,6 +175,9 @@ def generate_scanned_forms_corpus(
             reference = im.convert("RGB")
             reference.load()
         ann_path = annotation_for_image(image_path)
+        annotation = (
+            json.loads(ann_path.read_text(encoding="utf-8")) if ann_path else None
+        )
         ann_text = _extract_annotation_text(ann_path) if ann_path else ""
         # copy annotation for provenance / offline OCR GT
         if ann_path:
@@ -211,7 +239,13 @@ def generate_scanned_forms_corpus(
                         expected_scale=float(scale),
                         recipe_id=f"funsd-s{scale}-j{quality}",
                         degradation_steps=steps,
-                        rois=_rois_for_size(ref_meta.width, ref_meta.height),
+                        rois=_form_rois(
+                            ref_meta.width,
+                            ref_meta.height,
+                            annotation=annotation,
+                            roi_id="word-funsd",
+                            label="Mot réel FUNSD",
+                        ),
                         tags=[
                             "scanned",
                             "funsd",

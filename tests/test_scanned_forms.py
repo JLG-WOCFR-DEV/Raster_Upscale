@@ -62,3 +62,6 @@ def test_generate_scanned_forms(tmp_path: Path) -> None:
     errors = validate_corpus_files(path, load_corpus(path))
     assert errors == []
     assert all(c.id.startswith("funsd-") for c in manifest.cases)
+    assert all(
+        any(roi.id == "word-funsd" for roi in case.rois) for case in manifest.cases
+    )

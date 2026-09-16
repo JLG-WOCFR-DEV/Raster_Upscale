@@ -1,0 +1,80 @@
+# A05 / HY-09 — ROI gelés avant toute mesure CNN.
+# Synthétique et réel restent des cellules séparées (SEAL). ×2 et ×4 aussi.
+# Ce fichier n'admet aucun moteur et ne publie aucun ranking.
+schema_version: 1
+id: a05-hybrid-rois-v1
+title: ROI cils / glyphes du bakeoff conservateur A05
+registered_at: "2026-09-16"
+protocol: a05-conservative-corpus-v1
+preregistration: docs/preregistrations/2026-09-16-a05-conservative-hybrid-rois.md
+recommendation_status: not-evaluated
+candidates_added: []
+notes: >
+  Spécialise le corpus A05 / R13-13. Real-PLKSR et Real-ESRGAN restent les
+  candidats déjà sur la table. R4 smoke-v0.2 n'est pas régénéré.
+
+splits:
+  - synthetic
+  - real
+scales: [2, 4]
+jpeg:
+  funsd_xfund: [50]
+  synthetic_portrait: "smoke recipe 82 − 3×variant, subsampling 1"
+exclusions:
+  - Mix synthetic and real into one mean.
+  - Average ×2 with ×4.
+  - Admit Texte from a look-better mean.
+  - Publish a ranking or Advisor from these ROIs.
+  - Add a popular engine that is not already on the A05 table.
+  - Treat S6 as a product pass/fail.
+  - Requalify R4 Nomos numbers.
+
+roles:
+  - id: lashes
+    split: synthetic
+    family: portrait
+    label: Œil / cils
+    judges: [face_art, redgradation]
+    placement: smoke-portrait-640x480
+  - id: hair-part
+    split: synthetic
+    family: portrait
+    label: Raie / cheveux
+    judges: [face_art, redgradation]
+    placement: smoke-portrait-640x480
+  - id: skin-control
+    split: synthetic
+    family: portrait
+    label: Peau plane (contrôle)
+    judges: [face_art, redgradation]
+    placement: smoke-portrait-640x480
+  - id: glyph-s6
+    split: synthetic
+    family: s6-glyph-chart
+    label: Glyphe S6 (mire sans police)
+    judges: [glyph-hallucination]
+    placement: hallucination-charts-v1
+  - id: line-s6
+    split: synthetic
+    family: s6-line-chart
+    label: Ligne S6
+    judges: [line-hallucination]
+    placement: hallucination-charts-v1
+  - id: word-funsd
+    split: real
+    family: scanned-form
+    label: Mot réel FUNSD
+    judges: [ocr-en]
+    placement: first-alphanumeric-entity
+  - id: word-xfund
+    split: real
+    family: scanned-form-fr
+    label: Mot réel XFUND FR
+    judges: [ocr-fr]
+    placement: first-alphanumeric-entity
+  - id: logo-flat
+    split: synthetic
+    family: illustration
+    label: Aplat logo
+    judges: [redgradation, encoded-reference]
+    placement: smoke-illustration-640x480

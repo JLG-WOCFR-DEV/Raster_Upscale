@@ -12,6 +12,7 @@ from PIL import Image, ImageCms, ImageDraw, ImageFilter, ImageFont
 from raster_upscale import __version__
 from raster_upscale.color.icc import freeze_icc_creation_datetime
 from raster_upscale.corpus.degradations import apply_degradation
+from raster_upscale.corpus.hybrid_rois import hybrid_rois_for_family
 from raster_upscale.corpus.report import build_corpus_report
 from raster_upscale.corpus.repository import save_corpus
 from raster_upscale.corpus.schema import (
@@ -149,7 +150,7 @@ def _save_case(
         expected_scale=DEFAULT_SCALE,
         recipe_id=recipe_id,
         degradation_steps=steps,
-        rois=_default_rois(),
+        rois=[*_default_rois(), *hybrid_rois_for_family(family)],
         tags=tags,
         technical_checks=technical_checks,
     )

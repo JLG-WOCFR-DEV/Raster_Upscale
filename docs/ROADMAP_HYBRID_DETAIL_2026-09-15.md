@@ -241,6 +241,10 @@ humains, sorties commerciales, licences.
 - **Préenregistrement :** échelles, JPEG, exclusions, juges. Synthétique et
   réel séparés (SEAL / NTIRE).
 - **Done :** le protocole A05 contient ces ROI. Pas de ranking publié ici.
+- **Livré (16 sept. 2026) :** préenregistrement et catalogue
+  `a05-hybrid-rois-v1` (`lashes`, `hair-part`, `skin-control`, `glyph-s6`,
+  `line-s6`, `word-funsd`, `word-xfund`, `logo-flat`). ×2/×4 et synthétique/réel
+  séparés. Aucun candidat ajouté, aucun ranking.
 
 #### HY-10 — Un CNN ou un rejet · Astra · XL + matériel · P1
 
