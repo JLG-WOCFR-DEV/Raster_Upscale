@@ -3,9 +3,17 @@
 import os
 from pathlib import Path
 
+import raster_upscale
 from PyInstaller.utils.hooks import collect_data_files, copy_metadata
 
 project_root = Path(SPECPATH).resolve().parents[1]
+source_root = (project_root / "src" / "raster_upscale").resolve()
+package_file = Path(raster_upscale.__file__).resolve()
+if package_file.parent != source_root:
+    raise SystemExit(f"sidecar freeze must use {source_root}, not {package_file}")
+delivery = (source_root / "batch" / "delivery.py").read_text(encoding="utf-8")
+if "native16 lossless" not in delivery or "gated by S5" in delivery:
+    raise SystemExit("sidecar freeze does not contain the current native16 delivery path")
 analysis = Analysis(
     [str(project_root / "src/raster_upscale/desktop/sidecar.py")],
     pathex=[str(project_root / "src")],

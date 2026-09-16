@@ -185,6 +185,17 @@ def emit_machine_result(
     )
 
 
+def reraise_controlled_cli_exit(exc: BaseException) -> None:
+    """Keep an already-serialized Typer/Click exit unique.
+
+    Installed Click ``Exit`` subclasses ``RuntimeError``. A broad execution
+    handler around ``handle_preflight`` would otherwise emit a second machine
+    envelope and replace the documented configuration exit code.
+    """
+    if isinstance(exc, typer.Exit):
+        raise
+
+
 def exit_with_error(
     *,
     as_json: bool,

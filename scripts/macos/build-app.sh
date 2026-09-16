@@ -2,17 +2,91 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+BUNDLE="$ROOT/app/src-tauri/target/release/bundle/macos/Raster Upscale.app"
+G19_KEEP="$ROOT/app/src-tauri/target/release/bundle/macos/Raster Upscale-G19.app"
+G19_APP_SHA="553ddb2a9fcc0d025d9020e78d43062e21ef19993cd3ddee7ca4f04801afb262"
+
+if [[ -d "$BUNDLE" && ! -d "$G19_KEEP" ]]; then
+  CURRENT_SHA="$(shasum -a 256 "$BUNDLE/Contents/MacOS/raster-upscale-evidence-app" | awk '{print $1}')"
+  if [[ "$CURRENT_SHA" == "$G19_APP_SHA" ]]; then
+    ditto "$BUNDLE" "$G19_KEEP"
+    echo "Preserved historical G19 bundle at: $G19_KEEP"
+  fi
+fi
 
 "$ROOT/scripts/macos/build-sidecar.sh"
 cd "$ROOT/app"
 "$ROOT/app/node_modules/.bin/tauri" build --config src-tauri/tauri.sidecar.conf.json
 
-BUNDLE="$ROOT/app/src-tauri/target/release/bundle/macos/Raster Upscale.app"
 codesign --force --deep --sign - "$BUNDLE"
 codesign --verify --deep --strict "$BUNDLE"
+
+APP_BIN="$BUNDLE/Contents/MacOS/raster-upscale-evidence-app"
+HELPER_BIN="$BUNDLE/Contents/Helpers/Raster Runtime.app/Contents/MacOS/raster-upscale-sidecar"
+APP_SHA="$(shasum -a 256 "$APP_BIN" | awk '{print $1}')"
+HELPER_SHA="$(shasum -a 256 "$HELPER_BIN" | awk '{print $1}')"
+RUNTIME_IDENTITY="$BUNDLE/Contents/Helpers/Raster Runtime.app/Contents/Resources/raster-runtime-identity.json"
+if [[ ! -f "$RUNTIME_IDENTITY" ]]; then
+  echo "sidecar identity missing from the bundled runtime" >&2
+  exit 2
+fi
+
+if [[ -n "${RASTER_UPSCALE_PYTHON:-}" ]]; then
+  PYTHON="$RASTER_UPSCALE_PYTHON"
+elif [[ -x "$ROOT/.venv/bin/python" ]]; then
+  PYTHON="$ROOT/.venv/bin/python"
+else
+  PYTHON="python3"
+fi
+
+RELOCATED="$(mktemp -d "${TMPDIR:-/tmp}/raster-upscale-helper-smoke.XXXXXX")"
+ditto "$BUNDLE/Contents/Helpers/Raster Runtime.app" "$RELOCATED/Raster Runtime.app"
+"$PYTHON" "$ROOT/scripts/macos/smoke-helper-delivery.py" \
+  "$RELOCATED/Raster Runtime.app/Contents/MacOS/raster-upscale-sidecar" \
+  "$RELOCATED/work"
+rm -rf "$RELOCATED"
+
+GIT_HEAD="$(git -C "$ROOT" rev-parse HEAD)"
+if [[ -n "$(git -C "$ROOT" status --porcelain)" ]]; then
+  GIT_DIRTY=true
+else
+  GIT_DIRTY=false
+fi
+"$PYTHON" - "$BUNDLE/Contents/Resources/raster-bundle-identity.json" \
+  "$RUNTIME_IDENTITY" "$APP_SHA" "$HELPER_SHA" "$GIT_HEAD" "$GIT_DIRTY" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+runtime = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
+payload = {
+    "schema_version": 1,
+    "kind": "raster-bundle-identity",
+    "git_head": sys.argv[5],
+    "git_dirty": sys.argv[6] == "true",
+    "signature": "adhoc",
+    "frontend": {
+        "path": "Contents/MacOS/raster-upscale-evidence-app",
+        "sha256": sys.argv[3],
+    },
+    "helper": {
+        "path": "Contents/Helpers/Raster Runtime.app/Contents/MacOS/raster-upscale-sidecar",
+        "sha256": sys.argv[4],
+        "core_version": runtime.get("core_version"),
+        "git_head": runtime.get("git_head"),
+        "capabilities": runtime.get("capabilities"),
+    },
+}
+Path(sys.argv[1]).write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+PY
+codesign --force --sign - "$BUNDLE"
+codesign --verify --deep --strict "$BUNDLE"
+
 # Exercise the exact Rust owner against the final relocated and signed runtime,
 # not just the source Python or the pre-bundle executable warmed by build smoke.
-RASTER_TEST_SIDECAR="$BUNDLE/Contents/Helpers/Raster Runtime.app/Contents/MacOS/raster-upscale-sidecar" \
+RASTER_TEST_SIDECAR="$HELPER_BIN" \
   cargo test --locked --manifest-path "$ROOT/app/src-tauri/Cargo.toml" \
   --lib runtime_controller_starts_without_repair -- --nocapture
 echo "Portable macOS app built and verified: $BUNDLE"
+echo "frontend-sha256=$APP_SHA"
+echo "helper-sha256=$HELPER_SHA"

@@ -16,6 +16,7 @@ from raster_upscale.cli_support import (
     exit_interrupted,
     exit_with_error,
     handle_preflight,
+    reraise_controlled_cli_exit,
     validate_resume_job,
 )
 from raster_upscale.contracts.machine import MachineResultStatus
@@ -212,6 +213,7 @@ def judge_run(
             exit_code=2,
         )
     except RuntimeError as exc:
+        reraise_controlled_cli_exit(exc)
         fail_running_job(job_journal, exc, code="judge.execution")
         exit_with_error(
             as_json=as_json,

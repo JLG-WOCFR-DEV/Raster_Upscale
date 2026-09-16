@@ -27,6 +27,7 @@ from raster_upscale.cli_support import (
     parse_item_order_flags,
     parse_item_parameter_flags,
     parse_parameters,
+    reraise_controlled_cli_exit,
     validate_resume_job,
 )
 from raster_upscale.conflicts import ConflictPolicy
@@ -522,6 +523,7 @@ def run_batch(
             exit_code=2,
         )
     except (RunExecutionError, RuntimeError) as exc:
+        reraise_controlled_cli_exit(exc)
         exit_with_error(
             as_json=as_json,
             command="batch.run",

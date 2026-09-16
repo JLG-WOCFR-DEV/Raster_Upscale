@@ -265,6 +265,8 @@ finally:
         process.wait(timeout=5)
 PY
 
+"$PYTHON" "$ROOT/scripts/macos/smoke-helper-delivery.py" "$OUTPUT" "$SMOKE_ROOT/delivery"
+
 codesign --verify --strict "$OUTPUT"
 codesign --verify --deep --strict "$BUILD_ROOT/dist/Raster Runtime.app"
 # Publish only the fully smoke-tested generated runtime. Preserve symlinks in
@@ -276,5 +278,37 @@ if [[ -e "$RUNTIME_DIRECTORY" || -L "$RUNTIME_DIRECTORY" ]]; then
   fi
   mv "$RUNTIME_DIRECTORY" "$BUILD_ROOT/previous-runtime"
 fi
+HELPER_BIN="$BUILD_ROOT/dist/Raster Runtime.app/Contents/MacOS/raster-upscale-sidecar"
+HELPER_SHA="$(shasum -a 256 "$HELPER_BIN" | awk '{print $1}')"
+GIT_HEAD="$(git -C "$ROOT" rev-parse HEAD)"
+if [[ -n "$(git -C "$ROOT" status --porcelain)" ]]; then
+  GIT_DIRTY=true
+else
+  GIT_DIRTY=false
+fi
+"$PYTHON" - "$BUILD_ROOT/dist/Raster Runtime.app/Contents/Resources/raster-runtime-identity.json" \
+  "$CORE_VERSION" "$GIT_HEAD" "$GIT_DIRTY" "$TARGET_ARCH" "$HELPER_SHA" \
+  "$SMOKE_ROOT/delivery/delivery-smoke.json" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+destination = Path(sys.argv[1])
+smoke = json.loads(Path(sys.argv[7]).read_text(encoding="utf-8"))
+capabilities = {name: True for name in smoke["cases"]}
+payload = {
+    "schema_version": 1,
+    "kind": "raster-runtime-identity",
+    "core_version": sys.argv[2],
+    "git_head": sys.argv[3],
+    "git_dirty": sys.argv[4] == "true",
+    "target_arch": sys.argv[5],
+    "helper_sha256_before_app_sign": sys.argv[6],
+    "source_module": "src/raster_upscale",
+    "capabilities": capabilities,
+    "delivery_smoke": smoke["cases"],
+}
+destination.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+PY
 ditto "$BUILD_ROOT/dist/Raster Runtime.app" "$RUNTIME_DIRECTORY"
 echo "Portable macOS runtime built and verified ($TARGET_TRIPLE): $RUNTIME_DIRECTORY"

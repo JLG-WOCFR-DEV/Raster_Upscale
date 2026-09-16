@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import json
 import shutil
+import subprocess
+import sys
 from pathlib import Path
 from unittest.mock import patch
 
@@ -604,6 +606,59 @@ def test_batch_cli_dry_run_and_machine_result_are_stable(tmp_path: Path) -> None
     )
     assert terminal_resume["error"]["code"] == "batch.configuration"
     assert "cannot be resumed" in terminal_resume["error"]["message"]
+
+
+def test_rejected_batch_preflight_emits_one_subprocess_envelope_and_exits_two(
+    tmp_path: Path,
+) -> None:
+    source = tmp_path / "input.png"
+    Image.new("RGB", (8, 6), (25, 75, 125)).save(source)
+    evidence = tmp_path / "proofs"
+    outputs = tmp_path / "outputs"
+
+    completed = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "raster_upscale",
+            "batch",
+            "run",
+            str(source),
+            "--model",
+            "lanczos",
+            "--device",
+            "cuda",
+            "--dtype",
+            "uint8",
+            "--scale",
+            "2",
+            "--output-root",
+            str(evidence),
+            "--output-dir",
+            str(outputs),
+            "--json",
+            "--progress",
+            "off",
+        ],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+
+    lines = [line for line in completed.stdout.splitlines() if line.strip()]
+    assert completed.returncode == 2, completed.stderr
+    assert len(lines) == 1, completed.stdout
+    envelope = json.loads(lines[0])
+    assert envelope["command"] == "batch.run"
+    assert envelope["status"] == "failed"
+    assert envelope["error"]["code"] == "preflight.failed"
+    failed_checks = envelope["error"]["details"]["failed_checks"]
+    assert any(check["code"] == "runtime.device" for check in failed_checks)
+    assert any("cuda" in check["detail"] for check in failed_checks)
+    assert not evidence.exists()
+    assert not outputs.exists()
 
 
 def test_batch_cli_item_param_does_not_change_plan_hash(tmp_path: Path) -> None:
