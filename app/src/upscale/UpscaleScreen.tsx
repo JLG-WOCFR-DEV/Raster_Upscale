@@ -1164,6 +1164,7 @@ export function UpscaleScreen({
             sourceIcc={outputPlanning.plan?.sourceIccProfileSha256 ?? null}
             native16Admissible={Boolean(source?.image.native16Admissible)}
             native16Reason={source?.image.native16UnavailableReason ?? null}
+            sourceExtension={source?.image.extension ?? ""}
           />
         </section>
       )}

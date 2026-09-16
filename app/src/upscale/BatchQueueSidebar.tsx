@@ -23,6 +23,8 @@ import type {
   UpscaleTreatmentProfile,
 } from "./types";
 import { UpscalePresetPicker } from "./UpscalePresetPicker";
+import { OverRestoreReading } from "./OverRestoreReading";
+import { creativeEngineBlockedForDocument, jpegSourceExtension } from "./overRestore";
 import type { RecipePortabilityState } from "./useRecipePortability";
 
 export function BatchQueueSidebar({
@@ -88,6 +90,8 @@ export function BatchQueueSidebar({
   onNewQueue: () => void;
   workspaceMode: WorkspaceMode;
 }) {
+  const documentLike = creativeEngineBlockedForDocument(domain);
+  const jpegInQueue = images.some((image) => jpegSourceExtension(image.extension));
   return (
     <aside {...stylex.props(styles.settingsPane)} aria-label="Réglages de la file d’attente">
       {!result ? (
@@ -119,6 +123,13 @@ export function BatchQueueSidebar({
               presetId={presetId}
             />
           </div>
+          <OverRestoreReading
+            domain={domain}
+            geometryMode="scale"
+            scale={scale}
+            sourceExtension={jpegInQueue ? "jpg" : (images[0]?.extension ?? "")}
+            workspaceMode={workspaceMode}
+          />
           <RecipePortability
             disabled={busy}
             domain={domain}
@@ -173,7 +184,11 @@ export function BatchQueueSidebar({
                       value={engine.engineId}
                       checked={engineId === engine.engineId}
                       onChange={() => onEngineChange(engine.engineId)}
-                      disabled={busy || !engine.available}
+                      disabled={
+                        busy ||
+                        !engine.available ||
+                        (engine.engineId === "mflux-seedvr2-3b" && documentLike)
+                      }
                     />
                     <span {...stylex.props(styles.engineCopy)}>
                       <strong>{engine.label}</strong>

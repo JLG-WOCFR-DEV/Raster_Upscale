@@ -30,7 +30,9 @@ import {
   verifiedAuditionLab,
 } from "./auditionLab";
 import { DifficultyReading } from "./DifficultyReading";
+import { OverRestoreReading } from "./OverRestoreReading";
 import { TileSeamReading } from "./TileSeamReading";
+import { creativeEngineBlockedForDocument } from "./overRestore";
 import { presetLabelForRecipe, type UpscalePresetId } from "./presets";
 import { ResourcePreflight } from "./ResourcePreflight";
 import { RecipePortability } from "./RecipePortability";
@@ -108,6 +110,7 @@ interface UpscaleSettingsProps {
   sourceIcc: string | null;
   native16Admissible: boolean;
   native16Reason: string | null;
+  sourceExtension: string;
 }
 
 function UpscaleResultBlock({
@@ -358,11 +361,13 @@ export function UpscaleSettings({
   sourceIcc,
   native16Admissible,
   native16Reason,
+  sourceExtension,
 }: UpscaleSettingsProps) {
   const locked = isRunning || Boolean(result) || recipeBusy;
   const selectedEngine = engineProbes.find((engine) => engine.engineId === engineId);
   const mlxEngine = engineProbes.find((engine) => engine.engineId === "mflux-seedvr2-3b");
   const native16Source = sourceBitDepth === 16;
+  const documentLike = creativeEngineBlockedForDocument(domain);
 
   return (
     <aside {...stylex.props(styles.settings)} aria-label="Réglages de l’upscale">
@@ -442,6 +447,15 @@ export function UpscaleSettings({
           presetId={presetId}
         />
       </div>
+      <OverRestoreReading
+        domain={domain}
+        effectiveScaleX={outputPlan?.geometry.effective_scale_x}
+        effectiveScaleY={outputPlan?.geometry.effective_scale_y}
+        geometryMode={geometryDraft.mode}
+        scale={geometryDraft.scale}
+        sourceExtension={sourceExtension}
+        workspaceMode={workspaceMode}
+      />
 
       <RecipePortability
         disabled={locked}
@@ -520,7 +534,8 @@ export function UpscaleSettings({
               ).map(({ id, name, meta, Icon }) => {
                 const probe = engineProbes.find((engine) => engine.engineId === id);
                 const unavailable =
-                  !probe?.available || (id === "mflux-seedvr2-3b" && native16Source);
+                  !probe?.available ||
+                  (id === "mflux-seedvr2-3b" && (native16Source || documentLike));
                 return (
                   <Button
                     key={id}
@@ -555,6 +570,12 @@ export function UpscaleSettings({
                   ? "Source 16 bits : SeedVR2 reste refusé. Lanczos native16 produit un master PNG/TIFF uint16."
                   : (native16Reason ??
                     "Cette source 16 bits n’est pas admise sur le chemin d’exécution.")}
+              </p>
+            ) : null}
+            {documentLike ? (
+              <p {...stylex.props(styles.engineUnavailable)}>
+                Créatif IA reste refusé sur un document. Ce n’est pas un OCR et la géométrie ne
+                change pas.
               </p>
             ) : null}
           </fieldset>

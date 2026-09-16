@@ -76,6 +76,14 @@ test("prepares an image through the practical upscale surface", async ({ page })
   await page.keyboard.press("Space");
   await expect(labMode).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText("Moteur exact", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /^Texte \/ illustration\b/ }).click();
+  await expect(page.locator("[data-over-restore-reading]")).toBeVisible();
+  await expect(page.getByText(/Aucun pré-downscale/)).toBeVisible();
+  await simpleMode.click();
+  await expect(page.locator("[data-over-restore-reading]")).toHaveCount(0);
+  await labMode.click();
+  await page.getByRole("button", { name: /^Fidèle\b/ }).click();
+  await expect(page.locator("[data-over-restore-reading]")).toHaveCount(0);
   await expect(
     page.getByText("Image et résultat restent sur ce Mac. Aucun envoi réseau."),
   ).toBeVisible();

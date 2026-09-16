@@ -290,6 +290,10 @@ leur 38K marketing, pas leur API.
   Clarity). Aucun bouton qui réécrit `scale`.
 - **Done :** un document ×2 n’incite plus à lancer Photo IA. Simple n’ajoute
   pas de downscale. Une option qui **change** la géométrie reste hors lot.
+- **Livré (16 sept. 2026) :** Lab, lecture `over-restore-reading-v1` sur
+  domaine document/illustration à ×2 ; JPEG nommé si l’extension l’est ;
+  SeedVR2 reste disabled sur ces domaines. Simple inchangé. Pas de
+  pré-downscale, pas de réécriture de `scale`.
 
 #### HY-25 — Campagne ×2 puis ×2 vs ×4 · Grok scripts · L · P2 scientifique
 
