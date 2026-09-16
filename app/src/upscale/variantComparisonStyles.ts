@@ -314,6 +314,19 @@ export const variantComparisonStyles = stylex.create({
       ":not(:disabled):hover": { borderColor: tokens.lineStrong, color: tokens.textPrimary },
     },
   },
+  masterCropControl: {
+    minWidth: 0,
+    display: "grid",
+    justifyItems: "stretch",
+    gap: "4px",
+  },
+  masterCropError: {
+    maxWidth: "220px",
+    color: tokens.failure,
+    fontFamily: tokens.fontData,
+    fontSize: "8px",
+    lineHeight: 1.35,
+  },
   roiShelf: {
     padding: "9px 14px 10px",
     display: "grid",

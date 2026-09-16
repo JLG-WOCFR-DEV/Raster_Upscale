@@ -90,10 +90,13 @@ export function ImageInspectorViewport({
   onZoomChange,
   onZoomStep,
   panEnabled = true,
+  sampleOrigin,
+  coordinateSpace = "aperçu",
   zoom,
 }: {
   ariaLabel: string;
   children: ReactNode;
+  coordinateSpace?: "aperçu" | "master";
   describedBy: string;
   dimensions: InspectorSize;
   difference?: boolean;
@@ -109,6 +112,7 @@ export function ImageInspectorViewport({
   onZoomChange: (percent: number) => void;
   onZoomStep: (direction: -1 | 1, viewport: HTMLElement) => void;
   panEnabled?: boolean;
+  sampleOrigin?: { x: number; y: number };
   zoom: InspectorZoom;
 }) {
   const viewportElement = useRef<HTMLElement | null>(null);
@@ -255,10 +259,13 @@ export function ImageInspectorViewport({
   };
 
   const color = probe?.color;
+  const probeX = (probe?.x ?? 0) + (sampleOrigin?.x ?? 0);
+  const probeY = (probe?.y ?? 0) + (sampleOrigin?.y ?? 0);
+  const probeSpace = coordinateSpace === "master" ? " · px master" : "";
   const probeLabel = probe
     ? color
-      ? `x ${probe.x} · y ${probe.y} · RGBA ${color.join(" / ")} · L ${(probe.luminance! * 100).toFixed(1)} %`
-      : `x ${probe.x} · y ${probe.y} · couleur non lisible`
+      ? `x ${probeX} · y ${probeY}${probeSpace} · RGBA ${color.join(" / ")} · L ${(probe.luminance! * 100).toFixed(1)} %`
+      : `x ${probeX} · y ${probeY}${probeSpace} · couleur non lisible`
     : "Survolez l’image pour lire un pixel";
   const swatch = color
     ? `rgba(${color[0]}, ${color[1]}, ${color[2]}, ${color[3] / 255})`

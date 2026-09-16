@@ -13,7 +13,11 @@ import {
 } from "react";
 
 import type { WorkspaceMode } from "../workspaceMode";
-import { MAX_NAMED_COMPARISON_ROIS, type NamedComparisonRoi } from "./comparisonRois";
+import {
+  MAX_NAMED_COMPARISON_ROIS,
+  type NamedComparisonRoi,
+  viewportGeometry,
+} from "./comparisonRois";
 import { ComparisonDisplayControls, ComparisonExportControl } from "./ComparisonDisplayControls";
 import type { ComparisonDisplayMode } from "./comparisonExport";
 import {
@@ -22,11 +26,14 @@ import {
   ComparisonPreviewPending,
 } from "./ComparisonPreviewGate";
 import { ImageInspectorControls } from "./ImageInspectorControls";
+import { MasterCropControl } from "./MasterCropControl";
+import { needsMasterCrop, visibleMasterCropRequest } from "./masterCrop";
 import { NamedRoiShelf, NamedRoiTrigger } from "./NamedComparisonRoiControls";
 import type { UpscaleVariant } from "./types";
 import { useComparisonExport } from "./useComparisonExport";
 import { useComparisonPreviews } from "./useComparisonPreviews";
 import { useInspectorView } from "./useInspectorView";
+import { useMasterCrops } from "./useMasterCrops";
 import { useNamedComparisonRois } from "./useNamedComparisonRois";
 import { preventSpaceScroll, useSpacePressed } from "./useDragToPan";
 import { VariantComparisonPane } from "./VariantComparisonPane";
@@ -105,6 +112,19 @@ export function VariantComparisonDialog({
     zoom,
   } = useInspectorView(viewports);
   const {
+    inspect: inspectMaster,
+    restore: restoreMaster,
+    state: cropState,
+  } = useMasterCrops(comparisonVariants);
+  const viewingVariants = cropState.status === "ready" ? cropState.variants : comparisonVariants;
+  const previousCropStatus = useRef(cropState.status);
+  useEffect(() => {
+    if (previousCropStatus.current !== "ready" && cropState.status === "ready") {
+      setOneToOne();
+    }
+    previousCropStatus.current = cropState.status;
+  }, [cropState.status, setOneToOne]);
+  const {
     attachDifferenceReference,
     attachImage,
     exportCurrentView,
@@ -113,7 +133,7 @@ export function VariantComparisonDialog({
   } = useComparisonExport({
     mode: displayMode,
     sourceFileName,
-    variants: comparisonVariants,
+    variants: viewingVariants,
     viewports,
     zoom: Math.max(1, Math.round(effectiveZoom)),
   });
@@ -147,7 +167,26 @@ export function VariantComparisonDialog({
 
   useEffect(() => {
     resetExportState();
-  }, [displayMode, effectiveZoom, previewState.status, resetExportState]);
+  }, [cropState.status, displayMode, effectiveZoom, previewState.status, resetExportState]);
+
+  const inspectVisibleMaster = useCallback(() => {
+    const variant = comparisonVariants[0];
+    if (!variant) return;
+    const viewport = viewports.current[0];
+    const roi = namedRois.find((item) => item.id === activeRoiId);
+    void inspectMaster(
+      visibleMasterCropRequest({
+        centerX: roi?.centerX,
+        centerY: roi?.centerY,
+        previewHeight: variant.previewHeight ?? variant.result.outputHeight,
+        previewWidth: variant.previewWidth ?? variant.result.outputWidth,
+        sourceHeight: variant.previewSourceHeight ?? variant.result.outputHeight,
+        sourceWidth: variant.previewSourceWidth ?? variant.result.outputWidth,
+        viewport: viewport ? viewportGeometry(viewport) : null,
+        zoomPercent: effectiveZoom,
+      }),
+    );
+  }, [activeRoiId, comparisonVariants, effectiveZoom, inspectMaster, namedRois]);
 
   const synchronizeScroll = useCallback(
     (event: UIEvent<HTMLElement>, sourceIndex: number) => {
@@ -180,6 +219,15 @@ export function VariantComparisonDialog({
         ? styles.threePaneGrid
         : styles.fourPaneGrid;
   const optimizedPreviews = comparisonVariants.some((variant) => variant.previewOptimized);
+  const canInspectMaster = comparisonVariants.some(needsMasterCrop);
+  const previewNotice =
+    cropState.status === "ready"
+      ? cropState.notice
+      : previewState.status === "ready"
+        ? previewState.notice
+        : null;
+  const oneToOneScope =
+    cropState.status === "ready" ? "master" : optimizedPreviews ? "aperçu" : "image";
 
   return (
     <Dialog.Root
@@ -239,14 +287,22 @@ export function VariantComparisonDialog({
                   onBeginNaming={beginNaming}
                   triggerRef={attachNameTrigger}
                 />
+                <MasterCropControl
+                  available={previewsReady && canInspectMaster}
+                  onInspect={inspectVisibleMaster}
+                  onRestore={restoreMaster}
+                  state={cropState}
+                />
                 <ComparisonExportControl
-                  disabled={!previewsReady}
+                  disabled={!previewsReady || cropState.status === "preparing"}
                   disabledReason={
                     previewState.status === "preparing"
                       ? "Aperçus en préparation."
                       : previewState.status === "failed"
                         ? "Aperçus indisponibles."
-                        : undefined
+                        : cropState.status === "preparing"
+                          ? "Crop master en cours."
+                          : undefined
                   }
                   state={exportState}
                   onExport={exportCurrentView}
@@ -255,7 +311,7 @@ export function VariantComparisonDialog({
               <div {...stylex.props(styles.inspectorControlsRow)}>
                 <ImageInspectorControls
                   effectiveZoom={effectiveZoom}
-                  oneToOneScope={optimizedPreviews ? "aperçu" : "image"}
+                  oneToOneScope={oneToOneScope}
                   onFit={setFit}
                   onOneToOne={setOneToOne}
                   onSyncChange={(nextSynchronized) => {
@@ -292,9 +348,7 @@ export function VariantComparisonDialog({
               />
             ) : null}
 
-            {previewState.status === "ready" && previewState.notice ? (
-              <ComparisonPreviewNotice text={previewState.notice} />
-            ) : null}
+            {previewNotice ? <ComparisonPreviewNotice text={previewNotice} /> : null}
 
             <div {...stylex.props(styles.body)}>
               {previewState.status === "preparing" ? (
@@ -306,7 +360,7 @@ export function VariantComparisonDialog({
                 <ComparisonPreviewFailure message={previewState.message} onRetry={retryPreviews} />
               ) : (
                 <div {...stylex.props(styles.grid, gridStyle)}>
-                  {comparisonVariants.map((variant, index) => (
+                  {viewingVariants.map((variant, index) => (
                     <VariantComparisonPane
                       key={variant.result.runId}
                       attachDifferenceReference={attachDifferenceReference}
@@ -321,7 +375,7 @@ export function VariantComparisonDialog({
                       onScroll={(event) => synchronizeScroll(event, index)}
                       onZoomChange={setCustomZoom}
                       onZoomStep={stepZoom}
-                      referenceVariant={comparisonVariants[0]}
+                      referenceVariant={viewingVariants[0]}
                       variant={variant}
                       viewportRef={(element) => {
                         viewports.current[index] = element;
@@ -339,8 +393,11 @@ export function VariantComparisonDialog({
                 {displayMode === "differences"
                   ? "Les différences RVB comparent le rendu écran à la version 1. Ce n’est ni un score qualité ni une mesure native16. "
                   : "Comparaison visuelle locale. Les axes du Lab restent séparés, sans score global. "}
-                L’aperçu ImageIO n’est pas le master. Les temps et la mémoire sont propres à ce Mac,
-                jamais une équivalence avec un GPU NVIDIA.
+                {cropState.status === "ready"
+                  ? "Le crop 1:1 est un extrait écran du master, pas une copie 3 072 px ni une mesure. "
+                  : "L’aperçu ImageIO n’est pas le master. "}
+                Les temps et la mémoire sont propres à ce Mac, jamais une équivalence avec un GPU
+                NVIDIA.
               </p>
               <Dialog.Close {...stylex.props(styles.footerClose)}>Fermer</Dialog.Close>
             </footer>

@@ -106,7 +106,7 @@ export function ImageInspectorControls({
   zoom,
 }: {
   effectiveZoom: number;
-  oneToOneScope?: "aperçu" | "image" | "résultat";
+  oneToOneScope?: "aperçu" | "image" | "master" | "résultat";
   onFit: () => void;
   onOneToOne: () => void;
   onSyncChange?: (synchronized: boolean) => void;

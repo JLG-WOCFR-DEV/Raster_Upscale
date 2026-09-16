@@ -67,7 +67,7 @@ Page courte, gestes déjà présents. Aucune comparaison avec un logiciel commer
 
 | Ce que tu inspectes | Rester Lanczos | Tester puis comparer |
 | --- | --- | --- |
-| Cils, cheveux, texture d’une **photo** | Fidèle ou Netteté douce si l’invention est inacceptable | **Tester une zone** (Fidèle / Netteté douce / Créatif IA). Si tu lances **Créatif IA**, **Comparer** Fidèle (intermédiaire) et Créatif IA en 1:1, sans relancer Lanczos. **Retenir cette zone** reprend le même cadre dans le wipe. |
+| Cils, cheveux, texture d’une **photo** | Fidèle ou Netteté douce si l’invention est inacceptable | **Tester une zone** (Fidèle / Netteté douce / Créatif IA). Si tu lances **Créatif IA**, **Comparer** Fidèle (intermédiaire) et Créatif IA. **Lire le master 1:1** sur la zone, sans la copie 3 072 px. **Retenir cette zone** reprend le même cadre. |
 | Document **encore lisible** (UI, scan propre, ×2) | **Fidèle** ou **Texte / illustration** | Ne pas lancer Créatif IA : le profil document le refuse. Texte n’est pas une restauration OCR. |
 | Document **illisible** (scan ruin, ×4 dur) | **Fidèle** ou **Texte / illustration** | Créatif IA reste refusé sur un document. Si tu as lancé Créatif IA sur une **photo** qui contient du texte, **relis les lettres toi-même** : le moteur peut en changer une. |
 | Archive, identité, preuve | **Fidèle** | Pas de Créatif IA. |
@@ -126,6 +126,12 @@ Chaque copie est limitée à 96 Mo. L’ensemble conserve au plus 64 fichiers et
 évinçant les copies inactives les plus anciennes. Fermer les comparaisons inutiles suffit
 en pratique. Ne vide pas `.raster-upscale-evidence`. Ne confonds pas ce cache avec le cache
 des **poids** (écran Modèles).
+
+Quand l’aperçu est réduit à 3 072 px, **1:1** lit un pixel d’aperçu, pas un pixel du
+fichier. **Lire le master 1:1** extrait alors la zone visible (ou la zone nommée) dans le
+fichier, au plus 1 024 px de côté, cache `master-crops-v1` borné à 32 fichiers / 128 Mo.
+L’écran reste 8 bits ; le TIFF 16 bits n’est pas modifié. Les différences RVB restent un
+outil visuel, pas un score.
 
 ## Installer ou supprimer un modèle
 

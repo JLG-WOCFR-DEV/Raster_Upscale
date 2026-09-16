@@ -858,6 +858,39 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
               sourceWidth: 8_000,
             }));
           }
+          if (command === "prepare_master_crops") {
+            const width = Math.min(args?.width ?? 1024, 1024);
+            const height = Math.min(args?.height ?? 1024, 1024);
+            const cropX = Math.max(0, Math.round((args?.centerX ?? 0.5) * 8_000 - width / 2));
+            const cropY = Math.max(0, Math.round((args?.centerY ?? 0.5) * 6_000 - height / 2));
+            window.localStorage.setItem(
+              "raster-upscale:last-master-crop-test",
+              JSON.stringify({
+                centerX: args?.centerX,
+                centerY: args?.centerY,
+                height: args?.height,
+                pathCount: args?.paths?.length ?? 0,
+                width: args?.width,
+              }),
+            );
+            return (args?.paths ?? []).map((path, index) => ({
+              cacheHit: index > 0,
+              cropHeight: height,
+              cropPath: `/mock/cache/master-crop-${index + 1}.png`,
+              cropWidth: width,
+              cropX,
+              cropY,
+              masterBitDepth: 8,
+              masterColorSpace: "RGB",
+              masterHasAlpha: false,
+              masterHeight: 6_000,
+              masterWidth: 8_000,
+              previewBitDepth: 8,
+              previewColorSpace: "RGB",
+              previewHasAlpha: false,
+              sourcePath: path,
+            }));
+          }
           if (command === "read_comparison_image") {
             return fetch(assetUrl).then((response) => response.arrayBuffer());
           }
@@ -1150,6 +1183,41 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
   await expect
     .poll(() => secondViewport.evaluate((element) => element.scrollLeft))
     .toBeGreaterThan(namedZoneLeft - 3);
+
+  await dialog.getByRole("button", { name: "Lire le master 1:1" }).click();
+  await expect(dialog.getByRole("status", { name: "État des aperçus comparatifs" })).toContainText(
+    /Crop master 1:1/,
+  );
+  await expect(dialog.getByText(/1:1 = 1 pixel master/)).toBeVisible();
+  await expect(dialog.getByText(/crop master \d+, \d+/)).toHaveCount(2);
+  await expect(dialog.getByText(/3 072 px max/)).toHaveCount(0);
+  await expect(dialog.getByText(/ni un score qualité ni une mesure native16|sans score global/)).toBeVisible();
+  expect(
+    await page.evaluate(() =>
+      JSON.parse(window.localStorage.getItem("raster-upscale:last-master-crop-test") ?? "null"),
+    ),
+  ).toEqual(
+    expect.objectContaining({
+      pathCount: 2,
+      width: expect.any(Number),
+      height: expect.any(Number),
+    }),
+  );
+  const cropRequest = await page.evaluate(() =>
+    JSON.parse(window.localStorage.getItem("raster-upscale:last-master-crop-test") ?? "null"),
+  );
+  expect(cropRequest.width).toBeLessThanOrEqual(1024);
+  expect(cropRequest.height).toBeLessThanOrEqual(1024);
+  expect(cropRequest.centerX).toBeGreaterThan(0);
+  expect(cropRequest.centerX).toBeLessThan(1);
+  await displayMode.getByRole("button", { name: "Différences" }).click();
+  await expect(dialog.getByText(/ni un score qualité/)).toBeVisible();
+  await displayMode.getByRole("button", { name: "Versions" }).click();
+  await dialog.getByRole("button", { name: "Revenir à l’aperçu" }).click();
+  await expect(dialog.getByRole("status", { name: "État des aperçus comparatifs" })).toContainText(
+    "Aperçus optimisés · 3 072 px max · originaux et preuves inchangés",
+  );
+  await expect(dialog.getByText(/1:1 = 1 pixel aperçu/)).toBeVisible();
 
   const scrollBeforeProtectedSpace = await firstViewport.evaluate((element) => element.scrollLeft);
   await zoom.focus();

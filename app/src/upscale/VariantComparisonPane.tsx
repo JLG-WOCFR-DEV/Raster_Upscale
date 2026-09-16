@@ -9,6 +9,7 @@ import type { InspectorZoom } from "./imageInspector";
 import { imageInspectorStyles } from "./imageInspectorStyles";
 import { ImageInspectorViewport } from "./ImageInspectorViewport";
 import { comparisonRecipeLabel, isFaithfulIntermediateVariant } from "./faithfulIntermediate";
+import { masterCropCaption } from "./masterCrop";
 import type { UpscaleVariant } from "./types";
 import { variantComparisonStyles as styles } from "./variantComparisonStyles";
 
@@ -75,6 +76,7 @@ export function VariantComparisonPane({
   const imageAlt = difference
     ? `Différence visuelle entre version 1 et version ${index + 1} : ${fileName(result.outputPath)}`
     : `${comparisonPaneLabel(index, mode)} : ${fileName(result.outputPath)}`;
+  const cropCaption = masterCropCaption(variant);
   const previewDimensions = {
     width: variant.previewWidth ?? result.outputWidth,
     height: variant.previewHeight ?? result.outputHeight,
@@ -91,6 +93,7 @@ export function VariantComparisonPane({
           {isFaithfulIntermediateVariant(variant)
             ? " · non relancé"
             : ` · ${formatDuration(result.durationMs)}`}
+          {cropCaption ? ` · ${cropCaption}` : ""}
         </span>
         <span {...stylex.props(styles.variantRuntime)}>{technicalLabel(variant)}</span>
       </figcaption>
@@ -111,6 +114,10 @@ export function VariantComparisonPane({
           onViewportRef={viewportRef}
           onZoomChange={onZoomChange}
           onZoomStep={onZoomStep}
+          sampleOrigin={
+            variant.previewMasterCrop ? { x: variant.cropX ?? 0, y: variant.cropY ?? 0 } : undefined
+          }
+          coordinateSpace={variant.previewMasterCrop ? "master" : "aperçu"}
           zoom={zoom}
         >
           {difference ? (

@@ -153,7 +153,14 @@ export interface UpscaleResult {
 
 export interface UpscaleVariant {
   result: UpscaleResult;
+  cropX?: number;
+  cropY?: number;
+  masterBitDepth?: number;
+  masterColorSpace?: string;
+  previewBitDepth?: number;
+  previewColorSpace?: string;
   previewHeight?: number;
+  previewMasterCrop?: boolean;
   previewOptimized?: boolean;
   previewPath?: string;
   previewSourceHeight?: number;

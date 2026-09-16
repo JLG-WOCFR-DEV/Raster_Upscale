@@ -207,6 +207,10 @@ humains, sorties commerciales, licences.
   couleur, profondeur, cache borné (déjà dans R13-14).
 - **Done :** motif haute fréquence réellement vu ; diff RVB reste un outil
   visuel, pas un score.
+- **Livré (15 sept. 2026) :** bouton **Lire le master 1:1** dans le comparateur ;
+  extract ImageIO borné à 1 024 px, cache `master-crops-v1` ; espace et
+  profondeur d’aperçu et du fichier affichés ; la copie 3 072 px n’est plus
+  l’identité 1:1.
 
 #### HY-08 — Carte de difficulté en Lab, lecture seule · Grok · M · P3
 

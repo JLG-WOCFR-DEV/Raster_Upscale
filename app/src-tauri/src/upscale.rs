@@ -44,6 +44,11 @@ const MAX_COMPARISON_PREVIEW_EDGE: u32 = 3_072;
 const MAX_COMPARISON_PREVIEW_BYTES: u64 = 96 * 1024 * 1024;
 const MAX_COMPARISON_PREVIEW_CACHE_BYTES: u64 = 512 * 1024 * 1024;
 const MAX_COMPARISON_PREVIEW_FILES: usize = 64;
+const MAX_MASTER_CROP_EDGE: u32 = 1_024;
+const MIN_MASTER_CROP_EDGE: u32 = 32;
+const MAX_MASTER_CROP_BYTES: u64 = 16 * 1024 * 1024;
+const MAX_MASTER_CROP_CACHE_BYTES: u64 = 128 * 1024 * 1024;
+const MAX_MASTER_CROP_FILES: usize = 32;
 const MAX_RECIPE_BYTES: u64 = 1024 * 1024;
 const MAX_SUPPORT_DIAGNOSTIC_BYTES: usize = 64 * 1024;
 const MAX_COMMERCIAL_CHALLENGE_MANIFEST_BYTES: u64 = 256 * 1024;
@@ -1065,6 +1070,43 @@ pub struct ComparisonPreview {
     preview_height: u32,
     optimized: bool,
     cache_hit: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MasterCrop {
+    source_path: String,
+    crop_path: String,
+    crop_x: u32,
+    crop_y: u32,
+    crop_width: u32,
+    crop_height: u32,
+    master_width: u32,
+    master_height: u32,
+    master_bit_depth: u8,
+    master_color_space: String,
+    master_has_alpha: bool,
+    preview_bit_depth: u8,
+    preview_color_space: String,
+    preview_has_alpha: bool,
+    cache_hit: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct MasterCropRect {
+    x: u32,
+    y: u32,
+    width: u32,
+    height: u32,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+struct SipsProperties {
+    width: u32,
+    height: u32,
+    bits_per_sample: u8,
+    space: String,
+    has_alpha: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -4606,19 +4648,25 @@ fn write_private_json(path: &Path, value: &serde_json::Value) -> Result<(), Stri
     let temporary = path.with_extension("json.tmp");
     if let Err(error) = fs::write(&temporary, payload) {
         let _ = fs::remove_file(&temporary);
-        return Err(format!("écriture de la preuve d’audition Lab impossible : {error}"));
+        return Err(format!(
+            "écriture de la preuve d’audition Lab impossible : {error}"
+        ));
     }
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
         if let Err(error) = fs::set_permissions(&temporary, fs::Permissions::from_mode(0o600)) {
             let _ = fs::remove_file(&temporary);
-            return Err(format!("permissions de la preuve d’audition Lab invalides : {error}"));
+            return Err(format!(
+                "permissions de la preuve d’audition Lab invalides : {error}"
+            ));
         }
     }
     if let Err(error) = fs::rename(&temporary, path) {
         let _ = fs::remove_file(&temporary);
-        return Err(format!("finalisation de la preuve d’audition Lab impossible : {error}"));
+        return Err(format!(
+            "finalisation de la preuve d’audition Lab impossible : {error}"
+        ));
     }
     Ok(())
 }
@@ -4639,7 +4687,9 @@ fn copy_regular_file(from: &Path, to: &Path) -> Result<(), String> {
     Ok(())
 }
 
-fn lab_candidate_from_result(candidate: &AuditionCandidateResponse) -> Option<AuditionLabCandidate> {
+fn lab_candidate_from_result(
+    candidate: &AuditionCandidateResponse,
+) -> Option<AuditionLabCandidate> {
     if !is_sha256(&candidate.recipe_sha256) || !is_sha256(&candidate.treatment_sha256) {
         return None;
     }
@@ -4699,7 +4749,10 @@ fn audition_lab_from_parts(
                 treatment_sha256: stored.treatment_sha256.clone(),
                 status: stored.status.clone(),
                 cache_hit: stored.cache_hit,
-                runtime_id: stored.runtime.as_ref().map(|value| value.runtime_id.clone()),
+                runtime_id: stored
+                    .runtime
+                    .as_ref()
+                    .map(|value| value.runtime_id.clone()),
                 provider: stored.runtime.as_ref().map(|value| value.provider.clone()),
                 device: stored.runtime.as_ref().map(|value| value.device.clone()),
                 dtype: stored.runtime.as_ref().map(|value| value.dtype.clone()),
@@ -4722,8 +4775,11 @@ fn audition_lab_from_parts(
 }
 
 fn verified_audition_lab_evidence(inner_run: &Path) -> Option<AuditionLabEvidence> {
-    let plan: AuditionPlanRecord =
-        read_json_file(&inner_run.join(AUDITION_LAB_PLAN_RELATIVE), "plan d’audition").ok()?;
+    let plan: AuditionPlanRecord = read_json_file(
+        &inner_run.join(AUDITION_LAB_PLAN_RELATIVE),
+        "plan d’audition",
+    )
+    .ok()?;
     let summary: StoredAuditionLab = read_json_file(
         &inner_run.join(AUDITION_LAB_SUMMARY_RELATIVE),
         "résumé d’audition Lab",
@@ -4745,7 +4801,10 @@ fn latest_audition_for_source(
             Ok(value) if value.is_dir() && !value.file_type().is_symlink() => value,
             _ => continue,
         };
-        let name = path.file_name().and_then(|value| value.to_str()).unwrap_or("");
+        let name = path
+            .file_name()
+            .and_then(|value| value.to_str())
+            .unwrap_or("");
         if !is_sha256(name) {
             continue;
         }
@@ -4878,7 +4937,8 @@ fn json_u32(value: &serde_json::Value) -> Option<u32> {
         return u32::try_from(int).ok();
     }
     let number = value.as_f64()?;
-    if !number.is_finite() || number.fract() != 0.0 || number < 0.0 || number > f64::from(u32::MAX) {
+    if !number.is_finite() || number.fract() != 0.0 || number < 0.0 || number > f64::from(u32::MAX)
+    {
         return None;
     }
     Some(number as u32)
@@ -6772,9 +6832,10 @@ pub async fn inspect_upscale_run(
     path: String,
     app: tauri::AppHandle,
 ) -> Result<UpscaleInspection, String> {
-    let mut inspection = tauri::async_runtime::spawn_blocking(move || build_upscale_inspection(&path))
-        .await
-        .map_err(|error| format!("vérification du run interrompue : {error}"))??;
+    let mut inspection =
+        tauri::async_runtime::spawn_blocking(move || build_upscale_inspection(&path))
+            .await
+            .map_err(|error| format!("vérification du run interrompue : {error}"))??;
     if let Ok(root) = latest_upscale_run_registry_root(&app) {
         let _ =
             write_latest_upscale_run_pointer(&root, Path::new(&inspection.result.run_directory));
@@ -7337,33 +7398,67 @@ fn comparison_preview_cache_directory(root: &Path) -> Result<PathBuf, String> {
 }
 
 #[cfg(target_os = "macos")]
-fn sips_image_dimensions(path: &Path) -> Result<(u32, u32), String> {
+fn sips_image_properties(path: &Path) -> Result<SipsProperties, String> {
     let output = Command::new("/usr/bin/sips")
-        .args(["-g", "pixelWidth", "-g", "pixelHeight"])
+        .args([
+            "-g",
+            "pixelWidth",
+            "-g",
+            "pixelHeight",
+            "-g",
+            "bitsPerSample",
+            "-g",
+            "space",
+            "-g",
+            "hasAlpha",
+        ])
         .arg(path)
         .output()
         .map_err(|error| format!("ImageIO macOS inaccessible : {error}"))?;
     if !output.status.success() {
         return Err(format!(
-            "dimensions de l’aperçu illisibles : {}",
+            "propriétés ImageIO illisibles : {}",
             bounded_text(&output.stderr)
         ));
     }
     let text = String::from_utf8_lossy(&output.stdout);
     let mut width = None;
     let mut height = None;
+    let mut bits_per_sample = None;
+    let mut space = None;
+    let mut has_alpha = false;
     for line in text.lines().map(str::trim) {
         if let Some(value) = line.strip_prefix("pixelWidth:") {
             width = value.trim().parse::<u32>().ok();
-        }
-        if let Some(value) = line.strip_prefix("pixelHeight:") {
+        } else if let Some(value) = line.strip_prefix("pixelHeight:") {
             height = value.trim().parse::<u32>().ok();
+        } else if let Some(value) = line.strip_prefix("bitsPerSample:") {
+            bits_per_sample = value.trim().parse::<u8>().ok();
+        } else if let Some(value) = line.strip_prefix("space:") {
+            let trimmed = value.trim();
+            if !trimmed.is_empty() {
+                space = Some(trimmed.to_string());
+            }
+        } else if let Some(value) = line.strip_prefix("hasAlpha:") {
+            has_alpha = value.trim().eq_ignore_ascii_case("yes");
         }
     }
     match (width, height) {
-        (Some(width), Some(height)) if width > 0 && height > 0 => Ok((width, height)),
+        (Some(width), Some(height)) if width > 0 && height > 0 => Ok(SipsProperties {
+            width,
+            height,
+            bits_per_sample: bits_per_sample.unwrap_or(8),
+            space: space.unwrap_or_else(|| "RGB".into()),
+            has_alpha,
+        }),
         _ => Err("ImageIO macOS n’a pas renvoyé de dimensions exploitables".into()),
     }
+}
+
+#[cfg(target_os = "macos")]
+fn sips_image_dimensions(path: &Path) -> Result<(u32, u32), String> {
+    let properties = sips_image_properties(path)?;
+    Ok((properties.width, properties.height))
 }
 
 #[cfg(not(target_os = "macos"))]
@@ -7638,6 +7733,386 @@ pub async fn prepare_comparison_previews(
             .map_err(|error| format!("aperçu borné non autorisé : {error}"))?;
     }
     Ok(previews)
+}
+
+fn bounded_master_crop_edge(requested: u32, source: u32) -> u32 {
+    let source = source.max(1);
+    let max_edge = source.min(MAX_MASTER_CROP_EDGE);
+    let min_edge = MIN_MASTER_CROP_EDGE.min(max_edge);
+    requested.clamp(min_edge, max_edge)
+}
+
+fn master_crop_rect(
+    source_width: u32,
+    source_height: u32,
+    center_x: f64,
+    center_y: f64,
+    requested_width: u32,
+    requested_height: u32,
+) -> Result<MasterCropRect, String> {
+    if source_width == 0 || source_height == 0 {
+        return Err("géométrie master invalide pour le crop 1:1".into());
+    }
+    if !center_x.is_finite()
+        || !center_y.is_finite()
+        || !(0.0..=1.0).contains(&center_x)
+        || !(0.0..=1.0).contains(&center_y)
+    {
+        return Err("le centre du crop master doit être une fraction entre 0 et 1".into());
+    }
+    let width = bounded_master_crop_edge(requested_width.max(1), source_width);
+    let height = bounded_master_crop_edge(requested_height.max(1), source_height);
+    let center_x_px = (center_x * f64::from(source_width))
+        .round()
+        .clamp(0.0, f64::from(source_width)) as u32;
+    let center_y_px = (center_y * f64::from(source_height))
+        .round()
+        .clamp(0.0, f64::from(source_height)) as u32;
+    let x = center_x_px
+        .saturating_sub(width / 2)
+        .min(source_width.saturating_sub(width));
+    let y = center_y_px
+        .saturating_sub(height / 2)
+        .min(source_height.saturating_sub(height));
+    Ok(MasterCropRect {
+        x,
+        y,
+        width,
+        height,
+    })
+}
+
+fn master_crop_cache_directory(root: &Path) -> Result<PathBuf, String> {
+    fs::create_dir_all(root)
+        .map_err(|error| format!("cache de crops master inaccessible : {error}"))?;
+    let canonical_root = root
+        .canonicalize()
+        .map_err(|error| format!("cache macOS non résolu : {error}"))?;
+    let directory = canonical_root.join("master-crops-v1");
+    if let Ok(metadata) = fs::symlink_metadata(&directory) {
+        if metadata.file_type().is_symlink() {
+            return Err("le cache de crops master ne peut pas être un lien symbolique".into());
+        }
+        if !metadata.is_dir() {
+            return Err("le cache de crops master doit être un dossier".into());
+        }
+    } else {
+        fs::create_dir(&directory)
+            .map_err(|error| format!("impossible de créer le cache de crops master : {error}"))?;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&directory, fs::Permissions::from_mode(0o700))
+            .map_err(|error| format!("permissions du cache de crops master invalides : {error}"))?;
+    }
+    let canonical = directory
+        .canonicalize()
+        .map_err(|error| format!("cache de crops master non résolu : {error}"))?;
+    if !canonical.starts_with(&canonical_root) {
+        return Err("le cache de crops master sort du dossier local autorisé".into());
+    }
+    Ok(canonical)
+}
+
+fn master_crop_key(
+    path: &Path,
+    metadata: &fs::Metadata,
+    rect: MasterCropRect,
+) -> Result<String, String> {
+    let modified = metadata
+        .modified()
+        .map_err(|error| format!("date du master inaccessible : {error}"))?
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|_| "date du master invalide".to_string())?;
+    let mut digest = Sha256::new();
+    digest.update(b"master-crop-v1\0");
+    digest.update(path.to_string_lossy().as_bytes());
+    digest.update(metadata.len().to_le_bytes());
+    digest.update(modified.as_nanos().to_le_bytes());
+    digest.update(rect.x.to_le_bytes());
+    digest.update(rect.y.to_le_bytes());
+    digest.update(rect.width.to_le_bytes());
+    digest.update(rect.height.to_le_bytes());
+    Ok(hex::encode(digest.finalize()))
+}
+
+fn valid_cached_master_crop(
+    path: &Path,
+    rect: MasterCropRect,
+) -> Result<Option<SipsProperties>, String> {
+    let metadata = match fs::symlink_metadata(path) {
+        Ok(metadata) => metadata,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(format!("cache de crop master inaccessible : {error}")),
+    };
+    if metadata.file_type().is_symlink() {
+        return Err("un crop master en cache ne peut pas être un lien symbolique".into());
+    }
+    if !metadata.is_file() || metadata.len() > MAX_MASTER_CROP_BYTES {
+        fs::remove_file(path).map_err(|error| {
+            format!("crop master en cache invalide impossible à remplacer : {error}")
+        })?;
+        return Ok(None);
+    }
+    match sips_image_properties(path) {
+        Ok(properties)
+            if properties.width == rect.width
+                && properties.height == rect.height
+                && properties.width > 0
+                && properties.height > 0 =>
+        {
+            Ok(Some(properties))
+        }
+        _ => {
+            fs::remove_file(path).map_err(|error| {
+                format!("crop master en cache illisible impossible à remplacer : {error}")
+            })?;
+            Ok(None)
+        }
+    }
+}
+
+fn master_source_precision(
+    path: &Path,
+    extension: &str,
+    properties: &SipsProperties,
+) -> (u8, String, bool) {
+    let bit_depth = crate::image_header::inspect_source_precision(path, extension)
+        .ok()
+        .map(|precision| precision.bit_depth)
+        .unwrap_or(properties.bits_per_sample);
+    (bit_depth, properties.space.clone(), properties.has_alpha)
+}
+
+#[cfg(target_os = "macos")]
+fn generate_master_crop(
+    source: &Path,
+    destination: &Path,
+    rect: MasterCropRect,
+) -> Result<SipsProperties, String> {
+    let nonce = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|_| "horloge locale invalide".to_string())?
+        .as_nanos();
+    let temporary = destination.with_file_name(format!(
+        ".raster-upscale-master-crop-{}-{nonce}.tmp.png",
+        std::process::id()
+    ));
+    let output = Command::new("/usr/bin/sips")
+        .args([
+            "--cropOffset",
+            &rect.y.to_string(),
+            &rect.x.to_string(),
+            "-c",
+            &rect.height.to_string(),
+            &rect.width.to_string(),
+            "--setProperty",
+            "format",
+            "png",
+        ])
+        .arg(source)
+        .arg("--out")
+        .arg(&temporary)
+        .output()
+        .map_err(|error| format!("crop ImageIO macOS impossible : {error}"))?;
+    if !output.status.success() {
+        let _ = fs::remove_file(&temporary);
+        return Err(format!(
+            "extraction du crop master interrompue : {}",
+            bounded_text(&output.stderr)
+        ));
+    }
+    let metadata = fs::symlink_metadata(&temporary)
+        .map_err(|error| format!("crop master créé mais inaccessible : {error}"))?;
+    if !metadata.is_file()
+        || metadata.file_type().is_symlink()
+        || metadata.len() > MAX_MASTER_CROP_BYTES
+    {
+        let _ = fs::remove_file(&temporary);
+        return Err("le crop master créé est invalide ou dépasse 16 Mo".into());
+    }
+    let properties = match sips_image_properties(&temporary) {
+        Ok(properties) => properties,
+        Err(error) => {
+            let _ = fs::remove_file(&temporary);
+            return Err(error);
+        }
+    };
+    if properties.width != rect.width
+        || properties.height != rect.height
+        || properties.width > MAX_MASTER_CROP_EDGE
+        || properties.height > MAX_MASTER_CROP_EDGE
+    {
+        let _ = fs::remove_file(&temporary);
+        return Err("ImageIO macOS n’a pas respecté la géométrie du crop master".into());
+    }
+    if destination.exists() {
+        let _ = fs::remove_file(&temporary);
+        return valid_cached_master_crop(destination, rect)?
+            .ok_or_else(|| "crop master concurrent absent après sa création".to_string());
+    }
+    if let Err(error) = fs::rename(&temporary, destination) {
+        let _ = fs::remove_file(&temporary);
+        return Err(format!("impossible de finaliser le crop master : {error}"));
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(destination, fs::Permissions::from_mode(0o600))
+            .map_err(|error| format!("permissions du crop master invalides : {error}"))?;
+    }
+    Ok(properties)
+}
+
+#[cfg(not(target_os = "macos"))]
+fn generate_master_crop(_: &Path, _: &Path, _: MasterCropRect) -> Result<SipsProperties, String> {
+    Err("les crops master 1:1 sont disponibles sur macOS".into())
+}
+
+#[cfg(not(target_os = "macos"))]
+fn sips_image_properties(_: &Path) -> Result<SipsProperties, String> {
+    Err("les crops master 1:1 sont disponibles sur macOS".into())
+}
+
+fn prepare_master_crop_at(
+    source: &Path,
+    extension: &str,
+    cache_directory: &Path,
+    center_x: f64,
+    center_y: f64,
+    requested_width: u32,
+    requested_height: u32,
+) -> Result<MasterCrop, String> {
+    let metadata =
+        fs::metadata(source).map_err(|error| format!("master inaccessible : {error}"))?;
+    let master_properties = sips_image_properties(source)?;
+    let rect = master_crop_rect(
+        master_properties.width,
+        master_properties.height,
+        center_x,
+        center_y,
+        requested_width,
+        requested_height,
+    )?;
+    let (master_bit_depth, master_color_space, master_has_alpha) =
+        master_source_precision(source, extension, &master_properties);
+    if rect.x == 0
+        && rect.y == 0
+        && rect.width == master_properties.width
+        && rect.height == master_properties.height
+    {
+        return Ok(MasterCrop {
+            source_path: source.display().to_string(),
+            crop_path: source.display().to_string(),
+            crop_x: 0,
+            crop_y: 0,
+            crop_width: rect.width,
+            crop_height: rect.height,
+            master_width: master_properties.width,
+            master_height: master_properties.height,
+            master_bit_depth,
+            master_color_space: master_color_space.clone(),
+            master_has_alpha,
+            preview_bit_depth: master_bit_depth,
+            preview_color_space: master_color_space,
+            preview_has_alpha: master_has_alpha,
+            cache_hit: false,
+        });
+    }
+    let key = master_crop_key(source, &metadata, rect)?;
+    let destination = cache_directory.join(format!("{key}.png"));
+    let (preview_properties, cache_hit) = match valid_cached_master_crop(&destination, rect)? {
+        Some(properties) => (properties, true),
+        None => (generate_master_crop(source, &destination, rect)?, false),
+    };
+    Ok(MasterCrop {
+        source_path: source.display().to_string(),
+        crop_path: destination.display().to_string(),
+        crop_x: rect.x,
+        crop_y: rect.y,
+        crop_width: rect.width,
+        crop_height: rect.height,
+        master_width: master_properties.width,
+        master_height: master_properties.height,
+        master_bit_depth,
+        master_color_space,
+        master_has_alpha,
+        preview_bit_depth: preview_properties.bits_per_sample,
+        preview_color_space: preview_properties.space,
+        preview_has_alpha: preview_properties.has_alpha,
+        cache_hit,
+    })
+}
+
+#[tauri::command]
+pub async fn prepare_master_crops(
+    paths: Vec<String>,
+    center_x: f64,
+    center_y: f64,
+    width: u32,
+    height: u32,
+    app: tauri::AppHandle,
+) -> Result<Vec<MasterCrop>, String> {
+    if paths.len() < 2
+        || paths.len() > 4
+        || paths.iter().collect::<HashSet<_>>().len() != paths.len()
+    {
+        return Err("le crop master attend deux à quatre versions distinctes".into());
+    }
+    let mut sources = Vec::with_capacity(paths.len());
+    let mut canonical_sources = HashSet::with_capacity(paths.len());
+    for requested_path in paths {
+        let (canonical, extension, _) = canonical_image(&requested_path)?;
+        if !app.asset_protocol_scope().is_allowed(&canonical) {
+            return Err("une version ne fait pas partie des aperçus autorisés".into());
+        }
+        if !canonical_sources.insert(canonical.clone()) {
+            return Err("deux versions pointent vers le même fichier local".into());
+        }
+        sources.push((requested_path, canonical, extension));
+    }
+    let cache_root = app
+        .path()
+        .app_cache_dir()
+        .map_err(|error| format!("dossier de cache macOS introuvable : {error}"))?;
+    let crops = tauri::async_runtime::spawn_blocking(move || {
+        let cache_directory = master_crop_cache_directory(&cache_root)?;
+        let mut crops = Vec::with_capacity(sources.len());
+        for (requested_path, canonical, extension) in sources {
+            let mut crop = prepare_master_crop_at(
+                &canonical,
+                &extension,
+                &cache_directory,
+                center_x,
+                center_y,
+                width,
+                height,
+            )?;
+            crop.source_path = requested_path;
+            crops.push(crop);
+        }
+        let keep = crops
+            .iter()
+            .filter(|crop| crop.crop_path != crop.source_path)
+            .map(|crop| PathBuf::from(&crop.crop_path))
+            .collect::<HashSet<_>>();
+        prune_comparison_preview_cache(
+            &cache_directory,
+            &keep,
+            MAX_MASTER_CROP_CACHE_BYTES,
+            MAX_MASTER_CROP_FILES,
+        )?;
+        Ok::<_, String>(crops)
+    })
+    .await
+    .map_err(|error| format!("extraction des crops master interrompue : {error}"))??;
+    for crop in &crops {
+        app.asset_protocol_scope()
+            .allow_file(&crop.crop_path)
+            .map_err(|error| format!("crop master non autorisé : {error}"))?;
+    }
+    Ok(crops)
 }
 
 fn validated_comparison_export_name(value: &str) -> Result<String, String> {
@@ -10606,12 +11081,20 @@ mod tests {
         evidence.context["recipe"]["recipe_hash"] = serde_json::Value::String("nope".into());
         evidence.context["recipe"]["passes"] = serde_json::json!([{ "invention_allowed": false }]);
         assert!(recipe_hash_from_evidence(&evidence).is_none());
-        assert!(!invention_allowed_from_evidence(Some("faithful"), &evidence));
+        assert!(!invention_allowed_from_evidence(
+            Some("faithful"),
+            &evidence
+        ));
         assert_eq!(verified_sha256(&"d".repeat(64)), Some("d".repeat(64)));
         assert!(verified_sha256("not-a-hash").is_none());
     }
 
-    fn write_audition_lab_fixture(cache: &Path, inner_run: &Path, source_sha: &str, plan_sha: &str) {
+    fn write_audition_lab_fixture(
+        cache: &Path,
+        inner_run: &Path,
+        source_sha: &str,
+        plan_sha: &str,
+    ) {
         let workspace = cache.join("auditions-v1").join(plan_sha);
         fs::create_dir_all(&workspace).unwrap();
         let recipe_a = "b".repeat(64);
@@ -10751,11 +11234,22 @@ mod tests {
         write_audition_lab_fixture(&cache, &inner, &source_sha, &plan_sha);
         let evidence = verified_audition_lab_evidence(&inner).expect("lab evidence");
         assert_eq!(evidence.plan_sha256, plan_sha);
-        assert_eq!(evidence.roi, AuditionPixelRect { x: 8, y: 12, width: 32, height: 32 });
+        assert_eq!(
+            evidence.roi,
+            AuditionPixelRect {
+                x: 8,
+                y: 12,
+                width: 32,
+                height: 32
+            }
+        );
         assert!(evidence.crop_cache_hit);
         assert!(evidence.candidates[0].cache_hit);
         assert!(!evidence.candidates[1].cache_hit);
-        assert_eq!(evidence.candidates[0].runtime_id.as_deref(), Some("pillow-lanczos"));
+        assert_eq!(
+            evidence.candidates[0].runtime_id.as_deref(),
+            Some("pillow-lanczos")
+        );
         let payload = fs::read_to_string(inner.join(AUDITION_LAB_SUMMARY_RELATIVE)).unwrap();
         assert!(!payload.contains("psnr"));
         assert!(!payload.contains("lpips"));
@@ -10777,8 +11271,106 @@ mod tests {
         )
         .unwrap();
         summary["plan_sha256"] = serde_json::Value::String("0".repeat(64));
-        fs::write(inner.join(AUDITION_LAB_SUMMARY_RELATIVE), summary.to_string()).unwrap();
+        fs::write(
+            inner.join(AUDITION_LAB_SUMMARY_RELATIVE),
+            summary.to_string(),
+        )
+        .unwrap();
         assert!(verified_audition_lab_evidence(&inner).is_none());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn master_crop_rect_keeps_a_high_frequency_center_inside_the_extract() {
+        let rect = master_crop_rect(8_000, 6_000, 0.5, 0.5, 2_344, 1_800).unwrap();
+        assert_eq!(
+            rect,
+            MasterCropRect {
+                x: 3_488,
+                y: 2_488,
+                width: 1_024,
+                height: 1_024,
+            }
+        );
+        assert!(rect.x <= 4_000 && 4_000 < rect.x + rect.width);
+        assert!(rect.y <= 3_000 && 3_000 < rect.y + rect.height);
+        assert!(master_crop_rect(64, 48, -0.1, 0.5, 32, 32).is_err());
+        assert!(master_crop_rect(64, 48, 0.5, f64::NAN, 32, 32).is_err());
+        let edge = master_crop_rect(64, 48, 1.0, 0.0, 32, 32).unwrap();
+        assert_eq!(edge.x, 32);
+        assert_eq!(edge.y, 0);
+        assert_eq!(edge.width, 32);
+        assert_eq!(edge.height, 32);
+    }
+
+    #[test]
+    fn master_crop_keys_change_with_geometry_not_with_scores() {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = env::temp_dir().join(format!("raster-hy07-key-{nonce}"));
+        fs::create_dir_all(&root).unwrap();
+        let path = write_named_bytes(&root, "master.png", TINY_PNG);
+        let metadata = fs::metadata(&path).unwrap();
+        let left = master_crop_key(
+            &path,
+            &metadata,
+            MasterCropRect {
+                x: 8,
+                y: 12,
+                width: 32,
+                height: 32,
+            },
+        )
+        .unwrap();
+        let shifted = master_crop_key(
+            &path,
+            &metadata,
+            MasterCropRect {
+                x: 9,
+                y: 12,
+                width: 32,
+                height: 32,
+            },
+        )
+        .unwrap();
+        assert_ne!(left, shifted);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn extracts_distinct_master_crops_from_coordinates_without_scores() {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = env::temp_dir().join(format!("raster-hy07-crop-{nonce}"));
+        let cache = master_crop_cache_directory(&root).unwrap();
+        let source = root.join("portrait.png");
+        fs::create_dir_all(&root).unwrap();
+        fs::copy(
+            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("icons/128x128.png"),
+            &source,
+        )
+        .unwrap();
+        let first = prepare_master_crop_at(&source, "png", &cache, 0.25, 0.25, 32, 32).unwrap();
+        let cached = prepare_master_crop_at(&source, "png", &cache, 0.25, 0.25, 32, 32).unwrap();
+        let shifted = prepare_master_crop_at(&source, "png", &cache, 0.75, 0.75, 32, 32).unwrap();
+        assert_eq!(first.crop_width, 32);
+        assert_eq!(first.crop_height, 32);
+        assert_eq!(first.master_width, 128);
+        assert_eq!(first.master_bit_depth, 8);
+        assert_eq!(first.preview_bit_depth, 8);
+        assert!(!first.cache_hit);
+        assert!(cached.cache_hit);
+        assert_eq!(cached.crop_path, first.crop_path);
+        assert_ne!(shifted.crop_path, first.crop_path);
+        assert_ne!(
+            fs::read(&first.crop_path).unwrap(),
+            fs::read(&shifted.crop_path).unwrap()
+        );
         fs::remove_dir_all(root).unwrap();
     }
 }

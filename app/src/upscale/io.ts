@@ -5,6 +5,7 @@ import { withOperationDeadline } from "../operationDeadline";
 import type { BatchFolderInventory } from "./batchInventory";
 import type { CoreItemIdentity } from "./batchItemIdentity";
 import type { ComparisonPreview } from "./comparisonPreviews";
+import type { MasterCrop } from "./masterCrop";
 import type {
   AuditionRequest,
   AuditionResult,
@@ -256,6 +257,16 @@ export async function importCommercialChallenge(
 
 export async function prepareComparisonPreviews(paths: string[]): Promise<ComparisonPreview[]> {
   return invoke<ComparisonPreview[]>("prepare_comparison_previews", { paths });
+}
+
+export async function prepareMasterCrops(request: {
+  centerX: number;
+  centerY: number;
+  height: number;
+  paths: string[];
+  width: number;
+}): Promise<MasterCrop[]> {
+  return invoke<MasterCrop[]>("prepare_master_crops", request);
 }
 
 export async function cancelUpscale(operationId: string): Promise<boolean> {

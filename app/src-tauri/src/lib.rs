@@ -46,6 +46,7 @@ pub fn run() {
             upscale::discover_latest_upscale_run,
             upscale::forget_latest_upscale_run,
             upscale::prepare_comparison_previews,
+            upscale::prepare_master_crops,
             upscale::read_comparison_image,
             upscale::export_comparison_png,
             upscale::import_upscale_recipe,
