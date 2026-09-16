@@ -11,8 +11,10 @@ La cible immédiate est une version Mac fiable dont les choix, les résultats et
 **Feuille satellite :** une voie hybride (cils, texte, détails fins) est décrite dans
 [`ROADMAP_HYBRID_DETAIL_2026-09-15.md`](ROADMAP_HYBRID_DETAIL_2026-09-15.md). Elle ne
 modifie ni les lots ci-dessous, ni leur ordre, ni H0–H4. Les lots HY-01–HY-05
-peuvent avancer après R13-06/R13-08 sans A03. Le collage spatial et PiSA produit
-restent conditionnés à des portes scientifiques.
+peuvent avancer après R13-06/R13-08 sans A03. HY-23–HY-25 (coutures, trop
+restaurer, campagne ×2→×2) viennent après HY-A, toujours sans nouveau réseau
+et sans prior Clarity. Le collage spatial et PiSA produit restent conditionnés
+à des portes scientifiques.
 
 ## 2. Règles de répartition
 

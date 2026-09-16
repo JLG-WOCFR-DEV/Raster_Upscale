@@ -152,7 +152,8 @@ Le code actuel dit déjà « 1 pixel aperçu » lorsque la copie est réduite à
 **Acceptation :** un motif haute fréquence connu est réellement inspecté sans réduction à 100 % du master ; coordonnées et extraction exactes ; mémoire bornée ; alpha/couleur cohérents ; différences RVB écran toujours présentées comme un outil visuel, jamais un score de qualité. Valider les contrats numériques avant de coder l’extension.
 
 Après R13-13/R13-14, la spécialisation cils / texte / hybride (intermédiaire
-fidèle visible, ROI d’audition, corpus, PiSA, composite recherche) est dans
+fidèle visible, ROI d’audition, corpus, PiSA, composite recherche, craft local
+HY-I) est dans
 [`docs/ROADMAP_HYBRID_DETAIL_2026-09-15.md`](../../ROADMAP_HYBRID_DETAIL_2026-09-15.md).
 Ce n’est pas la file R13. Ne pas l’exécuter à la place de R13-01.
 

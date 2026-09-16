@@ -25,7 +25,7 @@ accessibles ; elles ne déterminent plus le prochain lot.
 | [État de l’art et audit du 13 septembre](audits/2026-09-13/AUDIT.md) | Comparatifs officiels, revue du code et du paquet G19, captures actuelles, résultats de tests |
 | [HANDOFF_GROK.md](../HANDOFF_GROK.md) | Mandat Grok, ordre des lots, format de remise |
 | [Roadmap Astra / Grok](ROADMAP_ASTRA_GROK_2026-09-08.md) | Lots A00–A09 et G00–G28 |
-| [Roadmap hybride cils / texte](ROADMAP_HYBRID_DETAIL_2026-09-15.md) | Feuille satellite 15 sept. 2026 : exposer l’intermédiaire fidèle, puis mesurer ; ne réordonne pas H0–H2 |
+| [Roadmap hybride cils / texte](ROADMAP_HYBRID_DETAIL_2026-09-15.md) | Feuille satellite 15–16 sept. 2026 : HY-A puis craft local HY-I ; ne réordonne pas H0–H2 ; pas de prior Clarity |
 | [Bilan applicatif](BILAN_APP_2026-09-08.md) | Défauts B01–B11 |
 | [Relevé de validation du bilan](VALIDATION_BILAN_2026-09-08.md) | Tests du 8 septembre 2026 |
 | [Baseline G00](VALIDATION_G00_2026-09-08.md) | Rejeu isolé des échecs Rust |

@@ -3,9 +3,11 @@
 **Statut :** feuille **satellite**. Elle ne remplace pas la
 [roadmap active Astra / Grok](ROADMAP_ASTRA_GROK_2026-09-08.md) ni le
 [plan R13 du 13 septembre](audits/2026-09-13/PLAN_GROK.md).  
-**Date :** 15 septembre 2026.  
+**Date :** 15 septembre 2026 ; **révision 16 septembre 2026** (craft local
+Clarity / Crystal, sans leur prior).  
 **Fondement :** revue papiers 2024–2026 (DiffBIR, PiSA-SR, TIGER/TiGeSR,
-GlyphSR/NCAP, PortraitSR, CodeFormer++) et mesures lab SeedVR2 q8 vs Lanczos.  
+GlyphSR/NCAP, PortraitSR, CodeFormer++), mesures lab SeedVR2 q8 vs Lanczos,
+et lecture du pipeline ouvert Clarity (SD 1.5 img2img, pas un candidat).  
 **Rédiger cette page ne signifie pas que les lots sont implémentés.**
 
 Ordre de vérité (jamais inverser) :
@@ -20,7 +22,9 @@ qualité mesurée
 
 H0–H2 (stabilisation, file, candidate Mac) restent devant toute hybridisation
 produit. Les lots HY-01 à HY-05 (exposer ce qui existe déjà) peuvent avancer en
-parallèle des lots UI R13-06 à R13-11, **sans nouveau moteur**.
+parallèle des lots UI R13-06 à R13-11, **sans nouveau moteur**. HY-23 à HY-25
+(craft local : coutures, trop restaurer, ×2 puis ×2) viennent **après HY-A**,
+toujours sans nouveau réseau.
 
 ---
 
@@ -56,6 +60,11 @@ pas un preset Simple.
 Trou produit n°1 du marché (audit 13 sept.) : **CNN de restauration**, pas Flux.
 C’est le stage 1 DiffBIR. Il est déjà le lot **A05 / R13-13**.
 
+Clarity / Crystal (philz1337x) : alternative Magnific **générative**. Le dépôt
+ouvert est de l’img2img SD 1.5 + ControlNet Tile. Crystal / Flux sont fermés,
+sans hash. On vole le **craft** (deux passes visibles, masque qui protège,
+coutures, coût local). On n’importe **pas** le prior. Lots **HY-I**.
+
 ---
 
 ## 3. Portes d’arrêt (non négociables)
@@ -75,6 +84,10 @@ C’est le stage 1 DiffBIR. Il est déjà le lot **A05 / R13-13**.
    MFLUX.
 10. Ne pas éditer le bloc généré de `STATUS.md` pour ces lots ; ils n’entrent
     pas dans `roadmap-state.yaml` tant qu’ils ne sont pas des items Terra/Luna.
+11. Aucun wrapping A1111 / ComfyUI, aucun checkpoint Civitai, aucun
+    4x-UltraSharp, aucun poids Crystal / Flux, même « en local ».
+12. Aucun libellé Magnific (`creativity`, `resemblance`, `HDR`, `fractality`)
+    dans l’UI. Invention = mot vrai, ou silence.
 
 ---
 
@@ -84,6 +97,7 @@ C’est le stage 1 DiffBIR. Il est déjà le lot **A05 / R13-13**.
 | --- | --- | --- | --- |
 | **HY-A** Exposer | Après Photo IA, on compare Lanczos et SeedVR2 **sur les cils** sans relancer | HY-01–HY-05 | CNN, PiSA, masque |
 | **HY-B** Inspecter | Crop 1:1 du master + zone d’audition mémorisée | HY-06–HY-08 | Nouveau moteur |
+| **HY-I** Craft local | Coutures / N tuiles, trop restaurer, ×2→×2 mesuré | HY-23–HY-25 | Prior SD, Crystal, 16× produit |
 | **HY-C** Restaurer | Un CNN conservateur admis **ou** rejet documenté | HY-09–HY-10 = A05/R13-13 | Génératif local |
 | **HY-D** Régler | Preuve PiSA : cils vs texte, `λpix`/`λsem` | HY-11–HY-13 | Slot produit PiSA |
 | **HY-E** Juger | Protocoles cils + glyphes assez durs pour dire non | HY-14–HY-15 | Fermeture S9 identité |
@@ -92,7 +106,7 @@ C’est le stage 1 DiffBIR. Il est déjà le lot **A05 / R13-13**.
 | **HY-H** Produit | Uniquement si une porte HY-D ou HY-F passe | HY-20–HY-22 | Mélange auto |
 
 ```text
-R13-01…05 (H0) ──► R13-06/08 ──► HY-A ──► HY-B
+R13-01…05 (H0) ──► R13-06/08 ──► HY-A ──► HY-B ──► HY-I (craft local)
                          │
 A05 / R13-13 ────────────┴──► HY-C
 A03 (multi-moteur) ──► seulement HY-21
@@ -100,6 +114,8 @@ PiSA CUDA existant ──► HY-D ──► (si positif) HY-H Lab knobs
 S6 + ROI cils ──► HY-E ──► HY-F recherche
 A07 import ──► HY-G
 ```
+
+HY-I n’avance pas A05, n’ouvre pas A06 et n’est pas un slider 16×.
 
 ---
 
@@ -164,11 +180,13 @@ humains, sorties commerciales, licences.
   illustration.
 - **Travail :** trois profils Lanczos le disent ; Texte n’est pas une
   restauration OCR ; Créatif IA annonce l’invention **avant** lancement ;
-  Photo IA reste refusé sur document.
+  Photo IA reste refusé sur document. **Interdit** dans l’UI : `creativity`,
+  `resemblance`, `HDR`, `fractality` (noms Magnific / Clarity). Unsharp de
+  livraison reste un **post** divulgué, jamais fondu dans SeedVR2.
 - **Fichiers :** `presets.ts`, `useAudition.ts`, `FirstRunGuide.tsx`,
   `GUIDE_UTILISATEUR.md`, tests presets/E2E.
 - **Done :** aucun libellé « Photo » ou « Texte » qui cache le moteur. Recettes
-  historiques se rouvrent.
+  historiques se rouvrent. Aucun slider qui imite Magnific.
 
 #### HY-04 — Deux passes visibles dans le résumé de résultat · Grok · S · P2
 
@@ -226,6 +244,67 @@ humains, sorties commerciales, licences.
   `roi_metrics` du run ; overlay des boîtes ROI existantes, sans fausse couleur ;
   légende non calibrée, pas un masque de mixage, aucune action. Hash sidecar
   divergent → carte omise. A06 reste fermé.
+
+---
+
+### HY-I — Craft local (Clarity sans le prior)
+
+Volé chez philz1337x : deux passes visibles (déjà HY-A), masque qui **protège**
+(HY-F), coût d’échelle lisible, ×2 successifs **mesurés**. Pas leur SD, pas
+leur 38K marketing, pas leur API.
+
+#### HY-23 — Frontières de tuiles et coût local · Grok · M · P2
+
+- **Dépendances :** HY-A utile (wipe) ; métriques déjà écrites
+  (`tile_vertical_boundaries_px`, `tile_horizontal_boundaries_px`,
+  `seam_analysis_preview`) ; préflight mémoire existant. Pas A03.
+- **Problème :** Crystal vend le gigapixel. Nous avons les coutures dans
+  `run.json` mais l’app ne les montre pas sur le wipe, et le préflight ne dit
+  pas « N tuiles » quand le plan en impose.
+- **Travail :**
+  1. Overlay Lab optionnel des frontières enregistrées sur le wipe / 1:1
+     (même géométrie cible). Lanczos plein cadre → overlay absent, pas un
+     faux grillage.
+  2. Préflight : si le plan connaît une taille de tuile, afficher N tuiles
+     prévues + mémoire unifiée déjà calculée. Ce n’est pas un pic MLX.
+  3. Aucune phrase 38K / 1,5 GP / 23 $.
+- **Stop :** ne pas inventer un tuilage pour un moteur full-frame ; ne pas
+  calibrer un pass/fail couture (déjà interdit sans humain).
+- **Done :** après un SeedVR2 tuilé, un humain voit où chercher la couture
+  sans ouvrir le ZIP. Simple inchangé si overlay replié.
+- **Livré (16 sept. 2026) :** Lab relit `tile_*_boundaries_px` déjà dans
+  `run.json` ; overlay des frontières sur le wipe et le crop 1:1 ; absent si
+  plein cadre ou liste malformée. Préflight : N tuiles seulement si le plan
+  impose une taille de tuile pixel (Lanczos : aucune). Pas un verdict de
+  couture. Simple inchangé.
+- **Hors lot :** changer l’algo de tuilage, MultiDiffusion, ControlNet.
+
+#### HY-24 — Trop restaurer, lecture seule · Grok · S · P2
+
+- **Dépendances :** OCR ×2 vs ×4 déjà mesuré ; Photo IA déjà refusé sur
+  `document-text` ; HY-03 pour le vocabulaire. **Pas** de changement de
+  géométrie du plan (ça serait A02 / Astra).
+- **Travail :** en Lab, si les signaux existants disent « JPEG léger / ×2 /
+  document encore lisible », afficher que le neural **peut empirer** la
+  lecture. Lien vers audition. Aucun pré-downscale silencieux (recette
+  Clarity). Aucun bouton qui réécrit `scale`.
+- **Done :** un document ×2 n’incite plus à lancer Photo IA. Simple n’ajoute
+  pas de downscale. Une option qui **change** la géométrie reste hors lot.
+
+#### HY-25 — Campagne ×2 puis ×2 vs ×4 · Grok scripts · L · P2 scientifique
+
+- **Dépendances :** SeedVR2 expérimental déjà branché ; ROI HY-09
+  (`a05-hybrid-rois-v1`). Hôte Mac MLX uniquement. Pas un nouveau moteur.
+- **Problème :** Clarity enchaîne des ×2 et baisse le denoise. Nous n’avons
+  pas mesuré SeedVR2 ×2→×2 contre un seul ×4 sur cils/texte.
+- **Travail :** YAML de campagne + préenregistrement : mêmes cases, mêmes
+  ROI, une seed déclarée par cellule, **pas** de best-of-n. Deux sessions :
+  (a) ×4 direct ; (b) ×2 puis réinjecter le livrable en source ×2. Juges
+  existants, axes séparés. Durées Mac **non** comparées à une RTX.
+- **Done :** note `docs/` : `admis pour produit` n’est **pas** une issue
+  possible ici. Issues possibles : `sans écart utile` | `×2→×2 pire` |
+  `à revoir avec humain`. Pas de slider 8×/16× dans Simple.
+- **Hors lot :** UI d’échelle continue, second palier automatique dans Photo IA.
 
 ---
 
@@ -334,13 +413,17 @@ humains, sorties commerciales, licences.
 - **Problème :** coller SeedVR2 sur les cils et Lanczos ailleurs crée une
   couture (redgrad / seams). CodeFormer lui-même prévient que le fusion
   visage/fond abîme les cheveux.
+- **Sémantique (Clarity inversé) :** le masque **protège** le Fidèle (texte,
+  logo, glyphe). Il n’augmente pas l’invention. `invention_allowed` par région
+  ne peut pas dépasser l’intention du run parent.
 - **Travail :** schéma `hybrid-composite-v1` :
   - masque PNG (même géométrie que la cible), SHA-256, feather px ;
   - moteurs A (fidèle) et B (créatif), hashes de run parents ;
   - `invention_allowed` **par région** ;
   - interdit en intention `faithful` ;
   - confinement des chemins sous le run.
-- **Hors contrat :** détection auto visage/texte, SAM, prompts.
+- **Hors contrat :** détection auto visage/texte, SAM, prompts, ControlNet
+  Tile, denoise par région, GFPGAN.
 - **Done :** schéma + fixtures valides/invalides. Grok n’implémente pas le
   mixeur avant cette remise.
 
@@ -402,15 +485,18 @@ humains, sorties commerciales, licences.
 
 | Hybride | Lot existant | Règle |
 | --- | --- | --- |
-| HY-03 | R13-08 | Un seul travail de libellés |
+| HY-03 | R13-08 | Un seul travail de libellés ; pas de sliders Magnific |
 | HY-05 | G23 | Guide, pas un second guide concurrent |
 | HY-07 | R13-14 | R13-14 porte le crop 1:1 |
 | HY-09, HY-10 | A05, R13-13 | Corpus enrichi, pas un second bakeoff |
 | HY-11…13 | worker PiSA, A7 hashes | Recherche CUDA |
 | HY-14 | S6 | Extension, pas fermeture marketing |
-| HY-16, HY-21 | A03, A06 | Contrats Astra d’abord |
+| HY-16, HY-21 | A03, A06 | Contrats Astra d’abord ; masque = protéger le Fidèle |
 | HY-19 | A07, G24 | Même challenge, ROI ciblés |
 | HY-22 | G27 | Après A06 |
+| HY-23 | seams déjà dans `run.json`, préflight mémoire | Overlay + N tuiles ; pas un nouveau tuileur |
+| HY-24 | OCR ×2 vs ×4 déjà mesuré | Lecture seule ; géométrie = A02 |
+| HY-25 | SeedVR2 expérimental, ROI HY-09 | Campagne, pas un contrôle 16× |
 
 Les lots G00–G28 et A00–A09 **ne sont pas réordonnés**. HY-21 ne justifie pas
 d’avancer A03.
@@ -426,9 +512,12 @@ Dès que R13-06 n’est plus bloquant (audition utilisable) :
 3. **HY-02** — zone d’audition retenue.  
 4. **HY-04** puis **HY-05**.
 
+Ensuite seulement, **HY-23** (Lab, coutures) puis **HY-24** (lecture trop
+restaurer). **HY-25** est une campagne, pas le slice UI.
+
 C’est le seul slice qui améliore l’app **cette semaine** sans moteur, sans
 licence, sans RTX. Il matérialise DiffBIR « stage 1 vs stage 2 » avec les
-pixels déjà écrits.
+pixels déjà écrits. HY-I ne le remplace pas.
 
 ---
 
@@ -436,9 +525,11 @@ pixels déjà écrits.
 
 - Flux, FluxSR, Kontext, Krea Enhance, MiniMax H3, ODTSR 20B en slot produit.
 - GFPGAN / CodeFormer / DiffBIR comme enhance visage silencieux.
+- Clarity Upscaler (SD 1.5 img2img + ControlNet Tile + UltraSharp), wrapping
+  A1111 / ComfyUI, LoRA Civitai, poids Crystal / Flux, même hors ligne.
 - STISR à prior OCR catégorique.
 - Éditeur nodal, marketplace de modèles, cloud obligatoire.
-- Best-of-n, score unique, « mieux que Topaz ».
+- Best-of-n, score unique, « mieux que Topaz », slider 16× non mesuré.
 - GitHub Actions, achat, mail, réseaux sociaux.
 
 ---
@@ -453,9 +544,11 @@ Le programme est **réussi** si :
 3. PiSA a une décision écrite, pas un slider magique (HY-D).
 4. Un composite spatial est soit **rejeté** avec preuves, soit admis avec
    masque hashé et aveugle (HY-F).
+5. Les coutures tuilées sont inspectables dans Lab sans revendiquer un
+   gigapixel (HY-23). HY-25 n’a pas introduit d’échelle produit non mesurée.
 
 Le programme n’est **pas** réussi si l’app « fait de plus beaux cils » sans
-les quatre points ci-dessus.
+les points ci-dessus, ni si elle clone Magnific / Clarity.
 
 ---
 
