@@ -76,6 +76,7 @@ export function faithfulIntermediateVariant(parent: UpscaleVariant): UpscaleVari
       variantRole: "faithful-intermediate",
       faithfulIntermediate: null,
       difficultyMap: null,
+      tileSeams: null,
       runtime: {
         status: "not-executed",
         runtimeId: "lanczos-intermediate",

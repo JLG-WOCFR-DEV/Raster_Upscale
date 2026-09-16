@@ -150,6 +150,7 @@ export interface UpscaleResult {
   inventionAllowed?: boolean;
   auditionLab?: AuditionLabEvidence | null;
   difficultyMap?: DifficultyMap | null;
+  tileSeams?: TileSeams | null;
 }
 
 export interface UpscaleVariant {
@@ -394,6 +395,14 @@ export interface DifficultyRoi {
 export interface DifficultyMap {
   signals: DifficultySignal[];
   rois: DifficultyRoi[];
+}
+
+export interface TileSeams {
+  verticalPx: number[];
+  horizontalPx: number[];
+  tileCount?: number | null;
+  protocol: string;
+  limitation: string;
 }
 
 export interface AuditionCandidateRequest {

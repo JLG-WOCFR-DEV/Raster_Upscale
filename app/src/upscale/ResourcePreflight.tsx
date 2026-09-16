@@ -81,11 +81,13 @@ function pressureLabel(projection: UpscaleResourceProjection): string {
 export function ResourcePreflight({
   context,
   engineId,
+  plannedTiles = null,
   projection,
   workspaceMode,
 }: {
   context: "single" | "batch";
   engineId: UpscaleEngineId;
+  plannedTiles?: number | null;
   projection: UpscaleResourceProjection | null;
   workspaceMode: WorkspaceMode;
 }) {
@@ -126,11 +128,20 @@ export function ResourcePreflight({
                   : formatBytes(projection.totalMemoryBytes)}
               </dd>
             </div>
+            {plannedTiles != null ? (
+              <div {...stylex.props(styles.fact)}>
+                <dt {...stylex.props(styles.term)}>Tuiles prévues</dt>
+                <dd {...stylex.props(styles.value)}>{plannedTiles}</dd>
+              </div>
+            ) : null}
           </dl>
           <p {...stylex.props(styles.note)}>
             Plancher géométrique pour trois surfaces{" "}
             {engineId === "lanczos" ? "dont uint16 si la source est native16" : "RGBA"}. Il exclut
             le moteur, ses caches et les autres apps.
+            {plannedTiles == null
+              ? " Aucune taille de tuile pixel n’est imposée par ce plan."
+              : " N tuiles vient de la taille de tuile du plan, pas d’un pic MLX."}
           </p>
           {engineId === "mflux-seedvr2-3b" ? (
             <p {...stylex.props(styles.note)}>

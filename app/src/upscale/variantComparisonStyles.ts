@@ -729,6 +729,22 @@ export const variantComparisonStyles = stylex.create({
     lineHeight: "14px",
     whiteSpace: "nowrap",
   },
+  tileSeamVertical: {
+    position: "absolute",
+    boxSizing: "border-box",
+    borderLeftWidth: "1px",
+    borderLeftStyle: "dashed",
+    borderLeftColor: tokens.lineStrong,
+    pointerEvents: "none",
+  },
+  tileSeamHorizontal: {
+    position: "absolute",
+    boxSizing: "border-box",
+    borderTopWidth: "1px",
+    borderTopStyle: "dashed",
+    borderTopColor: tokens.lineStrong,
+    pointerEvents: "none",
+  },
   qualityDetails: {
     borderTopWidth: "1px",
     borderTopStyle: "solid",

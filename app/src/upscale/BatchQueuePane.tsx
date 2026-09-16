@@ -18,14 +18,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type RefObject,
-} from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 
 import { ActivitySpinner } from "../ActivitySpinner";
 import { BatchComparisonDialog, type BatchComparisonSelection } from "./BatchComparisonDialog";

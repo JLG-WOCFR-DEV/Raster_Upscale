@@ -1024,6 +1024,17 @@ pub struct DifficultyMap {
     rois: Vec<DifficultyRoi>,
 }
 
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TileSeams {
+    vertical_px: Vec<u32>,
+    horizontal_px: Vec<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    tile_count: Option<u32>,
+    protocol: String,
+    limitation: String,
+}
+
 #[derive(Debug, Deserialize)]
 struct StoredPostprocessDiagnostics {
     document_type: String,
@@ -1105,6 +1116,8 @@ pub struct UpscaleResponse {
     audition_lab: Option<AuditionLabEvidence>,
     #[serde(skip_serializing_if = "Option::is_none")]
     difficulty_map: Option<DifficultyMap>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    tile_seams: Option<TileSeams>,
 }
 
 #[derive(Debug, Serialize)]
@@ -5126,6 +5139,67 @@ fn verified_difficulty_map(inner_run: &Path, evidence: &RunEvidence) -> Option<D
     Some(DifficultyMap { signals, rois })
 }
 
+const MAX_RECORDED_TILE_SEAMS: usize = 64;
+
+fn optional_tile_boundaries(
+    metrics: &BTreeMap<String, serde_json::Value>,
+    key: &str,
+    extent: u32,
+) -> Option<Vec<u32>> {
+    let Some(value) = metrics.get(key) else {
+        return Some(Vec::new());
+    };
+    let array = value.as_array()?;
+    if array.len() > MAX_RECORDED_TILE_SEAMS {
+        return None;
+    }
+    let mut boundaries = Vec::new();
+    for item in array {
+        let Some(pixel) = json_u32(item) else {
+            return None;
+        };
+        if pixel == 0 || pixel >= extent {
+            return None;
+        }
+        boundaries.push(pixel);
+    }
+    boundaries.sort_unstable();
+    boundaries.dedup();
+    Some(boundaries)
+}
+
+fn verified_tile_seams(
+    evidence: &RunEvidence,
+    output_width: u32,
+    output_height: u32,
+) -> Option<TileSeams> {
+    if output_width == 0 || output_height == 0 {
+        return None;
+    }
+    let vertical_px =
+        optional_tile_boundaries(&evidence.adapter_metrics, "tile_vertical_boundaries_px", output_width)?;
+    let horizontal_px = optional_tile_boundaries(
+        &evidence.adapter_metrics,
+        "tile_horizontal_boundaries_px",
+        output_height,
+    )?;
+    if vertical_px.is_empty() && horizontal_px.is_empty() {
+        return None;
+    }
+    let tile_count = evidence
+        .adapter_metrics
+        .get("tile_count")
+        .and_then(json_u32)
+        .filter(|count| *count >= 2 && *count <= (MAX_RECORDED_TILE_SEAMS * MAX_RECORDED_TILE_SEAMS) as u32);
+    Some(TileSeams {
+        vertical_px,
+        horizontal_px,
+        tile_count,
+        protocol: "recorded-tile-boundaries-v1".into(),
+        limitation: "Frontières enregistrées par l’adapteur. Pas un verdict de couture calibré.".into(),
+    })
+}
+
 fn latest_audition_for_source(
     cache_root: &Path,
     source_sha256: &str,
@@ -6329,6 +6403,7 @@ fn run_upscale_blocking(
         invention_allowed: invention_allowed_from_evidence(recipe_intent.as_deref(), &run_evidence),
         audition_lab: verified_audition_lab_evidence(&run_directory),
         difficulty_map: verified_difficulty_map(&run_directory, &run_evidence),
+        tile_seams: verified_tile_seams(&run_evidence, delivery.width, delivery.height),
     })
 }
 
@@ -6492,6 +6567,7 @@ fn build_upscale_inspection(path: &str) -> Result<UpscaleInspection, String> {
             ),
             audition_lab: verified_audition_lab_evidence(&run_directory),
             difficulty_map: verified_difficulty_map(&run_directory, &run_evidence),
+            tile_seams: verified_tile_seams(&run_evidence, delivery.width, delivery.height),
         },
     })
 }
@@ -11866,5 +11942,53 @@ mod tests {
         );
         assert!(verified_difficulty_map(&inner, &evidence).is_none());
         fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn reads_recorded_tile_boundaries_without_inventing_a_seam_score() {
+        let mut evidence = creative_intermediate_evidence(&"c".repeat(64), 640, 480);
+        evidence.adapter_metrics.insert(
+            "tile_vertical_boundaries_px".into(),
+            serde_json::json!([320, 160]),
+        );
+        evidence.adapter_metrics.insert(
+            "tile_horizontal_boundaries_px".into(),
+            serde_json::json!([240]),
+        );
+        evidence
+            .adapter_metrics
+            .insert("tile_count".into(), serde_json::json!(6));
+        let seams = verified_tile_seams(&evidence, 640, 480).expect("tile seams");
+        assert_eq!(seams.vertical_px, vec![160, 320]);
+        assert_eq!(seams.horizontal_px, vec![240]);
+        assert_eq!(seams.tile_count, Some(6));
+        let encoded = serde_json::to_value(&seams).unwrap();
+        assert!(encoded.get("score").is_none());
+        let blob = encoded.to_string().to_lowercase();
+        assert!(!blob.contains("recommend"));
+        assert!(!blob.contains("advisor"));
+        assert!(!blob.contains("38k"));
+    }
+
+    #[test]
+    fn omits_tile_seams_for_full_frame_and_malformed_boundaries() {
+        let empty = creative_intermediate_evidence(&"c".repeat(64), 640, 480);
+        assert!(verified_tile_seams(&empty, 640, 480).is_none());
+
+        let mut lanczos = empty.clone();
+        lanczos
+            .adapter_metrics
+            .insert("tile_size".into(), serde_json::json!(0));
+        lanczos
+            .adapter_metrics
+            .insert("tile_count".into(), serde_json::json!(1));
+        assert!(verified_tile_seams(&lanczos, 640, 480).is_none());
+
+        let mut out_of_range = empty.clone();
+        out_of_range.adapter_metrics.insert(
+            "tile_vertical_boundaries_px".into(),
+            serde_json::json!([640]),
+        );
+        assert!(verified_tile_seams(&out_of_range, 640, 480).is_none());
     }
 }

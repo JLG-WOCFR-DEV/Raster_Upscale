@@ -13,9 +13,15 @@ import {
   difficultyRoiOverlayStyle,
   verifiedDifficultyMap,
 } from "./difficultyMap";
+import {
+  tileSeamLineStyle,
+  tileSeamLinesForView,
+  tileSeamOverlayVisible,
+  verifiedTileSeams,
+} from "./tileSeams";
 import { comparisonRecipeLabel, isFaithfulIntermediateVariant } from "./faithfulIntermediate";
 import { masterCropCaption } from "./masterCrop";
-import type { DifficultyRoi, UpscaleVariant } from "./types";
+import type { DifficultyRoi, TileSeams, UpscaleVariant } from "./types";
 import { variantComparisonStyles as styles } from "./variantComparisonStyles";
 
 function technicalLabel(variant: UpscaleVariant): string {
@@ -26,6 +32,35 @@ function technicalLabel(variant: UpscaleVariant): string {
   return [runtime.runtimeId ?? runtime.provider ?? "runtime local", runtime.device]
     .filter(Boolean)
     .join(" · ");
+}
+
+function TileSeamOverlay({
+  seams,
+  view,
+}: {
+  seams: TileSeams;
+  view: { height: number; width: number; x: number; y: number };
+}) {
+  const lines = tileSeamLinesForView(seams, view);
+  if (!lines.length) return null;
+  return (
+    <div
+      {...stylex.props(styles.difficultyOverlay)}
+      aria-hidden="true"
+      data-tile-seam-overlay="true"
+    >
+      {lines.map((line) => (
+        <span
+          key={line.key}
+          {...stylex.props(
+            line.axis === "vertical" ? styles.tileSeamVertical : styles.tileSeamHorizontal,
+          )}
+          data-tile-seam={line.axis}
+          style={tileSeamLineStyle(line)}
+        />
+      ))}
+    </div>
+  );
 }
 
 function DifficultyRoiOverlay({
@@ -121,6 +156,22 @@ export function VariantComparisonPane({
   })
     ? verifiedDifficultyMap(result.difficultyMap)
     : null;
+  const tileSeams = tileSeamOverlayVisible({ difference, workspaceMode })
+    ? verifiedTileSeams(result.tileSeams, {
+        width: result.outputWidth,
+        height: result.outputHeight,
+      })
+    : null;
+  const tileSeamView = {
+    x: variant.previewMasterCrop ? (variant.cropX ?? 0) : 0,
+    y: variant.previewMasterCrop ? (variant.cropY ?? 0) : 0,
+    width: variant.previewMasterCrop
+      ? (variant.previewWidth ?? result.outputWidth)
+      : result.outputWidth,
+    height: variant.previewMasterCrop
+      ? (variant.previewHeight ?? result.outputHeight)
+      : result.outputHeight,
+  };
 
   return (
     <figure {...stylex.props(styles.pane)}>
@@ -185,6 +236,7 @@ export function VariantComparisonPane({
               rois={difficultyMap.rois}
             />
           ) : null}
+          {tileSeams ? <TileSeamOverlay seams={tileSeams} view={tileSeamView} /> : null}
         </ImageInspectorViewport>
       </div>
       {workspaceMode === "lab" ? (

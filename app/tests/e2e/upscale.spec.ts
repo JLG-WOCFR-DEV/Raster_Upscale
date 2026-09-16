@@ -689,6 +689,14 @@ test("discovers and reopens the last verified macOS result without selecting a r
                     },
                   ],
                 },
+                tileSeams: {
+                  verticalPx: [160, 320],
+                  horizontalPx: [240],
+                  tileCount: 6,
+                  protocol: "recorded-tile-boundaries-v1",
+                  limitation:
+                    "Frontières enregistrées par l’adapteur. Pas un verdict de couture calibré.",
+                },
               },
             };
           }
@@ -727,6 +735,7 @@ test("discovers and reopens the last verified macOS result without selecting a r
   ).toBeVisible();
   await expect(page.getByText("verified · verified")).toHaveCount(0);
   await expect(page.getByText("Lecture haute fréquence")).toHaveCount(0);
+  await expect(page.getByText("Frontières de tuiles", { exact: true })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Lab", exact: true }).click();
   await expect(page.getByText("verified · verified")).toBeVisible();
@@ -742,6 +751,11 @@ test("discovers and reopens the last verified macOS result without selecting a r
   ).toBeVisible();
   await expect(page.getByText("Clipping fraction delta from input")).toBeVisible();
   await expect(page.getByText("Cils · 48, 12 · 64 × 48 px sortie")).toBeVisible();
+  await page.getByText("Frontières de tuiles", { exact: true }).click();
+  await expect(page.getByText(/pas un verdict de couture/i)).toBeVisible();
+  await expect(
+    page.getByText(/2 verticales · 1 horizontale · 6 tuiles enregistrées/),
+  ).toBeVisible();
   await expect(page.getByRole("button", { name: /lancer|recommander|advisor/i })).toHaveCount(0);
 });
 
@@ -797,6 +811,14 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
                 readings: [{ signalId: "face_art_residual_hf", valueLabel: "0.51" }],
               },
             ],
+          };
+          const tileSeams = {
+            verticalPx: [80, 160],
+            horizontalPx: [60],
+            tileCount: 6,
+            protocol: "recorded-tile-boundaries-v1",
+            limitation:
+              "Frontières enregistrées par l’adapteur. Pas un verdict de couture calibré.",
           };
           if (command === "probe_upscale_runtime") {
             return {
@@ -868,6 +890,7 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
               intent: "faithful",
               domain: "photo",
               difficultyMap,
+              tileSeams,
             };
           }
           if (command === "inspect_upscale_run") {
@@ -915,6 +938,7 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
                 intent: "faithful",
                 domain: "photo",
                 difficultyMap,
+                tileSeams,
               },
             };
           }
@@ -1332,6 +1356,7 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
   await expect(dialog.getByText("reference_psnr_db").first()).toBeVisible();
   await expect(dialog.getByText(/sans score global/)).toBeVisible();
   await expect(dialog.locator("[data-difficulty-roi='lashes']")).toHaveCount(2);
+  await expect(dialog.locator("[data-tile-seam='vertical']")).toHaveCount(4);
   await expect(dialog.getByText("Cils").first()).toBeVisible();
   await dialog.getByRole("button", { name: "Supprimer la zone Texte fin" }).click();
   await expect(dialog.getByText("Texte fin", { exact: true })).toBeHidden();

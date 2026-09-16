@@ -30,6 +30,7 @@ import {
   verifiedAuditionLab,
 } from "./auditionLab";
 import { DifficultyReading } from "./DifficultyReading";
+import { TileSeamReading } from "./TileSeamReading";
 import { presetLabelForRecipe, type UpscalePresetId } from "./presets";
 import { ResourcePreflight } from "./ResourcePreflight";
 import { RecipePortability } from "./RecipePortability";
@@ -234,6 +235,12 @@ function UpscaleResultBlock({
         )}
       </dl>
       {lab ? <DifficultyReading value={result.difficultyMap} /> : null}
+      {lab ? (
+        <TileSeamReading
+          image={{ width: result.outputWidth, height: result.outputHeight }}
+          value={result.tileSeams}
+        />
+      ) : null}
       {twoPassCopy ? (
         <p {...stylex.props(styles.settingHint)}>
           L’intermédiaire Lanczos à la taille cible est conservé. Compare-le à Créatif IA sans
