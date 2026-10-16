@@ -309,6 +309,43 @@ fn inspect(action: &str, remove_downloads: bool) -> Result<serde_json::Value, St
     result(run_python(&interpreter, &refs)?)
 }
 
+fn native_managed_status(root: &Path) -> Result<Option<serde_json::Value>, String> {
+    let active = root.join("active.json");
+    if !active.exists() && fs::symlink_metadata(&active).is_err() {
+        return Ok(None);
+    }
+    for name in ["cache", "instances"] {
+        if fs::symlink_metadata(root.join(name))
+            .is_ok_and(|metadata| metadata.file_type().is_symlink())
+        {
+            return Err("sous-dossier runtime remplacé par un lien symbolique".into());
+        }
+    }
+    // The resolver already verifies the complete seal. Reuse that result for
+    // both status and selection instead of hashing every file again in Python.
+    let python = checked_managed_python(root)?;
+    let instance_id = python
+        .ancestors()
+        .nth(3)
+        .and_then(Path::file_name)
+        .and_then(OsStr::to_str)
+        .ok_or_else(|| "identité du runtime géré invalide".to_string())?;
+    let journal = root.join("last-operation.json");
+    let last_operation = if fs::symlink_metadata(&journal).is_ok() {
+        bounded_object(&journal, 16 * 1024)?
+    } else {
+        serde_json::Value::Null
+    };
+    let python = python
+        .to_str()
+        .ok_or_else(|| "chemin Python géré non UTF-8".to_string())?;
+    Ok(Some(serde_json::json!({
+        "schema_version": 1, "state": "verified", "runtime_ready": true,
+        "source": "managed", "python": python, "instance_id": instance_id,
+        "last_operation": last_operation
+    })))
+}
+
 #[tauri::command]
 pub async fn seedvr2_runtime_plan() -> Result<serde_json::Value, String> {
     tauri::async_runtime::spawn_blocking(|| inspect("plan", false))
@@ -319,12 +356,21 @@ pub async fn seedvr2_runtime_plan() -> Result<serde_json::Value, String> {
 #[tauri::command]
 pub async fn seedvr2_runtime_status() -> Result<serde_json::Value, String> {
     tauri::async_runtime::spawn_blocking(|| -> Result<serde_json::Value, String> {
-        let managed = inspect("status", false)?;
-        let selected = match resolve_interpreter() {
-            Ok(interpreter) => {
-                serde_json::json!({"source": interpreter.source, "python": interpreter.label})
+        let managed = match native_managed_status(managed_root()?)? {
+            Some(status) => status,
+            None => inspect("status", false)?,
+        };
+        let selected = if env::var_os("RASTER_UPSCALE_MFLUX_PYTHON").is_none()
+            && managed["runtime_ready"] == true
+        {
+            serde_json::json!({"source": "managed", "python": managed["python"]})
+        } else {
+            match resolve_interpreter() {
+                Ok(interpreter) => {
+                    serde_json::json!({"source": interpreter.source, "python": interpreter.label})
+                }
+                Err(error) => serde_json::json!({"source": null, "error": error}),
             }
-            Err(error) => serde_json::json!({"source": null, "error": error}),
         };
         Ok(serde_json::json!({"schema_version": 1, "managed": managed, "selection": selected}))
     })
@@ -568,6 +614,58 @@ mod tests {
             tasks.request_cancel("runtime-operation"),
             Ok(CancelRequest::PendingSpawn)
         ));
+    }
+
+    #[test]
+    fn native_status_preserves_the_journal_and_refuses_modified_files() {
+        let f = Fixture::new();
+        assert!(
+            native_managed_status(&f.0.join("missing"))
+                .unwrap()
+                .is_none()
+        );
+        let managed = f.managed();
+        fs::write(
+            managed.join("last-operation.json"),
+            br#"{"state":"interrupted","instance_id":"previous-attempt"}"#,
+        )
+        .unwrap();
+        let status = native_managed_status(&managed).unwrap().unwrap();
+        assert_eq!(status["runtime_ready"], true);
+        assert_eq!(status["source"], "managed");
+        assert_eq!(
+            status["instance_id"],
+            "seedvr2-0123456789abcdef0123456789abcdef"
+        );
+        assert_eq!(status["last_operation"]["state"], "interrupted");
+        assert!(
+            status["python"]
+                .as_str()
+                .unwrap()
+                .starts_with(managed.to_str().unwrap())
+        );
+        fs::write(
+            managed.join("instances/seedvr2-0123456789abcdef0123456789abcdef/python/extra.py"),
+            "unexpected",
+        )
+        .unwrap();
+        assert!(native_managed_status(&managed).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn native_status_refuses_a_replaced_cache_directory() {
+        let f = Fixture::new();
+        let managed = f.managed();
+        let foreign = f.0.join("foreign-cache");
+        fs::create_dir(&foreign).unwrap();
+        std::os::unix::fs::symlink(&foreign, managed.join("cache")).unwrap();
+        assert!(
+            native_managed_status(&managed)
+                .unwrap_err()
+                .contains("symbolique")
+        );
+        assert!(foreign.is_dir());
     }
 
     #[test]
