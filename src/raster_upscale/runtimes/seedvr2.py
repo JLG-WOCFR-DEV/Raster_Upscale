@@ -232,7 +232,7 @@ def fetch_artifact(root: Path, artifact: dict[str, Any], progress: Progress) -> 
     partial = destination.with_name(destination.name + ".part")
     receipt = partial.with_name(partial.name + ".json")
     offset, etag = 0, None
-    if partial.exists() or receipt.exists():
+    if partial.exists() or partial.is_symlink() or receipt.exists() or receipt.is_symlink():
         try:
             previous = read_object(receipt, 16 * 1024)
             if (

@@ -324,6 +324,33 @@ def test_hash_mismatch_is_removed_before_extraction(tmp_path, monkeypatch):
     assert list((root / "cache").iterdir()) == []
 
 
+def test_dangling_partial_link_never_creates_a_file_outside_the_cache(tmp_path, monkeypatch):
+    root = runtime._root(tmp_path / "managed", create=True)
+    expected = tmp_path / "expected.whl"
+    expected.write_bytes(b"verified archive")
+    info = artifact(expected, url="https://example.test/runtime.whl")
+    foreign = tmp_path / "foreign-missing-file"
+    partial = root / "cache/expected.whl.part"
+    partial.symlink_to(foreign)
+
+    class Response(io.BytesIO):
+        headers = {}
+        status = 200
+
+        def geturl(self):
+            return info["url"]
+
+    monkeypatch.setattr(
+        runtime, "open_download", lambda *args, **kwargs: Response(expected.read_bytes())
+    )
+    try:
+        result = runtime.fetch_artifact(root, info, quiet)
+    finally:
+        assert not foreign.exists()
+    assert result.read_bytes() == expected.read_bytes()
+    assert not partial.is_symlink()
+
+
 def test_interrupted_download_resumes_only_its_hashed_prefix(tmp_path, monkeypatch):
     root = runtime._root(tmp_path / "managed", create=True)
     data = b"a" * 1024**2 + b"remaining"
