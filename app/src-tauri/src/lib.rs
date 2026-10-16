@@ -44,7 +44,7 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         .invoke_handler(tauri::generate_handler![
             evidence::allow_evidence_directory,
-            upscale::prepare_image,
+            upscale::images::prepare_image,
             upscale::inventory_batch_folder,
             upscale::assign_batch_item_ids,
             upscale::probe_upscale_runtime,
@@ -60,10 +60,10 @@ pub fn run() {
             upscale::inspect_upscale_run,
             upscale::discover_latest_upscale_run,
             upscale::forget_latest_upscale_run,
-            upscale::prepare_comparison_previews,
-            upscale::prepare_master_crops,
-            upscale::read_comparison_image,
-            upscale::export_comparison_png,
+            upscale::images::prepare_comparison_previews,
+            upscale::images::prepare_master_crops,
+            upscale::images::read_comparison_image,
+            upscale::images::export_comparison_png,
             upscale::import_upscale_recipe,
             upscale::export_upscale_recipe,
             upscale::export_support_diagnostic,
