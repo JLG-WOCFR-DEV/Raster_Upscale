@@ -7,15 +7,12 @@ test("guides the first local upscale and stays available from the toolbar", asyn
 
   const guide = page.getByRole("dialog", { name: "De l’image au résultat, sans quitter ce Mac" });
   await expect(guide).toBeVisible();
-  await expect(guide.getByText("3 repères · moins d’une minute")).toBeVisible();
-  await expect(
-    guide.getByText("L’aperçu écran n’est pas la preuve enregistrée à côté du fichier."),
-  ).toBeVisible();
-  await expect(guide.getByRole("listitem")).toHaveCount(3);
-  await expect(
-    guide.getByText(/Fidèle, Netteté douce, Créatif IA ou Texte \/ illustration/),
-  ).toBeVisible();
+  await expect(guide.getByText("4 repères · moins d’une minute")).toBeVisible();
+  await expect(guide.getByText("L’aperçu écran n’est pas cette preuve.")).toBeVisible();
+  await expect(guide.getByRole("listitem")).toHaveCount(4);
+  await expect(guide.getByText(/Fidèle rééchantillonne et n’invente rien/)).toBeVisible();
   await expect(guide.getByText(/pas une restauration OCR/)).toBeVisible();
+  await expect(guide.getByText(/Rouvrir le résultat retrouve le fichier vérifié/)).toBeVisible();
   await guide.getByRole("button", { name: "Passer le guide" }).click();
   await expect(guide).toBeHidden();
 
@@ -68,9 +65,18 @@ test("prepares an image through the practical upscale surface", async ({ page })
   await expect(page.getByText("output-preview.png").first()).toBeVisible();
   const settingsTitle = page.getByRole("heading", { name: "Préparer l’upscale" });
   await expect(settingsTitle).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Upscale terminé" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "2×", exact: true })).toBeVisible();
   await expect(settingsTitle).toBeFocused();
   await expect(page.getByText("output-preview-upscaled-2x.png")).toBeVisible();
-  await expect(page.getByText(/320 × 240 px/)).toBeVisible();
+  await expect(page.getByText(/320 × 240 px/).first()).toBeVisible();
+  await expect(page.getByText("Rééchantillonne. N’invente aucun détail.")).toBeVisible();
+  await expect(page.getByText(/Taille du fichier et durée non estimées/)).toBeVisible();
+  await expect(page.getByText(/1 image ·/)).toBeVisible();
+  await expect(page.getByText("Aucun score ne choisit à ta place.")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Choisir le dossier de destination" }),
+  ).toBeVisible();
   await expect(page.getByText("Moteur exact", { exact: true })).toBeHidden();
   await labMode.focus();
   await page.keyboard.press("Space");
@@ -622,6 +628,13 @@ test("discovers and reopens the last verified macOS result without selecting a r
                 engineId: "lanczos",
                 intent: "faithful",
                 domain: "illustration-screen",
+                createdFileFacts: {
+                  color: "same",
+                  sourceIccProfileSha256: "ab".repeat(32),
+                  outputIccProfileSha256: "ab".repeat(32),
+                  orientation: "reading-order",
+                  sourceOrientation: 1,
+                },
                 auditionLab: {
                   planSha256: "f".repeat(64),
                   sourceSha256: "a".repeat(64),
@@ -739,6 +752,14 @@ test("discovers and reopens the last verified macOS result without selecting a r
   await expect(
     page.getByText(
       "Empreinte locale du fichier. Ce n’est pas une fidélité ni une qualité certifiée.",
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Profil couleur conservé. Empreinte abababab, identique à la source."),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      "Pixels dans le sens de lecture. Le fichier créé n’a pas de balise d’orientation.",
     ),
   ).toBeVisible();
   await expect(page.getByText("verified · verified")).toHaveCount(0);
@@ -1132,11 +1153,12 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
     element.scrollLeft = 0;
     element.scrollTop = 0;
   });
+  await expect(
+    beforeAfter.getByText("Flèches : 1 px de l’image. Maj : 10 px. Option : pas large."),
+  ).toBeVisible();
   await beforeAfterViewport.focus();
   await page.keyboard.press("ArrowRight");
-  await expect
-    .poll(() => beforeAfterViewport.evaluate((element) => element.scrollLeft))
-    .toBeGreaterThan(30);
+  await expect.poll(() => beforeAfterViewport.evaluate((element) => element.scrollLeft)).toBe(6);
   await beforeAfterViewport.evaluate((element) => {
     element.scrollLeft = 0;
     element.scrollTop = 0;

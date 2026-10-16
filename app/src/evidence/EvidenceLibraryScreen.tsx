@@ -34,14 +34,14 @@ import {
 } from "./io";
 import { HistoryReplayActions } from "./HistoryReplayActions";
 import { LibraryDeliveryInspector } from "./LibraryDeliveryInspector";
-import { deliveryReference } from "./libraryDeliveries";
+
 import {
   type HistoryHandoff,
   type HistoryReplayAction,
   type HistoryReplayState,
 } from "./historyReplay";
 import { useHistoryReplay } from "./useHistoryReplay";
-import { filterEvidenceRecords, EVIDENCE_SCREEN_KINDS } from "./libraryView";
+import { EVIDENCE_SCREEN_KINDS, filterEvidenceRecords, libraryResultCopy } from "./libraryView";
 import { scanEvidenceRoot } from "./scanner";
 import type {
   EvidenceDetail,
@@ -147,59 +147,59 @@ function EvidenceTable({
       <table {...stylex.props(styles.table)}>
         <thead>
           <tr>
-            <th {...stylex.props(styles.tableHeader)}>Preuve</th>
+            <th {...stylex.props(styles.tableHeader)}>Résultat</th>
             <th {...stylex.props(styles.tableHeader)}>État</th>
-            <th {...stylex.props(styles.tableHeader)}>Contexte</th>
-            <th {...stylex.props(styles.tableHeader, styles.tableHeaderRight)}>Schéma</th>
+            <th {...stylex.props(styles.tableHeader)}>Source</th>
+            <th {...stylex.props(styles.tableHeader, styles.tableHeaderRight)}>Lab</th>
           </tr>
         </thead>
         <tbody>
-          {records.map((record, index) => (
-            <tr
-              {...stylex.props(
-                styles.tableRow,
-                selected?.relativePath === record.relativePath && styles.tableRowSelected,
-              )}
-              key={record.relativePath}
-            >
-              <td {...stylex.props(styles.tableCell)}>
-                <button
-                  {...stylex.props(styles.rowButton)}
-                  aria-pressed={selected?.relativePath === record.relativePath}
-                  data-row-index={index}
-                  onClick={() => onSelect(record)}
-                  onKeyDown={(event) => moveSelection(event, index)}
-                >
-                  <span {...stylex.props(styles.rowTitle)}>
-                    {record.delivery?.sourceName ?? record.id}
-                  </span>
-                  <span
-                    {...stylex.props(styles.rowMeta, record.delivery && styles.deliveryRowMeta)}
+          {records.map((record, index) => {
+            const resultCopy = libraryResultCopy(record);
+            return (
+              <tr
+                {...stylex.props(
+                  styles.tableRow,
+                  selected?.relativePath === record.relativePath && styles.tableRowSelected,
+                )}
+                key={record.relativePath}
+              >
+                <td {...stylex.props(styles.tableCell)}>
+                  <button
+                    {...stylex.props(styles.rowButton)}
+                    aria-pressed={selected?.relativePath === record.relativePath}
+                    data-row-index={index}
+                    onClick={() => onSelect(record)}
+                    onKeyDown={(event) => moveSelection(event, index)}
                   >
+                    <span {...stylex.props(styles.rowTitle)}>{resultCopy.title}</span>
+                    <span
+                      {...stylex.props(styles.rowMeta, record.delivery && styles.deliveryRowMeta)}
+                    >
+                      {resultCopy.meta}
+                    </span>
+                  </button>
+                </td>
+                <td {...stylex.props(styles.tableCell)}>
+                  <Status status={record.status} />
+                </td>
+                <td {...stylex.props(styles.tableCell)}>
+                  <span {...stylex.props(styles.rowTitle)}>
                     {record.delivery
-                      ? deliveryReference(record)
-                      : `${kindLabel(record.kind)} · ${formatDate(record.createdAt)}`}
+                      ? `${record.delivery.succeededCount}/${record.itemCount} créés · état enregistré`
+                      : (record.modelId ?? "—")}
                   </span>
-                </button>
-              </td>
-              <td {...stylex.props(styles.tableCell)}>
-                <Status status={record.status} />
-              </td>
-              <td {...stylex.props(styles.tableCell)}>
-                <span {...stylex.props(styles.rowTitle)}>
-                  {record.delivery
-                    ? `${record.delivery.succeededCount}/${record.itemCount} créés · état enregistré`
-                    : (record.modelId ?? "—")}
-                </span>
-                <span {...stylex.props(styles.rowMeta)}>
-                  {record.delivery
-                    ? "Sans nouvelle inférence"
-                    : [record.device, record.dtype].filter(Boolean).join(" · ") || "Non enregistré"}
-                </span>
-              </td>
-              <td {...stylex.props(styles.tableCell, styles.numeric)}>v{record.schemaVersion}</td>
-            </tr>
-          ))}
+                  <span {...stylex.props(styles.rowMeta)}>
+                    {record.delivery
+                      ? "Sans nouvelle inférence"
+                      : [record.device, record.dtype].filter(Boolean).join(" · ") ||
+                        "Non enregistré"}
+                  </span>
+                </td>
+                <td {...stylex.props(styles.tableCell, styles.numeric)}>v{record.schemaVersion}</td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

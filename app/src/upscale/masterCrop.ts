@@ -99,6 +99,21 @@ export function visibleMasterCropRequest({
   };
 }
 
+export function masterCropsBelongToVariants(
+  crops: readonly MasterCrop[],
+  variants: readonly UpscaleVariant[],
+): boolean {
+  if (crops.length !== variants.length) return false;
+  const expected = new Set(variants.map(({ result }) => result.outputPath));
+  if (expected.size !== variants.length) return false;
+  const seen = new Set<string>();
+  for (const crop of crops) {
+    if (seen.has(crop.sourcePath) || !expected.has(crop.sourcePath)) return false;
+    seen.add(crop.sourcePath);
+  }
+  return seen.size === expected.size;
+}
+
 export function applyMasterCrops(
   variants: readonly UpscaleVariant[],
   crops: readonly MasterCrop[],

@@ -21,6 +21,7 @@ import {
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 
 import { ActivitySpinner } from "../ActivitySpinner";
+import { failureReading } from "./failureAction";
 import { BatchComparisonDialog, type BatchComparisonSelection } from "./BatchComparisonDialog";
 import {
   itemEffectiveFormat,
@@ -175,7 +176,7 @@ function QueueItemRow({
         </span>
         {item.error ? (
           <output {...stylex.props(styles.itemError)} title={item.error}>
-            {item.error}
+            {failureReading(item.error).action}
           </output>
         ) : null}
       </span>

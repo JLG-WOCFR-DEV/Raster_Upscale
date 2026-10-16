@@ -389,10 +389,12 @@ test("manages verified macOS model downloads and local files", async ({ page }) 
 
   await page.goto("/");
   await page.getByRole("button", { name: "Modèles", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Modèles", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Modèles", exact: true, level: 1 })).toBeVisible();
   await expect(page.getByText("Lecture des manifestes et du cache local…")).toBeVisible();
   await expect(page.locator("[data-activity-spinner='true']")).toBeVisible();
   await expect(page.getByText("Lanczos reference").first()).toBeVisible();
+  await expect(page.getByText("Inclus, aucun téléchargement").first()).toBeVisible();
+  await expect(page.getByText("Inclus dans l’app. Aucun téléchargement de poids.")).toBeVisible();
   await expect(page.getByText("1 / 2", { exact: true })).toBeVisible();
   await expect(page.getByText(/réseau uniquement sur demande pour les poids/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Vérifier les assets" })).toBeDisabled();

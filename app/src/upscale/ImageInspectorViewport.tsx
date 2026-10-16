@@ -15,6 +15,7 @@ import {
 
 import {
   clamp,
+  inspectorArrowScroll,
   imagePixelAtPoint,
   intrinsicDisplaySize,
   navigatorRect,
@@ -214,7 +215,10 @@ export function ImageInspectorViewport({
   const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     panProps.onKeyDown(event);
     if (event.defaultPrevented) return;
-    const amount = event.shiftKey ? 160 : 40;
+    const amount = inspectorArrowScroll(effectiveZoom, {
+      altKey: event.altKey,
+      shiftKey: event.shiftKey,
+    });
     if (
       !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "+", "=", "-", "0", "1"].includes(
         event.key,

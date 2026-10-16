@@ -7,8 +7,11 @@ export function modelStatus(item: ModelCatalogItem): {
   tone: "success" | "accent" | "warning" | "failure" | "neutral";
 } {
   if (item.readiness.runtimeReady) {
+    if (item.id === "lanczos") {
+      return { label: "Inclus, aucun téléchargement", tone: "success" };
+    }
     return {
-      label: item.appSupported ? "Prêt" : "Prêt dans le Lab",
+      label: item.appSupported ? "Prêt (runtime)" : "Prêt dans le Lab",
       tone: "success",
     };
   }

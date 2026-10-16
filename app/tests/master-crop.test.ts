@@ -111,7 +111,10 @@ describe("master crop 1:1", () => {
   it("replaces the 3072 copy with hashed crop geometry and names the screen preview", () => {
     const prepared = applyMasterCrops(
       [variant("/outputs/a.png"), variant("/outputs/b.png")],
-      [crop("/outputs/b.png", { cropPath: "/cache/b.png" }), crop("/outputs/a.png", { cropPath: "/cache/a.png" })],
+      [
+        crop("/outputs/b.png", { cropPath: "/cache/b.png" }),
+        crop("/outputs/a.png", { cropPath: "/cache/a.png" }),
+      ],
       (path) => `asset://crop/${path}`,
     );
     expect(prepared.map(({ previewPath }) => previewPath)).toEqual([

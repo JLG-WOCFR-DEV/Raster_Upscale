@@ -48,6 +48,18 @@ export function clamp(value: number, minimum: number, maximum: number): number {
   return Math.min(maximum, Math.max(minimum, value));
 }
 
+export const INSPECTOR_ARROW_HINT = "Flèches : 1 px de l’image. Maj : 10 px. Option : pas large.";
+
+export function inspectorArrowScroll(
+  zoomPercent: number,
+  modifiers: { altKey?: boolean; shiftKey?: boolean },
+): number {
+  if (modifiers.altKey) return modifiers.shiftKey ? 160 : 40;
+  const imagePixels = modifiers.shiftKey ? 10 : 1;
+  const cssPixels = (finitePositive(zoomPercent, 100) / 100) * imagePixels;
+  return cssPixels >= 1 ? cssPixels : 1;
+}
+
 export function clampCustomZoom(value: number): number {
   return Math.round(clamp(finitePositive(value, 100), MIN_CUSTOM_ZOOM, MAX_INSPECTOR_ZOOM));
 }

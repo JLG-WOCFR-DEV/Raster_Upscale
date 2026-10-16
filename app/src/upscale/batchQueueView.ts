@@ -1,4 +1,22 @@
-import type { PreparedImage } from "./types";
+import { fileName } from "./format";
+import type { OutputFormat, PreparedImage } from "./types";
+
+export function queueLaunchSummary({
+  destination,
+  format,
+  imageCount,
+  scale,
+}: {
+  destination: string | null;
+  format: OutputFormat;
+  imageCount: number;
+  scale: 2 | 4;
+}): string {
+  const images =
+    imageCount === 0 ? "Aucune image" : `${imageCount} ${imageCount === 1 ? "image" : "images"}`;
+  const folder = destination ? fileName(destination) : "destination à choisir";
+  return `${images} · ${scale}× · ${format.toUpperCase()} · ${folder}`;
+}
 
 export type BatchConsultationSort = "queue" | "name" | "relative";
 

@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { presetEngineProbe, presetIdForRecipe, upscalePreset } from "../src/upscale/presets";
+import {
+  isUpscalePresetAvailable,
+  presetEngineProbe,
+  presetIdForRecipe,
+  upscalePreset,
+} from "../src/upscale/presets";
 import { auditionProfileForLabel, displayAuditionProfileLabel } from "../src/upscale/useAudition";
 import type { UpscaleEngineProbe } from "../src/upscale/types";
 
@@ -17,6 +22,16 @@ const lanczos: UpscaleEngineProbe = {
 };
 
 describe("upscale presets", () => {
+  it("keeps Lanczos presets choosable when no engine probe has arrived yet", () => {
+    expect(isUpscalePresetAvailable(upscalePreset("text-illustration"), null)).toBe(true);
+    expect(isUpscalePresetAvailable(upscalePreset("faithful"), null)).toBe(true);
+    expect(isUpscalePresetAvailable(upscalePreset("photo"), null)).toBe(false);
+    expect(isUpscalePresetAvailable(upscalePreset("faithful"), lanczos)).toBe(true);
+    expect(
+      isUpscalePresetAvailable(upscalePreset("photo"), { ...lanczos, available: false }, true),
+    ).toBe(false);
+  });
+
   it("maps every explicit choice to a frozen engine, intent and domain", () => {
     expect(upscalePreset("faithful")).toMatchObject({
       engineId: "lanczos",
@@ -72,6 +87,13 @@ describe("upscale presets", () => {
       label: "Créatif IA",
       engineId: "mflux-seedvr2-3b",
     });
+    expect(upscalePreset("faithful").description).toBe("Rééchantillonne. N’invente aucun détail.");
+    expect(upscalePreset("restore").description).toBe(
+      "Toujours Lanczos, avec un peu plus de contraste local.",
+    );
+    expect(upscalePreset("photo").description).toBe(
+      "Peut inventer texture, texte ou structure. Photos seulement.",
+    );
     expect(upscalePreset("text-illustration").description).toMatch(/pas une restauration OCR/i);
   });
 

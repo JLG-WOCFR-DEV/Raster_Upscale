@@ -87,6 +87,14 @@ export const upscaleStyles = stylex.create({
     fontSize: "12px",
     lineHeight: 1.45,
   },
+  errorDetail: {
+    display: "block",
+    marginTop: "3px",
+    color: tokens.textSecondary,
+    fontFamily: tokens.fontData,
+    fontSize: "10px",
+    lineHeight: 1.4,
+  },
   cancelledBar: {
     minHeight: "44px",
     padding: "10px 13px",
@@ -1105,6 +1113,20 @@ export const upscaleStyles = stylex.create({
     color: tokens.failure,
     fontSize: "10px",
     lineHeight: 1.4,
+    textAlign: "center",
+  },
+  launchBrief: {
+    margin: "8px 0 0",
+    color: tokens.textSecondary,
+    fontSize: "10px",
+    lineHeight: 1.45,
+    textAlign: "center",
+  },
+  launchException: {
+    margin: "4px 0 0",
+    color: tokens.warning,
+    fontSize: "10px",
+    lineHeight: 1.45,
     textAlign: "center",
   },
   resultBlock: {

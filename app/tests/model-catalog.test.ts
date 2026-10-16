@@ -78,7 +78,11 @@ describe("model catalog presentation", () => {
   });
 
   it("prioritizes integrity and licence blockers in status copy", () => {
-    expect(modelStatus(model())).toEqual({ label: "Prêt", tone: "success" });
+    expect(modelStatus(model())).toEqual({ label: "Prêt (runtime)", tone: "success" });
+    expect(modelStatus(model({ id: "lanczos", displayName: "Lanczos" }))).toEqual({
+      label: "Inclus, aucun téléchargement",
+      tone: "success",
+    });
     expect(modelStatus(model({ appSupported: false }))).toEqual({
       label: "Prêt dans le Lab",
       tone: "success",

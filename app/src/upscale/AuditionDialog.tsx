@@ -30,7 +30,8 @@ import {
   MAX_COMPARISON_ROI_LABEL_LENGTH,
   type RetainAuditionComparisonRoiResult,
 } from "./comparisonRois";
-import { formatProgressDuration, progressPercentage, progressPhase } from "./format";
+import { auditionProgressView, nextElapsedSeconds } from "./auditionProgress";
+import { formatProgressDuration } from "./format";
 import { localImageUrl } from "./io";
 import type {
   AuditionCandidateResult,
@@ -777,6 +778,28 @@ function SelectionCanvas({
   );
 }
 
+function AuditionElapsed({ reported }: { reported: number | null }) {
+  const safeReported = Math.max(0, reported ?? 0);
+  const [clock, setClock] = useState({ reported: safeReported, extras: 0 });
+  if (clock.reported !== safeReported) {
+    setClock({ reported: safeReported, extras: 0 });
+  }
+  useEffect(() => {
+    const started = Date.now();
+    const id = window.setInterval(() => {
+      setClock((current) => ({
+        ...current,
+        extras: Math.max(0, (Date.now() - started) / 1000),
+      }));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [safeReported]);
+  const displayed = nextElapsedSeconds(0, clock.reported, clock.extras);
+  return (
+    <p {...stylex.props(styles.progressText)}>{`${formatProgressDuration(displayed)} écoulées`}</p>
+  );
+}
+
 function AuditionProgress({
   onCancel,
   state,
@@ -784,47 +807,49 @@ function AuditionProgress({
   onCancel: () => void;
   state: Extract<AuditionState, { status: "running" }>;
 }) {
-  const phase = progressPhase(state.progress.phase);
-  const percentage = progressPercentage(state.progress.current, state.progress.total);
+  const view = auditionProgressView(state.progress);
+  const candidateProgress =
+    state.progress.unit === "candidates" &&
+    state.progress.total !== null &&
+    state.progress.current !== null;
   return (
-    <div {...stylex.props(styles.progressPanel)}>
-      <div {...stylex.props(styles.progressCard)}>
-        <div {...stylex.props(styles.progressIcon)}>
-          <ActivitySpinner size={26} />
-        </div>
-        <h3 {...stylex.props(styles.progressTitle)}>{phase.label}</h3>
-        <p {...stylex.props(styles.progressText)}>
-          {phase.detail}
-          {percentage === null ? "" : ` · ${percentage} %`}
-        </p>
-        <progress
-          {...stylex.props(styles.progress)}
-          aria-label={`Progression : ${phase.label}`}
-          max={state.progress.total ?? undefined}
-          value={
-            state.progress.total !== null && state.progress.current !== null
-              ? state.progress.current
-              : undefined
-          }
-        />
-        <Button
-          {...stylex.props(styles.cancel)}
-          disabled={state.cancelRequested}
-          onClick={onCancel}
-        >
-          {state.cancelRequested ? (
-            <ActivitySpinner size={15} />
-          ) : (
-            <CircleStop aria-hidden="true" size={15} />
-          )}
-          {state.cancelRequested ? "Annulation…" : "Annuler l’audition"}
-        </Button>
-        {state.cancelError ? (
-          <p {...stylex.props(styles.error)} role="alert">
-            {state.cancelError}
-          </p>
-        ) : null}
+    <div {...stylex.props(styles.progressCard)}>
+      <div {...stylex.props(styles.progressIcon)}>
+        <ActivitySpinner size={26} />
       </div>
+      <h3 {...stylex.props(styles.progressTitle)}>{view.phaseLabel}</h3>
+      <p {...stylex.props(styles.progressText)}>{view.candidateSummary ?? view.phaseDetail}</p>
+      <AuditionElapsed reported={state.progress.elapsedSeconds} />
+      {view.message ? <p {...stylex.props(styles.progressText)}>{view.message}</p> : null}
+      <progress
+        {...stylex.props(styles.progress)}
+        aria-label={
+          candidateProgress
+            ? "Traitements de zone terminés"
+            : view.determinate
+              ? `Progression de phase : ${view.phaseLabel}`
+              : `Progression indéterminée : ${view.phaseLabel}`
+        }
+        max={
+          view.determinate || candidateProgress ? (state.progress.total ?? undefined) : undefined
+        }
+        value={
+          view.determinate || candidateProgress ? (state.progress.current ?? undefined) : undefined
+        }
+      />
+      <Button {...stylex.props(styles.cancel)} disabled={state.cancelRequested} onClick={onCancel}>
+        {state.cancelRequested ? (
+          <ActivitySpinner size={15} />
+        ) : (
+          <CircleStop aria-hidden="true" size={15} />
+        )}
+        {state.cancelRequested ? "Annulation demandée…" : "Annuler l’audition"}
+      </Button>
+      {state.cancelError ? (
+        <p {...stylex.props(styles.error)} role="alert">
+          {state.cancelError}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -1068,7 +1093,32 @@ export function AuditionDialog({
                 onRestart={audition.restart}
               />
             ) : audition.state.status === "running" ? (
-              <AuditionProgress state={audition.state} onCancel={() => void audition.cancel()} />
+              <div {...stylex.props(styles.body)}>
+                <div {...stylex.props(styles.previewColumn)}>
+                  <div {...stylex.props(styles.sectionHeader)}>
+                    <h3 {...stylex.props(styles.sectionTitle)}>Zone conservée pendant l’attente</h3>
+                    <span {...stylex.props(styles.sectionMeta)}>
+                      x {roi.x} · y {roi.y}
+                    </span>
+                  </div>
+                  <SelectionCanvas
+                    disabled
+                    dimensions={dimensions}
+                    onRoiChange={updateRoi}
+                    previewUrl={source.previewUrl}
+                    roi={roi}
+                  />
+                  <p {...stylex.props(styles.selectionHint)}>
+                    {source.image.fileName} · {roi.width} × {roi.height} px · {scale}×
+                  </p>
+                </div>
+                <aside {...stylex.props(styles.settings)} aria-label="Progression de l’audition">
+                  <AuditionProgress
+                    state={audition.state}
+                    onCancel={() => void audition.cancel()}
+                  />
+                </aside>
+              </div>
             ) : (
               <AuditionConfiguration
                 dimensions={dimensions}

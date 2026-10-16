@@ -373,7 +373,10 @@ def build_batch_plan(
     )
     checks.append(
         _gain_map_check(
-            [(planned["item_id"], item.gain_map) for planned, item in zip(planned_items, inputs)]
+            [
+                (planned["item_id"], item.gain_map)
+                for planned, item in zip(planned_items, inputs, strict=True)
+            ]
         )
     )
     checks.append(_disk_check(evidence_root, estimated))

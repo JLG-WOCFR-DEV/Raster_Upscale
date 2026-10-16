@@ -24,7 +24,7 @@ export const UPSCALE_PRESETS: readonly UpscalePreset[] = [
   {
     id: "faithful",
     label: "Fidèle",
-    description: "Rééchantillonne sans créer de nouveaux détails.",
+    description: "Rééchantillonne. N’invente aucun détail.",
     technicalLabel: "Lanczos · déterministe",
     engineId: "lanczos",
     intent: "faithful",
@@ -35,7 +35,7 @@ export const UPSCALE_PRESETS: readonly UpscalePreset[] = [
   {
     id: "restore",
     label: "Netteté douce",
-    description: "Accentue légèrement le détail. Toujours Lanczos, sans génération.",
+    description: "Toujours Lanczos, avec un peu plus de contraste local.",
     technicalLabel: "Lanczos · netteté mesurée",
     engineId: "lanczos",
     intent: "restore",
@@ -46,8 +46,7 @@ export const UPSCALE_PRESETS: readonly UpscalePreset[] = [
   {
     id: "photo",
     label: "Créatif IA",
-    description:
-      "SeedVR2 peut inventer textures, texte ou structures. Réservé aux photos, pas aux documents.",
+    description: "Peut inventer texture, texte ou structure. Photos seulement.",
     technicalLabel: "SeedVR2 · créatif expérimental",
     engineId: "mflux-seedvr2-3b",
     intent: "creative-experimental",
@@ -58,7 +57,8 @@ export const UPSCALE_PRESETS: readonly UpscalePreset[] = [
   {
     id: "text-illustration",
     label: "Texte / illustration",
-    description: "Lanczos pour glyphes, contours et aplats. Ce n’est pas une restauration OCR.",
+    description:
+      "Même moteur que Fidèle, pour glyphes et aplats. Ce n’est pas une restauration OCR.",
     technicalLabel: "Lanczos · illustration/écran",
     engineId: "lanczos",
     intent: "faithful",
@@ -67,6 +67,9 @@ export const UPSCALE_PRESETS: readonly UpscalePreset[] = [
     experimental: false,
   },
 ] as const;
+
+export const FIRST_FILE_PROFILE_COPY =
+  "Fidèle rééchantillonne et n’invente rien. Netteté douce reste Lanczos. Texte / illustration n’est pas une restauration OCR. Créatif IA peut inventer texture, texte ou structure, et reste réservé aux photos.";
 
 export function upscalePreset(presetId: UpscalePresetId): UpscalePreset {
   const preset = UPSCALE_PRESETS.find((candidate) => candidate.id === presetId);
@@ -79,6 +82,16 @@ export function presetEngineProbe(
   probes: readonly UpscaleEngineProbe[],
 ): UpscaleEngineProbe | null {
   return probes.find((probe) => probe.engineId === preset.engineId) ?? null;
+}
+
+export function isUpscalePresetAvailable(
+  preset: UpscalePreset,
+  probe: UpscaleEngineProbe | null,
+  native16Source = false,
+): boolean {
+  if (native16Source && preset.experimental) return false;
+  if (!probe) return !preset.experimental;
+  return probe.available;
 }
 
 export function presetIdForRecipe(

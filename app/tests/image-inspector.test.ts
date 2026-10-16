@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   fitZoomPercent,
+  inspectorArrowScroll,
   imagePixelAtPoint,
   intrinsicDisplaySize,
   navigatorRect,
@@ -12,6 +13,15 @@ import {
 } from "../src/upscale/imageInspector";
 
 describe("image inspector geometry", () => {
+  it("moves one image pixel with the arrows, ten with shift, and a wide step with option", () => {
+    expect(inspectorArrowScroll(100, {})).toBe(1);
+    expect(inspectorArrowScroll(200, {})).toBe(2);
+    expect(inspectorArrowScroll(200, { shiftKey: true })).toBe(20);
+    expect(inspectorArrowScroll(50, {})).toBe(1);
+    expect(inspectorArrowScroll(100, { altKey: true })).toBe(40);
+    expect(inspectorArrowScroll(100, { altKey: true, shiftKey: true })).toBe(160);
+  });
+
   it("maps one image pixel to one logical CSS pixel at DPR 1 and 2", () => {
     expect(intrinsicDisplaySize({ width: 800, height: 600 }, 100, 1)).toEqual({
       width: 800,

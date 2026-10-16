@@ -2,72 +2,71 @@ import { useCallback, useEffect, useState } from "react";
 
 import { isTauriRuntime } from "../tauriRuntime";
 import { localImageUrl, prepareMasterCrops } from "./io";
+import type { MasterCropRequest } from "./masterCrop";
 import {
-  applyMasterCrops,
-  masterCropNotice,
-  type MasterCrop,
-  type MasterCropRequest,
-} from "./masterCrop";
+  applyMasterCropPublication,
+  createMasterCropSession,
+  idleMasterCropPublication,
+  masterCropContextKey,
+  visibleMasterCropPublication,
+  type MasterCropPublication,
+  type PublishedMasterCrop,
+} from "./masterCropSession";
 import type { UpscaleVariant } from "./types";
 
-export type MasterCropState =
-  | { status: "idle" }
-  | { status: "preparing" }
-  | { status: "failed"; message: string }
-  | {
-      status: "ready";
-      crops: MasterCrop[];
-      notice: string;
-      variants: UpscaleVariant[];
-    };
+export type MasterCropState = MasterCropPublication;
 
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
-function variantIdentity(variants: readonly UpscaleVariant[]): string {
-  return variants.map((variant) => variant.result.outputPath).join("\0");
+function unavailableTransport(): never {
+  throw new Error("Le crop master 1:1 est disponible dans l’app macOS.");
 }
 
 export function useMasterCrops(baseVariants: readonly UpscaleVariant[]) {
   const tauri = isTauriRuntime();
-  const [state, setState] = useState<MasterCropState>({ status: "idle" });
-  const identity = variantIdentity(baseVariants);
+  const contextKey = masterCropContextKey(baseVariants);
+  const [published, setPublished] = useState<PublishedMasterCrop>(() =>
+    idleMasterCropPublication(contextKey),
+  );
+  const [session] = useState(() =>
+    createMasterCropSession((publication, inspectContextKey) => {
+      setPublished((current) =>
+        applyMasterCropPublication(current, publication, inspectContextKey),
+      );
+    }),
+  );
+
+  // Reset at render, not in an effect: an old ready crop must not paint on a new context.
+  if (published.contextKey !== contextKey) {
+    setPublished(idleMasterCropPublication(contextKey));
+  }
 
   useEffect(() => {
-    setState({ status: "idle" });
-  }, [identity]);
+    return () => {
+      session.invalidate();
+    };
+  }, [contextKey, session]);
 
   const inspect = useCallback(
     async (request: MasterCropRequest) => {
-      setState({ status: "preparing" });
-      try {
-        if (!tauri) {
-          throw new Error("Le crop master 1:1 est disponible dans l’app macOS.");
-        }
-        const crops = await prepareMasterCrops({
-          paths: baseVariants.map((variant) => variant.result.outputPath),
-          centerX: request.centerX,
-          centerY: request.centerY,
-          width: request.width,
-          height: request.height,
-        });
-        setState({
-          status: "ready",
-          crops,
-          notice: masterCropNotice(crops),
-          variants: applyMasterCrops(baseVariants, crops, localImageUrl),
-        });
-      } catch (error) {
-        setState({ status: "failed", message: errorMessage(error) });
-      }
+      await session.inspect(
+        baseVariants,
+        request,
+        {
+          imageUrl: localImageUrl,
+          prepare: tauri ? prepareMasterCrops : unavailableTransport,
+        },
+        contextKey,
+      );
     },
-    [baseVariants, tauri],
+    [baseVariants, contextKey, session, tauri],
   );
 
   const restore = useCallback(() => {
-    setState({ status: "idle" });
-  }, []);
+    session.restore(contextKey);
+  }, [contextKey, session]);
 
-  return { inspect, restore, state };
+  return {
+    inspect,
+    restore,
+    state: visibleMasterCropPublication(published, contextKey),
+  };
 }

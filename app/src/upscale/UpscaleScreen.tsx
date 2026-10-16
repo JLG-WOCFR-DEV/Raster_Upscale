@@ -17,6 +17,7 @@ import { ActivitySpinner } from "../ActivitySpinner";
 import { isTauriRuntime } from "../tauriRuntime";
 import type { HistoryHandoff } from "../evidence/historyReplay";
 import type { WorkspaceMode } from "../workspaceMode";
+import { failureReading } from "./failureAction";
 import { errorMessage, initialHistorySurface, sourceFromSession } from "./historySurface";
 import { nativeDropPath, browserDropFile } from "./dropSelection";
 import { UpscaleDropSurface } from "./UpscaleDropSurface";
@@ -545,6 +546,21 @@ function UpscaleRestoreNotices({
   );
 }
 
+function FailureAlert({ message }: { message: string }) {
+  const reading = failureReading(message);
+  return (
+    <div {...stylex.props(styles.errorBar)} role="alert">
+      <AlertTriangle aria-hidden="true" size={17} />
+      <span>
+        {reading.action}
+        {reading.detail ? (
+          <span {...stylex.props(styles.errorDetail)}>{reading.detail}</span>
+        ) : null}
+      </span>
+    </div>
+  );
+}
+
 function UpscaleStatusStack({
   historyNotice,
   restoreNotices,
@@ -610,12 +626,7 @@ function UpscaleStatusStack({
         />
       ) : null}
 
-      {session.status === "failed" ? (
-        <div {...stylex.props(styles.errorBar)} role="alert">
-          <AlertTriangle aria-hidden="true" size={17} />
-          <span>{session.message}</span>
-        </div>
-      ) : null}
+      {session.status === "failed" ? <FailureAlert message={session.message} /> : null}
 
       {session.status === "cancelled" ? (
         <output {...stylex.props(styles.cancelledBar)}>
@@ -743,6 +754,7 @@ export function UpscaleScreen({
   const historySurface = initialHistorySurface(initialHistoryHandoff, localImageUrl);
   const [workspaceNotice, setWorkspaceNotice] = useState<string | null>(historySurface.notice);
   const [session, setSession] = useState<UpscaleSession>(() => historySurface.session);
+  const sessionSourcePath = sourceFromSession(session)?.image.path ?? null;
   const {
     closeComparison,
     comparisonRois,
@@ -757,7 +769,7 @@ export function UpscaleScreen({
     storedComparison,
     retainAuditionRoi,
     variants,
-  } = useVariantComparison(historySurface.variants);
+  } = useVariantComparison(historySurface.variants, sessionSourcePath);
   const comparisonVariants = useMemo(
     () => expandFaithfulIntermediateVariants(variants),
     [variants],

@@ -40,6 +40,8 @@ This file is generated from the Typer command tree. Do not edit it manually; run
 | `raster-upscale benchmark run` | Run one model over a validated corpus and create an aggregate report. |
 | `raster-upscale benchmark measure` | Time first/warmup/measured inferences. Does not publish a quality floor or Pareto. |
 | `raster-upscale batch` | — |
+| `raster-upscale batch inventory` | List supported images in a folder without hashing, planning, or execution. |
+| `raster-upscale batch item-ids` | Assign canonical batch item ids without planning or hashing sources. |
 | `raster-upscale batch run` | Upscale files, directories, or globs with one bounded model session. |
 | `raster-upscale recipe` | — |
 | `raster-upscale recipe export` | Export an explicit, unhashed-by-path processing recipe. |
@@ -536,7 +538,32 @@ No description.
 
 Usage: `raster-upscale batch COMMAND`
 
-Subcommands: `run`
+Subcommands: `inventory`, `item-ids`, `run`
+
+## `raster-upscale batch inventory`
+
+List supported images in a folder without hashing, planning, or execution.
+
+Usage: `raster-upscale batch inventory [OPTIONS] SPECIFICATION`
+
+| Parameter | Type | Requirement | Description |
+| --- | --- | --- | --- |
+| `specification` | str | required | Image file or directory to list without hashing or executing. |
+| `--recursive, --no-recursive` | boolean | default: `false` | Include images in subfolders. Default: the chosen folder only. |
+| `--preserve-tree, --flatten` | boolean | default: `true` | Keep relative paths. Flattening can collide on equal names. |
+| `--limit` | int range (>= 1) | default: `200` | Maximum accepted images. Extra matches are rejected, not scanned unboundedly. |
+| `--json` | boolean | default: `false` | Emit a machine-result envelope. |
+
+## `raster-upscale batch item-ids`
+
+Assign canonical batch item ids without planning or hashing sources.
+
+Usage: `raster-upscale batch item-ids [OPTIONS] PATHS`
+
+| Parameter | Type | Requirement | Description |
+| --- | --- | --- | --- |
+| `paths` | str | required | Source path strings. Files need not exist; identity is the path key. |
+| `--json` | boolean | default: `false` | Emit a machine-result envelope. |
 
 ## `raster-upscale batch run`
 
@@ -571,7 +598,9 @@ Usage: `raster-upscale batch run [OPTIONS] INPUT_SPECIFICATIONS`
 | `--item-param` | str, repeatable | optional | Per-item parameter overlay as item-000001:key=value. Repeatable. Does not change the batch plan hash; changing an item invalidates only that item. |
 | `--item-geometry` | str, repeatable | optional | Per-item geometry overlay as item-000001:scale=4. Repeatable. Admits scale=2 or scale=4. Does not change the batch plan hash; changing an item invalidates only that item. |
 | `--item-format` | str, repeatable | optional | Per-item delivery overlay as item-000001:format=jpeg. Repeatable. Admits png, jpeg, webp, or tiff. Optional quality=1-100 for jpeg/webp. Does not change the batch plan hash; changing an item invalidates only that item. |
-| `--item-model` | str, repeatable | optional | Per-item model overlay as item-000001:model=lanczos. Repeatable. Recorded on the item but a distinct model is not executed in this slice. Does not change the batch plan hash; changing an item invalidates only that item. |
+| `--item-model` | str, repeatable | optional | Per-item model overlay as item-000001:model=lanczos. Repeatable. Loads a distinct session when the session key changes; one heavy session at a time. Does not change the batch plan hash; changing an item invalidates only that item. |
+| `--item-order` | str, repeatable | optional | Execution order as item-000002,item-000001. Repeatable or comma-separated. Does not change item ids or the batch plan hash. Desktop sends the visual order. |
+| `--item-contract` | file | optional | Private bounded JSON with item_order and overlay flags. Exclusive with repeated --item-* flags. Desktop uses this when argv would overflow. |
 | `--preserve-tree, --flatten` | boolean | default: `false` | Preserve paths relative to each input directory or glob root. |
 | `--name-suffix` | str | default: `-upscaled` | Suffix inserted before the delivery format extension. |
 | `--name-template` | str | optional | Filename stem with {name}, {width}, {height}, {index}; overrides --name-suffix. Extension is automatic. |

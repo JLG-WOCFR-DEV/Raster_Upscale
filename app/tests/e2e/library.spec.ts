@@ -27,6 +27,8 @@ test("keeps the essential activity wheel moving with reduced motion", async ({ p
 
   releaseManifest();
   await expect(page.getByText("Fixture macOS", { exact: false })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Résultat", exact: true })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Source", exact: true })).toBeVisible();
 });
 
 test("reopens or prepares a verified local treatment from history without auto-running", async ({
@@ -200,8 +202,11 @@ test("reopens or prepares a verified local treatment from history without auto-r
 
   await page.goto("/");
   await page.getByRole("button", { name: "Bibliothèque", exact: true }).click();
-  await page.getByRole("button", { name: "Choisir", exact: true }).click();
-  await page.getByRole("button", { name: /batch-local/ }).click();
+  await page.getByRole("button", { name: "Choisir un dossier" }).click();
+  await page
+    .getByRole("button", { name: /batch-local/ })
+    .first()
+    .click();
   const reopen = page.getByRole("button", { name: "Rouvrir le résultat" });
   await expect(reopen).toBeEnabled();
   await expect(page.getByText("Aucun traitement ne démarre automatiquement.")).toBeVisible();
@@ -224,7 +229,10 @@ test("reopens or prepares a verified local treatment from history without auto-r
   ).toBeNull();
 
   await page.getByRole("button", { name: "Bibliothèque", exact: true }).click();
-  await page.getByRole("button", { name: /batch-local/ }).click();
+  await page
+    .getByRole("button", { name: /batch-local/ })
+    .first()
+    .click();
   await page.getByRole("button", { name: "Préparer à nouveau" }).click();
   await expect(
     page.getByText(
@@ -247,7 +255,7 @@ test("opens the committed macOS evidence fixture", async ({ page }) => {
     .getByRole("button", { name: "Lab", exact: true })
     .click();
   await page.getByRole("button", { name: "Sessions" }).click();
-  await expect(page.getByRole("heading", { name: "Sessions" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sessions", level: 1 })).toBeVisible();
   await expect(page.getByText("Fixture macOS", { exact: false })).toBeVisible();
   await expect(page.getByRole("button", { name: /macos-text-01/ })).toBeVisible();
 

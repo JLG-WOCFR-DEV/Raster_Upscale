@@ -3,7 +3,12 @@ import * as stylex from "@stylexjs/stylex";
 import { Camera, Check, ScanText, ShieldCheck, WandSparkles } from "lucide-react";
 
 import { tokens } from "../tokens.stylex";
-import { UPSCALE_PRESETS, presetEngineProbe, type UpscalePresetId } from "./presets";
+import {
+  UPSCALE_PRESETS,
+  isUpscalePresetAvailable,
+  presetEngineProbe,
+  type UpscalePresetId,
+} from "./presets";
 import type { UpscaleEngineProbe } from "./types";
 
 const hoverFine = "@media (hover: hover) and (pointer: fine)";
@@ -102,7 +107,7 @@ export function UpscalePresetPicker({
         {UPSCALE_PRESETS.map((preset) => {
           const Icon = presetIcons[preset.id];
           const probe = presetEngineProbe(preset, engineProbes);
-          const available = Boolean(probe?.available) && !(native16Source && preset.experimental);
+          const available = isUpscalePresetAvailable(preset, probe, native16Source);
           const selected = preset.id === presetId;
           const availability = probe
             ? probe.available
@@ -110,7 +115,10 @@ export function UpscalePresetPicker({
                 ? "Refusé sur une source 16 bits"
                 : preset.technicalLabel
               : "Indisponible sur ce Mac"
-            : "Vérification du moteur…";
+            : available
+              ? preset.technicalLabel
+              : "Vérification du moteur…";
+          const statusLine = !available || labMode ? availability : null;
           return (
             <Button
               key={preset.id}
@@ -131,7 +139,7 @@ export function UpscalePresetPicker({
               <span {...stylex.props(styles.copy)}>
                 <span {...stylex.props(styles.name)}>{preset.label}</span>
                 <span {...stylex.props(styles.description)}>{preset.description}</span>
-                <span {...stylex.props(styles.technical)}>{availability}</span>
+                {statusLine ? <span {...stylex.props(styles.technical)}>{statusLine}</span> : null}
               </span>
               {selected ? (
                 <Check {...stylex.props(styles.selectedMark)} aria-hidden="true" size={16} />
@@ -144,8 +152,8 @@ export function UpscalePresetPicker({
       </div>
       <p {...stylex.props(styles.helper)}>
         {labMode
-          ? "Mode Lab : la recette reste prioritaire, avec contrôle direct du moteur ci-dessous."
-          : `Moteur résolu : ${selectedProbe?.label ?? "vérification locale…"}. Le mode Lab ouvre les diagnostics et le contrôle direct.`}
+          ? `Mode Lab : ${selectedProbe?.label ?? "vérification locale"}. La recette reste prioritaire, avec contrôle direct du moteur ci-dessous.`
+          : "La phrase du profil choisi est le contrat. Aucun score ne choisit à ta place."}
       </p>
     </fieldset>
   );

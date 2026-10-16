@@ -110,7 +110,12 @@ export function useNamedComparisonRois({
         setRoiError("La zone commune n’est pas encore disponible.");
         return;
       }
-      const roi = captureComparisonRoi(newComparisonRoiId(), label, zoom, viewportGeometry(viewport));
+      const roi = captureComparisonRoi(
+        newComparisonRoiId(),
+        label,
+        zoom,
+        viewportGeometry(viewport),
+      );
       onNamedRoisChange([...namedRois, roi]);
       setActiveRoiId(roi.id);
       cancelNaming();

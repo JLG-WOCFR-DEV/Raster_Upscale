@@ -74,6 +74,28 @@ export type AuditionState =
   | { status: "cancelled" }
   | { status: "failed"; message: string };
 
+export type AuditionTerminal =
+  | { status: "ready"; result: AuditionResult }
+  | { status: "cancelled" }
+  | { status: "failed"; message: string };
+
+export function applyAuditionTerminal(
+  current: AuditionState,
+  operationId: string,
+  terminal: AuditionTerminal,
+): AuditionState {
+  if (current.status !== "running" || current.operationId !== operationId) {
+    return current;
+  }
+  if (current.cancelRequested && terminal.status === "ready") {
+    return { status: "cancelled" };
+  }
+  if (current.cancelRequested && terminal.status === "failed") {
+    return { status: "cancelled" };
+  }
+  return terminal;
+}
+
 function errorMessage(reason: unknown): string {
   if (reason instanceof Error) return reason.message;
   if (typeof reason === "string") return reason;
@@ -177,13 +199,19 @@ export function useAudition({
         },
       );
       cancelled.current.delete(operationId);
-      setState({ status: "ready", result });
+      setState((current) =>
+        applyAuditionTerminal(current, operationId, { status: "ready", result }),
+      );
     } catch (reason) {
       const wasCancelled = cancelled.current.delete(operationId);
-      setState(
-        wasCancelled
-          ? { status: "cancelled" }
-          : { status: "failed", message: errorMessage(reason) },
+      setState((current) =>
+        applyAuditionTerminal(
+          current,
+          operationId,
+          wasCancelled
+            ? { status: "cancelled" }
+            : { status: "failed", message: errorMessage(reason) },
+        ),
       );
     }
   }, [domain, inputPath, profileSet, roi, runtimeReady, scale]);

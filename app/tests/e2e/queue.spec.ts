@@ -98,6 +98,7 @@ test("keeps valid images when a bounded local queue preparation is partial", asy
   await page.getByRole("button", { name: "Réessayer 1 fichier" }).click();
   await expect(page.getByText("6 images dans la file d’attente")).toBeVisible();
   await expect(page.getByText(/images? ignorées?/)).toBeHidden();
+  await expect(page.getByText("6 images · 2× · PNG · destination à choisir")).toBeVisible();
 });
 
 test("compares a durable batch result and restores focus to its row", async ({ page }) => {

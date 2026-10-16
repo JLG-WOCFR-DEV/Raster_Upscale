@@ -1118,6 +1118,23 @@ pub struct UpscaleResponse {
     difficulty_map: Option<DifficultyMap>,
     #[serde(skip_serializing_if = "Option::is_none")]
     tile_seams: Option<TileSeams>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    created_file_facts: Option<CreatedFileFacts>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct CreatedFileFacts {
+    color: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    source_icc_profile_sha256: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    output_icc_profile_sha256: Option<String>,
+    orientation: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    source_orientation: Option<u8>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    output_orientation: Option<u8>,
 }
 
 #[derive(Debug, Serialize)]
@@ -1487,6 +1504,20 @@ struct BatchDelivery {
     #[serde(default)]
     bit_depth: Option<u8>,
     verification_status: String,
+    #[serde(default)]
+    metadata_detail_status: Option<String>,
+    #[serde(default)]
+    source_icc_profile_sha256: Option<String>,
+    #[serde(default)]
+    output_icc_profile_sha256: Option<String>,
+    #[serde(default)]
+    orientation_policy: Option<String>,
+    #[serde(default)]
+    source_orientation: Option<u8>,
+    #[serde(default)]
+    output_orientation: Option<u8>,
+    #[serde(default)]
+    exif_present: Option<bool>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -4704,6 +4735,58 @@ fn verified_sha256(value: &str) -> Option<String> {
     is_sha256(value).then(|| value.to_string())
 }
 
+fn checked_optional_sha(value: &Option<String>) -> Option<Option<String>> {
+    match value {
+        None => Some(None),
+        Some(text) if is_sha256(text) => Some(Some(text.clone())),
+        Some(_) => None,
+    }
+}
+
+fn created_file_facts(delivery: &BatchDelivery) -> Option<CreatedFileFacts> {
+    if delivery.verification_status != "verified"
+        || delivery.metadata_detail_status.as_deref() != Some("complete")
+    {
+        return None;
+    }
+    let source_icc = checked_optional_sha(&delivery.source_icc_profile_sha256)?;
+    let output_icc = checked_optional_sha(&delivery.output_icc_profile_sha256)?;
+    let color = if source_icc.is_none() && output_icc.is_none() {
+        "absent"
+    } else if source_icc == output_icc {
+        "same"
+    } else {
+        "different"
+    };
+    let reading_order = delivery.orientation_policy.as_deref()
+        == Some("require-normalized-strip-tag")
+        && delivery.exif_present == Some(false)
+        && delivery.output_orientation.is_none()
+        && matches!(delivery.source_orientation, None | Some(1));
+    let orientation = if reading_order {
+        "reading-order"
+    } else if delivery
+        .output_orientation
+        .is_some_and(|value| (1..=8).contains(&value))
+    {
+        "tag-remains"
+    } else {
+        "unknown"
+    };
+    Some(CreatedFileFacts {
+        color: color.to_string(),
+        source_icc_profile_sha256: source_icc,
+        output_icc_profile_sha256: output_icc,
+        orientation: orientation.to_string(),
+        source_orientation: delivery
+            .source_orientation
+            .filter(|value| (1..=8).contains(value)),
+        output_orientation: delivery
+            .output_orientation
+            .filter(|value| (1..=8).contains(value)),
+    })
+}
+
 fn recipe_hash_from_evidence(evidence: &RunEvidence) -> Option<String> {
     evidence
         .context
@@ -6392,7 +6475,7 @@ fn run_upscale_blocking(
         output_height: delivery.height,
         output_size_bytes,
         conflict_action: item.input.conflict_action,
-        delivery_verification_status: delivery.verification_status,
+        delivery_verification_status: delivery.verification_status.clone(),
         engine_id: request.engine_id,
         intent: recipe_intent.clone(),
         domain: recipe_domain,
@@ -6404,6 +6487,7 @@ fn run_upscale_blocking(
         audition_lab: verified_audition_lab_evidence(&run_directory),
         difficulty_map: verified_difficulty_map(&run_directory, &run_evidence),
         tile_seams: verified_tile_seams(&run_evidence, delivery.width, delivery.height),
+        created_file_facts: created_file_facts(&delivery),
     })
 }
 
@@ -6546,7 +6630,7 @@ fn build_upscale_inspection(path: &str) -> Result<UpscaleInspection, String> {
             output_height: delivery.height,
             output_size_bytes,
             conflict_action: item.input.conflict_action,
-            delivery_verification_status: delivery.verification_status,
+            delivery_verification_status: delivery.verification_status.clone(),
             engine_id: batch.model_id,
             intent: Some(recipe.intent.clone()),
             domain: Some(recipe.domain.clone()),
@@ -6568,6 +6652,7 @@ fn build_upscale_inspection(path: &str) -> Result<UpscaleInspection, String> {
             audition_lab: verified_audition_lab_evidence(&run_directory),
             difficulty_map: verified_difficulty_map(&run_directory, &run_evidence),
             tile_seams: verified_tile_seams(&run_evidence, delivery.width, delivery.height),
+            created_file_facts: created_file_facts(&delivery),
         },
     })
 }
@@ -8671,6 +8756,70 @@ mod tests {
     use super::*;
     use std::process::ExitStatus;
     use std::time::{SystemTime, UNIX_EPOCH};
+
+    #[test]
+    fn created_file_facts_follow_complete_delivery_proof() {
+        let hash = "a".repeat(64);
+        let verified = serde_json::json!({
+            "path": "/tmp/out.png",
+            "sha256": hash,
+            "format": "png",
+            "width": 2,
+            "height": 2,
+            "verification_status": "verified",
+            "metadata_detail_status": "complete",
+            "source_icc_profile_sha256": hash,
+            "output_icc_profile_sha256": hash,
+            "orientation_policy": "require-normalized-strip-tag",
+            "source_orientation": 1,
+            "output_orientation": null,
+            "exif_present": false
+        });
+        let facts = created_file_facts(&serde_json::from_value(verified).unwrap()).unwrap();
+        assert_eq!(facts.color, "same");
+        assert_eq!(facts.orientation, "reading-order");
+        assert_eq!(facts.output_icc_profile_sha256.as_deref(), Some(hash.as_str()));
+
+        let absent = serde_json::json!({
+            "path": "/tmp/out.png",
+            "sha256": hash,
+            "format": "png",
+            "width": 2,
+            "height": 2,
+            "verification_status": "verified",
+            "metadata_detail_status": "complete",
+            "orientation_policy": "require-normalized-strip-tag",
+            "exif_present": false
+        });
+        let facts = created_file_facts(&serde_json::from_value(absent).unwrap()).unwrap();
+        assert_eq!(facts.color, "absent");
+        assert_eq!(facts.orientation, "reading-order");
+
+        let legacy = serde_json::json!({
+            "path": "/tmp/out.png",
+            "sha256": hash,
+            "format": "png",
+            "width": 2,
+            "height": 2,
+            "verification_status": "verified"
+        });
+        assert!(created_file_facts(&serde_json::from_value(legacy).unwrap()).is_none());
+
+        let tagged = serde_json::json!({
+            "path": "/tmp/out.png",
+            "sha256": hash,
+            "format": "png",
+            "width": 2,
+            "height": 2,
+            "verification_status": "verified",
+            "metadata_detail_status": "complete",
+            "output_orientation": 6,
+            "exif_present": true
+        });
+        let facts = created_file_facts(&serde_json::from_value(tagged).unwrap()).unwrap();
+        assert_eq!(facts.orientation, "tag-remains");
+        assert_eq!(facts.output_orientation, Some(6));
+    }
 
     #[test]
     fn item_parameter_overlay_accepts_lanczos_sharpening_only() {

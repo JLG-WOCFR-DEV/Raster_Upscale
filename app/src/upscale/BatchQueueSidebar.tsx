@@ -8,6 +8,8 @@ import { batchResultFormatSummary } from "./batchItemIdentity";
 import type { BatchProjection } from "./batchProjection";
 import { formatMegapixels, formatPixelCharge } from "./batchProjection";
 import { batchQueueStyles as styles } from "./batchQueueStyles";
+import { queueLaunchSummary } from "./batchQueueView";
+import { batchLaunchException } from "./launchBrief";
 import { fileName, formatBytes, formatDuration, formatFrenchCount } from "./format";
 import { presetLabelForRecipe, type UpscalePresetId } from "./presets";
 import { RecipePortability } from "./RecipePortability";
@@ -92,6 +94,7 @@ export function BatchQueueSidebar({
 }) {
   const documentLike = creativeEngineBlockedForDocument(domain);
   const jpegInQueue = images.some((image) => jpegSourceExtension(image.extension));
+  const launchException = batchLaunchException(images, outputFormat);
   return (
     <aside {...stylex.props(styles.settingsPane)} aria-label="Réglages de la file d’attente">
       {!result ? (
@@ -113,6 +116,15 @@ export function BatchQueueSidebar({
                 {disabledReason}
               </output>
             ) : null}
+            <p {...stylex.props(styles.pathText)}>
+              {queueLaunchSummary({
+                destination: outputRoot,
+                format: outputFormat,
+                imageCount: images.length,
+                scale,
+              })}
+            </p>
+            {launchException ? <p {...stylex.props(styles.pathText)}>{launchException}</p> : null}
           </div>
           <div {...stylex.props(styles.settingsSection)}>
             <UpscalePresetPicker

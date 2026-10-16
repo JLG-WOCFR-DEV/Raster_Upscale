@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { filterEvidenceRecords } from "../src/evidence/libraryView";
+import { filterEvidenceRecords, libraryResultCopy } from "../src/evidence/libraryView";
 import type { EvidenceSummary } from "../src/evidence/types";
 
 function record(
@@ -40,5 +40,20 @@ describe("evidence library consultation filter", () => {
     expect(
       filterEvidenceRecords(records, "sessions", "all", "seedvr").map((item) => item.id),
     ).toEqual(["run-photo"]);
+  });
+
+  it("puts the source or result name before lab schema details", () => {
+    expect(
+      libraryResultCopy(
+        record("delivery", "delivery-abc", {
+          delivery: { sourceName: "scan.png", runId: "run-1", succeededCount: 2 },
+          itemCount: 2,
+        }),
+      ),
+    ).toEqual({
+      title: "scan.png",
+      meta: "2026-09-08T10:00:00Z · 2/2 fichiers",
+    });
+    expect(libraryResultCopy(record("run", "run-photo")).title).toBe("run-photo");
   });
 });

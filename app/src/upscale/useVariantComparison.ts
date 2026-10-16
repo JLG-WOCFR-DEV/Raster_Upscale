@@ -1,4 +1,4 @@
-import { useCallback, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import {
   namedComparisonRoisForSource,
@@ -9,6 +9,13 @@ import {
 } from "./comparisonRois";
 import type { AuditionPixelRect, PreparedImage, UpscaleVariant } from "./types";
 import { appendUpscaleVariant } from "./variantHistory";
+import {
+  parseSourceFrames,
+  rememberSourceFrame,
+  SOURCE_FRAMES_KEY,
+  sourceFrameRois,
+  type SourceFrame,
+} from "./sourceFrames";
 import {
   LAST_UPSCALE_COMPARISON_KEY,
   parseStoredVariantComparison,
@@ -46,13 +53,27 @@ function variantComparisonReducer(
   }
 }
 
-export function useVariantComparison(initialVariants: UpscaleVariant[] = []) {
+function readSourceFrames(): SourceFrame[] {
+  if (typeof window === "undefined") return [];
+  return parseSourceFrames(window.localStorage.getItem(SOURCE_FRAMES_KEY));
+}
+
+export function useVariantComparison(
+  initialVariants: UpscaleVariant[] = [],
+  sourcePath: string | null = null,
+) {
   const [storedComparison, setStoredComparison] = useState<StoredVariantComparison | null>(() =>
     typeof window === "undefined"
       ? null
       : parseStoredVariantComparison(window.localStorage.getItem(LAST_UPSCALE_COMPARISON_KEY)),
   );
+  const [sourceFrames, setSourceFrames] = useState<SourceFrame[]>(readSourceFrames);
   const storedComparisonRef = useRef(storedComparison);
+  const sourceFramesRef = useRef(sourceFrames);
+  const sourcePathRef = useRef(sourcePath);
+  useEffect(() => {
+    sourcePathRef.current = sourcePath;
+  }, [sourcePath]);
   const pendingAuditionRoisRef = useRef<{ sourcePath: string; rois: NamedComparisonRoi[] } | null>(
     null,
   );
@@ -74,18 +95,35 @@ export function useVariantComparison(initialVariants: UpscaleVariant[] = []) {
     storedComparisonRef.current = next;
     setStoredComparison(next);
   }, []);
-  const roisFor = useCallback((sourcePath: string) => {
+  const rememberFrames = useCallback((path: string, rois: readonly NamedComparisonRoi[]) => {
+    const next = rememberSourceFrame(sourceFramesRef.current, path, rois);
+    sourceFramesRef.current = next;
+    setSourceFrames(next);
+    if (next.length) {
+      window.localStorage.setItem(
+        SOURCE_FRAMES_KEY,
+        JSON.stringify({ schemaVersion: 1, frames: next }),
+      );
+    } else {
+      window.localStorage.removeItem(SOURCE_FRAMES_KEY);
+    }
+  }, []);
+  const roisFor = useCallback((path: string) => {
+    const stored = storedComparisonRef.current;
+    const remembered =
+      stored?.sourcePath === path ? stored.rois : sourceFrameRois(sourceFramesRef.current, path);
     return namedComparisonRoisForSource(
-      storedComparisonRef.current?.sourcePath ?? null,
-      storedComparisonRef.current?.rois ?? [],
+      path,
+      remembered,
       pendingAuditionRoisRef.current?.sourcePath ?? null,
       pendingAuditionRoisRef.current?.rois ?? [],
-      sourcePath,
+      path,
     );
   }, []);
   const persist = useCallback(
     (source: PreparedImage, variants: UpscaleVariant[]) => {
       const rois = roisFor(source.path);
+      rememberFrames(source.path, rois);
       const next = storedVariantComparison(source, variants, rois);
       if (next) {
         updateStoredComparison(next);
@@ -94,7 +132,7 @@ export function useVariantComparison(initialVariants: UpscaleVariant[] = []) {
         }
       }
     },
-    [roisFor, updateStoredComparison],
+    [rememberFrames, roisFor, updateStoredComparison],
   );
   const rememberVariant = useCallback(
     (source: PreparedImage, variant: UpscaleVariant) => {
@@ -114,7 +152,9 @@ export function useVariantComparison(initialVariants: UpscaleVariant[] = []) {
   const relinkVariants = useCallback(
     (source: PreparedImage, variants: UpscaleVariant[]) => {
       dispatch({ type: "restore", variants });
-      const next = storedVariantComparison(source, variants, roisFor(source.path));
+      const rois = roisFor(source.path);
+      rememberFrames(source.path, rois);
+      const next = storedVariantComparison(source, variants, rois);
       if (next) {
         updateStoredComparison(next);
         if (pendingAuditionRoisRef.current?.sourcePath === source.path) {
@@ -122,7 +162,7 @@ export function useVariantComparison(initialVariants: UpscaleVariant[] = []) {
         }
       }
     },
-    [roisFor, updateStoredComparison],
+    [rememberFrames, roisFor, updateStoredComparison],
   );
   const resetVariants = useCallback(() => {
     pendingAuditionRoisRef.current = null;
@@ -130,11 +170,14 @@ export function useVariantComparison(initialVariants: UpscaleVariant[] = []) {
   }, []);
   const saveComparisonRois = useCallback(
     (rois: readonly NamedComparisonRoi[]) => {
+      const parsed = parseNamedComparisonRois(rois);
+      const path = sourcePathRef.current;
+      if (path) rememberFrames(path, parsed);
       const current = storedComparisonRef.current;
-      if (!current) return;
-      updateStoredComparison({ ...current, rois: parseNamedComparisonRois(rois) });
+      if (!current || current.sourcePath !== path) return;
+      updateStoredComparison({ ...current, rois: parsed });
     },
-    [updateStoredComparison],
+    [rememberFrames, updateStoredComparison],
   );
   const forgetStoredComparison = useCallback(() => {
     pendingAuditionRoisRef.current = null;
@@ -156,6 +199,7 @@ export function useVariantComparison(initialVariants: UpscaleVariant[] = []) {
       });
       if (result.status !== "retained") return result;
       const stored = storedComparisonRef.current;
+      rememberFrames(source.path, result.rois);
       if (stored && stored.sourcePath === source.path) {
         updateStoredComparison({ ...stored, rois: result.rois });
         if (pendingAuditionRoisRef.current?.sourcePath === source.path) {
@@ -166,12 +210,20 @@ export function useVariantComparison(initialVariants: UpscaleVariant[] = []) {
       }
       return result;
     },
-    [roisFor, updateStoredComparison],
+    [rememberFrames, roisFor, updateStoredComparison],
   );
+  const comparisonRois = useMemo(() => {
+    if (!sourcePath) return storedComparison?.rois ?? [];
+    const remembered =
+      storedComparison?.sourcePath === sourcePath
+        ? storedComparison.rois
+        : sourceFrameRois(sourceFrames, sourcePath);
+    return namedComparisonRoisForSource(sourcePath, remembered, null, [], sourcePath);
+  }, [sourceFrames, sourcePath, storedComparison]);
 
   return {
     closeComparison,
-    comparisonRois: storedComparison?.rois ?? [],
+    comparisonRois,
     comparisonTrigger: state.trigger,
     forgetStoredComparison,
     openComparison,

@@ -5,7 +5,7 @@ import { useCallback, useId, useRef, useState, type KeyboardEvent, type UIEvent 
 
 import type { Dimensions } from "./UpscaleStage";
 import { ImageInspectorControls } from "./ImageInspectorControls";
-import type { InspectorZoom } from "./imageInspector";
+import { INSPECTOR_ARROW_HINT, type InspectorZoom } from "./imageInspector";
 import { imageInspectorStyles } from "./imageInspectorStyles";
 import { ImageInspectorViewport } from "./ImageInspectorViewport";
 import { upscaleStyles as styles } from "./upscaleStyles";
@@ -128,7 +128,7 @@ function ComparisonToolbar({
       <span
         id={panHintId}
         {...stylex.props(styles.comparisonPanHint, spacePressed && styles.comparisonPanHintActive)}
-        aria-label="Déplacer l’image : zoomez, puis glissez directement. Au-dessus du séparateur, maintenez Espace, puis glissez."
+        aria-label={`Déplacer l’image : zoomez, puis glissez directement. Au-dessus du séparateur, maintenez Espace, puis glissez. ${INSPECTOR_ARROW_HINT}`}
       >
         <Hand aria-hidden="true" size={14} />
         <strong {...stylex.props(styles.comparisonPanLabel)}>Déplacer</strong>
@@ -146,6 +146,8 @@ function ComparisonToolbar({
               Maintenez <kbd {...stylex.props(styles.comparisonPanKey)}>Espace</kbd>
             </span>
             <span>puis glissez</span>
+            <span aria-hidden="true">·</span>
+            <span>{INSPECTOR_ARROW_HINT}</span>
           </span>
         )}
       </span>

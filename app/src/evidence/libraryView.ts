@@ -9,6 +9,18 @@ export const EVIDENCE_SCREEN_KINDS: Record<EvidenceScreen, readonly EvidenceKind
   history: ["delivery", "session", "run", "batch", "job", "workspace"],
 };
 
+export function libraryResultCopy(record: EvidenceSummary): { title: string; meta: string } {
+  const title = record.delivery?.sourceName ?? record.id;
+  const when = record.createdAt ?? "date inconnue";
+  const kind = record.kind === "delivery" ? "livraison" : record.kind;
+  return {
+    title,
+    meta: record.delivery
+      ? `${when} · ${record.delivery.succeededCount}/${record.itemCount ?? 0} fichiers`
+      : `${kind} · ${when}`,
+  };
+}
+
 export function filterEvidenceRecords(
   records: readonly EvidenceSummary[],
   screen: EvidenceScreen,

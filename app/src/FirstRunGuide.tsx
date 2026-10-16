@@ -5,6 +5,7 @@ import { ImageUp, ShieldCheck, X } from "lucide-react";
 import { useRef, type RefObject } from "react";
 
 import { tokens } from "./tokens.stylex";
+import { FIRST_FILE_PROFILE_COPY } from "./upscale/presets";
 
 const narrow = "@media (max-width: 680px)";
 const hoverFine = "@media (hover: hover) and (pointer: fine)";
@@ -191,12 +192,16 @@ const STEPS = [
     text: "PNG, JPEG, WebP, TIFF ou BMP. Elle reste sur ce Mac et l’original n’est jamais remplacé.",
   },
   {
-    title: "Choisis ton intention",
-    text: "Fidèle, Netteté douce, Créatif IA ou Texte / illustration. Trois choix sont Lanczos ; Texte n’est pas une restauration OCR. Créatif IA peut inventer des détails, le moteur reste visible avant le lancement.",
+    title: "Garde Fidèle, ou lis l’autre profil",
+    text: FIRST_FILE_PROFILE_COPY,
   },
   {
-    title: "Crée puis compare",
-    text: "Choisis la destination, suis la progression, puis inspecte. L’aperçu écran n’est pas la preuve enregistrée à côté du fichier.",
+    title: "Choisis le dossier avant de créer",
+    text: "La destination est juste sous le profil. Le fichier et sa preuve y sont écrits ensemble. L’aperçu écran n’est pas cette preuve.",
+  },
+  {
+    title: "Rouvre le résultat",
+    text: "Depuis l’accueil, Rouvrir le résultat retrouve le fichier vérifié. L’empreinte atteste le fichier, pas une fidélité certifiée.",
   },
 ] as const;
 
@@ -236,7 +241,7 @@ export function FirstRunGuide({
                 De l’image au résultat, sans quitter ce Mac
               </Dialog.Title>
               <Dialog.Description {...stylex.props(styles.description)}>
-                <span {...stylex.props(styles.timing)}>3 repères · moins d’une minute.</span> Aucun
+                <span {...stylex.props(styles.timing)}>4 repères · moins d’une minute.</span> Aucun
                 compte. Aucun envoi pendant le traitement. Le fichier livré, la preuve et l’aperçu
                 restent distincts.
               </Dialog.Description>

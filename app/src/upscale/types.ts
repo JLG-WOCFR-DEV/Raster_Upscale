@@ -151,6 +151,20 @@ export interface UpscaleResult {
   auditionLab?: AuditionLabEvidence | null;
   difficultyMap?: DifficultyMap | null;
   tileSeams?: TileSeams | null;
+  createdFileFacts?: CreatedFileFacts | null;
+}
+
+export type CreatedFileColor = "absent" | "same" | "different";
+
+export type CreatedFileOrientation = "reading-order" | "tag-remains" | "unknown";
+
+export interface CreatedFileFacts {
+  color: CreatedFileColor;
+  sourceIccProfileSha256?: string | null;
+  outputIccProfileSha256?: string | null;
+  orientation: CreatedFileOrientation;
+  sourceOrientation?: number | null;
+  outputOrientation?: number | null;
 }
 
 export interface UpscaleVariant {

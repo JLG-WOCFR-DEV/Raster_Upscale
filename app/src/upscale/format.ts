@@ -24,6 +24,10 @@ const PROGRESS_PHASES: Record<string, { label: string; detail: string }> = {
     label: "Livraison",
     detail: "Vérification et enregistrement du fichier final.",
   },
+  "audition-candidates": {
+    label: "Comparaison locale",
+    detail: "Chaque traitement de la zone est calculé à tour de rôle.",
+  },
 };
 
 export function acceptsImageName(name: string): boolean {

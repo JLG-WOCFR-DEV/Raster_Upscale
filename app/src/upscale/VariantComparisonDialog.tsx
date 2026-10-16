@@ -19,6 +19,7 @@ import {
   viewportGeometry,
 } from "./comparisonRois";
 import { ComparisonDisplayControls, ComparisonExportControl } from "./ComparisonDisplayControls";
+import { INSPECTOR_ARROW_HINT } from "./imageInspector";
 import type { ComparisonDisplayMode } from "./comparisonExport";
 import {
   ComparisonPreviewFailure,
@@ -27,7 +28,11 @@ import {
 } from "./ComparisonPreviewGate";
 import { ImageInspectorControls } from "./ImageInspectorControls";
 import { MasterCropControl } from "./MasterCropControl";
-import { needsMasterCrop, visibleMasterCropRequest } from "./masterCrop";
+import {
+  masterCropsBelongToVariants,
+  needsMasterCrop,
+  visibleMasterCropRequest,
+} from "./masterCrop";
 import { NamedRoiShelf, NamedRoiTrigger } from "./NamedComparisonRoiControls";
 import type { UpscaleVariant } from "./types";
 import { useComparisonExport } from "./useComparisonExport";
@@ -46,7 +51,7 @@ function VariantPanHint({ id }: { id: string }) {
     <span
       id={id}
       {...stylex.props(styles.panHint, spacePressed && styles.panHintActive)}
-      aria-label="Déplacer les images : zoomez, puis glissez directement. Vous pouvez aussi maintenir Espace, puis glisser."
+      aria-label={`Déplacer les images : zoomez, puis glissez directement. Vous pouvez aussi maintenir Espace, puis glisser. ${INSPECTOR_ARROW_HINT}`}
     >
       <Hand aria-hidden="true" size={14} />
       <strong {...stylex.props(styles.panHintLabel)}>Déplacer</strong>
@@ -64,6 +69,8 @@ function VariantPanHint({ id }: { id: string }) {
             Maintenez <kbd {...stylex.props(styles.panHintKey)}>Espace</kbd>
           </span>
           <span>puis glissez</span>
+          <span aria-hidden="true">·</span>
+          <span>{INSPECTOR_ARROW_HINT}</span>
         </span>
       )}
     </span>
@@ -116,7 +123,10 @@ export function VariantComparisonDialog({
     restore: restoreMaster,
     state: cropState,
   } = useMasterCrops(comparisonVariants);
-  const viewingVariants = cropState.status === "ready" ? cropState.variants : comparisonVariants;
+  const viewingVariants =
+    cropState.status === "ready" && masterCropsBelongToVariants(cropState.crops, comparisonVariants)
+      ? cropState.variants
+      : comparisonVariants;
   const previousCropStatus = useRef(cropState.status);
   useEffect(() => {
     if (previousCropStatus.current !== "ready" && cropState.status === "ready") {
@@ -164,6 +174,13 @@ export function VariantComparisonDialog({
     viewports,
     zoom: Math.max(1, Math.round(effectiveZoom)),
   });
+  const restoredFrame = useRef(false);
+  useEffect(() => {
+    if (restoredFrame.current || !previewsReady) return;
+    restoredFrame.current = true;
+    const roi = namedRois[namedRois.length - 1];
+    if (roi) applyNamedRoi(roi);
+  }, [applyNamedRoi, namedRois, previewsReady]);
 
   useEffect(() => {
     resetExportState();
@@ -260,6 +277,9 @@ export function VariantComparisonDialog({
                 </Dialog.Title>
                 <Dialog.Description {...stylex.props(styles.description)}>
                   {sourceFileName} · même zone relative, zoom et déplacement synchronisés
+                  {namedRois.length
+                    ? ` · ${namedRois.length === 1 ? "1 zone retrouvée" : `${namedRois.length} zones retrouvées`} pour cette image`
+                    : ""}
                 </Dialog.Description>
               </div>
               <Dialog.Close

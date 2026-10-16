@@ -33,6 +33,8 @@ import { DifficultyReading } from "./DifficultyReading";
 import { OverRestoreReading } from "./OverRestoreReading";
 import { TileSeamReading } from "./TileSeamReading";
 import { creativeEngineBlockedForDocument } from "./overRestore";
+import { createdFileColorSentence, createdFileOrientationSentence } from "./createdFileFacts";
+import { singleImageLaunchBrief, verifiedFileSentence } from "./launchBrief";
 import { presetLabelForRecipe, type UpscalePresetId } from "./presets";
 import { ResourcePreflight } from "./ResourcePreflight";
 import { RecipePortability } from "./RecipePortability";
@@ -141,6 +143,8 @@ function UpscaleResultBlock({
   const intermediate = verifiedFaithfulIntermediate(result);
   const recipeHash = verifiedSha256(result.recipeHash);
   const outputSha256 = verifiedSha256(result.outputSha256);
+  const colorSentence = createdFileColorSentence(result.createdFileFacts);
+  const orientationSentence = createdFileOrientationSentence(result.createdFileFacts);
   const auditionLab = lab ? verifiedAuditionLab(result.auditionLab) : null;
   return (
     <div {...stylex.props(styles.resultBlock)} aria-live="polite">
@@ -172,6 +176,23 @@ function UpscaleResultBlock({
           <>
             <dt {...stylex.props(styles.resultTerm)}>Passes</dt>
             <dd {...stylex.props(styles.resultValue)}>{twoPassCopy}</dd>
+          </>
+        ) : null}
+        {colorSentence ? (
+          <>
+            <dt {...stylex.props(styles.resultTerm)}>Couleur</dt>
+            <dd
+              {...stylex.props(styles.resultValue)}
+              title={result.createdFileFacts?.outputIccProfileSha256 ?? undefined}
+            >
+              {colorSentence}
+            </dd>
+          </>
+        ) : null}
+        {orientationSentence ? (
+          <>
+            <dt {...stylex.props(styles.resultTerm)}>Orientation</dt>
+            <dd {...stylex.props(styles.resultValue)}>{orientationSentence}</dd>
           </>
         ) : null}
         {lab ? (
@@ -231,8 +252,8 @@ function UpscaleResultBlock({
         ) : (
           <>
             <dt {...stylex.props(styles.resultTerm)}>Fichier vérifié</dt>
-            <dd {...stylex.props(styles.resultValue)}>
-              Empreinte locale du fichier. Ce n’est pas une fidélité ni une qualité certifiée.
+            <dd {...stylex.props(styles.resultValue)} title={outputSha256 ?? undefined}>
+              {verifiedFileSentence(outputSha256)}
             </dd>
           </>
         )}
@@ -283,6 +304,11 @@ function UpscaleResultBlock({
         <FolderOpen aria-hidden="true" size={17} />
         Afficher dans le Finder
       </Button>
+      {lab ? null : (
+        <p {...stylex.props(styles.settingHint)}>
+          Pour le revoir plus tard : accueil, puis Rouvrir le résultat.
+        </p>
+      )}
       {intermediate ? (
         <Button
           {...stylex.props(styles.secondaryAction)}
@@ -368,6 +394,35 @@ export function UpscaleSettings({
   const mlxEngine = engineProbes.find((engine) => engine.engineId === "mflux-seedvr2-3b");
   const native16Source = sourceBitDepth === 16;
   const documentLike = creativeEngineBlockedForDocument(domain);
+  const launchBrief =
+    result || workspaceMode === "lab"
+      ? null
+      : singleImageLaunchBrief({
+          width: expectedDimensions?.width ?? null,
+          height: expectedDimensions?.height ?? null,
+          format: outputFormat,
+          bitDepth: sourceBitDepth === 16 ? 16 : sourceBitDepth === 8 ? 8 : null,
+          destinationLabel: outputRoot
+            ? fileName(outputRoot)
+            : tauri
+              ? "dossier à choisir"
+              : "disponible dans l’app macOS",
+          workingSetBytes: resourceProjection?.pixelWorkingSetBytes ?? null,
+          sourceIccSha256: sourceIcc,
+          colorKnown: Boolean(outputPlan),
+          reducesImage: Boolean(
+            outputPlan &&
+            (outputPlan.geometry.effective_scale_x < 1 ||
+              outputPlan.geometry.effective_scale_y < 1),
+          ),
+          aspectChanged: Boolean(
+            outputPlan?.geometry.aspect_ratio_changed &&
+            ((geometryDraft.mode === "dimensions" && geometryDraft.width && geometryDraft.height) ||
+              (geometryDraft.mode === "physical" &&
+                geometryDraft.physicalWidth &&
+                geometryDraft.physicalHeight)),
+          ),
+        });
 
   return (
     <aside {...stylex.props(styles.settings)} aria-label="Réglages de l’upscale">
@@ -377,7 +432,9 @@ export function UpscaleSettings({
       <p {...stylex.props(styles.settingsIntro)}>
         {result
           ? "La sortie et sa preuve locale sont enregistrées ensemble dans la destination."
-          : "Un réglage simple, une destination locale, puis le moteur produit le fichier."}
+          : workspaceMode === "lab"
+            ? "Un réglage simple, une destination locale, puis le moteur produit le fichier."
+            : "Le profil et le dossier sont au-dessus du format. Après création, l’accueil propose Rouvrir le résultat."}
       </p>
 
       {!result ? (
@@ -421,6 +478,18 @@ export function UpscaleSettings({
               {actionExplanation}
             </p>
           ) : null}
+          {launchBrief ? (
+            <div aria-live="polite">
+              <p {...stylex.props(styles.launchBrief)}>{launchBrief.summary}</p>
+              <p {...stylex.props(styles.launchBrief)}>{launchBrief.limits}</p>
+              {launchBrief.color ? (
+                <p {...stylex.props(styles.launchBrief)}>{launchBrief.color}</p>
+              ) : null}
+              {launchBrief.exception ? (
+                <p {...stylex.props(styles.launchException)}>{launchBrief.exception}</p>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       ) : (
         <UpscaleResultBlock
@@ -437,241 +506,254 @@ export function UpscaleSettings({
         />
       )}
 
-      <div {...stylex.props(styles.settingSection)}>
-        <UpscalePresetPicker
-          disabled={locked}
-          engineProbes={engineProbes}
-          labMode={workspaceMode === "lab"}
-          native16Source={native16Source}
-          onSelect={onPresetSelect}
-          presetId={presetId}
-        />
-      </div>
-      <OverRestoreReading
-        domain={domain}
-        effectiveScaleX={outputPlan?.geometry.effective_scale_x}
-        effectiveScaleY={outputPlan?.geometry.effective_scale_y}
-        geometryMode={geometryDraft.mode}
-        scale={geometryDraft.scale}
-        sourceExtension={sourceExtension}
-        workspaceMode={workspaceMode}
-      />
-
-      <RecipePortability
-        disabled={locked}
-        domain={domain}
-        engineId={engineId}
-        treatmentProfile={treatmentProfile}
-        onExport={onExportRecipe}
-        onImport={onImportRecipe}
-        state={recipeState}
-        tauri={tauri}
-      />
-
-      <OutputGeometryControls
-        draft={geometryDraft}
-        disabled={locked}
-        onChange={setGeometryDraft}
-        onSubmit={onRun}
-      />
-      {outputPlan?.canExecute ? (
-        <output {...stylex.props(styles.settingHint)}>
-          Sortie vérifiée : {outputPlan.geometry.target_width} × {outputPlan.geometry.target_height}{" "}
-          px.
-          {outputPlan.geometry.effective_scale_x < 1 || outputPlan.geometry.effective_scale_y < 1
-            ? " Cette cible réduit l’image."
-            : ""}
-          {outputPlan.geometry.aspect_ratio_changed &&
-          ((geometryDraft.mode === "dimensions" && geometryDraft.width && geometryDraft.height) ||
-            (geometryDraft.mode === "physical" &&
-              geometryDraft.physicalWidth &&
-              geometryDraft.physicalHeight))
-            ? " Les proportions seront modifiées."
-            : ""}
-        </output>
-      ) : null}
-
-      {resourceProjection ? (
-        <div {...stylex.props(styles.settingSection)}>
-          <ResourcePreflight
-            context="single"
-            engineId={engineId}
-            projection={resourceProjection}
+      {!result ? (
+        <>
+          <div {...stylex.props(styles.settingSection)}>
+            <UpscalePresetPicker
+              disabled={locked}
+              engineProbes={engineProbes}
+              labMode={workspaceMode === "lab"}
+              native16Source={native16Source}
+              onSelect={onPresetSelect}
+              presetId={presetId}
+            />
+          </div>
+          <div {...stylex.props(styles.settingSection)}>
+            <div {...stylex.props(styles.settingLabel)}>Destination</div>
+            {expectedOutputName && (nameTemplate === null || outputPlan || result) ? (
+              <div {...stylex.props(styles.deliveryPlate)} aria-live="polite">
+                <FileImage {...stylex.props(styles.deliveryIcon)} aria-hidden="true" size={17} />
+                <span {...stylex.props(styles.deliveryCopy)}>
+                  <span {...stylex.props(styles.deliveryName)}>{expectedOutputName}</span>
+                  <span {...stylex.props(styles.deliveryMeta)}>
+                    {expectedDimensions
+                      ? `${expectedDimensions.width} × ${expectedDimensions.height} px · ${expectedDimensions.megapixels.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} MP`
+                      : "Dimensions calculées dès que l’aperçu est prêt"}
+                    {sourceBitDepth ? ` · ${sourceBitDepth} bits` : ""}
+                    {outputPlan
+                      ? sourceIcc
+                        ? ` · profil ${sourceIcc.slice(0, 8)}`
+                        : " · sans profil couleur"
+                      : ""}
+                  </span>
+                </span>
+              </div>
+            ) : null}
+            <Button
+              {...stylex.props(styles.destinationButton)}
+              onClick={onChooseDestination}
+              disabled={locked || !tauri}
+              aria-label={
+                outputRoot
+                  ? `Dossier de destination : ${outputRoot}`
+                  : "Choisir le dossier de destination"
+              }
+            >
+              <FolderOpen aria-hidden="true" size={16} />
+              <span {...stylex.props(styles.destinationPath)}>
+                {outputRoot ?? (tauri ? "Aucun dossier choisi" : "Disponible dans l’app macOS")}
+              </span>
+            </Button>
+            <p {...stylex.props(styles.settingHint)}>
+              L’original n’est jamais remplacé. Si ce nom existe déjà, un numéro est ajouté.
+            </p>
+          </div>
+          <OverRestoreReading
+            domain={domain}
+            effectiveScaleX={outputPlan?.geometry.effective_scale_x}
+            effectiveScaleY={outputPlan?.geometry.effective_scale_y}
+            geometryMode={geometryDraft.mode}
+            scale={geometryDraft.scale}
+            sourceExtension={sourceExtension}
             workspaceMode={workspaceMode}
           />
-        </div>
-      ) : null}
 
-      {workspaceMode === "lab" ? (
-        <details {...stylex.props(styles.advancedDetails)}>
-          <summary {...stylex.props(styles.advancedSummary)}>
-            <span>Moteur exact</span>
-            <span {...stylex.props(styles.advancedSummaryMeta)}>
-              {selectedEngine?.label ?? "Vérification…"}
-            </span>
-          </summary>
+          <RecipePortability
+            disabled={locked}
+            domain={domain}
+            engineId={engineId}
+            treatmentProfile={treatmentProfile}
+            onExport={onExportRecipe}
+            onImport={onImportRecipe}
+            state={recipeState}
+            tauri={tauri}
+          />
+
+          <OutputGeometryControls
+            draft={geometryDraft}
+            disabled={locked}
+            onChange={setGeometryDraft}
+            onSubmit={onRun}
+          />
+          {outputPlan?.canExecute ? (
+            <output {...stylex.props(styles.settingHint)}>
+              Sortie vérifiée : {outputPlan.geometry.target_width} ×{" "}
+              {outputPlan.geometry.target_height} px.
+              {outputPlan.geometry.effective_scale_x < 1 ||
+              outputPlan.geometry.effective_scale_y < 1
+                ? " Cette cible réduit l’image."
+                : ""}
+              {outputPlan.geometry.aspect_ratio_changed &&
+              ((geometryDraft.mode === "dimensions" &&
+                geometryDraft.width &&
+                geometryDraft.height) ||
+                (geometryDraft.mode === "physical" &&
+                  geometryDraft.physicalWidth &&
+                  geometryDraft.physicalHeight))
+                ? " Les proportions seront modifiées."
+                : ""}
+            </output>
+          ) : null}
+
+          {resourceProjection ? (
+            <div {...stylex.props(styles.settingSection)}>
+              <ResourcePreflight
+                context="single"
+                engineId={engineId}
+                projection={resourceProjection}
+                workspaceMode={workspaceMode}
+              />
+            </div>
+          ) : null}
+
+          {workspaceMode === "lab" ? (
+            <details {...stylex.props(styles.advancedDetails)}>
+              <summary {...stylex.props(styles.advancedSummary)}>
+                <span>Moteur exact</span>
+                <span {...stylex.props(styles.advancedSummaryMeta)}>
+                  {selectedEngine?.label ?? "Vérification…"}
+                </span>
+              </summary>
+              <fieldset
+                {...stylex.props(styles.advancedBody, styles.settingFieldset)}
+                disabled={locked}
+              >
+                <legend {...stylex.props(styles.visuallyHidden)}>Choisir le moteur exact</legend>
+                <div {...stylex.props(styles.enginePicker)}>
+                  {(
+                    [
+                      {
+                        id: "lanczos",
+                        name: "Fidèle",
+                        meta: "Lanczos · CPU",
+                        Icon: Cpu,
+                      },
+                      {
+                        id: "mflux-seedvr2-3b",
+                        name: "Créatif IA",
+                        meta: "SeedVR2 · MLX",
+                        Icon: Sparkles,
+                      },
+                    ] as const
+                  ).map(({ id, name, meta, Icon }) => {
+                    const probe = engineProbes.find((engine) => engine.engineId === id);
+                    const unavailable =
+                      !probe?.available ||
+                      (id === "mflux-seedvr2-3b" && (native16Source || documentLike));
+                    return (
+                      <Button
+                        key={id}
+                        {...stylex.props(
+                          styles.engineChoice,
+                          engineId === id && styles.engineChoiceActive,
+                        )}
+                        aria-pressed={engineId === id}
+                        disabled={locked || unavailable}
+                        onClick={() => setEngineId(id)}
+                      >
+                        <Icon aria-hidden="true" size={17} />
+                        <span {...stylex.props(styles.engineChoiceCopy)}>
+                          <span {...stylex.props(styles.engineChoiceName)}>{name}</span>
+                          <span {...stylex.props(styles.engineChoiceMeta)}>{meta}</span>
+                        </span>
+                      </Button>
+                    );
+                  })}
+                </div>
+                <p {...stylex.props(styles.settingHint)}>
+                  {selectedEngine?.detail ?? "Vérification des moteurs locaux en cours…"}
+                </p>
+                {mlxEngine && !mlxEngine.available ? (
+                  <p {...stylex.props(styles.engineUnavailable)}>
+                    MLX indisponible sur cette session : {mlxEngine.detail}
+                  </p>
+                ) : null}
+                {native16Source ? (
+                  <p {...stylex.props(styles.engineUnavailable)}>
+                    {native16Admissible
+                      ? "Source 16 bits : SeedVR2 reste refusé. Lanczos native16 produit un master PNG/TIFF uint16."
+                      : (native16Reason ??
+                        "Cette source 16 bits n’est pas admise sur le chemin d’exécution.")}
+                  </p>
+                ) : null}
+                {documentLike ? (
+                  <p {...stylex.props(styles.engineUnavailable)}>
+                    Créatif IA reste refusé sur un document. Ce n’est pas un OCR et la géométrie ne
+                    change pas.
+                  </p>
+                ) : null}
+              </fieldset>
+            </details>
+          ) : null}
+
+          {engineId === "mflux-seedvr2-3b" ? (
+            <p {...stylex.props(styles.engineWarning)}>
+              <AlertTriangle aria-hidden="true" size={15} />
+              <span>
+                Créatif IA (SeedVR2) peut inventer textures, texte, visages ou structures. Annoncé
+                avant lancement : la preuve enregistre le moteur réellement utilisé, sans repli
+                silencieux. Pas un traitement de document.
+              </span>
+            </p>
+          ) : null}
+
           <fieldset
-            {...stylex.props(styles.advancedBody, styles.settingFieldset)}
+            {...stylex.props(styles.settingSection, styles.settingFieldset)}
             disabled={locked}
           >
-            <legend {...stylex.props(styles.visuallyHidden)}>Choisir le moteur exact</legend>
-            <div {...stylex.props(styles.enginePicker)}>
-              {(
-                [
-                  {
-                    id: "lanczos",
-                    name: "Fidèle",
-                    meta: "Lanczos · CPU",
-                    Icon: Cpu,
-                  },
-                  {
-                    id: "mflux-seedvr2-3b",
-                    name: "Créatif IA",
-                    meta: "SeedVR2 · MLX",
-                    Icon: Sparkles,
-                  },
-                ] as const
-              ).map(({ id, name, meta, Icon }) => {
-                const probe = engineProbes.find((engine) => engine.engineId === id);
-                const unavailable =
-                  !probe?.available ||
-                  (id === "mflux-seedvr2-3b" && (native16Source || documentLike));
-                return (
-                  <Button
-                    key={id}
-                    {...stylex.props(
-                      styles.engineChoice,
-                      engineId === id && styles.engineChoiceActive,
-                    )}
-                    aria-pressed={engineId === id}
-                    disabled={locked || unavailable}
-                    onClick={() => setEngineId(id)}
-                  >
-                    <Icon aria-hidden="true" size={17} />
-                    <span {...stylex.props(styles.engineChoiceCopy)}>
-                      <span {...stylex.props(styles.engineChoiceName)}>{name}</span>
-                      <span {...stylex.props(styles.engineChoiceMeta)}>{meta}</span>
-                    </span>
-                  </Button>
-                );
-              })}
+            <legend {...stylex.props(styles.settingLabel)}>Format du fichier</legend>
+            <div {...stylex.props(styles.segment, styles.formatSegment)}>
+              {(["png", "jpeg", "webp", "tiff"] as const).map((format) => (
+                <Button
+                  key={format}
+                  {...stylex.props(
+                    styles.segmentButton,
+                    styles.formatButton,
+                    outputFormat === format && styles.segmentActive,
+                  )}
+                  aria-pressed={outputFormat === format}
+                  disabled={native16Source && (format === "jpeg" || format === "webp")}
+                  onClick={() => setOutputFormat(format)}
+                >
+                  {format === "jpeg" ? "JPEG" : format.toUpperCase()}
+                </Button>
+              ))}
             </div>
             <p {...stylex.props(styles.settingHint)}>
-              {selectedEngine?.detail ?? "Vérification des moteurs locaux en cours…"}
+              {native16Source
+                ? "Master 16 bits : PNG et TIFF seulement. JPEG et WebP restent refusés tant qu’une quantification volontaire n’existe pas."
+                : "PNG et TIFF sont sans perte. JPEG et WebP utilisent une qualité élevée de 95."}
             </p>
-            {mlxEngine && !mlxEngine.available ? (
-              <p {...stylex.props(styles.engineUnavailable)}>
-                MLX indisponible sur cette session : {mlxEngine.detail}
-              </p>
-            ) : null}
-            {native16Source ? (
-              <p {...stylex.props(styles.engineUnavailable)}>
-                {native16Admissible
-                  ? "Source 16 bits : SeedVR2 reste refusé. Lanczos native16 produit un master PNG/TIFF uint16."
-                  : (native16Reason ??
-                    "Cette source 16 bits n’est pas admise sur le chemin d’exécution.")}
-              </p>
-            ) : null}
-            {documentLike ? (
-              <p {...stylex.props(styles.engineUnavailable)}>
-                Créatif IA reste refusé sur un document. Ce n’est pas un OCR et la géométrie ne
-                change pas.
-              </p>
-            ) : null}
           </fieldset>
-        </details>
-      ) : null}
 
-      {engineId === "mflux-seedvr2-3b" ? (
-        <p {...stylex.props(styles.engineWarning)}>
-          <AlertTriangle aria-hidden="true" size={15} />
-          <span>
-            Créatif IA (SeedVR2) peut inventer textures, texte, visages ou structures. Annoncé avant
-            lancement : la preuve enregistre le moteur réellement utilisé, sans repli silencieux.
-            Pas un traitement de document.
-          </span>
-        </p>
-      ) : null}
+          <DeliveryOptions
+            settings={deliverySettings}
+            disabled={locked}
+            nameTemplate={nameTemplate}
+            onNameTemplate={onNameTemplate}
+            onApply={onApplyDelivery}
+            onVerify={onRun}
+          />
 
-      <fieldset {...stylex.props(styles.settingSection, styles.settingFieldset)} disabled={locked}>
-        <legend {...stylex.props(styles.settingLabel)}>Format du fichier</legend>
-        <div {...stylex.props(styles.segment, styles.formatSegment)}>
-          {(["png", "jpeg", "webp", "tiff"] as const).map((format) => (
-            <Button
-              key={format}
-              {...stylex.props(
-                styles.segmentButton,
-                styles.formatButton,
-                outputFormat === format && styles.segmentActive,
-              )}
-              aria-pressed={outputFormat === format}
-              disabled={native16Source && (format === "jpeg" || format === "webp")}
-              onClick={() => setOutputFormat(format)}
-            >
-              {format === "jpeg" ? "JPEG" : format.toUpperCase()}
-            </Button>
-          ))}
-        </div>
-        <p {...stylex.props(styles.settingHint)}>
-          {native16Source
-            ? "Master 16 bits : PNG et TIFF seulement. JPEG et WebP restent refusés tant qu’une quantification volontaire n’existe pas."
-            : "PNG et TIFF sont sans perte. JPEG et WebP utilisent une qualité élevée de 95."}
-        </p>
-      </fieldset>
-
-      <div {...stylex.props(styles.settingSection)}>
-        <div {...stylex.props(styles.settingLabel)}>Destination</div>
-        {expectedOutputName && (nameTemplate === null || outputPlan || result) ? (
-          <div {...stylex.props(styles.deliveryPlate)} aria-live="polite">
-            <FileImage {...stylex.props(styles.deliveryIcon)} aria-hidden="true" size={17} />
-            <span {...stylex.props(styles.deliveryCopy)}>
-              <span {...stylex.props(styles.deliveryName)}>{expectedOutputName}</span>
-              <span {...stylex.props(styles.deliveryMeta)}>
-                {expectedDimensions
-                  ? `${expectedDimensions.width} × ${expectedDimensions.height} px · ${expectedDimensions.megapixels.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} MP`
-                  : "Dimensions calculées dès que l’aperçu est prêt"}
-                {sourceBitDepth ? ` · ${sourceBitDepth} bits` : ""}
-                {sourceIcc ? ` · ICC ${sourceIcc.slice(0, 8)}` : ""}
-              </span>
-            </span>
+          <div {...stylex.props(styles.settingSection)}>
+            <div {...stylex.props(styles.engineRow)}>
+              <ShieldCheck {...stylex.props(styles.engineIcon)} aria-hidden="true" size={17} />
+              <span {...stylex.props(styles.engineName)}>Original préservé</span>
+              <span {...stylex.props(styles.engineMeta)}>sortie et journal séparés</span>
+            </div>
           </div>
-        ) : null}
-        <Button
-          {...stylex.props(styles.destinationButton)}
-          onClick={onChooseDestination}
-          disabled={locked || !tauri}
-          aria-label={
-            outputRoot
-              ? `Dossier de destination : ${outputRoot}`
-              : "Choisir le dossier de destination"
-          }
-        >
-          <FolderOpen aria-hidden="true" size={16} />
-          <span {...stylex.props(styles.destinationPath)}>
-            {outputRoot ?? (tauri ? "Choisir au lancement" : "Disponible dans l’app macOS")}
-          </span>
-        </Button>
-        <p {...stylex.props(styles.settingHint)}>
-          L’original n’est jamais remplacé. Si ce nom existe déjà, un numéro est ajouté.
-        </p>
-      </div>
-
-      <DeliveryOptions
-        settings={deliverySettings}
-        disabled={locked}
-        nameTemplate={nameTemplate}
-        onNameTemplate={onNameTemplate}
-        onApply={onApplyDelivery}
-        onVerify={onRun}
-      />
-
-      <div {...stylex.props(styles.settingSection)}>
-        <div {...stylex.props(styles.engineRow)}>
-          <ShieldCheck {...stylex.props(styles.engineIcon)} aria-hidden="true" size={17} />
-          <span {...stylex.props(styles.engineName)}>Original préservé</span>
-          <span {...stylex.props(styles.engineMeta)}>sortie et journal séparés</span>
-        </div>
-      </div>
+        </>
+      ) : null}
     </aside>
   );
 }

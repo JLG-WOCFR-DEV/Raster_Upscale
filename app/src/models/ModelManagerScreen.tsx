@@ -373,9 +373,11 @@ function ModelInspector({
         )}
         <span>
           {model.appSupported
-            ? model.readiness.runtimeReady
-              ? "Utilisable dans l’app sur ce Mac."
-              : `Moteur proposé dans l’app, mais indisponible ici : ${model.runtimeDetail}`
+            ? model.id === "lanczos"
+              ? "Inclus dans l’app. Aucun téléchargement de poids."
+              : model.readiness.runtimeReady
+                ? "Worker prêt sur ce Mac. Un fichier de poids présent n’équivaut pas à un moteur utilisable."
+                : `Moteur proposé dans l’app, mais indisponible ici : ${model.runtimeDetail}`
             : "Catalogue Lab uniquement. Ce modèle n’est pas sélectionnable dans l’écran de traitement."}
         </span>
       </p>
