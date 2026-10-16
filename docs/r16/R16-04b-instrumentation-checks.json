@@ -1,7 +1,7 @@
 {
   "lot": "R16-04b-instrumentation",
   "date": "2026-10-17",
-  "base_commit": "f24dbf9",
+  "base_commit": "e3657c9",
   "actual_model_effort": "non attestés par l’interface ; tâche Codex",
   "checks": {
     "targeted_tests": 35,
@@ -17,25 +17,25 @@
       "tests.test_repeated_measurement": 9
     }
   },
-  "portly_job": "tmp_d270f552",
+  "portly_job": "tmp_a10b2b87",
   "source_sha256": {
     "src/raster_upscale/measurement/runner.py": "b4e9dd881eaac353fe7b0c7043508bdf08ae032b4f32844cfe0e4cc1d0ec0fa7",
     "src/raster_upscale/measurement/sample_journal.py": "caf87a5d4a8125876c65633518854c13bb9c65942f13db61e7f26f2d04c85703",
-    "src/raster_upscale/measurement/campaign.py": "e283ff805b1abf13c22932953ecf55b2e2f1be955d89b8b44d03d3f8cd7ec8bf",
-    "src/raster_upscale/measurement/r16_campaign.py": "b6f00a3b36bda8e63fd7995688daff690b9e630a4ccb84704f5f9ee7ddfcf8a1",
+    "src/raster_upscale/measurement/campaign.py": "1b41db9d226a72be9cf08946bd5943a0b26f422c48791b3571ad412ff8f68825",
+    "src/raster_upscale/measurement/r16_campaign.py": "7f2a4830ed96f7ce65d0e747ff502f138c0a13de844ac3d1cbe6d9147568f34f",
     "src/raster_upscale/runs/process_tree_memory.py": "718a0a0fd071f438b6389c97b30c5610d3eb62aaffae94569cb5c683e9dca2bb",
     "tests/test_measurement_sample_journal.py": "684f4a99539cfbcd32ba2dda7711d04799e50f9298d3fd20021d6d0dd16b6c8d",
-    "tests/test_measurement_campaign.py": "f03e2140c9dce907b6a89a1d155662c9ed9b063d32467c9e228c08a01c2013aa",
-    "tests/test_r16_performance_campaign.py": "d32dc2e4d59ee66b22e4016522e954f19c9cfb51eb7c43724b89e731d5da2d07",
+    "tests/test_measurement_campaign.py": "4ec9d39837333aa23724a0f57d95e4c4dc54861ce286a11890c1f14c8a4e767e",
+    "tests/test_r16_performance_campaign.py": "734cff7666109f3dc1bf3967e496fbb9ee8d078125f41909020c7b2945ef590d",
     "tests/test_process_tree_memory.py": "8feca72ac904ebb23d3177328ec955ee67d89fa9a0cdc832b3969f36c922fe5c"
   },
   "raw_log_sha256": {
     "instrumentation-tests.log": "432329892c0e75ba1e1b7f8233ff41751943c74873b4a9b872b58efeb314f7c3",
-    "instrumentation-tests.xml": "54d2139f783698b863cc1bb0c11fbcc399ceb78e005544b21849123d9c493ead"
+    "instrumentation-tests.xml": "84a31b5c39fbcc8aff5b360ee6a53f4539600bdae7c2a6e40aa52cf385151ca9"
   },
   "campaign_executed": false,
   "heavy_seedvr2_inference_executed": false,
   "runtime_reinstalled_or_modified": false,
   "public_schema_dependency_threshold_or_app_timeout_changed": false,
-  "remaining": "Freeze manifest and owner weight-license/campaign authorization, then measurements and R16-04c. Integrated gate evidence recorded separately on the frozen code revision."
+  "remaining": "Freeze the validated manifest, then execute the assigned R16-04b campaign with existing cached assets and publish R16-04c. Integrated gate evidence recorded separately on the frozen code revision."
 }

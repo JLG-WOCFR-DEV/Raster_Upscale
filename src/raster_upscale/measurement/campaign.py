@@ -143,7 +143,9 @@ def run_timed_process(
             env=environment,
             stdout=stdout,
             stderr=stderr,
-            start_new_session=True,
+            # Keep the measurement and its worker inside Portly's supervised group.
+            # Our own timeout cleanup targets PID/creation-time identities only.
+            start_new_session=False,
         )
         monitor: ProcessTreeMemorySampler | None = None
         try:

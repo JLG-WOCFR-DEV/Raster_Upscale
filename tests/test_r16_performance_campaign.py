@@ -50,10 +50,10 @@ def test_r16_order_and_budgets_match_the_preregistration(tmp_path: Path) -> None
     assert "--model-path" not in rows[1]["argv"]
 
 
-def test_r16_refuses_a_manifest_different_from_the_owners_approval(tmp_path: Path) -> None:
+def test_r16_refuses_a_manifest_different_from_the_frozen_preparation(tmp_path: Path) -> None:
     path = tmp_path / "campaign.json"
     path.write_text("{}")
-    with pytest.raises(ValueError, match="différent de celui approuvé"):
+    with pytest.raises(ValueError, match="différent du verrou préparé"):
         r16_campaign.run(path, "a" * 64)
 
 
@@ -114,7 +114,7 @@ def test_preparation_produces_a_reviewable_manifest_without_starting_measurement
     assert manifest["maximum_inferences"] == 30
     assert manifest["environment_overrides"]["HF_HUB_OFFLINE"] == "1"
     assert manifest["rss_limit_bytes"] == 24 * 1024**3 * 80 // 100
-    assert (path.parent / "ACCORD_A_RELIRE.md").is_file()
+    assert (path.parent / "CADRE_CAMPAGNE.md").is_file()
     assert not (path.parent / "campaign-results.json").exists()
 
 

@@ -2,7 +2,8 @@
 
 This module is campaign tooling, not a new product engine or a CLI recommendation.
 Preparation probes Python/Metal without loading weights. Execution is a separate
-command requiring the SHA-256 of the exact prepared manifest reviewed by its owner.
+command verifying the SHA-256 of the frozen manifest under the owner's explicit
+R16-04b assignment. It reuses existing cached assets and accepts no new licence.
 """
 
 from __future__ import annotations
@@ -161,6 +162,7 @@ def build_corpus(directory: Path) -> Path:
             "font_size": 96,
             "icc_sha256": sha256_file(directory / "sRGB.icc"),
             "method": "R16 seed 42; master RGB8 4096; each source and reference independently resized from master",
+            "manifest_timestamp_basis": "Protocol anchor 2026-10-16 for reproducible corpus hashes; actual preparation time is in campaign.json.",
         },
     )
     return path
@@ -341,7 +343,7 @@ def prepare(repository: Path, directory: Path) -> Path:
     }
     path = directory / "campaign.json"
     write_json_atomic(path, manifest)
-    (directory / "ACCORD_A_RELIRE.md").write_text(
+    (directory / "CADRE_CAMPAGNE.md").write_text(
         "# Campagne R16-04b préparée\n\n"
         f"Manifeste : `{sha256_file(path)}`. Code : `{manifest['source_commit']}`.\n\n"
         "Les deux poids locaux SeedVR2/VAE sont présents et vérifiés (7 284 343 622 octets). "
@@ -352,8 +354,11 @@ def prepare(repository: Path, directory: Path) -> Path:
         "6 660 s de processus au total. Nettoyage des seuls processus de la tentative après un arrêt. "
         "Arrêt au RSS de l’arbre > 80 % de RAM trois fois, pression macOS critique ou refus du worker ; "
         "pas de taille SeedVR2 supérieure après échec. Hôte partagé, résultats descriptifs, aucun p95 publié.\n\n"
-        "L’accord précédent portait sur une sonde sans poids. Cette préparation ne vaut ni leur "
-        "acceptation ni autorisation de les charger. La commande run exige l’accord distinct du propriétaire.\n"
+        "La reprise des lots Grok demandée par le propriétaire le 17 octobre couvre les mesures IA "
+        "prévues en R16-04b et leurs plafonds préenregistrés. Les assets sont déjà dans le cache et leur "
+        "licence est déclarée résolue dans le catalogue ; aucune nouvelle acquisition ni acceptation "
+        "de licence n’est effectuée. Toute acquisition différente ou modification de licence reste "
+        "un geste du propriétaire. La commande run vérifie l’empreinte de ce manifeste figé.\n"
     )
     return path
 
@@ -395,9 +400,9 @@ def verify_ready_manifest(manifest: dict[str, Any]) -> None:
         raise ValueError("identité de l’hôte modifiée")
 
 
-def run(path: Path, approved_hash: str) -> None:
-    if sha256_file(path) != approved_hash:
-        raise ValueError("manifeste différent de celui approuvé")
+def run(path: Path, expected_hash: str) -> None:
+    if sha256_file(path) != expected_hash:
+        raise ValueError("manifeste différent du verrou préparé")
     manifest = json.loads(path.read_text())
     verify_ready_manifest(manifest)
     repository = Path(manifest["repository"])
@@ -415,7 +420,7 @@ def run(path: Path, approved_hash: str) -> None:
         environment.update(manifest["environment_overrides"])
         results: dict[str, Any] = {
             "schema_version": 1,
-            "manifest_sha256": approved_hash,
+            "manifest_sha256": expected_hash,
             "status": "running",
             "rows": [],
         }
@@ -486,7 +491,7 @@ def main() -> None:
     preparation.add_argument("--output-root", type=Path, required=True)
     execution = sub.add_parser("run")
     execution.add_argument("--manifest", type=Path, required=True)
-    execution.add_argument("--approved-manifest-sha256", required=True)
+    execution.add_argument("--expected-manifest-sha256", required=True)
     args = parser.parse_args()
     if args.action == "prepare":
         path = prepare(args.repository.resolve(), args.output_root.resolve())
@@ -496,7 +501,7 @@ def main() -> None:
             )
         )
     else:
-        run(args.manifest.resolve(), args.approved_manifest_sha256)
+        run(args.manifest.resolve(), args.expected_manifest_sha256)
 
 
 if __name__ == "__main__":

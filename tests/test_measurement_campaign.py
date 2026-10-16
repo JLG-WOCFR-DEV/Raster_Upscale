@@ -29,12 +29,12 @@ def _run(tmp_path: Path, code: str, **overrides: object) -> dict:
 
 
 def test_campaign_records_success_without_estimating_percentiles(tmp_path: Path) -> None:
-    result = _run(tmp_path, "import time; print('complete'); time.sleep(0.2)")
+    result = _run(tmp_path, "import os, time; print(os.getpgrp()); time.sleep(0.2)")
     assert result["status"] == "succeeded"
     assert result["exit_code"] == 0
     assert result["stop_reason"] is None
     assert result["memory"]["sample_count"] >= 1
-    assert (tmp_path / "attempt/stdout.log").read_text().strip() == "complete"
+    assert (tmp_path / "attempt/stdout.log").read_text().strip() == str(os.getpgrp())
     assert "p95" not in json.dumps(result)
 
 
