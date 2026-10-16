@@ -1,0 +1,63 @@
+schema_version: 1
+id: hy25-seedvr2-2x2-vs-4x-v1
+title: HY-25 SeedVR2 ×2 then ×2 vs ×4 (preregistered, zero inference)
+description: >
+  Two declared SeedVR2 3B q8 arms on Mac MLX: one-shot ×4 versus chained
+  ×2 then reinject ×2. Same HY-09 lash cases. Axes stay un-averaged.
+  Do not run the chain arm via campaign run — that would target the 4×
+  reference in one pass. Not a product 8×/16× slider. Not a new engine.
+corpus: corpus/a05-hybrid-smoke-v1/corpus.json
+evaluation_output: evaluations/campaigns
+judges:
+  - lpips
+  - redgradation
+  - roi
+  - face
+  - face_artifact
+  - ocr
+  - annotation_ocr
+benchmarks:
+  - id: seedvr2-x4-direct
+    model: mflux-seedvr2-3b
+    device: mlx
+    dtype: fp16
+    seed: 2026091605
+    output_root: benchmarks/hy25-seedvr2-2x2-vs-4x/x4-direct
+    case_ids:
+      - portrait-01
+      - portrait-02
+    parameters:
+      softness: 0.0
+      quantize_bits: 8
+      mlx_cache_limit_gb: 0
+      protocol_arm: x4-direct
+      protocol_scale: 4
+      execute_via: campaign-run-honest
+  - id: seedvr2-x2-then-x2
+    model: mflux-seedvr2-3b
+    device: mlx
+    dtype: fp16
+    seed: 2026091606
+    output_root: benchmarks/hy25-seedvr2-2x2-vs-4x/x2-then-x2
+    case_ids:
+      - portrait-01
+      - portrait-02
+    parameters:
+      softness: 0.0
+      quantize_bits: 8
+      mlx_cache_limit_gb: 0
+      protocol_arm: x2-then-x2
+      protocol_scale: 2
+      chain_stages: [2, 2]
+      execute_via: two-session-reinject
+notes: >
+  Registered 2026-09-16 before any HY-25 inference. This lot does not authorise
+  a SeedVR2 run. Mac MLX only; do not mix duration with CUDA. Lash cells: HY-09
+  role lashes on portrait-01 and portrait-02. Text cells (separate tables, not
+  in this smoke corpus): glyph-s6 and word-funsd, judged with S6 scripts and OCR
+  Paddle+docTR. DISTS, seams, and S6 stay on existing scripts — not a scoreboard
+  mean. best-of-n forbidden (one seed per cell). No Simple 8×/16× slider. The
+  chain arm is two raster-upscale run sessions: ×2 from the LR, then reinject
+  that PNG as source ×2. campaign run on that arm is dishonest. Possible
+  issues after measurement: sans écart utile | ×2→×2 pire | à revoir avec
+  humain. admis pour produit is not a possible issue.

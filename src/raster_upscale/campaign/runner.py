@@ -12,7 +12,7 @@ from raster_upscale.benchmark.runner import (
 from raster_upscale.benchmark.schema import CaseBenchmarkStatus
 from raster_upscale.campaign.io import CampaignError, load_campaign, resolve_campaign_path
 from raster_upscale.campaign.judge_runner import run_judges
-from raster_upscale.campaign.schema import CampaignManifest
+from raster_upscale.campaign.schema import CampaignBenchmark, CampaignManifest
 from raster_upscale.image.io import sha256_file
 from raster_upscale.jobs.cancellation import CancellationToken, JobInterrupted
 from raster_upscale.jobs.fingerprint import build_job_fingerprint
@@ -22,6 +22,23 @@ from raster_upscale.planning import build_benchmark_plan
 from raster_upscale.progress import ProgressCallback, ProgressTracker
 from raster_upscale.runs.orchestrator import RunExecutionError
 from raster_upscale.storage import write_json_atomic
+
+_CAMPAIGN_RUN_HONEST = {None, "campaign-run-honest"}
+_TWO_SESSION_REINJECT = "two-session-reinject"
+
+
+def assert_campaign_run_execute_via(bench: CampaignBenchmark) -> None:
+    """Refuse arms that would lie if executed as a single campaign session."""
+
+    execute_via = bench.parameters.get("execute_via")
+    if execute_via in _CAMPAIGN_RUN_HONEST:
+        return
+    if execute_via == _TWO_SESSION_REINJECT:
+        raise CampaignError(
+            f"Benchmark {bench.id} is a two-session reinject arm; "
+            "campaign run would target the corpus reference in one pass"
+        )
+    raise CampaignError(f"Unknown execute_via for {bench.id}: {execute_via!r}")
 
 
 def _latest_session(output_root: Path) -> Path | None:
@@ -79,6 +96,7 @@ def run_campaign_benchmarks(
 
     for index, bench in enumerate(selected, start=1):
         _check_benchmark_campaign_cancellation(cancellation, report)
+        assert_campaign_run_execute_via(bench)
         output_root = resolve_campaign_path(campaign_path, bench.output_root)
         child_plan = build_benchmark_plan(
             corpus_manifest=corpus,

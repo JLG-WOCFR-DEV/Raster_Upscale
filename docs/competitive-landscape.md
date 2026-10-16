@@ -101,7 +101,7 @@ protocole Mac existant.
 | Segment | Leader marché | Upscale Lab aujourd’hui | Comment y jouer |
 |---------|---------------|-------------------------|-----------------|
 | Photo pro desktop | Topaz Photo AI | SeedVR2 q8 mesuré **vs Lanczos** seulement | Après pack NVIDIA : Real-PLKSR + **import Topaz** sur corpus lab |
-| Créatif / invention | Magnific (Clarity = Magnific ouvert) | Seed invente du détail (redgrad le montre) | Ne pas viser ce créneau ; craft local = HY-I, pas le prior SD |
+| Créatif / invention | Magnific (Clarity = Magnific ouvert) | Seed invente du détail (redgrad le montre) | Ne pas viser ce créneau ; craft local = HY-I, pas le prior SD. HY-25 fige ×2→×2 vs ×4, sans slider 16×. |
 | Gratuit local | Upscayl | Lab + moteurs open / Apache seeds | Lab = **mesure** Upscayl/Topaz, pas les remplacer demain |
 | Docs / OCR | Peu d’apps excellentes + transparentes | **Force différenciante** (×2 vs ×4, EN+FR) | Produit futur : preset « document mild / harsh » |
 | Fidélité source | Lanczos / Adobe prudent | Lanczos + redgrad judge | Mode « legal / archive » |
