@@ -1,0 +1,10 @@
+# Isolated creative-detail environment for sdxl-sesqui-x2.
+# Versions pinned from CD-03. This file was written only; pip was not run.
+# Install the core separately with `pip install -e .` when the worker exists.
+# Do not add ComfyUI. Do not share this environment with PiSA or MFLUX.
+torch==2.13.0
+diffusers==0.35.1
+transformers==4.57.1
+accelerate==1.10.1
+huggingface-hub==0.36.0
+safetensors==0.6.2

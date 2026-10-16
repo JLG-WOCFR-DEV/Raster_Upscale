@@ -1,0 +1,7 @@
+# Terminer CD-02 sans shell
+
+Reprends cette même session CD-02. Son dernier état CLI est `cancelled` et aucun livrable n'a été écrit. Le reçu CLI atteste effectivement `grok-4.7-build-fast` ; ne cherche plus le modèle dans l'environnement. N'appelle aucun outil Execute/shell, ne lis aucune variable d'environnement, aucun secret ni image. Conserve le périmètre approuvé : docs, code de génération et métadonnées du corpus uniquement.
+
+Tu as déjà lu les générateurs, les notes de licence des corpus documentaires et le plan A05. Une extraction locale limitée au parsing JSON, sans images, est maintenant disponible dans `docs/cd/evidence/CD-02-local-metadata.json`. Lis-la avec Read. Tu peux consulter uniquement les notes de provenance textuelles manquantes avec Read/Search. Puis écris directement `docs/cd/CD-02-inventory.md` avec Write/Edit. Ne refais pas l'audit général. Maximum deux lectures complémentaires ; ensuite termine le rapport avec ses limites.
+
+Le rapport doit distinguer portraits synthétiques de vrais portraits. S'il n'existe pas de preuves de vraies photos éligibles dans les sources examinées, écrire « aucune source réelle éligible démontrée dans cet inventaire », sans prétendre avoir inspecté tous les pixels du dépôt. Préciser les droits/manques, statut de corpus incomplet et action nécessaire. Ne pas inventer les 12 cas. Modèle réel attesté par le parent : grok-4.7-build-fast ; effort fournisseur par défaut, non explicitement fixé. Écrire le fichier avant la réponse finale. Aucun nouveau sous-agent ni réseau.

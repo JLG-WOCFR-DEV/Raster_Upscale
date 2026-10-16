@@ -1,0 +1,14 @@
+[
+  {
+    "check": "reject_cpu_fallback",
+    "passed": true
+  },
+  {
+    "check": "preserve_existing_receipt",
+    "passed": true
+  },
+  {
+    "check": "reject_tampered_code_before_import",
+    "passed": true
+  }
+]

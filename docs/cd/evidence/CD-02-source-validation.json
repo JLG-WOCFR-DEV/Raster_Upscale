@@ -1,0 +1,18 @@
+{
+  "source_lock_sha256": "b33fd7f4e95c166b1a86bb55d929c95815b7583ba48f9594092f9e751ad8387f",
+  "source_count": 12,
+  "unique_identity_groups": 12,
+  "source_hashes_dimensions_modes_pass": true,
+  "exif_orientation_all_normal": true,
+  "crop_geometry_pass": true,
+  "roi_geometry_pass": true,
+  "split_counts": {
+    "reference/pilot": 2,
+    "reference/validation": 4,
+    "native_lr/pilot": 2,
+    "native_lr/validation": 4
+  },
+  "roi_visual_inspection": "Assistant inspected only source crops with overlays; this is not human model-quality voting.",
+  "model_outputs_seen": 0,
+  "images_sent_to_grok": false
+}

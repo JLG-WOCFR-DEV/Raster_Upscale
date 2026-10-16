@@ -1,0 +1,9 @@
+{
+  "sessionId": "01a0d7f8-f906-7503-85fa-5ce4602bef84",
+  "stopReason": "end_turn",
+  "num_turns": 2,
+  "models": [
+    "grok-4.7-build-fast"
+  ],
+  "images_sent": false
+}

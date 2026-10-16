@@ -1,0 +1,23 @@
+{
+  "sessionId": "01a0d86f-db3a-7f53-8818-da7718d360ab",
+  "stopReason": "end_turn",
+  "num_turns": 1,
+  "modelUsage": {
+    "grok-4.7-build": {
+      "inputTokens": 19285,
+      "outputTokens": 988,
+      "cacheReadInputTokens": 1152,
+      "cacheCreationInputTokens": 0,
+      "modelCalls": 1,
+      "costUSD": 0.01532516
+    }
+  },
+  "requested_model": "grok-4.7",
+  "requested_effort": "low",
+  "images_sent": false,
+  "scope": "Fixed textual contract only; no tools or files requested",
+  "parent_corrections": [
+    "Smoke additional to eight portrait runs",
+    "Reserved cases are portraits, not computed runs"
+  ]
+}

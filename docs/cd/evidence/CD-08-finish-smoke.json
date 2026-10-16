@@ -1,0 +1,64 @@
+{
+  "scope": "synthetic 1024x1024 technical smoke; no portrait quality judgment",
+  "execution_sha256": "dca6d31117fd4e8d098b15966fb2c1cb34cfa6f23e807c41aece8e4187fc9c12",
+  "runs": [
+    {
+      "run_id": "F/synthetic",
+      "record_path": "/Volumes/Dev/Code/ChatGPT-Upscale_Lab/output/seedvr2-finish-smoke-v1/runs/F/synthetic/20260925T120240Z_sdxl-finish-x1_synthetic_65ac91df/run.json",
+      "record_sha256": "ab8a374b00a7fabc4334ee45e4c6871f0efdeeb7bfcdea15227602543ae169b9",
+      "phases": {
+        "encode": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 1.9312326250001206
+        },
+        "refine": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 88.17181075000008,
+          "denoiser_loaded": true
+        },
+        "decode": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 3.54140366700085
+        }
+      },
+      "steps": 3,
+      "noise_additions": 1,
+      "actual_dtype": "fp32",
+      "source_sha256": "fc8dbb8ce449598625b0240f8bb2eb8ba934f5e5b219a512989c89120fe50560",
+      "output_sha256": "e9c22fca9182acd0b25fa53ac211c3103cf6a0bde9bd92bba47eef2d2dd25099",
+      "provenance_reasons": []
+    },
+    {
+      "run_id": "V/synthetic",
+      "record_path": "/Volumes/Dev/Code/ChatGPT-Upscale_Lab/output/seedvr2-finish-smoke-v1/runs/V/synthetic/20260925T120446Z_sdxl-finish-x1_synthetic_a0b28da3/run.json",
+      "record_sha256": "ff9715fee5e4aece4f1ac6125486fac75113902cc268a8acdfc8badde85c1235",
+      "phases": {
+        "encode": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 1.861382291001064
+        },
+        "refine": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 3.9000000469968654e-05,
+          "denoiser_loaded": false
+        },
+        "decode": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 3.4747458750007354
+        }
+      },
+      "steps": 0,
+      "noise_additions": 0,
+      "actual_dtype": "fp32",
+      "source_sha256": "fc8dbb8ce449598625b0240f8bb2eb8ba934f5e5b219a512989c89120fe50560",
+      "output_sha256": "7c44a9e250b5f665c860ecc65ebf3c72b5d3839f678c3f78e783f65e5f0e3996",
+      "provenance_reasons": []
+    }
+  ]
+}

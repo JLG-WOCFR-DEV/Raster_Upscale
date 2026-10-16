@@ -1,0 +1,620 @@
+{
+  "schema": "creative-detail-source-lock-v1",
+  "id": "creative-detail-public-v1",
+  "created_at": "2026-09-25",
+  "protocol": "docs/preregistrations/2026-09-25-creative-detail.md",
+  "source_root": ".cache/creative-detail/corpus-sources",
+  "study_scope": "Local research only; images excluded from Grok and version control",
+  "selection": "Fixed source order, first two per stratum pilot. FEI first six subject IDs, neutral original image 11. No model outputs consulted. Convenience sample, not representative. No protected attributes inferred. Public-figure pretraining exposure is unmeasured and is a confound. FEI identities grouped by dataset IDs, not biometric recognition.",
+  "roi_basis": "Parent visually inspected only source/reference crops before inference. Rectangles in expected output coordinates; skin ROI avoids eyes/lips. Glasses retained in hr-04/lr-05; unjudgeable allowed.",
+  "cases": [
+    {
+      "case_id": "hr-01",
+      "identity_group": "michelle-obama",
+      "split": "pilot",
+      "stratum": "reference",
+      "source_path": "hr-01.jpg",
+      "source_sha256": "fa3d0588071df873142d916328e16fd856d7d96dcd4d8dbffb7c28b1bf7f1cde",
+      "source_width": 2722,
+      "source_height": 4096,
+      "source_mode": "RGB",
+      "crop_xywh": [
+        768,
+        640,
+        1024,
+        1024
+      ],
+      "expected_output_width": 1024,
+      "expected_output_height": 1024,
+      "rois": [
+        {
+          "id": "eyes-lashes",
+          "x": 280,
+          "y": 300,
+          "width": 520,
+          "height": 120
+        },
+        {
+          "id": "skin",
+          "x": 690,
+          "y": 445,
+          "width": 110,
+          "height": 110
+        }
+      ],
+      "provenance": {
+        "page_url": "https://commons.wikimedia.org/wiki/File:Michelle_Obama_2013_official_portrait.jpg",
+        "page_revision": 1244075334,
+        "download_url": "https://upload.wikimedia.org/wikipedia/commons/4/4b/Michelle_Obama_2013_official_portrait.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "author": "Official White House Photo by Chuck Kennedy",
+        "credit": "P021213CK-0027 (direct link)",
+        "metadata_path": "hr-01-metadata.json",
+        "metadata_sha256": "72ba724bc9fcfd4edb32ded742246324ed258a35a1a194b320a14e98e9f522e0",
+        "license": "Public domain (US federal government work, source declaration)",
+        "rights_url": "https://commons.wikimedia.org/wiki/File:Michelle_Obama_2013_official_portrait.jpg#Licensing",
+        "use_scope": "Local research comparison; no endorsement or promotional use; not packaged with app",
+        "redistribute_in_study": false,
+        "restrictions": ""
+      },
+      "seed": 19166871
+    },
+    {
+      "case_id": "hr-02",
+      "identity_group": "barack-obama",
+      "split": "pilot",
+      "stratum": "reference",
+      "source_path": "hr-02.jpg",
+      "source_sha256": "744dd848fbb0584229169e01c4944664957c62495fb9e8af514a088ebca43e19",
+      "source_width": 2687,
+      "source_height": 3356,
+      "source_mode": "RGB",
+      "crop_xywh": [
+        800,
+        192,
+        1024,
+        1024
+      ],
+      "expected_output_width": 1024,
+      "expected_output_height": 1024,
+      "rois": [
+        {
+          "id": "eyes-lashes",
+          "x": 280,
+          "y": 325,
+          "width": 490,
+          "height": 105
+        },
+        {
+          "id": "skin",
+          "x": 695,
+          "y": 470,
+          "width": 100,
+          "height": 110
+        }
+      ],
+      "provenance": {
+        "page_url": "https://commons.wikimedia.org/wiki/File:President_Barack_Obama.jpg",
+        "page_revision": 1241943590,
+        "download_url": "https://upload.wikimedia.org/wikipedia/commons/8/8d/President_Barack_Obama.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "author": "Official White House Photo by Pete Souza",
+        "credit": "P120612PS-0463 (direct link)Official White House page direct link)",
+        "metadata_path": "hr-02-metadata.json",
+        "metadata_sha256": "3a8b92935d01eb6b1b59483fa694892123565061f06d6e8342902926238d33ba",
+        "license": "Public domain (US federal government work, source declaration)",
+        "rights_url": "https://commons.wikimedia.org/wiki/File:President_Barack_Obama.jpg#Licensing",
+        "use_scope": "Local research comparison; no endorsement or promotional use; not packaged with app",
+        "redistribute_in_study": false,
+        "restrictions": ""
+      },
+      "seed": 2710092856
+    },
+    {
+      "case_id": "hr-03",
+      "identity_group": "kamala-harris",
+      "split": "validation",
+      "stratum": "reference",
+      "source_path": "hr-03.jpg",
+      "source_sha256": "69218c08f5834e8befba25bec00d83d70d68309cf0c96acaa436c034708882e0",
+      "source_width": 2400,
+      "source_height": 3000,
+      "source_mode": "RGB",
+      "crop_xywh": [
+        704,
+        576,
+        1024,
+        1024
+      ],
+      "expected_output_width": 1024,
+      "expected_output_height": 1024,
+      "rois": [
+        {
+          "id": "eyes-lashes",
+          "x": 260,
+          "y": 335,
+          "width": 500,
+          "height": 115
+        },
+        {
+          "id": "skin",
+          "x": 685,
+          "y": 475,
+          "width": 100,
+          "height": 110
+        }
+      ],
+      "provenance": {
+        "page_url": "https://commons.wikimedia.org/wiki/File:Kamala_Harris_Vice_Presidential_Portrait.jpg",
+        "page_revision": 1245599261,
+        "download_url": "https://bidenwhitehouse.archives.gov/wp-content/uploads/2021/04/V20210305LJ-0043.jpg",
+        "author": "Lawrence Jackson",
+        "credit": "https://x.com/saulgoodmac6xr/status/2036265539572482357?s=46",
+        "metadata_path": "hr-03-metadata.json",
+        "metadata_sha256": "f9b8b3f79c6a85776ec9bc7a0be1432db6974be91a19684a9816bc67791efde3",
+        "license": "Public domain (US federal government work, source declaration)",
+        "rights_url": "https://bidenwhitehouse.archives.gov/copyright/",
+        "use_scope": "Local research comparison; no endorsement or promotional use; not packaged with app",
+        "redistribute_in_study": false,
+        "restrictions": "",
+        "primary_page_url": "https://bidenwhitehouse.archives.gov/administration/vice-president-harris/",
+        "official_source_bytes_match_commons": true
+      },
+      "seed": 1575923407
+    },
+    {
+      "case_id": "hr-04",
+      "identity_group": "ketanji-brown-jackson",
+      "split": "validation",
+      "stratum": "reference",
+      "source_path": "hr-04.jpg",
+      "source_sha256": "6e8ea3dbfd81a86af719b9994d46029fefda81f1d8f2e110240abc674ff17159",
+      "source_width": 2400,
+      "source_height": 3000,
+      "source_mode": "RGB",
+      "crop_xywh": [
+        640,
+        832,
+        1024,
+        1024
+      ],
+      "expected_output_width": 1024,
+      "expected_output_height": 1024,
+      "rois": [
+        {
+          "id": "eyes-lashes",
+          "x": 245,
+          "y": 210,
+          "width": 620,
+          "height": 125
+        },
+        {
+          "id": "skin",
+          "x": 735,
+          "y": 450,
+          "width": 110,
+          "height": 110
+        }
+      ],
+      "provenance": {
+        "page_url": "https://commons.wikimedia.org/wiki/File:Ketanji_Brown_Jackson_official_SCOTUS_portrait.jpg",
+        "page_revision": 1191671231,
+        "download_url": "https://upload.wikimedia.org/wikipedia/commons/d/d6/Ketanji_Brown_Jackson_official_SCOTUS_portrait.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "author": "Fred Schilling / United States Supreme Court",
+        "credit": "https://www.oyez.org/justices/ketanji_brown_jackson",
+        "metadata_path": "hr-04-metadata.json",
+        "metadata_sha256": "b311c365788c1159146b7907c9847218986c2018bb109f7cc9aba87e1e79d9ee",
+        "license": "Public domain (US federal government work, source declaration)",
+        "rights_url": "https://commons.wikimedia.org/wiki/File:Ketanji_Brown_Jackson_official_SCOTUS_portrait.jpg#Licensing",
+        "use_scope": "Local research comparison; no endorsement or promotional use; not packaged with app",
+        "redistribute_in_study": false,
+        "restrictions": ""
+      },
+      "seed": 3769410088
+    },
+    {
+      "case_id": "hr-05",
+      "identity_group": "lloyd-austin",
+      "split": "validation",
+      "stratum": "reference",
+      "source_path": "hr-05.jpg",
+      "source_sha256": "63e170e5e5f7b96220bef81a0c9059dc3d08b10ce67b2eedf8cb0e78bfbd7c1d",
+      "source_width": 2000,
+      "source_height": 2500,
+      "source_mode": "RGB",
+      "crop_xywh": [
+        512,
+        320,
+        1024,
+        1024
+      ],
+      "expected_output_width": 1024,
+      "expected_output_height": 1024,
+      "rois": [
+        {
+          "id": "eyes-lashes",
+          "x": 210,
+          "y": 300,
+          "width": 510,
+          "height": 110
+        },
+        {
+          "id": "skin",
+          "x": 620,
+          "y": 465,
+          "width": 100,
+          "height": 110
+        }
+      ],
+      "provenance": {
+        "page_url": "https://commons.wikimedia.org/wiki/File:Secretary_of_Defense_Lloyd_Austin,_official_portrait,_2023_(2).jpg",
+        "page_revision": 1135839733,
+        "download_url": "https://upload.wikimedia.org/wikipedia/commons/b/b1/Secretary_of_Defense_Lloyd_Austin%2C_official_portrait%2C_2023_%282%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "author": "Chad J. McNeeley, U.S. Department of Defense",
+        "credit": "Lloyd J. Austin III",
+        "metadata_path": "hr-05-metadata.json",
+        "metadata_sha256": "7f5195f45428b932ecb69e58508fe86eb4477047f01604077566f2bec8ef2e44",
+        "license": "Public domain (US federal government work, source declaration)",
+        "rights_url": "https://commons.wikimedia.org/wiki/File:Secretary_of_Defense_Lloyd_Austin,_official_portrait,_2023_(2).jpg#Licensing",
+        "use_scope": "Local research comparison; no endorsement or promotional use; not packaged with app",
+        "redistribute_in_study": false,
+        "restrictions": ""
+      },
+      "seed": 2791359986
+    },
+    {
+      "case_id": "hr-06",
+      "identity_group": "joe-biden",
+      "split": "validation",
+      "stratum": "reference",
+      "source_path": "hr-06.jpg",
+      "source_sha256": "563f24c3a1a7392bb7f96831ba0ee8e7d53755ac9c053e9eeb520530542cc051",
+      "source_width": 2400,
+      "source_height": 3000,
+      "source_mode": "RGB",
+      "crop_xywh": [
+        704,
+        576,
+        1024,
+        1024
+      ],
+      "expected_output_width": 1024,
+      "expected_output_height": 1024,
+      "rois": [
+        {
+          "id": "eyes-lashes",
+          "x": 258,
+          "y": 262,
+          "width": 480,
+          "height": 130
+        },
+        {
+          "id": "skin",
+          "x": 730,
+          "y": 425,
+          "width": 110,
+          "height": 110
+        }
+      ],
+      "provenance": {
+        "page_url": "https://commons.wikimedia.org/wiki/File:Joe_Biden_presidential_portrait.jpg",
+        "page_revision": 1279084604,
+        "download_url": "https://upload.wikimedia.org/wikipedia/commons/6/68/Joe_Biden_presidential_portrait.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "author": "Adam Schultz",
+        "credit": "https://www.whitehouse.gov/administration/president-biden/ (archive)",
+        "metadata_path": "hr-06-metadata.json",
+        "metadata_sha256": "a29d1932986e2dc8e69924007f3c64d69aaa2b829eaac464c3b01f8cb680e91b",
+        "license": "Public domain (US federal government work, source declaration)",
+        "rights_url": "https://commons.wikimedia.org/wiki/File:Joe_Biden_presidential_portrait.jpg#Licensing",
+        "use_scope": "Local research comparison; no endorsement or promotional use; not packaged with app",
+        "redistribute_in_study": false,
+        "restrictions": "personality"
+      },
+      "seed": 3912278906
+    },
+    {
+      "case_id": "lr-01",
+      "identity_group": "fei-subject-1",
+      "split": "pilot",
+      "stratum": "native_lr",
+      "source_path": "lr-01.jpg",
+      "source_sha256": "9fbb1e15534d5bb8733205f479dfb2ef05c9e55506b52ac805e2360140f0a98b",
+      "source_width": 640,
+      "source_height": 480,
+      "source_mode": "RGB",
+      "crop_xywh": [
+        96,
+        16,
+        448,
+        448
+      ],
+      "expected_output_width": 896,
+      "expected_output_height": 896,
+      "rois": [
+        {
+          "id": "eyes-lashes",
+          "x": 285,
+          "y": 325,
+          "width": 325,
+          "height": 75
+        },
+        {
+          "id": "skin",
+          "x": 535,
+          "y": 425,
+          "width": 70,
+          "height": 85
+        }
+      ],
+      "provenance": {
+        "page_url": "https://fei.edu.br/~cet/facedatabase.html",
+        "download_url": "https://fei.edu.br/~cet/originalimages_part1.zip",
+        "archive_sha256": "1d0b0ebe94278a5677edc450251f91450dadb821d9774edc111ad1be0e7475ed",
+        "archive_member": "1-11.jpg",
+        "author": "FEI Image Processing Laboratory; database authors C. E. Thomaz and G. A. Giraldi",
+        "license": "FEI research-only permission; distribution/reproduction of the database prohibited",
+        "rights_url": "https://fei.edu.br/~cet/facedatabase.html",
+        "use_scope": "Local research only; no distribution of source, derived crops, or image-bearing evaluation bundles outside this local study",
+        "redistribute_in_study": false,
+        "metadata_path": "fei.html",
+        "metadata_sha256": "4f4c22dcc6ef95e634ba134ce0969cb0e6ddd62be6104f2bda515a8579020332",
+        "native_resolution_evidence": "Provider describes original images as 640x480, distinct from aligned/cropped versions; originalimages archive used",
+        "adult_evidence": "Provider reports participants aged 19 to 40; no inference from pixels"
+      },
+      "seed": 2701847962
+    },
+    {
+      "case_id": "lr-02",
+      "identity_group": "fei-subject-2",
+      "split": "pilot",
+      "stratum": "native_lr",
+      "source_path": "lr-02.jpg",
+      "source_sha256": "68efff5afa8f1b116f913a774e3694cdedf9e5db74d6a87bbdaa8548e7aabd04",
+      "source_width": 640,
+      "source_height": 480,
+      "source_mode": "RGB",
+      "crop_xywh": [
+        96,
+        16,
+        448,
+        448
+      ],
+      "expected_output_width": 896,
+      "expected_output_height": 896,
+      "rois": [
+        {
+          "id": "eyes-lashes",
+          "x": 310,
+          "y": 325,
+          "width": 270,
+          "height": 75
+        },
+        {
+          "id": "skin",
+          "x": 530,
+          "y": 425,
+          "width": 60,
+          "height": 80
+        }
+      ],
+      "provenance": {
+        "page_url": "https://fei.edu.br/~cet/facedatabase.html",
+        "download_url": "https://fei.edu.br/~cet/originalimages_part1.zip",
+        "archive_sha256": "1d0b0ebe94278a5677edc450251f91450dadb821d9774edc111ad1be0e7475ed",
+        "archive_member": "2-11.jpg",
+        "author": "FEI Image Processing Laboratory; database authors C. E. Thomaz and G. A. Giraldi",
+        "license": "FEI research-only permission; distribution/reproduction of the database prohibited",
+        "rights_url": "https://fei.edu.br/~cet/facedatabase.html",
+        "use_scope": "Local research only; no distribution of source, derived crops, or image-bearing evaluation bundles outside this local study",
+        "redistribute_in_study": false,
+        "metadata_path": "fei.html",
+        "metadata_sha256": "4f4c22dcc6ef95e634ba134ce0969cb0e6ddd62be6104f2bda515a8579020332",
+        "native_resolution_evidence": "Provider describes original images as 640x480, distinct from aligned/cropped versions; originalimages archive used",
+        "adult_evidence": "Provider reports participants aged 19 to 40; no inference from pixels"
+      },
+      "seed": 2011879462
+    },
+    {
+      "case_id": "lr-03",
+      "identity_group": "fei-subject-3",
+      "split": "validation",
+      "stratum": "native_lr",
+      "source_path": "lr-03.jpg",
+      "source_sha256": "aabaa47555c8dce7f6924be3c3ebc44d1b8b0e7477f1630bf083eb8712e72f3c",
+      "source_width": 640,
+      "source_height": 480,
+      "source_mode": "RGB",
+      "crop_xywh": [
+        96,
+        16,
+        448,
+        448
+      ],
+      "expected_output_width": 896,
+      "expected_output_height": 896,
+      "rois": [
+        {
+          "id": "eyes-lashes",
+          "x": 335,
+          "y": 350,
+          "width": 310,
+          "height": 75
+        },
+        {
+          "id": "skin",
+          "x": 575,
+          "y": 445,
+          "width": 65,
+          "height": 85
+        }
+      ],
+      "provenance": {
+        "page_url": "https://fei.edu.br/~cet/facedatabase.html",
+        "download_url": "https://fei.edu.br/~cet/originalimages_part1.zip",
+        "archive_sha256": "1d0b0ebe94278a5677edc450251f91450dadb821d9774edc111ad1be0e7475ed",
+        "archive_member": "3-11.jpg",
+        "author": "FEI Image Processing Laboratory; database authors C. E. Thomaz and G. A. Giraldi",
+        "license": "FEI research-only permission; distribution/reproduction of the database prohibited",
+        "rights_url": "https://fei.edu.br/~cet/facedatabase.html",
+        "use_scope": "Local research only; no distribution of source, derived crops, or image-bearing evaluation bundles outside this local study",
+        "redistribute_in_study": false,
+        "metadata_path": "fei.html",
+        "metadata_sha256": "4f4c22dcc6ef95e634ba134ce0969cb0e6ddd62be6104f2bda515a8579020332",
+        "native_resolution_evidence": "Provider describes original images as 640x480, distinct from aligned/cropped versions; originalimages archive used",
+        "adult_evidence": "Provider reports participants aged 19 to 40; no inference from pixels"
+      },
+      "seed": 3245928269
+    },
+    {
+      "case_id": "lr-04",
+      "identity_group": "fei-subject-4",
+      "split": "validation",
+      "stratum": "native_lr",
+      "source_path": "lr-04.jpg",
+      "source_sha256": "2fa100fa4f1c38ccbcd6e723a23dc894508c713f2ba744b40e8527568fa7c0f1",
+      "source_width": 640,
+      "source_height": 480,
+      "source_mode": "RGB",
+      "crop_xywh": [
+        96,
+        16,
+        448,
+        448
+      ],
+      "expected_output_width": 896,
+      "expected_output_height": 896,
+      "rois": [
+        {
+          "id": "eyes-lashes",
+          "x": 285,
+          "y": 305,
+          "width": 300,
+          "height": 75
+        },
+        {
+          "id": "skin",
+          "x": 530,
+          "y": 410,
+          "width": 65,
+          "height": 85
+        }
+      ],
+      "provenance": {
+        "page_url": "https://fei.edu.br/~cet/facedatabase.html",
+        "download_url": "https://fei.edu.br/~cet/originalimages_part1.zip",
+        "archive_sha256": "1d0b0ebe94278a5677edc450251f91450dadb821d9774edc111ad1be0e7475ed",
+        "archive_member": "4-11.jpg",
+        "author": "FEI Image Processing Laboratory; database authors C. E. Thomaz and G. A. Giraldi",
+        "license": "FEI research-only permission; distribution/reproduction of the database prohibited",
+        "rights_url": "https://fei.edu.br/~cet/facedatabase.html",
+        "use_scope": "Local research only; no distribution of source, derived crops, or image-bearing evaluation bundles outside this local study",
+        "redistribute_in_study": false,
+        "metadata_path": "fei.html",
+        "metadata_sha256": "4f4c22dcc6ef95e634ba134ce0969cb0e6ddd62be6104f2bda515a8579020332",
+        "native_resolution_evidence": "Provider describes original images as 640x480, distinct from aligned/cropped versions; originalimages archive used",
+        "adult_evidence": "Provider reports participants aged 19 to 40; no inference from pixels"
+      },
+      "seed": 1617027596
+    },
+    {
+      "case_id": "lr-05",
+      "identity_group": "fei-subject-5",
+      "split": "validation",
+      "stratum": "native_lr",
+      "source_path": "lr-05.jpg",
+      "source_sha256": "d583c8627e6dbdb7f4a2b4adb1520199ff24b4eef99541b99752f624a7d4389e",
+      "source_width": 640,
+      "source_height": 480,
+      "source_mode": "RGB",
+      "crop_xywh": [
+        96,
+        16,
+        448,
+        448
+      ],
+      "expected_output_width": 896,
+      "expected_output_height": 896,
+      "rois": [
+        {
+          "id": "eyes-lashes",
+          "x": 320,
+          "y": 355,
+          "width": 300,
+          "height": 80
+        },
+        {
+          "id": "skin",
+          "x": 565,
+          "y": 465,
+          "width": 65,
+          "height": 75
+        }
+      ],
+      "provenance": {
+        "page_url": "https://fei.edu.br/~cet/facedatabase.html",
+        "download_url": "https://fei.edu.br/~cet/originalimages_part1.zip",
+        "archive_sha256": "1d0b0ebe94278a5677edc450251f91450dadb821d9774edc111ad1be0e7475ed",
+        "archive_member": "5-11.jpg",
+        "author": "FEI Image Processing Laboratory; database authors C. E. Thomaz and G. A. Giraldi",
+        "license": "FEI research-only permission; distribution/reproduction of the database prohibited",
+        "rights_url": "https://fei.edu.br/~cet/facedatabase.html",
+        "use_scope": "Local research only; no distribution of source, derived crops, or image-bearing evaluation bundles outside this local study",
+        "redistribute_in_study": false,
+        "metadata_path": "fei.html",
+        "metadata_sha256": "4f4c22dcc6ef95e634ba134ce0969cb0e6ddd62be6104f2bda515a8579020332",
+        "native_resolution_evidence": "Provider describes original images as 640x480, distinct from aligned/cropped versions; originalimages archive used",
+        "adult_evidence": "Provider reports participants aged 19 to 40; no inference from pixels"
+      },
+      "seed": 3805431374
+    },
+    {
+      "case_id": "lr-06",
+      "identity_group": "fei-subject-6",
+      "split": "validation",
+      "stratum": "native_lr",
+      "source_path": "lr-06.jpg",
+      "source_sha256": "2b309df472303b4a50bea309d9a51ce48deb2dd85319c3422beb5366acefb10c",
+      "source_width": 640,
+      "source_height": 480,
+      "source_mode": "RGB",
+      "crop_xywh": [
+        96,
+        16,
+        448,
+        448
+      ],
+      "expected_output_width": 896,
+      "expected_output_height": 896,
+      "rois": [
+        {
+          "id": "eyes-lashes",
+          "x": 280,
+          "y": 320,
+          "width": 315,
+          "height": 75
+        },
+        {
+          "id": "skin",
+          "x": 550,
+          "y": 420,
+          "width": 65,
+          "height": 75
+        }
+      ],
+      "provenance": {
+        "page_url": "https://fei.edu.br/~cet/facedatabase.html",
+        "download_url": "https://fei.edu.br/~cet/originalimages_part1.zip",
+        "archive_sha256": "1d0b0ebe94278a5677edc450251f91450dadb821d9774edc111ad1be0e7475ed",
+        "archive_member": "6-11.jpg",
+        "author": "FEI Image Processing Laboratory; database authors C. E. Thomaz and G. A. Giraldi",
+        "license": "FEI research-only permission; distribution/reproduction of the database prohibited",
+        "rights_url": "https://fei.edu.br/~cet/facedatabase.html",
+        "use_scope": "Local research only; no distribution of source, derived crops, or image-bearing evaluation bundles outside this local study",
+        "redistribute_in_study": false,
+        "metadata_path": "fei.html",
+        "metadata_sha256": "4f4c22dcc6ef95e634ba134ce0969cb0e6ddd62be6104f2bda515a8579020332",
+        "native_resolution_evidence": "Provider describes original images as 640x480, distinct from aligned/cropped versions; originalimages archive used",
+        "adult_evidence": "Provider reports participants aged 19 to 40; no inference from pixels"
+      },
+      "seed": 3705670052
+    }
+  ]
+}

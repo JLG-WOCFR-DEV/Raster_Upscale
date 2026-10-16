@@ -1,0 +1,14 @@
+{
+  "command": "scripts/check-local.sh",
+  "exit_code": 0,
+  "log": "/tmp/upscale-cd-source-gate-r2.log",
+  "log_sha256": "67742b6f3c0d1510c1f59458cc9f688b1be56cc86ce11097342ac1415a3de851",
+  "frontend_passed": 275,
+  "rust_passed": 98,
+  "python_passed": 1153,
+  "python_skipped": 2,
+  "coverage_percent": 83,
+  "python_seconds": 921.36,
+  "scope": "Full source gate covering SDXL worker. Campaign/reader scripts added during gate separately checked by targeted tests and Ruff; browser QA separate.",
+  "result": "Local validation passed."
+}

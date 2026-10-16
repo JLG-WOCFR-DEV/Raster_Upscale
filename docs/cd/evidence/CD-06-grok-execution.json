@@ -1,0 +1,12 @@
+{
+  "sessionId": "01a0d81c-e049-7831-9115-c88aeed23fb9",
+  "stopReason": "cancelled",
+  "num_turns": 6,
+  "models": [
+    "grok-4.7-build"
+  ],
+  "requested_effort": "medium",
+  "images_sent": false,
+  "parent_review": "completed for plan: runtime controls separated from fixed contract; A/B revisions pinned; archived lock checked; 28 pilot rows validated; GPU runner authored separately by parent",
+  "final_plan": "output/cd06-pilot-plan-r2/plan.json"
+}

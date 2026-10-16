@@ -1,0 +1,69 @@
+{
+  "study": "CD-03-sesqui-operators-v1",
+  "created_at": "2026-09-25T09:31:29.191607+00:00",
+  "scope": "random latent operator smoke, not VAE/diffusion or portrait quality",
+  "revision": "befae004248c403f38b76b9f65fd43b901ea3eaa",
+  "lock_sha256": "b27f55e72664070824df656edc5536c8ffa28adbb199f177d6a31d153ebbce34",
+  "script_sha256": "418c0c861a6496e6d7895a7d84b14b24e7518bfcdece51291cb0973e6857f386",
+  "platform": "macOS-27.0-arm64-arm-64bit",
+  "python": "3.12.13",
+  "packages": {
+    "torch": "2.13.0",
+    "safetensors": "0.6.2",
+    "diffusers": "0.35.1",
+    "transformers": "4.57.1"
+  },
+  "fallback_enabled": false,
+  "tolerance": {
+    "atol": 0.001,
+    "rtol": 0.001
+  },
+  "cases": [
+    {
+      "input_shape": [
+        1,
+        4,
+        32,
+        32
+      ],
+      "output_shape": [
+        1,
+        4,
+        64,
+        64
+      ],
+      "device": "mps:0",
+      "dtype": "torch.float32",
+      "finite": true,
+      "max_abs_cpu_difference": 1.0877847671508789e-05,
+      "rmse_cpu_difference": 6.922832085365371e-07,
+      "elapsed_seconds_single_run": 0.4581837079995239,
+      "mps_current_allocated_bytes": 12566272,
+      "mps_driver_allocated_bytes": 103989248
+    },
+    {
+      "input_shape": [
+        1,
+        4,
+        48,
+        64
+      ],
+      "output_shape": [
+        1,
+        4,
+        96,
+        128
+      ],
+      "device": "mps:0",
+      "dtype": "torch.float32",
+      "finite": true,
+      "max_abs_cpu_difference": 1.4692544937133789e-05,
+      "rmse_cpu_difference": 7.414708989017527e-07,
+      "elapsed_seconds_single_run": 0.66169600000012,
+      "mps_current_allocated_bytes": 12812032,
+      "mps_driver_allocated_bytes": 1178189824
+    }
+  ],
+  "status": "passed",
+  "parameters": 3071542
+}

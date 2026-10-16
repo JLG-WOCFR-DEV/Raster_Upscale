@@ -1,0 +1,189 @@
+{
+  "scope": "Synthetic local MPS technical verification only; no portrait quality conclusion",
+  "dtype": "fp32",
+  "cpu_operator_fallback": false,
+  "rows": [
+    {
+      "run_record": "output/cd05-smoke-256-c020-r1/runs/20260925T103507Z_sdxl-sesqui-x2_synthetic-input_74b3b4a6/run.json",
+      "run_sha256": "894aaf25c14766d0f0a9f9e893454b89c904cc0fdabb5ba11f0300459f6552fd",
+      "status": "succeeded",
+      "reproducibility": "unqualified",
+      "reasons": [
+        "required code asset 'implementation-code' was not resolved",
+        "runtime cache unverified: one or more runtime assets lack a content fingerprint"
+      ],
+      "output_geometry": [
+        512,
+        512
+      ],
+      "output_sha256": "fefa795fc8605cfd15ee9e5b820024af835a8719e8d386871f11ebfd9e1fdfd3",
+      "effective_steps": 6,
+      "noise_additions": 1,
+      "noise_sha256": "bb0bb5e6b17f0d744fb61423d84f32dc4a8fd1be7bcdb2847bfb3f7f3134c376",
+      "phases": {
+        "encode_resize": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 0.751658375000261
+        },
+        "refine": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 61.0872169589984,
+          "denoiser_loaded": true
+        },
+        "decode": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 1.3891994160003378
+        }
+      },
+      "timings": {
+        "prepare_seconds": 0.015335374999267515,
+        "load_seconds": 25.38801745800083,
+        "infer_seconds": 77.38213691700003,
+        "unload_seconds": 1.477115749999939,
+        "report_seconds": 0.0,
+        "total_seconds": 104.47938816699934
+      }
+    },
+    {
+      "run_record": "output/cd05-smoke-384-c020-r1/runs/20260925T103739Z_sdxl-sesqui-x2_synthetic-input_0f6fff7d/run.json",
+      "run_sha256": "6f316ee8def44f8527cf43af9fe7f439a4f121c4135cb185c08981de3689ae8d",
+      "status": "succeeded",
+      "reproducibility": "qualified",
+      "reasons": [],
+      "output_geometry": [
+        768,
+        768
+      ],
+      "output_sha256": "18c5c186ecfe2c927b8499a256b16d81df8672944b6e8f5ac02f64d2f8eb8f3a",
+      "effective_steps": 6,
+      "noise_additions": 1,
+      "noise_sha256": "39b4de708ad817d2a56a27ab01c5051be1d39fe261d392d306cf27b32cbda0fb",
+      "phases": {
+        "encode_resize": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 1.099116542000047
+        },
+        "refine": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 55.17822233300103,
+          "denoiser_loaded": true
+        },
+        "decode": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 2.7711981249995006
+        }
+      },
+      "timings": {
+        "prepare_seconds": 0.011003333000189741,
+        "load_seconds": 13.008358917000805,
+        "infer_seconds": 66.76119895800002,
+        "unload_seconds": 1.8950387919994682,
+        "report_seconds": 0.0,
+        "total_seconds": 81.93241262499942
+      }
+    },
+    {
+      "run_record": "output/cd05-smoke-512-c020-r1/runs/20260925T103947Z_sdxl-sesqui-x2_synthetic-input_b51ae2f0/run.json",
+      "run_sha256": "d16d70518ee48daf25f3708dcc67dbc15f01ff2b5ddc91f8dd33edef1f48a4f7",
+      "status": "succeeded",
+      "reproducibility": "qualified",
+      "reasons": [],
+      "output_geometry": [
+        1024,
+        1024
+      ],
+      "output_sha256": "ee55bf06aaecfe5c8006eb53723e4581680926d332e44a7f447452eee50be0fa",
+      "effective_steps": 6,
+      "noise_additions": 1,
+      "noise_sha256": "d3ebeef0da8a9d50aa0287c0a910e1b03314affa727eed2f0ac4eafafd110158",
+      "phases": {
+        "encode_resize": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 1.531969499999832
+        },
+        "refine": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 93.411041207999,
+          "denoiser_loaded": true
+        },
+        "decode": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 5.533783541999583
+        }
+      },
+      "timings": {
+        "prepare_seconds": 0.02059091699993587,
+        "load_seconds": 17.071865542000523,
+        "infer_seconds": 111.30130933299915,
+        "unload_seconds": 1.9551630000005389,
+        "report_seconds": 0.0,
+        "total_seconds": 130.8841095000007
+      }
+    },
+    {
+      "run_record": "output/cd05-smoke-256-d035-r1/runs/20260925T104508Z_sdxl-sesqui-x2_synthetic-input_5b9652c0/run.json",
+      "run_sha256": "fe52013cd46c2f95e61b7839f962ac12163de50db0139bda463aad90490e7d6d",
+      "status": "succeeded",
+      "reproducibility": "qualified",
+      "reasons": [],
+      "output_geometry": [
+        512,
+        512
+      ],
+      "output_sha256": "6a779e42eccbd5e39c6bd973bab09d7a8342733ec5573d08cda5614b679633c2",
+      "effective_steps": 10,
+      "noise_additions": 1,
+      "noise_sha256": "bb0bb5e6b17f0d744fb61423d84f32dc4a8fd1be7bcdb2847bfb3f7f3134c376",
+      "phases": {
+        "encode_resize": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 0.2244387499995355
+        },
+        "refine": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 43.59002766699996,
+          "denoiser_loaded": true
+        },
+        "decode": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 1.0203295000010257
+        }
+      },
+      "timings": {
+        "prepare_seconds": 0.010567499999524443,
+        "load_seconds": 13.094252000000779,
+        "infer_seconds": 52.97120037499917,
+        "unload_seconds": 1.2065335420011252,
+        "report_seconds": 0.0,
+        "total_seconds": 67.40109841599951
+      }
+    }
+  ],
+  "matched_noise_256_c_d": true,
+  "first_256_provenance_note": "Missing implementation-code fingerprint corrected before subsequent smokes; failed qualification retained.",
+  "lifecycle": {
+    "scope": "synthetic only",
+    "runs": [
+      "/Volumes/Dev/Code/ChatGPT-Upscale_Lab/output/cd05-lifecycle-e-r1/runs/20260925T104839Z_sdxl-sesqui-x2_synthetic-input_1d98e1d9",
+      "/Volumes/Dev/Code/ChatGPT-Upscale_Lab/output/cd05-lifecycle-e-r1/runs/20260925T104844Z_sdxl-sesqui-x2_synthetic-input_7783c00c"
+    ],
+    "cancellation": "JobInterrupted",
+    "cancelled_run": "/Volumes/Dev/Code/ChatGPT-Upscale_Lab/output/cd05-lifecycle-e-r1/cancelled/20260925T104846Z_sdxl-sesqui-x2_synthetic-input_17e7244b",
+    "status": "passed"
+  },
+  "platforms_not_tested": [
+    "Windows/CUDA"
+  ]
+}

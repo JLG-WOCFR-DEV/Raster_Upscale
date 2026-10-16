@@ -1,0 +1,257 @@
+{
+  "schema": "creative-detail-pilot-recipe-v1",
+  "id": "creative-detail-pilot-v1",
+  "status": "planned",
+  "executed": false,
+  "parent_controls_pending": false,
+  "intensity_selected": null,
+  "measured_claim": false,
+  "documents": {
+    "protocol": "docs/preregistrations/2026-09-25-creative-detail.md",
+    "contract": "docs/cd/CD-03-sdxl-sesqui-contract.md",
+    "receipt": "docs/cd/evidence/CD-02-corpus-validation.json",
+    "source_lock": "scripts/creative_detail/public-corpus-lock.json",
+    "sesqui_code_lock": "scripts/creative_detail/sesqui-smoke-lock.json",
+    "sdxl_config_lock": "docs/cd/evidence/CD-03-sdxl-config-lock.json",
+    "corpus_dir": "corpus/creative-detail-public-v1",
+    "planner": "scripts/creative_detail/plan_campaign.py",
+    "note": "docs/cd/CD-06-campaign.md"
+  },
+  "hashes_expected_from_cd02": {
+    "corpus_sha256": "d857eec7c047b371d1d89fa8269e6238a3a45edbffcd0d11b1f26a0f5652f102",
+    "source_lock_sha256": "b33fd7f4e95c166b1a86bb55d929c95815b7583ba48f9594092f9e751ad8387f"
+  },
+  "counts": {
+    "cases": 12,
+    "pilots": 4,
+    "validation_reserved": 8,
+    "arms": 7,
+    "runs": 28
+  },
+  "pilot_case_ids": [
+    "hr-01",
+    "hr-02",
+    "lr-01",
+    "lr-02"
+  ],
+  "grouping": "arm-then-case",
+  "output_scale": 2,
+  "cd02_receipt_guarantees": {
+    "cited_from": "docs/cd/evidence/CD-02-corpus-validation.json",
+    "reverified_here": false,
+    "source_bytes_preserved": true,
+    "native_lr_pixels_unchanged_after_crop": true,
+    "reference_recipe_pixels_verified": true,
+    "roi_and_split_match_lock": true,
+    "core_reference_schema_valid": true,
+    "model_outputs": 0
+  },
+  "models_from_contract": {
+    "sesqui_revision": "befae004248c403f38b76b9f65fd43b901ea3eaa",
+    "sdxl_id": "stabilityai/stable-diffusion-xl-base-1.0",
+    "sdxl_revision": "462165984030d82259a11f4367a4eed129e94a7b",
+    "sdxl_weights_locally_hashed_in_cd03": false,
+    "scheduler": "EulerDiscreteScheduler",
+    "scaling_factor": 0.13025,
+    "runtime_versions": {
+      "pytorch": "2.13.0",
+      "diffusers": "0.35.1",
+      "transformers": "4.57.1",
+      "accelerate": "1.10.1",
+      "safetensors": "0.6.2",
+      "huggingface_hub": "0.36.0"
+    },
+    "model_manifests": [
+      "src/raster_upscale/manifests/builtin/mflux-seedvr2-3b.yaml",
+      "scripts/latent_x2/manifest.yaml",
+      "scripts/creative_detail/manifest.yaml"
+    ]
+  },
+  "arms": [
+    {
+      "id": "A",
+      "model": "mflux-seedvr2-3b",
+      "model_revision": "09ced71023636e9bc8cdf9cdecfb2625d1e691e8",
+      "device": "mlx",
+      "dtype": "bf16",
+      "params": {
+        "quantize_bits": 8,
+        "softness": 0
+      },
+      "fixed_contract": {
+        "asset_hashes": "record actual runtime assets"
+      }
+    },
+    {
+      "id": "B",
+      "model": "sd-latent-x2",
+      "model_revision": "416b1f2c11d0abe15a73e2f30c697c408dfdb2a9",
+      "device": "mps",
+      "dtype": "fp32",
+      "params": {
+        "steps": 20
+      },
+      "fixed_contract": {
+        "guidance_scale": 0,
+        "prompt": ""
+      }
+    },
+    {
+      "id": "C020",
+      "model": "sdxl-sesqui-x2",
+      "model_revision": {
+        "sesqui": "befae004248c403f38b76b9f65fd43b901ea3eaa",
+        "sdxl_id": "stabilityai/stable-diffusion-xl-base-1.0",
+        "sdxl": "462165984030d82259a11f4367a4eed129e94a7b",
+        "source": "CD-03",
+        "weights_locally_hashed_in_cd03": false
+      },
+      "device": "mps",
+      "dtype": "fp32",
+      "params": {
+        "arm": "sesqui",
+        "strength": 0.2,
+        "steps": 30
+      },
+      "fixed_contract": {
+        "guidance_scale": 1.0,
+        "prompt": "",
+        "negative_prompt": null,
+        "scheduler": "EulerDiscreteScheduler",
+        "scaling_factor": 0.13025,
+        "effective_strength": 0.2,
+        "expected_effective_steps": 6
+      }
+    },
+    {
+      "id": "C035",
+      "model": "sdxl-sesqui-x2",
+      "model_revision": {
+        "sesqui": "befae004248c403f38b76b9f65fd43b901ea3eaa",
+        "sdxl_id": "stabilityai/stable-diffusion-xl-base-1.0",
+        "sdxl": "462165984030d82259a11f4367a4eed129e94a7b",
+        "source": "CD-03",
+        "weights_locally_hashed_in_cd03": false
+      },
+      "device": "mps",
+      "dtype": "fp32",
+      "params": {
+        "arm": "sesqui",
+        "strength": 0.35,
+        "steps": 30
+      },
+      "fixed_contract": {
+        "guidance_scale": 1.0,
+        "prompt": "",
+        "negative_prompt": null,
+        "scheduler": "EulerDiscreteScheduler",
+        "scaling_factor": 0.13025,
+        "effective_strength": 0.35,
+        "expected_effective_steps": 10
+      }
+    },
+    {
+      "id": "D020",
+      "model": "sdxl-sesqui-x2",
+      "model_revision": {
+        "sesqui": "befae004248c403f38b76b9f65fd43b901ea3eaa",
+        "sdxl_id": "stabilityai/stable-diffusion-xl-base-1.0",
+        "sdxl": "462165984030d82259a11f4367a4eed129e94a7b",
+        "source": "CD-03",
+        "weights_locally_hashed_in_cd03": false
+      },
+      "device": "mps",
+      "dtype": "fp32",
+      "params": {
+        "arm": "bicubic",
+        "strength": 0.2,
+        "steps": 30
+      },
+      "fixed_contract": {
+        "guidance_scale": 1.0,
+        "prompt": "",
+        "negative_prompt": null,
+        "scheduler": "EulerDiscreteScheduler",
+        "scaling_factor": 0.13025,
+        "effective_strength": 0.2,
+        "expected_effective_steps": 6
+      }
+    },
+    {
+      "id": "D035",
+      "model": "sdxl-sesqui-x2",
+      "model_revision": {
+        "sesqui": "befae004248c403f38b76b9f65fd43b901ea3eaa",
+        "sdxl_id": "stabilityai/stable-diffusion-xl-base-1.0",
+        "sdxl": "462165984030d82259a11f4367a4eed129e94a7b",
+        "source": "CD-03",
+        "weights_locally_hashed_in_cd03": false
+      },
+      "device": "mps",
+      "dtype": "fp32",
+      "params": {
+        "arm": "bicubic",
+        "strength": 0.35,
+        "steps": 30
+      },
+      "fixed_contract": {
+        "guidance_scale": 1.0,
+        "prompt": "",
+        "negative_prompt": null,
+        "scheduler": "EulerDiscreteScheduler",
+        "scaling_factor": 0.13025,
+        "effective_strength": 0.35,
+        "expected_effective_steps": 10
+      }
+    },
+    {
+      "id": "E",
+      "model": "sdxl-sesqui-x2",
+      "model_revision": {
+        "sesqui": "befae004248c403f38b76b9f65fd43b901ea3eaa",
+        "sdxl_id": "stabilityai/stable-diffusion-xl-base-1.0",
+        "sdxl": "462165984030d82259a11f4367a4eed129e94a7b",
+        "source": "CD-03",
+        "weights_locally_hashed_in_cd03": false
+      },
+      "device": "mps",
+      "dtype": "fp32",
+      "params": {
+        "arm": "sesqui_no_refine",
+        "strength": 0.2,
+        "steps": 30
+      },
+      "fixed_contract": {
+        "guidance_scale": 1.0,
+        "prompt": "",
+        "negative_prompt": null,
+        "scheduler": "EulerDiscreteScheduler",
+        "scaling_factor": 0.13025,
+        "effective_strength": null,
+        "expected_effective_steps": 0
+      }
+    }
+  ],
+  "reserved_validation": {
+    "count": 8,
+    "included_in_pilot_plan": false,
+    "eligible_for_intensity_choice": false,
+    "rule": "CD-08 ne consulte que les quatre pilotes. Les cas réservés restent hors de ce plan."
+  },
+  "constraints": {
+    "planner_reads_json_only": true,
+    "no_gpu_in_planner": true,
+    "no_fake_ground_truth_for_native_lr": true,
+    "no_intensity_choice": true,
+    "fei_local_only": true,
+    "no_exportable_zip": true,
+    "images_not_for_redistribution": true,
+    "future_runner_skips_fidelity_metrics_without_reference": true,
+    "masked_viewer_not_included": true,
+    "masking_key_not_included": true,
+    "append_only_ballot_import_not_included": true,
+    "votes_not_collected": true,
+    "core_campaign_schema_not_used": true
+  },
+  "planning_only": true
+}

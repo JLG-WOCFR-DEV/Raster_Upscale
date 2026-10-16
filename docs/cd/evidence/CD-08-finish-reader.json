@@ -1,0 +1,34 @@
+{
+  "evaluation_id": "c97b8c2837e440118ef34e8c00a8109d",
+  "pairs": 4,
+  "human_votes": 0,
+  "execution_sha256": "73de66af8a60f755f1ed54953bfe22949208e9934d4d33e28fa1b33667d5e836",
+  "source": "original LR",
+  "images_local_only": true,
+  "archive_created": false,
+  "controls_V": "retained outside reader; no human comparison added",
+  "browser_qa": {
+    "surface": "Codex in-app browser via CUA",
+    "url": "http://127.0.0.1:18771/",
+    "pairs_navigated": 4,
+    "roi_views_checked": 8,
+    "all_images_loaded": true,
+    "native_roi_width_matches_display_width": true,
+    "human_fields_entered": 0,
+    "final_position": 1,
+    "final_view": "full fit"
+  },
+  "static_checks": {
+    "completed_finish_runs": 8,
+    "original_runs_verified": 28,
+    "geometry": "original LR source and matched final-resolution outputs",
+    "worker_hash_matches_frozen_plan": true
+  },
+  "tests": {
+    "targeted_passed": 49,
+    "new_tests": 15,
+    "ruff": "passed",
+    "mypy": "passed",
+    "full_gate": "passed; see CD-08-finish-source-gate.json"
+  }
+}

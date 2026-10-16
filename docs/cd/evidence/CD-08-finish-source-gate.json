@@ -1,0 +1,24 @@
+{
+  "command": "scripts/check-local.sh",
+  "portly_job": "tmp_f3f703af",
+  "exit_code": 0,
+  "log_path": "output/cd08-finish-preparation/source-gate.log",
+  "log_sha256": "bccc81dab616a09af39961a18fc4445356781bab278b407d0ca9892b0de8917a",
+  "python_passed": 1181,
+  "python_skipped": 2,
+  "frontend_passed": 275,
+  "rust_passed": 98,
+  "coverage_percent": 82.89,
+  "elapsed_seconds": 1020,
+  "targeted_passed": 49,
+  "targeted_ruff": "passed",
+  "targeted_mypy": "passed",
+  "files": {
+    "src/raster_upscale/workers/sdxl_finish_persistent.py": "e2b36bee6f429ec6c4446ccd34d836a5541f9d201bd0a21a0ea30e3f1db17bce",
+    "scripts/creative_detail/seedvr2_finish/manifest.yaml": "deec187c6e8b3b1dd87b0291130348735d88e99b5b5a4dabe8b273bee4007c3a",
+    "scripts/creative_detail/seedvr2_finish/run.py": "f8215178cf90956c22497ddc49bac87011088d04023e38669666924f33186c02",
+    "scripts/creative_detail/seedvr2_finish/build_reader.py": "bb030c777f2839dabf578e2743a5a864b8bc7d71ce12d5a8e0a2048fd832c109",
+    "tests/test_sdxl_finish_worker.py": "408f69341e7411e34a7b9ecdedbfb8384c572ffa1feddd11e226db2dff29fc0f",
+    "tests/test_seedvr2_finish_campaign.py": "fb3adcdfa81c554e4580e9a0013a193ee2b1ed305bff7215a25a600c7827c5b2"
+  }
+}

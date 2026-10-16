@@ -1,0 +1,341 @@
+{
+  "schema": "seedvr2-finish-technical-evidence-v1",
+  "status": "succeeded",
+  "plan_sha256": "bd94756e734ebc05adca4e357e4e4e0274fee3628b935ee8e592347caf06caf0",
+  "execution_sha256": "73de66af8a60f755f1ed54953bfe22949208e9934d4d33e28fa1b33667d5e836",
+  "quality_assessed": false,
+  "human_votes": 0,
+  "heldout_cases_executed": 0,
+  "worker_sha256": "e2b36bee6f429ec6c4446ccd34d836a5541f9d201bd0a21a0ea30e3f1db17bce",
+  "runs": [
+    {
+      "run_id": "F/hr-01",
+      "run_record": "/Volumes/Dev/Code/ChatGPT-Upscale_Lab/output/seedvr2-finish-pilot-v1/runs/F/hr-01/20260925T120630Z_sdxl-finish-x1_output_c0d8df8d/run.json",
+      "run_sha256": "4b3caeec872a11ffa834cf0859fa5af8667a32dee35fb5832406f7c81785574c",
+      "parent_sha256": "e4a50b6baad6976a16e14934aad170d27494281de54287c235de8eba24b0cd8f",
+      "input_sha256": "3dcf73c07a9b695e349a57188951f7fe03a140dbe9031c83314d9372fa93e766",
+      "output_sha256": "7ee34087d315eed3068ea0c8664dae84e1ec70985243252d8451997c2c7bbdbe",
+      "size": [
+        1024,
+        1024
+      ],
+      "effective_steps": 3,
+      "noise_additions": 1,
+      "timings": {
+        "prepare_seconds": 0.108833374999449,
+        "load_seconds": 13.306972374999532,
+        "infer_seconds": 65.03993704099958,
+        "unload_seconds": 1.1807551250003598,
+        "report_seconds": 0.0,
+        "total_seconds": 80.32543733300008
+      },
+      "phases": {
+        "encode": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 1.9856577919999836
+        },
+        "refine": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 49.698743250000916,
+          "denoiser_loaded": true
+        },
+        "decode": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 4.096187582999846
+        }
+      },
+      "provenance_reasons": []
+    },
+    {
+      "run_id": "F/hr-02",
+      "run_record": "/Volumes/Dev/Code/ChatGPT-Upscale_Lab/output/seedvr2-finish-pilot-v1/runs/F/hr-02/20260925T120755Z_sdxl-finish-x1_output_1517e8ca/run.json",
+      "run_sha256": "c0b8eeebe4b815997df2904d96da0298c507cde5ed75a7cc3ef8c9956fd61e35",
+      "parent_sha256": "d8842f344464c257fa78dccdba0932a9d5edf7a21aa01ef484ea91be09e674d6",
+      "input_sha256": "dbcdf0c8fb70fab3e4b40c0530e2733091cc7499fb772c8f39fea087ebcf8eb2",
+      "output_sha256": "3c3e04bc33d978556624d055572ef32802e7364d799a13986be3303ad9147a90",
+      "size": [
+        1024,
+        1024
+      ],
+      "effective_steps": 3,
+      "noise_additions": 1,
+      "timings": {
+        "prepare_seconds": 0.11254125000050408,
+        "load_seconds": 12.564511084001424,
+        "infer_seconds": 60.8774146249998,
+        "unload_seconds": 0.9913702909998392,
+        "report_seconds": 0.0,
+        "total_seconds": 75.22004787500009
+      },
+      "phases": {
+        "encode": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 1.8513385000005655
+        },
+        "refine": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 48.95337816599931,
+          "denoiser_loaded": true
+        },
+        "decode": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 3.425399458001266
+        }
+      },
+      "provenance_reasons": []
+    },
+    {
+      "run_id": "F/lr-01",
+      "run_record": "/Volumes/Dev/Code/ChatGPT-Upscale_Lab/output/seedvr2-finish-pilot-v1/runs/F/lr-01/20260925T120914Z_sdxl-finish-x1_output_eb84c255/run.json",
+      "run_sha256": "1300493924853b0f43a6093aba8c18e007c040706e95b2a32b2d98f9de577063",
+      "parent_sha256": "c18ff722dd050e08a32800a6024346881e54c8008f577a4bb38764a642be0a9f",
+      "input_sha256": "a139c68f8e78fcde718a9ce565d6bddf3c7245e35eea3c83eaa3a50b84c92afd",
+      "output_sha256": "488a10b17df527d4cb3a743d9c10b6d0dfa9ce03b0052acb04cf322c3df321c3",
+      "size": [
+        896,
+        896
+      ],
+      "effective_steps": 3,
+      "noise_additions": 1,
+      "timings": {
+        "prepare_seconds": 0.08819016699999338,
+        "load_seconds": 12.721540791000734,
+        "infer_seconds": 90.02221333399939,
+        "unload_seconds": 1.0889562079992174,
+        "report_seconds": 0.0,
+        "total_seconds": 104.39576854200095
+      },
+      "phases": {
+        "encode": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 1.3333355419999862
+        },
+        "refine": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 79.80230483299965,
+          "denoiser_loaded": true
+        },
+        "decode": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 2.6081393340009527
+        }
+      },
+      "provenance_reasons": []
+    },
+    {
+      "run_id": "F/lr-02",
+      "run_record": "/Volumes/Dev/Code/ChatGPT-Upscale_Lab/output/seedvr2-finish-pilot-v1/runs/F/lr-02/20260925T121103Z_sdxl-finish-x1_output_30231ecf/run.json",
+      "run_sha256": "e9c6c3a42589db6a4657862d6569b50a463e5f27e57a020d983e312d5aca2064",
+      "parent_sha256": "350069fe023c59f4975eb2c7b0acec5c690ee0073bfdd98eccbd4ae592c442ca",
+      "input_sha256": "db97dbe755d48b4904b530b98bad886aeed0aabcd5e4abb56bc79c2f27fce869",
+      "output_sha256": "ee365e114668d76016984e54828ccbf84404a697c928a1994968a323f172db85",
+      "size": [
+        896,
+        896
+      ],
+      "effective_steps": 3,
+      "noise_additions": 1,
+      "timings": {
+        "prepare_seconds": 0.08258999999998196,
+        "load_seconds": 12.208756292000544,
+        "infer_seconds": 40.584015333000934,
+        "unload_seconds": 0.9784916669996164,
+        "report_seconds": 0.0,
+        "total_seconds": 54.33269895800004
+      },
+      "phases": {
+        "encode": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 1.4086884169992118
+        },
+        "refine": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 30.282841167001607,
+          "denoiser_loaded": true
+        },
+        "decode": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 2.6384357919996546
+        }
+      },
+      "provenance_reasons": []
+    },
+    {
+      "run_id": "V/hr-01",
+      "run_record": "/Volumes/Dev/Code/ChatGPT-Upscale_Lab/output/seedvr2-finish-pilot-v1/runs/V/hr-01/20260925T121201Z_sdxl-finish-x1_output_1c5ad85d/run.json",
+      "run_sha256": "f63a1dae2831e2d139b3c1c85fe614f7ae5da960b30a664e6953d7432f657b88",
+      "parent_sha256": "e4a50b6baad6976a16e14934aad170d27494281de54287c235de8eba24b0cd8f",
+      "input_sha256": "3dcf73c07a9b695e349a57188951f7fe03a140dbe9031c83314d9372fa93e766",
+      "output_sha256": "70a0be9c029a89d54c6a6d4c528da761016af63119057912a2e065860873bcfa",
+      "size": [
+        1024,
+        1024
+      ],
+      "effective_steps": 0,
+      "noise_additions": 0,
+      "timings": {
+        "prepare_seconds": 0.10270020900134114,
+        "load_seconds": 12.060698500001308,
+        "infer_seconds": 7.909454125001503,
+        "unload_seconds": 0.39687120800044795,
+        "report_seconds": 0.0,
+        "total_seconds": 21.076132332998895
+      },
+      "phases": {
+        "encode": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 1.897509041999001
+        },
+        "refine": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 3.679099972941913e-05,
+          "denoiser_loaded": false
+        },
+        "decode": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 3.4517789999990782
+        }
+      },
+      "provenance_reasons": []
+    },
+    {
+      "run_id": "V/hr-02",
+      "run_record": "/Volumes/Dev/Code/ChatGPT-Upscale_Lab/output/seedvr2-finish-pilot-v1/runs/V/hr-02/20260925T121226Z_sdxl-finish-x1_output_bf1b3e00/run.json",
+      "run_sha256": "28b2e3b806ecd9a7cff90480ce6903b5e583f62388da40d9adb8225a784e9514",
+      "parent_sha256": "d8842f344464c257fa78dccdba0932a9d5edf7a21aa01ef484ea91be09e674d6",
+      "input_sha256": "dbcdf0c8fb70fab3e4b40c0530e2733091cc7499fb772c8f39fea087ebcf8eb2",
+      "output_sha256": "e94f51d89105c52e26d9ada7cfc4cbe76d14152def19569c4dd15a8b2e9c8245",
+      "size": [
+        1024,
+        1024
+      ],
+      "effective_steps": 0,
+      "noise_additions": 0,
+      "timings": {
+        "prepare_seconds": 0.10824649999995017,
+        "load_seconds": 11.959836874999382,
+        "infer_seconds": 7.695629957999699,
+        "unload_seconds": 0.3416686660002597,
+        "report_seconds": 0.0,
+        "total_seconds": 20.699402625001312
+      },
+      "phases": {
+        "encode": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 1.874547082999925
+        },
+        "refine": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 3.387499964446761e-05,
+          "denoiser_loaded": false
+        },
+        "decode": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 3.420796624999639
+        }
+      },
+      "provenance_reasons": []
+    },
+    {
+      "run_id": "V/lr-01",
+      "run_record": "/Volumes/Dev/Code/ChatGPT-Upscale_Lab/output/seedvr2-finish-pilot-v1/runs/V/lr-01/20260925T121251Z_sdxl-finish-x1_output_df700a2c/run.json",
+      "run_sha256": "0f6504d4603e644b02c710f3b035617ce4a68530f9efcf0f0e11df69c50deeda",
+      "parent_sha256": "c18ff722dd050e08a32800a6024346881e54c8008f577a4bb38764a642be0a9f",
+      "input_sha256": "a139c68f8e78fcde718a9ce565d6bddf3c7245e35eea3c83eaa3a50b84c92afd",
+      "output_sha256": "b47776c9ce4fc883d93e0916de093c32134852e9e224e10664967bfc170c3001",
+      "size": [
+        896,
+        896
+      ],
+      "effective_steps": 0,
+      "noise_additions": 0,
+      "timings": {
+        "prepare_seconds": 0.08978245800062723,
+        "load_seconds": 11.934438083000714,
+        "infer_seconds": 6.1754815409985895,
+        "unload_seconds": 0.38728016700042645,
+        "report_seconds": 0.0,
+        "total_seconds": 19.017717166001603
+      },
+      "phases": {
+        "encode": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 1.3635191669982305
+        },
+        "refine": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 2.183399919886142e-05,
+          "denoiser_loaded": false
+        },
+        "decode": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 2.560775375000958
+        }
+      },
+      "provenance_reasons": []
+    },
+    {
+      "run_id": "V/lr-02",
+      "run_record": "/Volumes/Dev/Code/ChatGPT-Upscale_Lab/output/seedvr2-finish-pilot-v1/runs/V/lr-02/20260925T121315Z_sdxl-finish-x1_output_bbcb7176/run.json",
+      "run_sha256": "57196647957bd3ef493c944d5785b6c58c97caec3b610e7927e3071b1305939d",
+      "parent_sha256": "350069fe023c59f4975eb2c7b0acec5c690ee0073bfdd98eccbd4ae592c442ca",
+      "input_sha256": "db97dbe755d48b4904b530b98bad886aeed0aabcd5e4abb56bc79c2f27fce869",
+      "output_sha256": "f4d6b401530b16f91e5cddd5c6e1d222d8aa27808665a02cff1c45aa901863ed",
+      "size": [
+        896,
+        896
+      ],
+      "effective_steps": 0,
+      "noise_additions": 0,
+      "timings": {
+        "prepare_seconds": 0.10071254200011026,
+        "load_seconds": 14.566932416999407,
+        "infer_seconds": 7.720595165999839,
+        "unload_seconds": 0.6309579169992503,
+        "report_seconds": 0.0,
+        "total_seconds": 23.76337337499899
+      },
+      "phases": {
+        "encode": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 1.5181538329998148
+        },
+        "refine": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 3.137500061711762e-05,
+          "denoiser_loaded": false
+        },
+        "decode": {
+          "device": "mps:0",
+          "dtype": "torch.float32",
+          "seconds": 2.765260792000845
+        }
+      },
+      "provenance_reasons": []
+    }
+  ],
+  "chain_limit": "The new finishing runs have verified assets. Parent SeedVR2 runs retain their unqualified system-managed MLX Metal cache reason; this is not removed by the finishing pass."
+}

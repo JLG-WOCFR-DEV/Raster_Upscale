@@ -1,0 +1,28 @@
+{
+  "schema": "creative-detail-reader-build-v1",
+  "evaluation_id": "374e20c1dc7e4a0b97912d0a3352d76c",
+  "execution_sha256": "8578cabcc9b1be1a04eb1f0c9890f0c2c5ec841db6bde7007583af076a6204b9",
+  "corpus_sha256": "d857eec7c047b371d1d89fa8269e6238a3a45edbffcd0d11b1f26a0f5652f102",
+  "readers": 2,
+  "pairs_per_reader": 32,
+  "images_local_only": true,
+  "archive_created": false,
+  "human_votes": 0,
+  "lab_reuse": [
+    "RunRecord",
+    "_validate_case_alignment",
+    "_copy_artifact"
+  ],
+  "integrity_verified": true,
+  "source_template_sha256": "2cbf5a379572b585e34f5792f707a01bd936fec73ff15c8f6be96bc4556c6cc0",
+  "core_bundle_audit": false,
+  "core_bundle_note": "mixed local-only pilot; no FEI redistribution or image ZIP; canonical run checks used instead",
+  "parent_loader_fix": "RunRecord execution fields read from request; fixed before generating the real reader directories",
+  "real_browser_qa": {
+    "log": "/tmp/upscale-cd-real-reader-qa.log",
+    "images_loaded": true,
+    "new_pair_starts_fitted": true,
+    "roi_native_size": true,
+    "human_votes_entered": 0
+  }
+}

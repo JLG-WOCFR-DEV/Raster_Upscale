@@ -1,0 +1,37 @@
+{
+  "repository": "https://github.com/LoganBooker/SesquiLSR",
+  "revision": "befae004248c403f38b76b9f65fd43b901ea3eaa",
+  "purpose": "CD-03 operator smoke; not product manifest",
+  "assets": [
+    {
+      "path": "sesqui_lsr/__init__.py",
+      "size_bytes": 489,
+      "sha256": "f87f2212747efbbfe4fc43c5a2bc7beb870b1fd9c36d16b9a092eb68d7c41eac"
+    },
+    {
+      "path": "sesqui_lsr/upscaler.py",
+      "size_bytes": 11866,
+      "sha256": "f10d975148cbd6678fe33b0ef6dc5c48bde4797d682b45bcb63dbe940e1cf281"
+    },
+    {
+      "path": "sesqui_lsr/inference_adaptors.py",
+      "size_bytes": 16399,
+      "sha256": "75e8db7db48a61cd91735be5642fc169291dce8c370025d3f2db01ae60d45c11"
+    },
+    {
+      "path": "models/upscaler_SDXL.safetensors",
+      "size_bytes": 12293696,
+      "sha256": "392c0e36fc0389a170cf6c1682556972d91d750c31aa392cdad1b13cad4e18e4"
+    },
+    {
+      "path": "LICENSE",
+      "size_bytes": 1079,
+      "sha256": "195ff48d145731710a3eba4bdf9affcff6361e7fee01a38f5b61fe061dc25839"
+    },
+    {
+      "path": "README.md",
+      "size_bytes": 8349,
+      "sha256": "435b2f6f3910843e04cd899a95e5ace135c796a5516956895b21a09c58b7d3c2"
+    }
+  ]
+}

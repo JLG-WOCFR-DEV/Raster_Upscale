@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lecteur local · détail créatif</title>
+  <style>
+    :root { color-scheme: light dark; --bg: oklch(0.965 0.008 70); --panel: oklch(0.995 0.004 70); --text: oklch(0.22 0.012 70); --muted: oklch(0.48 0.012 70); --line: oklch(0.86 0.01 70); --accent: oklch(0.52 0.12 48); --on-accent: oklch(0.98 0.01 70); --selected: oklch(0.94 0.02 48); --danger: oklch(0.48 0.14 25); --check: oklch(0.9 0.01 70); --shadow: 0 1px 2px oklch(0.2 0.01 70 / 0.06), 0 8px 24px oklch(0.2 0.01 70 / 0.04); }
+    @media (prefers-color-scheme: dark) { :root { --bg: oklch(0.2 0.01 70); --panel: oklch(0.25 0.012 70); --text: oklch(0.94 0.008 70); --muted: oklch(0.75 0.012 70); --line: oklch(0.38 0.01 70); --accent: oklch(0.72 0.09 48); --on-accent: oklch(0.2 0.012 70); --selected: oklch(0.34 0.03 48); --danger: oklch(0.74 0.12 25); --check: oklch(0.32 0.01 70); --shadow: none; } }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", ui-sans-serif, system-ui, sans-serif; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button, select, input[type="text"], textarea { min-height: 44px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); padding: 8px 12px; }
+    button { cursor: pointer; background: transparent; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.selected { border-color: var(--accent); background: var(--selected); }
+    button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .topbar { position: sticky; top: 0; z-index: 10; display: flex; justify-content: space-between; gap: 16px; align-items: center; padding: 12px 20px; border-bottom: 1px solid var(--line); background: var(--bg); }
+    .title { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: -0.01em; }
+    .skip { position: absolute; top: -100px; padding: 12px; background: var(--panel); z-index: 20; }
+    .skip:focus { top: 8px; }
+    .meta, .hint, .privacy, .instruction { color: var(--muted); }
+    .meta { font: 12px/1.4 ui-monospace, "SFMono-Regular", Menlo, monospace; }
+    .counter { font-weight: 650; text-align: right; font-variant-numeric: tabular-nums; }
+    main { max-width: 1640px; margin: 0 auto; padding: 16px 20px 32px; }
+    .instruction, .warn, .error, .notice { margin: 0 0 12px; }
+    .warn, .error { color: var(--danger); white-space: pre-wrap; }
+    .toolbar, .controls, .controls-group, .footer { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .toolbar, .controls { justify-content: space-between; margin: 0 0 12px; }
+    .stage { display: grid; grid-template-columns: minmax(140px, 0.62fr) minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-bottom: 16px; }
+    .image-card { min-width: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: var(--shadow); overflow: hidden; }
+    .image-head { display: flex; align-items: center; min-height: 44px; padding: 8px 12px; border-bottom: 1px solid var(--line); font-weight: 650; }
+    .image-frame { position: relative; height: min(62vh, 720px); min-height: 220px; overflow: auto; overscroll-behavior: contain; background-color: var(--panel); background-image: linear-gradient(45deg, var(--check) 25%, transparent 25%), linear-gradient(-45deg, var(--check) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, var(--check) 75%), linear-gradient(-45deg, transparent 75%, var(--check) 75%); background-size: 20px 20px; background-position: 0 0, 0 10px, 10px -10px, -10px 0; }
+    .image-frame.fit { display: grid; place-items: center; }
+    .image-frame img { display: block; max-width: 100%; max-height: 100%; user-select: none; -webkit-user-drag: none; }
+    .image-frame.actual img { max-width: none; max-height: none; pointer-events: none; }
+    body.mode-actual .image-frame { touch-action: none; cursor: grab; }
+    body.dragging .image-frame { cursor: grabbing; }
+    .img-status { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 12px; text-align: center; pointer-events: none; }
+    .img-status.ok { display: none; }
+    .img-status.bad { color: var(--danger); font-weight: 650; }
+    .questions { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: var(--shadow); overflow: hidden; }
+    .question { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(200px, 280px); gap: 8px 16px; align-items: center; padding: 8px 12px; border-top: 1px solid var(--line); }
+    .question:first-child { border-top: 0; }
+    .question label, .notes label, label.reader { font-weight: 650; }
+    .notes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+    .notes label, label.reader { display: grid; gap: 4px; }
+    .notes label:last-child, label.reader { grid-column: 1 / -1; }
+    textarea { width: 100%; min-height: 88px; resize: vertical; }
+    select, input[type="text"] { width: 100%; }
+    .invalid { border-color: var(--danger); }
+    fieldset { border: 0; margin: 16px 0 0; padding: 0; min-inline-size: 0; }
+    .footer { align-items: end; margin-top: 16px; }
+    .reader { flex: 1 1 240px; }
+    .when-actual, .held { display: none; }
+    body.mode-actual .when-fit { display: none; }
+    body.mode-actual .idle { display: inline; }
+    body.mode-actual.space .idle { display: none; }
+    body.mode-actual.space .held { display: inline; }
+    .hidden { display: none !important; }
+    @media (max-width: 800px) {
+      input, select, textarea { font-size: 16px; }
+      .stage, .notes, .footer { grid-template-columns: 1fr; }
+      .question { grid-template-columns: 1fr; }
+      .footer { display: grid; }
+      .source-card .image-frame { height: 26vh; min-height: 140px; }
+      .image-card:not(.source-card) .image-frame { height: 52vh; }
+      .counter { text-align: left; }
+      .topbar { display: grid; }
+    }
+    body.roi .image-frame { height: 224px; min-height: 180px; }
+    .image-frame { background-image: none; }
+    .image-frame img[hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#app">Aller aux comparaisons</a>
+  <header class="topbar">
+    <div><h1 class="title">Lecteur local · détail créatif</h1><div class="meta"><span id="caseId"></span> · <span id="studyMeta"></span></div></div>
+    <div class="counter" id="counter"></div>
+  </header>
+  <main id="app" tabindex="-1">
+    <p class="instruction">Jugez d’abord l’ensemble, puis les cils et la peau. Les détails ajoutés peuvent être plausibles sans être fidèles. Remplissez seul avant d’échanger avec l’autre lecteur.</p>
+    <p class="warn hidden" id="storageWarn" role="status"></p>
+    <div class="toolbar">
+      <div class="controls-group" role="group" aria-label="Vue">
+        <button type="button" id="viewFull">Image entière</button>
+        <button type="button" id="viewLashes">Cils</button>
+        <button type="button" id="viewSkin">Peau</button>
+      </div>
+      <div class="controls-group" role="group" aria-label="Échelle du plein cadre">
+        <button type="button" id="fitBtn">Ajuster</button>
+        <button type="button" id="oneBtn">1:1</button>
+      </div>
+    </div>
+    <p class="hint" id="panHint"><span class="when-fit">Plein cadre ajusté. Le bouton 1:1 active le déplacement.</span><span class="when-actual idle">À 1:1 : glissez directement, ou maintenez Espace et glissez. Gauche et droite synchronisés.</span><span class="when-actual held">Espace maintenu : glissez pour déplacer les deux résultats ensemble.</span></p>
+    <section class="stage">
+      <article class="image-card source-card"><div class="image-head">Source</div><div class="image-frame fit" id="sourceFrame" tabindex="0" aria-label="Source, défilement"><p class="img-status" id="sourceStatus" role="status">Chargement…</p><img id="sourceImage" alt="Source" draggable="false"></div></article>
+      <article class="image-card"><div class="image-head">Gauche</div><div class="image-frame fit" id="leftFrame" tabindex="0" aria-label="Résultat gauche, défilement synchronisé"><p class="img-status" id="leftStatus" role="status">Chargement…</p><img id="leftImage" alt="Résultat gauche" draggable="false"></div></article>
+      <article class="image-card"><div class="image-head">Droite</div><div class="image-frame fit" id="rightFrame" tabindex="0" aria-label="Résultat droit, défilement synchronisé"><p class="img-status" id="rightStatus" role="status">Chargement…</p><img id="rightImage" alt="Résultat droit" draggable="false"></div></article>
+    </section>
+    <form id="ballot" autocomplete="off" novalidate>
+      <fieldset id="fields">
+        <div class="questions" id="questions"></div>
+        <div class="notes" id="notes"></div>
+        <div class="footer"><label class="reader" for="readerId">Identifiant lecteur<input id="readerId" type="text" autocomplete="off" required></label></div>
+        <p class="privacy" id="slotLine"></p>
+      </fieldset>
+      <div class="controls">
+        <div class="controls-group"><button type="button" id="prevBtn">Précédente</button><button type="button" id="nextBtn">Suivante</button></div>
+        <button type="button" class="primary" id="lockBtn">Verrouiller et exporter mes votes</button>
+      </div>
+      <p class="error" id="formError" role="alert"></p>
+      <p class="notice" id="notice" role="status"></p>
+      <p class="privacy">Conservez ce fichier pour l’import dans le Lab. Une correction doit conserver le vote précédent.</p>
+    </form>
+  </main>
+  <p class="error hidden" id="fatal" role="alert"></p>
+  <script type="application/json" id="study-data">{{ study_json }}</script>
+  <script>
+    "use strict";
+    const REQUIRED = ["overall", "eyelashes", "skin", "identity_expression_change_left", "identity_expression_change_right"];
+    const OPTIONAL = ["coherence_left", "coherence_right", "artifacts_left", "artifacts_right", "comment"];
+    const NAME = { overall: "ensemble", eyelashes: "cils", skin: "peau", identity_expression_change_left: "identité ou expression à gauche", identity_expression_change_right: "identité ou expression à droite" };
+    const CHOICES = [["left", "Gauche"], ["right", "Droite"], ["tie", "Égalité"], ["unjudgeable", "Non jugeable"]];
+    const IDENT = [["none", "Aucun"], ["minor", "Mineur"], ["major", "Majeur"], ["unjudgeable", "Non jugeable"]];
+    const ROWS = [["overall", "Ensemble", CHOICES], ["eyelashes", "Cils", CHOICES], ["skin", "Peau", CHOICES], ["identity_expression_change_left", "Changement d’identité ou d’expression à gauche", IDENT], ["identity_expression_change_right", "Changement d’identité ou d’expression à droite", IDENT]];
+    const TEXTS = [["coherence_left", "Cohérence à gauche (facultatif)", false], ["coherence_right", "Cohérence à droite (facultatif)", false], ["artifacts_left", "Artefacts à gauche (facultatif)", false], ["artifacts_right", "Artefacts à droite (facultatif)", false], ["comment", "Commentaire (facultatif)", true]];
+    const $ = (id) => document.getElementById(id);
+    const frames = [$("sourceFrame"), $("leftFrame"), $("rightFrame")];
+    let study, state, storageState = "ok", view = "full", fullFit = true, showErrors = false, drag = null, syncing = false, imageKey = "";
+    function localUrl(value) {
+      if (typeof value !== "string") return "";
+      const url = value.trim();
+      if (!/^assets\/[a-z0-9]+\/[a-z0-9-]+\.png$/.test(url)) return "";
+      return url;
+    }
+    function blank() { return { overall: "", eyelashes: "", skin: "", identity_expression_change_left: "", identity_expression_change_right: "", coherence_left: "", coherence_right: "", artifacts_left: "", artifacts_right: "", comment: "", recorded_at: "" }; }
+    function allowed(list, value) { return list.some(([item]) => item === value); }
+    function sanitize(raw) {
+      const answer = blank();
+      if (!raw || typeof raw !== "object") return answer;
+      ["overall", "eyelashes", "skin"].forEach((key) => { if (allowed(CHOICES, raw[key])) answer[key] = raw[key]; });
+      ["identity_expression_change_left", "identity_expression_change_right"].forEach((key) => { if (allowed(IDENT, raw[key])) answer[key] = raw[key]; });
+      OPTIONAL.concat("recorded_at").forEach((key) => { if (typeof raw[key] === "string") answer[key] = raw[key]; });
+      return answer;
+    }
+    function current() { return study.items[state.index] || null; }
+    function answerOf(item) { return state.answers[item.pair_id]; }
+    function complete(answer) { return REQUIRED.every((key) => answer[key]); }
+    function dirty() {
+      if (state.reader_id.trim()) return true;
+      return study.items.some((item) => REQUIRED.some((key) => answerOf(item)[key]) || OPTIONAL.some((key) => answerOf(item)[key].trim()));
+    }
+    function warnStorage() {
+      $("storageWarn").textContent = "Le brouillon n’a pas pu être enregistré. Vous pouvez continuer : un rechargement perdra vos réponses.";
+      $("storageWarn").classList.remove("hidden");
+    }
+    function storageKey() { return study.evaluation_id + ":" + study.reader_slot; }
+    function persist() {
+      if (storageState === "denied") { warnStorage(); return; }
+      try { localStorage.setItem(storageKey(), JSON.stringify(state)); storageState = "ok"; $("storageWarn").classList.add("hidden"); }
+      catch (_) { storageState = "quota"; warnStorage(); }
+    }
+    function loadState() {
+      state = { reader_id: "", index: 0, locked: false, locked_at: "", answers: {} };
+      try {
+        const parsed = JSON.parse(localStorage.getItem(storageKey()) || "null");
+        if (!parsed || typeof parsed !== "object") return;
+        if (typeof parsed.reader_id === "string") state.reader_id = parsed.reader_id;
+        if (Number.isInteger(parsed.index)) state.index = parsed.index;
+        if (parsed.locked === true && typeof parsed.locked_at === "string" && parsed.locked_at) { state.locked = true; state.locked_at = parsed.locked_at; }
+        if (parsed.answers && typeof parsed.answers === "object") state.answers = parsed.answers;
+      } catch (_) { storageState = "denied"; }
+    }
+    function press(id, on) { $(id).classList.toggle("selected", on); $(id).setAttribute("aria-pressed", String(on)); }
+    function addSelect(key, label, pairs) {
+      const row = document.createElement("div"); row.className = "question";
+      const lab = document.createElement("label"); lab.htmlFor = "f-" + key; lab.textContent = label;
+      const sel = document.createElement("select"); sel.id = "f-" + key; sel.required = true;
+      sel.name = key; sel.setAttribute("aria-describedby", "formError");
+      const placeholder = document.createElement("option"); placeholder.value = ""; placeholder.textContent = "Choisir"; sel.append(placeholder);
+      pairs.forEach(([value, text]) => { const opt = document.createElement("option"); opt.value = value; opt.textContent = text; sel.append(opt); });
+      sel.addEventListener("change", () => edit(key, sel.value));
+      row.append(lab, sel); $("questions").append(row);
+    }
+    function addText(key, label, area) {
+      const lab = document.createElement("label"); lab.htmlFor = "f-" + key; lab.append(document.createTextNode(label));
+      const field = document.createElement(area ? "textarea" : "input");
+      if (!area) field.type = "text";
+      field.id = "f-" + key; field.autocomplete = "off"; field.name = key; field.maxLength = 10000;
+      field.addEventListener("input", () => edit(key, field.value));
+      lab.append(field); $("notes").append(lab);
+    }
+    function edit(key, value) {
+      const item = current();
+      if (!item || state.locked) return;
+      const answer = answerOf(item);
+      answer[key] = value;
+      answer.recorded_at = complete(answer) ? new Date().toISOString() : "";
+      persist();
+      if (showErrors) showProblems(false);
+    }
+    function paintImage(img, status, url, missing) {
+      const gen = String(Number(img.dataset.gen || 0) + 1);
+      img.dataset.gen = gen;
+      const show = (message, bad) => {
+        if (img.dataset.gen !== gen) return;
+        status.textContent = message; status.classList.toggle("bad", !!bad); status.classList.toggle("ok", !message); img.hidden = !!message;
+      };
+      img.onload = null; img.onerror = null; img.hidden = true; status.classList.remove("ok", "bad"); status.textContent = "Chargement…";
+      if (!url) { show(missing, true); img.removeAttribute("src"); return; }
+      img.onload = () => show("", false); img.onerror = () => show("Image indisponible", true);
+      if (img.getAttribute("src") === url && img.complete) { show(img.naturalWidth ? "" : "Image indisponible", !img.naturalWidth); return; }
+      img.src = url;
+    }
+    function paintImages() {
+      const item = current();
+      const actual = view !== "full" || !fullFit;
+      const key = (item ? item.pair_id : "") + "|" + view + "|" + (actual ? "1" : "0");
+      document.body.classList.toggle("mode-actual", actual);
+      document.body.classList.toggle("roi", view !== "full");
+      frames.forEach((frame) => { frame.classList.toggle("actual", actual); frame.classList.toggle("fit", !actual); });
+      if (key === imageKey) return;
+      imageKey = key;
+      const roi = view === "full" || !item ? null : (item.rois || []).find((entry) => entry && entry.id === view);
+      const missing = view === "full" ? "Image indisponible" : "Région absente";
+      const pack = !item ? null : view === "full" ? item : roi;
+      paintImage($("sourceImage"), $("sourceStatus"), pack ? localUrl(pack.source) : "", missing);
+      paintImage($("leftImage"), $("leftStatus"), pack ? localUrl(pack.left) : "", missing);
+      paintImage($("rightImage"), $("rightStatus"), pack ? localUrl(pack.right) : "", missing);
+      frames.forEach((frame) => { frame.scrollTop = 0; frame.scrollLeft = 0; });
+    }
+    function render() {
+      const item = current(); const total = study.items.length; const fitted = view === "full" && fullFit;
+      $("counter").textContent = "comparaison " + (total ? state.index + 1 : 0) + " sur " + total;
+      $("caseId").textContent = item ? item.case_id : "";
+      press("viewFull", view === "full"); press("viewLashes", view === "eyes-lashes"); press("viewSkin", view === "skin");
+      $("fitBtn").disabled = view !== "full"; $("oneBtn").disabled = view !== "full";
+      press("fitBtn", fitted); press("oneBtn", !fitted);
+      $("prevBtn").disabled = state.index <= 0; $("nextBtn").disabled = state.index >= total - 1;
+      $("fields").disabled = state.locked;
+      $("lockBtn").textContent = state.locked ? "Exporter à nouveau mes votes" : "Verrouiller et exporter mes votes";
+      if ($("readerId").value !== state.reader_id) $("readerId").value = state.reader_id;
+      $("readerId").classList.toggle("invalid", showErrors && !state.reader_id.trim());
+      $("readerId").setAttribute("aria-invalid", String(showErrors && !state.reader_id.trim()));
+      if (item) REQUIRED.concat(OPTIONAL).forEach((key) => {
+        const field = $("f-" + key); const bad = showErrors && REQUIRED.includes(key) && !answerOf(item)[key];
+        if (field.value !== answerOf(item)[key]) field.value = answerOf(item)[key];
+        field.classList.toggle("invalid", bad); field.setAttribute("aria-invalid", String(bad));
+      });
+      paintImages();
+    }
+    function showProblems(jump) {
+      const lines = []; let first = -1;
+      if (!study.items.length) lines.push("Aucune comparaison à juger.");
+      if (!state.reader_id.trim()) lines.push("Indiquez votre nom ou pseudonyme de lecteur.");
+      study.items.forEach((item, i) => {
+        const miss = REQUIRED.filter((key) => !answerOf(item)[key]).map((key) => NAME[key]);
+        if (!miss.length) return;
+        if (first < 0) first = i;
+        lines.push("Comparaison " + (i + 1) + " sur " + study.items.length + " (" + item.case_id + ") : " + miss.join(", ") + ".");
+      });
+      if (jump && first >= 0) { state.index = first; view = "full"; fullFit = true; persist(); }
+      $("formError").textContent = lines.join("\n"); $("notice").textContent = "";
+      render();
+      if (jump && lines.length) {
+        const gap = current() && REQUIRED.find((key) => !answerOf(current())[key]);
+        (gap ? $("f-" + gap) : $("readerId")).focus();
+      }
+      return lines.length === 0;
+    }
+    function download() {
+      const payload = { schema: "creative-detail-votes-v1", evaluation_id: study.evaluation_id, reader_slot: study.reader_slot, reader_id: state.reader_id.trim(), locked_at: state.locked_at, answers: study.items.map((item) => {
+        const answer = answerOf(item);
+        return { pair_id: item.pair_id, case_id: item.case_id, recorded_at: answer.recorded_at, overall: answer.overall, eyelashes: answer.eyelashes, skin: answer.skin, identity_expression_change_left: answer.identity_expression_change_left, identity_expression_change_right: answer.identity_expression_change_right, coherence_left: answer.coherence_left, coherence_right: answer.coherence_right, artifacts_left: answer.artifacts_left, artifacts_right: answer.artifacts_right, comment: answer.comment };
+      }) };
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
+      link.download = "creative-detail-votes-" + String(study.evaluation_id + "-" + study.reader_slot).replace(/[^a-z0-9_-]+/gi, "-") + ".json";
+      document.body.append(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1500);
+    }
+    function lockAndExport() {
+      if (!state.locked) state.reader_id = $("readerId").value;
+      showErrors = true;
+      if (!showProblems(true)) return;
+      if (!state.locked) {
+        const stamp = new Date().toISOString();
+        state.reader_id = state.reader_id.trim();
+        study.items.forEach((item) => { if (!answerOf(item).recorded_at) answerOf(item).recorded_at = stamp; });
+        state.locked = true; state.locked_at = stamp; showErrors = false; persist();
+      }
+      download(); render(); $("formError").textContent = ""; $("notice").textContent = "Votes verrouillés et téléchargés.";
+    }
+    function go(delta) {
+      const next = state.index + delta;
+      if (next < 0 || next >= study.items.length) return;
+      state.index = next; view = "full"; fullFit = true; persist(); render(); window.scrollTo(0, 0);
+    }
+    function bindPan(frame) {
+      frame.addEventListener("pointerdown", (event) => {
+        if (!document.body.classList.contains("mode-actual") || event.button !== 0) return;
+        drag = { frame, x: event.clientX, y: event.clientY, left: frame.scrollLeft, top: frame.scrollTop };
+        frame.setPointerCapture(event.pointerId); frame.focus(); document.body.classList.add("dragging"); event.preventDefault();
+      });
+      frame.addEventListener("pointermove", (event) => {
+        if (!drag || drag.frame !== frame) return;
+        frame.scrollLeft = drag.left - (event.clientX - drag.x); frame.scrollTop = drag.top - (event.clientY - drag.y);
+      });
+      const end = () => { drag = null; document.body.classList.remove("dragging"); };
+      frame.addEventListener("pointerup", end); frame.addEventListener("pointercancel", end);
+    }
+    function mirror(from, to) {
+      if (syncing) return;
+      syncing = true; to.scrollLeft = from.scrollLeft; to.scrollTop = from.scrollTop; syncing = false;
+    }
+    function boot() {
+      try { study = JSON.parse($("study-data").textContent); } catch (_) { study = null; }
+      const itemsOk = study && Array.isArray(study.items) && study.items.every((item) => item && typeof item.pair_id === "string" && typeof item.case_id === "string");
+      if (!study || study.schema !== "creative-detail-reader-v1" || typeof study.evaluation_id !== "string" || typeof study.reader_slot !== "string" || !itemsOk) {
+        $("app").classList.add("hidden"); $("fatal").textContent = "Étude illisible. Le lecteur ne peut pas afficher ce dossier."; $("fatal").classList.remove("hidden"); return;
+      }
+      $("studyMeta").textContent = study.reader_slot === "reader-1" ? "Première lecture indépendante" : "Seconde lecture indépendante";
+      $("slotLine").textContent = "Vos réponses restent séparées de celles de l’autre lecteur.";
+      loadState(); if (storageState === "denied") warnStorage();
+      $("readerId").maxLength = 200; $("readerId").name = "reader_id";
+      $("readerId").setAttribute("aria-describedby", "formError");
+      study.items.forEach((item) => { state.answers[item.pair_id] = sanitize(state.answers[item.pair_id]); });
+      if (state.index < 0 || state.index >= study.items.length) state.index = 0;
+      ROWS.forEach(([key, label, pairs]) => addSelect(key, label, pairs));
+      TEXTS.forEach(([key, label, area]) => addText(key, label, area));
+      $("readerId").addEventListener("input", () => { if (state.locked) return; state.reader_id = $("readerId").value; persist(); if (showErrors) showProblems(false); });
+      $("ballot").addEventListener("submit", (event) => event.preventDefault());
+      $("prevBtn").addEventListener("click", () => go(-1)); $("nextBtn").addEventListener("click", () => go(1));
+      $("viewFull").addEventListener("click", () => { view = "full"; render(); });
+      $("viewLashes").addEventListener("click", () => { view = "eyes-lashes"; render(); });
+      $("viewSkin").addEventListener("click", () => { view = "skin"; render(); });
+      $("fitBtn").addEventListener("click", () => { if (view !== "full") return; fullFit = true; render(); });
+      $("oneBtn").addEventListener("click", () => { if (view !== "full") return; fullFit = false; render(); });
+      $("lockBtn").addEventListener("click", lockAndExport);
+      frames.forEach(bindPan);
+      $("leftFrame").addEventListener("scroll", () => mirror($("leftFrame"), $("rightFrame")));
+      $("rightFrame").addEventListener("scroll", () => mirror($("rightFrame"), $("leftFrame")));
+      document.addEventListener("keydown", (event) => {
+        if (event.code !== "Space" || event.repeat) return;
+        const tag = event.target && event.target.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || tag === "BUTTON") return;
+        event.preventDefault(); document.body.classList.add("space");
+      });
+      document.addEventListener("keyup", (event) => { if (event.code === "Space") document.body.classList.remove("space"); });
+      window.addEventListener("blur", () => document.body.classList.remove("space", "dragging"));
+      window.addEventListener("beforeunload", (event) => {
+        if ((state.locked && storageState === "ok") || (!dirty() && !state.locked)) return;
+        event.preventDefault(); event.returnValue = "";
+      });
+      render();
+      if (state.locked) $("notice").textContent = "Votes déjà verrouillés. L’export conserve les réponses et leur horodatage.";
+    }
+    boot();
+  </script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+{
+  "created_at": "2026-09-25T10:22:53+00:00",
+  "corpus_path": "corpus/creative-detail-public-v1",
+  "corpus_sha256": "d857eec7c047b371d1d89fa8269e6238a3a45edbffcd0d11b1f26a0f5652f102",
+  "reference_manifest_sha256": "adcaeb5f68800ac4d700b104cbe7973590a388ae70ec995cd391031e88c11737",
+  "source_lock_sha256": "b33fd7f4e95c166b1a86bb55d929c95815b7583ba48f9594092f9e751ad8387f",
+  "script_sha256": "d1196bb2e31c0e9204627e201b22e8f46c742b4cc236780a598dcf05a1cebe92",
+  "cases": 12,
+  "references": 6,
+  "native_lr": 6,
+  "pilot": 4,
+  "validation": 8,
+  "source_bytes_preserved": true,
+  "native_lr_pixels_unchanged_after_crop": true,
+  "reference_recipe_pixels_verified": true,
+  "roi_and_split_match_lock": true,
+  "core_reference_schema_valid": true,
+  "refusal_checks": {
+    "existing_output": true,
+    "hash": true,
+    "path_escape": true,
+    "roi_bounds": true,
+    "identity_overlap": true,
+    "symlink_escape": true,
+    "io_failure_cleanup": true
+  },
+  "python": "3.12.13",
+  "pillow": "12.3.0",
+  "libjpeg": "6.2",
+  "native_windows_run": false,
+  "model_outputs": 0
+}

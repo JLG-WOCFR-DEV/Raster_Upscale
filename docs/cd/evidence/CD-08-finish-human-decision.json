@@ -1,0 +1,62 @@
+{
+  "evaluation_id": "c97b8c2837e440118ef34e8c00a8109d",
+  "reader_id": "bob",
+  "locked_at": "2026-09-25T12:20:28.570Z",
+  "vote_file_sha256": "cd9922b726c3067323e504e220efa14c09aa08ef5bd40e3b1181a48a2c7b7826",
+  "ledger_receipt": "output/seedvr2-finish-readers-v1/operator-only/votes/82f95da4d781dd46225178f156362e5fe32658e3fe80bb77141a7025245de019.json",
+  "ledger_sha256": "82f95da4d781dd46225178f156362e5fe32658e3fe80bb77141a7025245de019",
+  "readers": 1,
+  "cases": 4,
+  "rows": [
+    {
+      "case_id": "lr-01",
+      "winners": {
+        "overall": "A",
+        "eyelashes": "A",
+        "skin": "A"
+      },
+      "identity_expression": {
+        "A": "none",
+        "F": "none"
+      }
+    },
+    {
+      "case_id": "lr-02",
+      "winners": {
+        "overall": "A",
+        "eyelashes": "A",
+        "skin": "A"
+      },
+      "identity_expression": {
+        "F": "minor",
+        "A": "none"
+      }
+    },
+    {
+      "case_id": "hr-01",
+      "winners": {
+        "overall": "A",
+        "eyelashes": "A",
+        "skin": "A"
+      },
+      "identity_expression": {
+        "A": "none",
+        "F": "minor"
+      }
+    },
+    {
+      "case_id": "hr-02",
+      "winners": {
+        "overall": "A",
+        "eyelashes": "A",
+        "skin": "A"
+      },
+      "identity_expression": {
+        "F": "minor",
+        "A": "none"
+      }
+    }
+  ],
+  "decision": "Stop SDXL finishing 0.10 candidate; keep existing SeedVR2 route. Do not execute holdouts or integrate F.",
+  "limitation": "One reader, exploratory pilot; no general model ranking or disproof of generative detail."
+}

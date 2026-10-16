@@ -1,0 +1,38 @@
+{
+  "scope": "Actual Diffusers 0.35.1 methods and Euler scheduler with dummy VAE config, no model weights or image inference",
+  "source_sha256": "07acfd9576f8df6ccd898dda8b02ef967daef265c550b8d01e53f912e69831a3",
+  "cases": [
+    {
+      "strength": 0.2,
+      "effective_steps": 6,
+      "timesteps": [
+        166.0,
+        133.0,
+        100.0,
+        67.0,
+        34.0,
+        1.0
+      ],
+      "scaled_latent_passed_unchanged_before_noise": true,
+      "noise_added_exactly_once": true
+    },
+    {
+      "strength": 0.35,
+      "effective_steps": 10,
+      "timesteps": [
+        298.0,
+        265.0,
+        232.0,
+        199.0,
+        166.0,
+        133.0,
+        100.0,
+        67.0,
+        34.0,
+        1.0
+      ],
+      "scaled_latent_passed_unchanged_before_noise": true,
+      "noise_added_exactly_once": true
+    }
+  ]
+}

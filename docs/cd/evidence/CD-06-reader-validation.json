@@ -1,0 +1,50 @@
+{
+  "scope": "Synthetic fixtures only; no real human votes collected",
+  "python_tests": {
+    "worker": 21,
+    "campaign": 3,
+    "reader_and_import": 10,
+    "last_logs": [
+      "/tmp/upscale-cd-targeted-final.log",
+      "/tmp/upscale-cd-reader-contract-r2.log"
+    ]
+  },
+  "plan_guards": [
+    "existing output refused",
+    "corpus byte hash mismatch refused",
+    "archived source lock mismatch refused"
+  ],
+  "browser": {
+    "engine": "Chromium via Playwright CLI",
+    "required_empty_fields_refused": true,
+    "direct_drag_synchronized": true,
+    "space_drag_synchronized": true,
+    "lashes_roi_natural_and_display_width": 520,
+    "skin_roi_natural_and_display_width": 110,
+    "draft_survives_navigation": true,
+    "lock_survives_reload": true,
+    "reexport_json_identical": true,
+    "browser_export_accepted_by_import_validator": true,
+    "mobile_viewport_width": 390,
+    "mobile_document_width": 390
+  },
+  "qa_logs": [
+    "/tmp/upscale-cd-reader-browser-qa.log",
+    "/tmp/upscale-cd-reader-mobile-qa.log"
+  ],
+  "images_sent_to_grok": false,
+  "human_votes": 0,
+  "limitations": [
+    "Local-only reader; no FEI image ZIP",
+    "Second-pass reference fidelity reading follows locked preferences",
+    "No model quality verdict"
+  ],
+  "reader_builder_contract": [
+    "32 complete pairs per reader",
+    "opposite side assignment for reader 2",
+    "operator key excluded",
+    "reference images excluded",
+    "no image ZIP",
+    "ROI bytes equal exact source crop"
+  ]
+}

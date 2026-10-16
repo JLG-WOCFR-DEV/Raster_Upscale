@@ -1,0 +1,10 @@
+{
+  "model_id": "sdxl-sesqui-x2",
+  "schema_valid": true,
+  "assets": 26,
+  "total_bytes": 13891219197,
+  "metadata_matches": true,
+  "local_sdxl_weights_verified": false,
+  "manifest_sha256": "bdea55bc7d62945ecb168957507ccb91d1c20db625b9dde436b1710b9d0b0543",
+  "no_refine_controls": "requested strength retained; effective strength null, steps zero, no denoiser"
+}

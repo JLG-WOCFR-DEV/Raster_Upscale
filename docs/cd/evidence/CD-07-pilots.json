@@ -1,0 +1,1039 @@
+{
+  "scope": "Exploratory local Mac pilot; technical completion only, no quality verdict",
+  "status": "succeeded",
+  "runs": 28,
+  "human_votes": 0,
+  "intensity_selected": null,
+  "held_out_runs": 0,
+  "windows_runs": 0,
+  "corpus_sha256": "d857eec7c047b371d1d89fa8269e6238a3a45edbffcd0d11b1f26a0f5652f102",
+  "by_arm": {
+    "A": {
+      "successful": 4,
+      "total_seconds_range": [
+        37.6,
+        63.1
+      ]
+    },
+    "B": {
+      "successful": 4,
+      "total_seconds_range": [
+        16.8,
+        25.6
+      ]
+    },
+    "C020": {
+      "successful": 4,
+      "total_seconds_range": [
+        60.0,
+        74.4
+      ]
+    },
+    "C035": {
+      "successful": 4,
+      "total_seconds_range": [
+        72.6,
+        100.6
+      ]
+    },
+    "D020": {
+      "successful": 4,
+      "total_seconds_range": [
+        110.2,
+        306.6
+      ]
+    },
+    "D035": {
+      "successful": 4,
+      "total_seconds_range": [
+        104.2,
+        140.4
+      ]
+    },
+    "E": {
+      "successful": 4,
+      "total_seconds_range": [
+        20.8,
+        25.9
+      ]
+    }
+  },
+  "timing_caveat": "Observed total times include asset hashing, load, inference and unload; caches and machine contention varied. Not an isolated performance benchmark.",
+  "mps_memory_caveat": "Current/driver allocations are not a measured peak.",
+  "rows": [
+    {
+      "arm": "A",
+      "case_id": "hr-01",
+      "status": "succeeded",
+      "run_record": "output/creative-detail-pilot-v1/runs/A/hr-01/20260925T104921Z_mflux-seedvr2-3b_hr-01_ea539ce4/run.json",
+      "run_sha256": "e4a50b6baad6976a16e14934aad170d27494281de54287c235de8eba24b0cd8f",
+      "source_sha256": "8bbb6a5d29c69cea849bcf9af22dc92923a0adb0dfdf24a5211dbce03ddc726a",
+      "output_sha256": "3dcf73c07a9b695e349a57188951f7fe03a140dbe9031c83314d9372fa93e766",
+      "output_geometry": [
+        1024,
+        1024
+      ],
+      "reference_present": true,
+      "total_seconds": 63.108365667001635,
+      "worker_inference_seconds": null,
+      "model_load_seconds": null,
+      "effective_steps": null,
+      "noise_sha256": null,
+      "reproducibility": "unqualified",
+      "provenance_reasons": [
+        "runtime cache unverified: Metal kernel cache is system managed and cannot be isolated by MLX"
+      ],
+      "precision": "verified",
+      "quality_metrics": {
+        "reference_mae_rgb": 6.361538,
+        "reference_mse_rgb": 102.439919,
+        "reference_rmse_rgb": 10.121261,
+        "reference_psnr_db": 28.026111,
+        "reference_ssim": 0.704748,
+        "reference_edge_mae": 17.597782,
+        "reference_mean_bias_r": -0.011522,
+        "reference_mean_bias_g": 0.024033,
+        "reference_mean_bias_b": 0.198536,
+        "reference_color_bias_magnitude_rgb": 0.200317,
+        "reference_luma_bias": 0.029073,
+        "reference_luma_mae": 6.106869,
+        "reference_chroma_mae": 1.38091,
+        "reference_output_clip_fraction": 0.02679253,
+        "reference_clip_fraction_delta": -0.03142929,
+        "redgrad_input_mae_rgb": 4.906991,
+        "redgrad_input_ssim": 0.825321,
+        "redgrad_input_mae_std": 0.116433
+      }
+    },
+    {
+      "arm": "A",
+      "case_id": "hr-02",
+      "status": "succeeded",
+      "run_record": "output/creative-detail-pilot-v1/runs/A/hr-02/20260925T105027Z_mflux-seedvr2-3b_hr-02_ac7171d4/run.json",
+      "run_sha256": "d8842f344464c257fa78dccdba0932a9d5edf7a21aa01ef484ea91be09e674d6",
+      "source_sha256": "fb2055485a57060f2ba7c0164a937d2ebdfc4d06aa8a63632db6034f93e73dd4",
+      "output_sha256": "dbcdf0c8fb70fab3e4b40c0530e2733091cc7499fb772c8f39fea087ebcf8eb2",
+      "output_geometry": [
+        1024,
+        1024
+      ],
+      "reference_present": true,
+      "total_seconds": 59.593307999999524,
+      "worker_inference_seconds": null,
+      "model_load_seconds": null,
+      "effective_steps": null,
+      "noise_sha256": null,
+      "reproducibility": "unqualified",
+      "provenance_reasons": [
+        "runtime cache unverified: Metal kernel cache is system managed and cannot be isolated by MLX"
+      ],
+      "precision": "verified",
+      "quality_metrics": {
+        "reference_mae_rgb": 5.882143,
+        "reference_mse_rgb": 100.169792,
+        "reference_rmse_rgb": 10.008486,
+        "reference_psnr_db": 28.123436,
+        "reference_ssim": 0.756595,
+        "reference_edge_mae": 14.621975,
+        "reference_mean_bias_r": 0.061086,
+        "reference_mean_bias_g": 0.004122,
+        "reference_mean_bias_b": 0.025344,
+        "reference_color_bias_magnitude_rgb": 0.066263,
+        "reference_luma_bias": 0.017765,
+        "reference_luma_mae": 5.54526,
+        "reference_chroma_mae": 1.494117,
+        "reference_output_clip_fraction": 0.00046921,
+        "reference_clip_fraction_delta": -0.00758839,
+        "redgrad_input_mae_rgb": 4.80583,
+        "redgrad_input_ssim": 0.853142,
+        "redgrad_input_mae_std": 0.122683
+      }
+    },
+    {
+      "arm": "A",
+      "case_id": "lr-01",
+      "status": "succeeded",
+      "run_record": "output/creative-detail-pilot-v1/runs/A/lr-01/20260925T105130Z_mflux-seedvr2-3b_lr-01_2ea60fd5/run.json",
+      "run_sha256": "c18ff722dd050e08a32800a6024346881e54c8008f577a4bb38764a642be0a9f",
+      "source_sha256": "d5195dff17c32b4d19dc2528ac7e7ecb20931bb3c6eb5ddf072686bc3786179e",
+      "output_sha256": "a139c68f8e78fcde718a9ce565d6bddf3c7245e35eea3c83eaa3a50b84c92afd",
+      "output_geometry": [
+        896,
+        896
+      ],
+      "reference_present": false,
+      "total_seconds": 37.62892512500002,
+      "worker_inference_seconds": null,
+      "model_load_seconds": null,
+      "effective_steps": null,
+      "noise_sha256": null,
+      "reproducibility": "unqualified",
+      "provenance_reasons": [
+        "runtime cache unverified: Metal kernel cache is system managed and cannot be isolated by MLX"
+      ],
+      "precision": "verified",
+      "quality_metrics": {
+        "redgrad_input_mae_rgb": 2.518517,
+        "redgrad_input_ssim": 0.923442,
+        "redgrad_input_mae_std": 0.065806
+      }
+    },
+    {
+      "arm": "A",
+      "case_id": "lr-02",
+      "status": "succeeded",
+      "run_record": "output/creative-detail-pilot-v1/runs/A/lr-02/20260925T105210Z_mflux-seedvr2-3b_lr-02_c07aab1d/run.json",
+      "run_sha256": "350069fe023c59f4975eb2c7b0acec5c690ee0073bfdd98eccbd4ae592c442ca",
+      "source_sha256": "fcdcf7c2a26e51cf91e1ade7ad02955f76bf006e77401a56d9475dad7328a2f3",
+      "output_sha256": "db97dbe755d48b4904b530b98bad886aeed0aabcd5e4abb56bc79c2f27fce869",
+      "output_geometry": [
+        896,
+        896
+      ],
+      "reference_present": false,
+      "total_seconds": 41.39467958399837,
+      "worker_inference_seconds": null,
+      "model_load_seconds": null,
+      "effective_steps": null,
+      "noise_sha256": null,
+      "reproducibility": "unqualified",
+      "provenance_reasons": [
+        "runtime cache unverified: Metal kernel cache is system managed and cannot be isolated by MLX"
+      ],
+      "precision": "verified",
+      "quality_metrics": {
+        "redgrad_input_mae_rgb": 3.414748,
+        "redgrad_input_ssim": 0.904218,
+        "redgrad_input_mae_std": 0.113202
+      }
+    },
+    {
+      "arm": "B",
+      "case_id": "hr-01",
+      "status": "succeeded",
+      "run_record": "output/creative-detail-pilot-v1/runs/B/hr-01/20260925T105253Z_sd-latent-x2_hr-01_9e86c247/run.json",
+      "run_sha256": "50a44e19cf311d6d9be46370d66f2ccd6303ed815828342604f99f89b6bce9e5",
+      "source_sha256": "8bbb6a5d29c69cea849bcf9af22dc92923a0adb0dfdf24a5211dbce03ddc726a",
+      "output_sha256": "b077eaba6b856afec72f5cb235149c90a644123ce5587103468328e0c6cc67f3",
+      "output_geometry": [
+        1024,
+        1024
+      ],
+      "reference_present": true,
+      "total_seconds": 25.609876374999658,
+      "worker_inference_seconds": 16.22298045900061,
+      "model_load_seconds": null,
+      "effective_steps": null,
+      "noise_sha256": null,
+      "reproducibility": "qualified",
+      "provenance_reasons": [],
+      "precision": "verified",
+      "quality_metrics": {
+        "reference_mae_rgb": 7.513448,
+        "reference_mse_rgb": 127.315369,
+        "reference_rmse_rgb": 11.283411,
+        "reference_psnr_db": 27.081995,
+        "reference_ssim": 0.641868,
+        "reference_edge_mae": 16.682102,
+        "reference_mean_bias_r": 0.818483,
+        "reference_mean_bias_g": 0.780221,
+        "reference_mean_bias_b": 1.358349,
+        "reference_color_bias_magnitude_rgb": 1.767419,
+        "reference_luma_bias": 0.830096,
+        "reference_luma_mae": 7.242128,
+        "reference_chroma_mae": 1.523189,
+        "reference_output_clip_fraction": 0.00529385,
+        "reference_clip_fraction_delta": -0.05292797,
+        "redgrad_input_mae_rgb": 6.278038,
+        "redgrad_input_ssim": 0.736343,
+        "redgrad_input_mae_std": 0.075614
+      }
+    },
+    {
+      "arm": "B",
+      "case_id": "hr-02",
+      "status": "succeeded",
+      "run_record": "output/creative-detail-pilot-v1/runs/B/hr-02/20260925T105319Z_sd-latent-x2_hr-02_395ab94e/run.json",
+      "run_sha256": "4bd405d330c60517f4a2af3b740299c3edc93ff5048720c7dcd784eefb5290a0",
+      "source_sha256": "fb2055485a57060f2ba7c0164a937d2ebdfc4d06aa8a63632db6034f93e73dd4",
+      "output_sha256": "17400563848659a14c0a9551f3d575a78f3b87e50d1ef56522ce4e9724f51804",
+      "output_geometry": [
+        1024,
+        1024
+      ],
+      "reference_present": true,
+      "total_seconds": 21.681808542,
+      "worker_inference_seconds": 15.04238795799938,
+      "model_load_seconds": null,
+      "effective_steps": null,
+      "noise_sha256": null,
+      "reproducibility": "qualified",
+      "provenance_reasons": [],
+      "precision": "verified",
+      "quality_metrics": {
+        "reference_mae_rgb": 6.274868,
+        "reference_mse_rgb": 98.57534,
+        "reference_rmse_rgb": 9.928511,
+        "reference_psnr_db": 28.193121,
+        "reference_ssim": 0.754841,
+        "reference_edge_mae": 11.211431,
+        "reference_mean_bias_r": -0.388592,
+        "reference_mean_bias_g": -1.00115,
+        "reference_mean_bias_b": -1.028642,
+        "reference_color_bias_magnitude_rgb": 1.487081,
+        "reference_luma_bias": -0.872905,
+        "reference_luma_mae": 5.774567,
+        "reference_chroma_mae": 1.795911,
+        "reference_output_clip_fraction": 0.00011063,
+        "reference_clip_fraction_delta": -0.00794697,
+        "redgrad_input_mae_rgb": 5.514356,
+        "redgrad_input_ssim": 0.811812,
+        "redgrad_input_mae_std": 0.050297
+      }
+    },
+    {
+      "arm": "B",
+      "case_id": "lr-01",
+      "status": "succeeded",
+      "run_record": "output/creative-detail-pilot-v1/runs/B/lr-01/20260925T105341Z_sd-latent-x2_lr-01_ee3306ef/run.json",
+      "run_sha256": "dd6f0c041bff2e478ca6c80e41e6f2f5b3e30393112b9cac7c17727b1b8e002b",
+      "source_sha256": "d5195dff17c32b4d19dc2528ac7e7ecb20931bb3c6eb5ddf072686bc3786179e",
+      "output_sha256": "1263d745ee5a595e49ae68d663aa328ac9984e311c6fc4ef4ad07f6e32246de3",
+      "output_geometry": [
+        896,
+        896
+      ],
+      "reference_present": false,
+      "total_seconds": 18.00134425000033,
+      "worker_inference_seconds": 11.905305041000247,
+      "model_load_seconds": null,
+      "effective_steps": null,
+      "noise_sha256": null,
+      "reproducibility": "qualified",
+      "provenance_reasons": [],
+      "precision": "verified",
+      "quality_metrics": {
+        "redgrad_input_mae_rgb": 2.618664,
+        "redgrad_input_ssim": 0.920968,
+        "redgrad_input_mae_std": 0.028084
+      }
+    },
+    {
+      "arm": "B",
+      "case_id": "lr-02",
+      "status": "succeeded",
+      "run_record": "output/creative-detail-pilot-v1/runs/B/lr-02/20260925T105400Z_sd-latent-x2_lr-02_27c7ce62/run.json",
+      "run_sha256": "92440357f1f6d517f74a1fcb5d1423f690f1e355d39d277a1a42a28c46b2e01c",
+      "source_sha256": "fcdcf7c2a26e51cf91e1ade7ad02955f76bf006e77401a56d9475dad7328a2f3",
+      "output_sha256": "7ab5cc93444710b92caa608447ff43ec49d0bffdff9c3a94435741e6012abb54",
+      "output_geometry": [
+        896,
+        896
+      ],
+      "reference_present": false,
+      "total_seconds": 16.76883879199886,
+      "worker_inference_seconds": 11.154865208000047,
+      "model_load_seconds": null,
+      "effective_steps": null,
+      "noise_sha256": null,
+      "reproducibility": "qualified",
+      "provenance_reasons": [],
+      "precision": "verified",
+      "quality_metrics": {
+        "redgrad_input_mae_rgb": 3.507092,
+        "redgrad_input_ssim": 0.893481,
+        "redgrad_input_mae_std": 0.030461
+      }
+    },
+    {
+      "arm": "C020",
+      "case_id": "hr-01",
+      "status": "succeeded",
+      "run_record": "output/creative-detail-pilot-v1/runs/C020/hr-01/20260925T105421Z_sdxl-sesqui-x2_hr-01_531bc3b8/run.json",
+      "run_sha256": "82713f6e6ef4645393493f13efcc025430e3264d33a177ce7e06702fd2e6d495",
+      "source_sha256": "8bbb6a5d29c69cea849bcf9af22dc92923a0adb0dfdf24a5211dbce03ddc726a",
+      "output_sha256": "3aea30cf2c168e8f7f8d6f29730819bf39c27b7b1589a5753611dc199f7177d8",
+      "output_geometry": [
+        1024,
+        1024
+      ],
+      "reference_present": true,
+      "total_seconds": 74.44791183300003,
+      "worker_inference_seconds": 55.6895517920002,
+      "model_load_seconds": 2.899978542000099,
+      "effective_steps": 6,
+      "noise_sha256": "c73b1c9895230d92cd44e8b6ec5377e62f5497682dc3615b41689a382d2a3e21",
+      "reproducibility": "qualified",
+      "provenance_reasons": [],
+      "precision": "verified",
+      "quality_metrics": {
+        "reference_mae_rgb": 9.602606,
+        "reference_mse_rgb": 191.478394,
+        "reference_rmse_rgb": 13.837572,
+        "reference_psnr_db": 25.309606,
+        "reference_ssim": 0.626838,
+        "reference_edge_mae": 18.819485,
+        "reference_mean_bias_r": -4.035737,
+        "reference_mean_bias_g": -0.504381,
+        "reference_mean_bias_b": 3.267423,
+        "reference_color_bias_magnitude_rgb": 5.217052,
+        "reference_luma_bias": -0.982823,
+        "reference_luma_mae": 8.873604,
+        "reference_chroma_mae": 2.702996,
+        "reference_output_clip_fraction": 0.01198578,
+        "reference_clip_fraction_delta": -0.04623604,
+        "redgrad_input_mae_rgb": 8.472863,
+        "redgrad_input_ssim": 0.718988,
+        "redgrad_input_mae_std": 0.033883
+      }
+    },
+    {
+      "arm": "C020",
+      "case_id": "hr-02",
+      "status": "succeeded",
+      "run_record": "output/creative-detail-pilot-v1/runs/C020/hr-02/20260925T105540Z_sdxl-sesqui-x2_hr-02_bb0fef72/run.json",
+      "run_sha256": "4b367d0363054a2a642ae08731624c7d1bab4efc544b28695ca2e790d499e836",
+      "source_sha256": "fb2055485a57060f2ba7c0164a937d2ebdfc4d06aa8a63632db6034f93e73dd4",
+      "output_sha256": "b0d8d81f60daf161e2d66e4d125f1785fffcb18b0769a5afeeaf76e0736c46cd",
+      "output_geometry": [
+        1024,
+        1024
+      ],
+      "reference_present": true,
+      "total_seconds": 63.84545650000109,
+      "worker_inference_seconds": 43.686790499999915,
+      "model_load_seconds": 2.8963033749987517,
+      "effective_steps": 6,
+      "noise_sha256": "0c5b58b317940279bc107dfe5af78ee34b41436885c34dfa5f5f542951eb0f27",
+      "reproducibility": "qualified",
+      "provenance_reasons": [],
+      "precision": "verified",
+      "quality_metrics": {
+        "reference_mae_rgb": 9.227221,
+        "reference_mse_rgb": 175.936111,
+        "reference_rmse_rgb": 13.264091,
+        "reference_psnr_db": 25.677254,
+        "reference_ssim": 0.739997,
+        "reference_edge_mae": 13.054345,
+        "reference_mean_bias_r": -4.845994,
+        "reference_mean_bias_g": -0.905225,
+        "reference_mean_bias_b": 3.197712,
+        "reference_color_bias_magnitude_rgb": 5.876091,
+        "reference_luma_bias": -1.4468,
+        "reference_luma_mae": 8.248407,
+        "reference_chroma_mae": 3.156777,
+        "reference_output_clip_fraction": 0.00019836,
+        "reference_clip_fraction_delta": -0.00785923,
+        "redgrad_input_mae_rgb": 8.600998,
+        "redgrad_input_ssim": 0.788304,
+        "redgrad_input_mae_std": 0.026789
+      }
+    },
+    {
+      "arm": "C020",
+      "case_id": "lr-01",
+      "status": "succeeded",
+      "run_record": "output/creative-detail-pilot-v1/runs/C020/lr-01/20260925T105648Z_sdxl-sesqui-x2_lr-01_0a85b250/run.json",
+      "run_sha256": "4c37984e71053eddb00c2816ebc124694dcb9cc51fa567a78a353760c756b92d",
+      "source_sha256": "d5195dff17c32b4d19dc2528ac7e7ecb20931bb3c6eb5ddf072686bc3786179e",
+      "output_sha256": "c3c641f56e4951d25d8ce8baefe6bad4401d4e2b500347e3cbdbe20c268e2928",
+      "output_geometry": [
+        896,
+        896
+      ],
+      "reference_present": false,
+      "total_seconds": 67.21965370900034,
+      "worker_inference_seconds": 48.44876212500094,
+      "model_load_seconds": 2.737386000000697,
+      "effective_steps": 6,
+      "noise_sha256": "9ddffd3834f486dbf422dde5f4ebc1b25373978fefc2b8562b09929e85eb4a99",
+      "reproducibility": "qualified",
+      "provenance_reasons": [],
+      "precision": "verified",
+      "quality_metrics": {
+        "redgrad_input_mae_rgb": 4.525432,
+        "redgrad_input_ssim": 0.904785,
+        "redgrad_input_mae_std": 0.02921
+      }
+    },
+    {
+      "arm": "C020",
+      "case_id": "lr-02",
+      "status": "succeeded",
+      "run_record": "output/creative-detail-pilot-v1/runs/C020/lr-02/20260925T105759Z_sdxl-sesqui-x2_lr-02_5db93eed/run.json",
+      "run_sha256": "2d126b271305bc6b022937f1ac613420a144bbf9de60d4a5c892c44970f34d13",
+      "source_sha256": "fcdcf7c2a26e51cf91e1ade7ad02955f76bf006e77401a56d9475dad7328a2f3",
+      "output_sha256": "665db2a4fff3cf059cf449af99f8c46116e2b9c8969e0cf9e85f03262db0b3bb",
+      "output_geometry": [
+        896,
+        896
+      ],
+      "reference_present": false,
+      "total_seconds": 59.98085370800072,
+      "worker_inference_seconds": 40.811653250000745,
+      "model_load_seconds": 2.9972655000001396,
+      "effective_steps": 6,
+      "noise_sha256": "3566e2134e4d9ec8a68c5b1bd7acee7b63c6c78aa9df5228f3523d63cefdec1b",
+      "reproducibility": "qualified",
+      "provenance_reasons": [],
+      "precision": "verified",
+      "quality_metrics": {
+        "redgrad_input_mae_rgb": 5.584355,
+        "redgrad_input_ssim": 0.873004,
+        "redgrad_input_mae_std": 0.035876
+      }
+    },
+    {
+      "arm": "C035",
+      "case_id": "hr-01",
+      "status": "succeeded",
+      "run_record": "output/creative-detail-pilot-v1/runs/C035/hr-01/20260925T105905Z_sdxl-sesqui-x2_hr-01_06aae78e/run.json",
+      "run_sha256": "3aa4d41a9049b83894cb37a0e79cb35938e041dd23bff0d4c19545bc15b659d1",
+      "source_sha256": "8bbb6a5d29c69cea849bcf9af22dc92923a0adb0dfdf24a5211dbce03ddc726a",
+      "output_sha256": "d1c832609227c9c2ffbe4237cd294505107046fed2576eea72d3b60ef970463d",
+      "output_geometry": [
+        1024,
+        1024
+      ],
+      "reference_present": true,
+      "total_seconds": 100.55675150000025,
+      "worker_inference_seconds": 77.11148949999915,
+      "model_load_seconds": 3.6677409170006285,
+      "effective_steps": 10,
+      "noise_sha256": "c73b1c9895230d92cd44e8b6ec5377e62f5497682dc3615b41689a382d2a3e21",
+      "reproducibility": "qualified",
+      "provenance_reasons": [],
+      "precision": "verified",
+      "quality_metrics": {
+        "reference_mae_rgb": 11.024738,
+        "reference_mse_rgb": 246.637589,
+        "reference_rmse_rgb": 15.7047,
+        "reference_psnr_db": 24.210211,
+        "reference_ssim": 0.605848,
+        "reference_edge_mae": 18.398098,
+        "reference_mean_bias_r": -4.843907,
+        "reference_mean_bias_g": -0.028139,
+        "reference_mean_bias_b": 4.201556,
+        "reference_color_bias_magnitude_rgb": 6.412278,
+        "reference_luma_bias": -0.746587,
+        "reference_luma_mae": 10.21733,
+        "reference_chroma_mae": 3.177909,
+        "reference_output_clip_fraction": 0.00477982,
+        "reference_clip_fraction_delta": -0.053442,
+        "redgrad_input_mae_rgb": 10.099826,
+        "redgrad_input_ssim": 0.678906,
+        "redgrad_input_mae_std": 0.034493
+      }
+    },
+    {
+      "arm": "C035",
+      "case_id": "hr-02",
+      "status": "succeeded",
+      "run_record": "output/creative-detail-pilot-v1/runs/C035/hr-02/20260925T110050Z_sdxl-sesqui-x2_hr-02_f47e9639/run.json",
+      "run_sha256": "b46bb0ad6e794a64066c5dfbf6b2fd11dcca2f8d1d200b539ab07423aa39ca43",
+      "source_sha256": "fb2055485a57060f2ba7c0164a937d2ebdfc4d06aa8a63632db6034f93e73dd4",
+      "output_sha256": "1c5f003297676a31d5d157edb0729966dce0182e801bc360e797a81ce6bc2589",
+      "output_geometry": [
+        1024,
+        1024
+      ],
+      "reference_present": true,
+      "total_seconds": 92.95638179199887,
+      "worker_inference_seconds": 72.06381520800096,
+      "model_load_seconds": 3.246929957998873,
+      "effective_steps": 10,
+      "noise_sha256": "0c5b58b317940279bc107dfe5af78ee34b41436885c34dfa5f5f542951eb0f27",
+      "reproducibility": "qualified",
+      "provenance_reasons": [],
+      "precision": "verified",
+      "quality_metrics": {
+        "reference_mae_rgb": 10.918956,
+        "reference_mse_rgb": 234.09169,
+        "reference_rmse_rgb": 15.300055,
+        "reference_psnr_db": 24.436944,
+        "reference_ssim": 0.727641,
+        "reference_edge_mae": 13.540706,
+        "reference_mean_bias_r": -5.529554,
+        "reference_mean_bias_g": -0.794691,
+        "reference_mean_bias_b": 3.698069,
+        "reference_color_bias_magnitude_rgb": 6.699494,
+        "reference_luma_bias": -1.476946,
+        "reference_luma_mae": 9.877437,
+        "reference_chroma_mae": 3.595673,
+        "reference_output_clip_fraction": 0.00011063,
+        "reference_clip_fraction_delta": -0.00794697,
+        "redgrad_input_mae_rgb": 10.322206,
+        "redgrad_input_ssim": 0.765322,
+        "redgrad_input_mae_std": 0.023194
+      }
+    },
+    {
+      "arm": "C035",
+      "case_id": "lr-01",
+      "status": "succeeded",
+      "run_record": "output/creative-detail-pilot-v1/runs/C035/lr-01/20260925T110227Z_sdxl-sesqui-x2_lr-01_f203b2a5/run.json",
+      "run_sha256": "66b604a3b4b7e83d0be26e319c456336bb837f9bff0ef9da1af8fe14a61102df",
+      "source_sha256": "d5195dff17c32b4d19dc2528ac7e7ecb20931bb3c6eb5ddf072686bc3786179e",
+      "output_sha256": "56285e2bc2fb6436ebc30956d0a7ab97f8e2b3631f8b19837b5c4721bfd76bac",
+      "output_geometry": [
+        896,
+        896
+      ],
+      "reference_present": false,
+      "total_seconds": 93.70988895899973,
+      "worker_inference_seconds": 70.84692495800118,
+      "model_load_seconds": 4.550905333999253,
+      "effective_steps": 10,
+      "noise_sha256": "9ddffd3834f486dbf422dde5f4ebc1b25373978fefc2b8562b09929e85eb4a99",
+      "reproducibility": "qualified",
+      "provenance_reasons": [],
+      "precision": "verified",
+      "quality_metrics": {
+        "redgrad_input_mae_rgb": 5.37792,
+        "redgrad_input_ssim": 0.897888,
+        "redgrad_input_mae_std": 0.024663
+      }
+    },
+    {
+      "arm": "C035",
+      "case_id": "lr-02",
+      "status": "succeeded",
+      "run_record": "output/creative-detail-pilot-v1/runs/C035/lr-02/20260925T110406Z_sdxl-sesqui-x2_lr-02_2d615c56/run.json",
+      "run_sha256": "e735bf6db5fb0fbfc04220064f5f3bd112b20af6d1fe6cc70d14a66f56a63f27",
+      "source_sha256": "fcdcf7c2a26e51cf91e1ade7ad02955f76bf006e77401a56d9475dad7328a2f3",
+      "output_sha256": "1c9b44044d92a6e3724af53d4acc848c80490bc44a887cf79bdd895174e1d188",
+      "output_geometry": [
+        896,
+        896
+      ],
+      "reference_present": false,
+      "total_seconds": 72.5782742499996,
+      "worker_inference_seconds": 52.168747417001214,
+      "model_load_seconds": 3.088966375000382,
+      "effective_steps": 10,
+      "noise_sha256": "3566e2134e4d9ec8a68c5b1bd7acee7b63c6c78aa9df5228f3523d63cefdec1b",
+      "reproducibility": "qualified",
+      "provenance_reasons": [],
+      "precision": "verified",
+      "quality_metrics": {
+        "redgrad_input_mae_rgb": 6.836731,
+        "redgrad_input_ssim": 0.85078,
+        "redgrad_input_mae_std": 0.025014
+      }
+    },
+    {
+      "arm": "D020",
+      "case_id": "hr-01",
+      "status": "succeeded",
+      "run_record": "output/creative-detail-pilot-v1/runs/D020/hr-01/20260925T110523Z_sdxl-sesqui-x2_hr-01_0b348e3e/run.json",
+      "run_sha256": "7978e61a2b127b9ec296a4f524d9f9b21427b9298b5a1e383a285c04ea5f7b36",
+      "source_sha256": "8bbb6a5d29c69cea849bcf9af22dc92923a0adb0dfdf24a5211dbce03ddc726a",
+      "output_sha256": "2292bcfc3c3266a86404e893a1ee9e53a4bb6577edd7f70ce39524f2f0cb52d8",
+      "output_geometry": [
+        1024,
+        1024
+      ],
+      "reference_present": true,
+      "total_seconds": 110.17022974999963,
+      "worker_inference_seconds": 88.37601487500069,
+      "model_load_seconds": 3.6913475420005852,
+      "effective_steps": 6,
+      "noise_sha256": "c73b1c9895230d92cd44e8b6ec5377e62f5497682dc3615b41689a382d2a3e21",
+      "reproducibility": "qualified",
+      "provenance_reasons": [],
+      "precision": "verified",
+      "quality_metrics": {
+        "reference_mae_rgb": 10.35818,
+        "reference_mse_rgb": 220.772415,
+        "reference_rmse_rgb": 14.858412,
+        "reference_psnr_db": 24.691356,
+        "reference_ssim": 0.595092,
+        "reference_edge_mae": 16.342117,
+        "reference_mean_bias_r": -1.694743,
+        "reference_mean_bias_g": 0.885594,
+        "reference_mean_bias_b": 1.571876,
+        "reference_color_bias_magnitude_rgb": 2.475323,
+        "reference_luma_bias": 0.386564,
+        "reference_luma_mae": 9.724439,
+        "reference_chroma_mae": 3.007407,
+        "reference_output_clip_fraction": 0.00695324,
+        "reference_clip_fraction_delta": -0.05126858,
+        "redgrad_input_mae_rgb": 9.522929,
+        "redgrad_input_ssim": 0.63793,
+        "redgrad_input_mae_std": 0.033951
+      }
+    },
+    {
+      "arm": "D020",
+      "case_id": "hr-02",
+      "status": "succeeded",
+      "run_record": "output/creative-detail-pilot-v1/runs/D020/hr-02/20260925T110719Z_sdxl-sesqui-x2_hr-02_626a7b7a/run.json",
+      "run_sha256": "31de13779b4f7af4edd36174575a093ce8a3c2424f778a9b5ed08a9ae6cbd4a2",
+      "source_sha256": "fb2055485a57060f2ba7c0164a937d2ebdfc4d06aa8a63632db6034f93e73dd4",
+      "output_sha256": "58a70f64a745e407eee59d13898e81edc954bf7a4908e35ebf4a55413afb677d",
+      "output_geometry": [
+        1024,
+        1024
+      ],
+      "reference_present": true,
+      "total_seconds": 128.87965404199895,
+      "worker_inference_seconds": 101.0985636660007,
+      "model_load_seconds": 5.024915833000705,
+      "effective_steps": 6,
+      "noise_sha256": "0c5b58b317940279bc107dfe5af78ee34b41436885c34dfa5f5f542951eb0f27",
+      "reproducibility": "qualified",
+      "provenance_reasons": [],
+      "precision": "verified",
+      "quality_metrics": {
+        "reference_mae_rgb": 10.952827,
+        "reference_mse_rgb": 248.005859,
+        "reference_rmse_rgb": 15.748202,
+        "reference_psnr_db": 24.186184,
+        "reference_ssim": 0.697902,
+        "reference_edge_mae": 14.057842,
+        "reference_mean_bias_r": -3.454663,
+        "reference_mean_bias_g": 0.080615,
+        "reference_mean_bias_b": 1.382342,
+        "reference_color_bias_magnitude_rgb": 3.721837,
+        "reference_luma_bias": -0.577,
+        "reference_luma_mae": 9.88818,
+        "reference_chroma_mae": 3.762974,
+        "reference_output_clip_fraction": 0.00283051,
+        "reference_clip_fraction_delta": -0.00522709,
+        "redgrad_input_mae_rgb": 10.320226,
+        "redgrad_input_ssim": 0.728495,
+        "redgrad_input_mae_std": 0.01239
+      }
+    },
+    {
+      "arm": "D020",
+      "case_id": "lr-01",
+      "status": "succeeded",
+      "run_record": "output/creative-detail-pilot-v1/runs/D020/lr-01/20260925T110934Z_sdxl-sesqui-x2_lr-01_b4b72af2/run.json",
+      "run_sha256": "7182e9f2f6b97ec0de363a1339af210841ea560732b1c6c087b150f33c25432a",
+      "source_sha256": "d5195dff17c32b4d19dc2528ac7e7ecb20931bb3c6eb5ddf072686bc3786179e",
+      "output_sha256": "376a21898ab3cb1359a7ad123b59f2a825c4cf47e932b6f3116ada02320e49fc",
+      "output_geometry": [
+        896,
+        896
+      ],
+      "reference_present": false,
+      "total_seconds": 306.59880862499995,
+      "worker_inference_seconds": 73.63263454200023,
+      "model_load_seconds": 10.367304875000627,
+      "effective_steps": 6,
+      "noise_sha256": "9ddffd3834f486dbf422dde5f4ebc1b25373978fefc2b8562b09929e85eb4a99",
+      "reproducibility": "qualified",
+      "provenance_reasons": [],
+      "precision": "verified",
+      "quality_metrics": {
+        "redgrad_input_mae_rgb": 5.169987,
+        "redgrad_input_ssim": 0.884529,
+        "redgrad_input_mae_std": 0.026595
+      }
+    },
+    {
+      "arm": "D020",
+      "case_id": "lr-02",
+      "status": "succeeded",
+      "run_record": "output/creative-detail-pilot-v1/runs/D020/lr-02/20260925T111446Z_sdxl-sesqui-x2_lr-02_21f72658/run.json",
+      "run_sha256": "2f37dcdb0cde8f52753bf17e196a4c00dde75a565f7c63e64fc7651da6d8a491",
+      "source_sha256": "fcdcf7c2a26e51cf91e1ade7ad02955f76bf006e77401a56d9475dad7328a2f3",
+      "output_sha256": "721c6f850a331ec23e1281712e2e318b2eeb7083959a6fcc288c75db8d0cf30e",
+      "output_geometry": [
+        896,
+        896
+      ],
+      "reference_present": false,
+      "total_seconds": 115.08957191700028,
+      "worker_inference_seconds": 85.18171529199935,
+      "model_load_seconds": 4.489763666999352,
+      "effective_steps": 6,
+      "noise_sha256": "3566e2134e4d9ec8a68c5b1bd7acee7b63c6c78aa9df5228f3523d63cefdec1b",
+      "reproducibility": "qualified",
+      "provenance_reasons": [],
+      "precision": "verified",
+      "quality_metrics": {
+        "redgrad_input_mae_rgb": 6.962099,
+        "redgrad_input_ssim": 0.816244,
+        "redgrad_input_mae_std": 0.027627
+      }
+    },
+    {
+      "arm": "D035",
+      "case_id": "hr-01",
+      "status": "succeeded",
+      "run_record": "output/creative-detail-pilot-v1/runs/D035/hr-01/20260925T111648Z_sdxl-sesqui-x2_hr-01_5fcf41ed/run.json",
+      "run_sha256": "2e73f52d2cd2701e78de4b3c530145d5832f3fa3c897aec8512b9cf688c046f0",
+      "source_sha256": "8bbb6a5d29c69cea849bcf9af22dc92923a0adb0dfdf24a5211dbce03ddc726a",
+      "output_sha256": "618f5a96efe2ec8cad7490243c28b518a948d3e3aa16d710cd597df8e3b3a843",
+      "output_geometry": [
+        1024,
+        1024
+      ],
+      "reference_present": true,
+      "total_seconds": 136.90936333299942,
+      "worker_inference_seconds": 107.54836837500079,
+      "model_load_seconds": 5.027040541999668,
+      "effective_steps": 10,
+      "noise_sha256": "c73b1c9895230d92cd44e8b6ec5377e62f5497682dc3615b41689a382d2a3e21",
+      "reproducibility": "qualified",
+      "provenance_reasons": [],
+      "precision": "verified",
+      "quality_metrics": {
+        "reference_mae_rgb": 11.223483,
+        "reference_mse_rgb": 257.384735,
+        "reference_rmse_rgb": 16.043215,
+        "reference_psnr_db": 24.024976,
+        "reference_ssim": 0.590189,
+        "reference_edge_mae": 15.540881,
+        "reference_mean_bias_r": -1.127769,
+        "reference_mean_bias_g": 0.88695,
+        "reference_mean_bias_b": 1.279655,
+        "reference_color_bias_magnitude_rgb": 1.922514,
+        "reference_luma_bias": 0.486974,
+        "reference_luma_mae": 10.63223,
+        "reference_chroma_mae": 2.916978,
+        "reference_output_clip_fraction": 0.00184345,
+        "reference_clip_fraction_delta": -0.05637836,
+        "redgrad_input_mae_rgb": 10.493011,
+        "redgrad_input_ssim": 0.622357,
+        "redgrad_input_mae_std": 0.0294
+      }
+    },
+    {
+      "arm": "D035",
+      "case_id": "hr-02",
+      "status": "succeeded",
+      "run_record": "output/creative-detail-pilot-v1/runs/D035/hr-02/20260925T111912Z_sdxl-sesqui-x2_hr-02_b157c3cf/run.json",
+      "run_sha256": "a4189ca9bee5557e1a898d0482c7918ce92da15e0eebe51cf29128f1d57d0715",
+      "source_sha256": "fb2055485a57060f2ba7c0164a937d2ebdfc4d06aa8a63632db6034f93e73dd4",
+      "output_sha256": "bdd605a086a6124a08489c679cea35d75c0fbfc5fd56a0b34f4cec49f8e3e94b",
+      "output_geometry": [
+        1024,
+        1024
+      ],
+      "reference_present": true,
+      "total_seconds": 140.4323325839996,
+      "worker_inference_seconds": 110.00949579100052,
+      "model_load_seconds": 5.365395790999173,
+      "effective_steps": 10,
+      "noise_sha256": "0c5b58b317940279bc107dfe5af78ee34b41436885c34dfa5f5f542951eb0f27",
+      "reproducibility": "qualified",
+      "provenance_reasons": [],
+      "precision": "verified",
+      "quality_metrics": {
+        "reference_mae_rgb": 12.259915,
+        "reference_mse_rgb": 296.627502,
+        "reference_rmse_rgb": 17.222877,
+        "reference_psnr_db": 23.408689,
+        "reference_ssim": 0.690404,
+        "reference_edge_mae": 14.073442,
+        "reference_mean_bias_r": -3.913385,
+        "reference_mean_bias_g": -0.036749,
+        "reference_mean_bias_b": 2.298846,
+        "reference_color_bias_magnitude_rgb": 4.538792,
+        "reference_luma_bias": -0.692292,
+        "reference_luma_mae": 11.213194,
+        "reference_chroma_mae": 3.913256,
+        "reference_output_clip_fraction": 0.00106144,
+        "reference_clip_fraction_delta": -0.00699615,
+        "redgrad_input_mae_rgb": 11.652951,
+        "redgrad_input_ssim": 0.714695,
+        "redgrad_input_mae_std": 0.010381
+      }
+    },
+    {
+      "arm": "D035",
+      "case_id": "lr-01",
+      "status": "succeeded",
+      "run_record": "output/creative-detail-pilot-v1/runs/D035/lr-01/20260925T112138Z_sdxl-sesqui-x2_lr-01_8d219ec1/run.json",
+      "run_sha256": "d4f9c300840df676f0ae618cac2a80d9d99fdbf69bb709f7d62b94f04e322826",
+      "source_sha256": "d5195dff17c32b4d19dc2528ac7e7ecb20931bb3c6eb5ddf072686bc3786179e",
+      "output_sha256": "e80826d0e2b27318e0ef9b4dd476b5738a57a0557a20af453f09f06005fc2cfb",
+      "output_geometry": [
+        896,
+        896
+      ],
+      "reference_present": false,
+      "total_seconds": 104.57480970800134,
+      "worker_inference_seconds": 78.51134737499888,
+      "model_load_seconds": 4.170796374999554,
+      "effective_steps": 10,
+      "noise_sha256": "9ddffd3834f486dbf422dde5f4ebc1b25373978fefc2b8562b09929e85eb4a99",
+      "reproducibility": "qualified",
+      "provenance_reasons": [],
+      "precision": "verified",
+      "quality_metrics": {
+        "redgrad_input_mae_rgb": 6.061884,
+        "redgrad_input_ssim": 0.876744,
+        "redgrad_input_mae_std": 0.029751
+      }
+    },
+    {
+      "arm": "D035",
+      "case_id": "lr-02",
+      "status": "succeeded",
+      "run_record": "output/creative-detail-pilot-v1/runs/D035/lr-02/20260925T112329Z_sdxl-sesqui-x2_lr-02_00e7577a/run.json",
+      "run_sha256": "491538584b6d278b0739f78adea2924be835c183f2171f2e4909581601f46421",
+      "source_sha256": "fcdcf7c2a26e51cf91e1ade7ad02955f76bf006e77401a56d9475dad7328a2f3",
+      "output_sha256": "115f082f15e205be6cdcfe374264240f6c27ed140260b8ee4a12d0ac0928670a",
+      "output_geometry": [
+        896,
+        896
+      ],
+      "reference_present": false,
+      "total_seconds": 104.19981895800083,
+      "worker_inference_seconds": 80.14681633300097,
+      "model_load_seconds": 3.8561338750005234,
+      "effective_steps": 10,
+      "noise_sha256": "3566e2134e4d9ec8a68c5b1bd7acee7b63c6c78aa9df5228f3523d63cefdec1b",
+      "reproducibility": "qualified",
+      "provenance_reasons": [],
+      "precision": "verified",
+      "quality_metrics": {
+        "redgrad_input_mae_rgb": 7.696892,
+        "redgrad_input_ssim": 0.808916,
+        "redgrad_input_mae_std": 0.028054
+      }
+    },
+    {
+      "arm": "E",
+      "case_id": "hr-01",
+      "status": "succeeded",
+      "run_record": "output/creative-detail-pilot-v1/runs/E/hr-01/20260925T112520Z_sdxl-sesqui-x2_hr-01_05f6abca/run.json",
+      "run_sha256": "55ad79f0fd0e143c8a869047f68fc5712beefcfa554058245074ccb0a4c02b41",
+      "source_sha256": "8bbb6a5d29c69cea849bcf9af22dc92923a0adb0dfdf24a5211dbce03ddc726a",
+      "output_sha256": "76c5e401c69fec96f8bcd7e1906d368a190c561065b68021b3a9b2c9e45b7bc0",
+      "output_geometry": [
+        1024,
+        1024
+      ],
+      "reference_present": true,
+      "total_seconds": 25.531858457999988,
+      "worker_inference_seconds": 6.463841374999902,
+      "model_load_seconds": 0.07497091699951852,
+      "effective_steps": 0,
+      "noise_sha256": null,
+      "reproducibility": "qualified",
+      "provenance_reasons": [],
+      "precision": "verified",
+      "quality_metrics": {
+        "reference_mae_rgb": 6.597561,
+        "reference_mse_rgb": 105.656219,
+        "reference_rmse_rgb": 10.278921,
+        "reference_psnr_db": 27.891853,
+        "reference_ssim": 0.682607,
+        "reference_edge_mae": 16.345024,
+        "reference_mean_bias_r": -0.436686,
+        "reference_mean_bias_g": -0.09995,
+        "reference_mean_bias_b": 0.197147,
+        "reference_color_bias_magnitude_rgb": 0.48944,
+        "reference_luma_bias": -0.150089,
+        "reference_luma_mae": 6.292792,
+        "reference_chroma_mae": 1.461274,
+        "reference_output_clip_fraction": 0.0294466,
+        "reference_clip_fraction_delta": -0.02877522,
+        "redgrad_input_mae_rgb": 5.268351,
+        "redgrad_input_ssim": 0.790238,
+        "redgrad_input_mae_std": 0.051104
+      }
+    },
+    {
+      "arm": "E",
+      "case_id": "hr-02",
+      "status": "succeeded",
+      "run_record": "output/creative-detail-pilot-v1/runs/E/hr-02/20260925T112551Z_sdxl-sesqui-x2_hr-02_7bd6bb68/run.json",
+      "run_sha256": "714d55e3c8db35e21f07952935bf1a95f381ab41d7d0c71984135db68710dc76",
+      "source_sha256": "fb2055485a57060f2ba7c0164a937d2ebdfc4d06aa8a63632db6034f93e73dd4",
+      "output_sha256": "eab72e3efebe68c5f24cae82e8a1afb82f65cd7987e4484720920bdddd692edd",
+      "output_geometry": [
+        1024,
+        1024
+      ],
+      "reference_present": true,
+      "total_seconds": 25.88934083300046,
+      "worker_inference_seconds": 5.713588374999745,
+      "model_load_seconds": 0.05184937500052911,
+      "effective_steps": 0,
+      "noise_sha256": null,
+      "reproducibility": "qualified",
+      "provenance_reasons": [],
+      "precision": "verified",
+      "quality_metrics": {
+        "reference_mae_rgb": 5.669622,
+        "reference_mse_rgb": 86.212914,
+        "reference_rmse_rgb": 9.285091,
+        "reference_psnr_db": 28.77508,
+        "reference_ssim": 0.769898,
+        "reference_edge_mae": 11.430437,
+        "reference_mean_bias_r": -0.766723,
+        "reference_mean_bias_g": -0.725851,
+        "reference_mean_bias_b": -0.030334,
+        "reference_color_bias_magnitude_rgb": 1.05624,
+        "reference_luma_bias": -0.684324,
+        "reference_luma_mae": 5.193556,
+        "reference_chroma_mae": 1.689958,
+        "reference_output_clip_fraction": 0.00208378,
+        "reference_clip_fraction_delta": -0.00597382,
+        "redgrad_input_mae_rgb": 4.829498,
+        "redgrad_input_ssim": 0.839155,
+        "redgrad_input_mae_std": 0.039477
+      }
+    },
+    {
+      "arm": "E",
+      "case_id": "lr-01",
+      "status": "succeeded",
+      "run_record": "output/creative-detail-pilot-v1/runs/E/lr-01/20260925T112622Z_sdxl-sesqui-x2_lr-01_36b25fcc/run.json",
+      "run_sha256": "d33a2e456aab342c064768aa92b728993723f0ccdeb934ac810296441d303435",
+      "source_sha256": "d5195dff17c32b4d19dc2528ac7e7ecb20931bb3c6eb5ddf072686bc3786179e",
+      "output_sha256": "6c4f0775c9458cb224a4f90b5bf058dfcc4ac20deae7d76491962d54936144c4",
+      "output_geometry": [
+        896,
+        896
+      ],
+      "reference_present": false,
+      "total_seconds": 20.77159416700124,
+      "worker_inference_seconds": 4.579390584000066,
+      "model_load_seconds": 0.05325154199999815,
+      "effective_steps": 0,
+      "noise_sha256": null,
+      "reproducibility": "qualified",
+      "provenance_reasons": [],
+      "precision": "verified",
+      "quality_metrics": {
+        "redgrad_input_mae_rgb": 2.337696,
+        "redgrad_input_ssim": 0.932201,
+        "redgrad_input_mae_std": 0.027601
+      }
+    },
+    {
+      "arm": "E",
+      "case_id": "lr-02",
+      "status": "succeeded",
+      "run_record": "output/creative-detail-pilot-v1/runs/E/lr-02/20260925T112648Z_sdxl-sesqui-x2_lr-02_2ffc40c2/run.json",
+      "run_sha256": "3d8516055d161d7a231cfd0351698986de70d582260cb641a6f746f8ffaf84f8",
+      "source_sha256": "fcdcf7c2a26e51cf91e1ade7ad02955f76bf006e77401a56d9475dad7328a2f3",
+      "output_sha256": "95fffdce1b422b4d8627a666aff7515b711116349e120a1f5ca0c06f81a233da",
+      "output_geometry": [
+        896,
+        896
+      ],
+      "reference_present": false,
+      "total_seconds": 22.856675541001096,
+      "worker_inference_seconds": 4.66297033400042,
+      "model_load_seconds": 0.04831500000000233,
+      "effective_steps": 0,
+      "noise_sha256": null,
+      "reproducibility": "qualified",
+      "provenance_reasons": [],
+      "precision": "verified",
+      "quality_metrics": {
+        "redgrad_input_mae_rgb": 3.053998,
+        "redgrad_input_ssim": 0.910052,
+        "redgrad_input_mae_std": 0.03003
+      }
+    }
+  ]
+}

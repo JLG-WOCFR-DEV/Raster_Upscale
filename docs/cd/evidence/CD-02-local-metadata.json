@@ -1,0 +1,132 @@
+{
+  "scope": "Parsing corpus.json only; no image bytes opened",
+  "corpora": [
+    {
+      "path": "corpus/degradation-distribution-v1/corpus.json",
+      "id": "degradation-distribution-v1",
+      "title": "Representative composed degradation distribution v1",
+      "case_count": 48,
+      "families": {
+        "dist-clean-photo": 6,
+        "dist-phone-jpeg": 6,
+        "dist-portrait": 6,
+        "dist-text-ui-document": 6,
+        "dist-illustration": 6,
+        "dist-archive-grain": 6,
+        "dist-oversharpened": 6,
+        "dist-ai-cgi": 6
+      },
+      "portrait_count": 6,
+      "portrait_examples": [
+        {
+          "id": "portrait-01-s2-sevmild-m1",
+          "description": "Distribution v1 from portrait-01: scale ×2, severity mild, medoid 1.",
+          "input_width": 320,
+          "input_height": 240,
+          "input_sha256": "0ac46f226d90de25908cb7e10be4e0937b461827c14fe95de7776d1adc04034a"
+        },
+        {
+          "id": "portrait-01-s2-sevmoderate-m1",
+          "description": "Distribution v1 from portrait-01: scale ×2, severity moderate, medoid 1.",
+          "input_width": 320,
+          "input_height": 240,
+          "input_sha256": "bfe9798616656e0b6be9afcc6354e8c4de7a97566b121e936331ed0777d3ee06"
+        }
+      ]
+    },
+    {
+      "path": "corpus/degradation-matrix-v1/corpus.json",
+      "id": "degradation-matrix-v1",
+      "title": "Controlled scale × JPEG degradation matrix v1",
+      "case_count": 36,
+      "families": {
+        "deg-text-ui-document": 24,
+        "deg-portrait": 12
+      },
+      "portrait_count": 12,
+      "portrait_examples": [
+        {
+          "id": "portrait-01-s2-j30",
+          "description": "Degradation matrix from portrait-01: lanczos downsample ×2, JPEG q=30.",
+          "input_width": 320,
+          "input_height": 240,
+          "input_sha256": "0ba8d54b5e28ec4cde2219fc04b147d35de8c6e7973286c7a91f12be6a2ba0a4"
+        },
+        {
+          "id": "portrait-01-s2-j50",
+          "description": "Degradation matrix from portrait-01: lanczos downsample ×2, JPEG q=50.",
+          "input_width": 320,
+          "input_height": 240,
+          "input_sha256": "aca8c658de5e29c345f14d254b0c1b2f41ce17fed50ae2273859632664cd4d26"
+        }
+      ]
+    },
+    {
+      "path": "corpus/french-text-v1/corpus.json",
+      "id": "french-text-v1",
+      "title": "French synthetic text/UI corpus v1",
+      "case_count": 4,
+      "families": {
+        "french-text": 4
+      },
+      "portrait_count": 0,
+      "portrait_examples": []
+    },
+    {
+      "path": "corpus/scanned-forms-fr-v1/corpus.json",
+      "id": "scanned-forms-fr-v1",
+      "title": "Scanned French forms v1 (XFUND fr.val subset + lab degradations)",
+      "case_count": 16,
+      "families": {
+        "scanned-form-fr": 16
+      },
+      "portrait_count": 0,
+      "portrait_examples": []
+    },
+    {
+      "path": "corpus/scanned-forms-v1/corpus.json",
+      "id": "scanned-forms-v1",
+      "title": "Scanned forms v1 (FUNSD subset + lab degradations)",
+      "case_count": 24,
+      "families": {
+        "scanned-form": 24
+      },
+      "portrait_count": 0,
+      "portrait_examples": []
+    },
+    {
+      "path": "corpus/smoke-v0.2/corpus.json",
+      "id": "smoke-v0-2",
+      "title": "Upscale Lab synthetic smoke corpus v0.2",
+      "case_count": 36,
+      "families": {
+        "clean-photo": 4,
+        "phone-jpeg": 4,
+        "portrait": 4,
+        "text-ui-document": 4,
+        "illustration": 4,
+        "archive-grain": 4,
+        "oversharpened": 4,
+        "ai-cgi": 4,
+        "technical": 4
+      },
+      "portrait_count": 4,
+      "portrait_examples": [
+        {
+          "id": "portrait-01",
+          "description": "Preserve facial geometry and identity-sensitive features.",
+          "input_width": 160,
+          "input_height": 120,
+          "input_sha256": "8853e2b653d6b2c70638871b740ea884ba436a652e2226072a52fd4323806473"
+        },
+        {
+          "id": "portrait-02",
+          "description": "Preserve facial geometry and identity-sensitive features.",
+          "input_width": 160,
+          "input_height": 120,
+          "input_sha256": "fc312758857837e2da16b5c17adb653cb093982a652ad3e31dbca49b3888922a"
+        }
+      ]
+    }
+  ]
+}

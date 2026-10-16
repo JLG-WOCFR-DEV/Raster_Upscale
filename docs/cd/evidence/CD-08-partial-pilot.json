@@ -1,0 +1,115 @@
+{
+  "schema": "creative-detail-partial-analysis-v1",
+  "status": "exploratory_incomplete_not_admission",
+  "snapshot_path": "output/creative-detail-pilot-readers-v1/operator-only/reader-1-partial-observed-v1.json",
+  "snapshot_sha256": "023c9898737049af75db0955066142e39e42f424cd319d7888ff62c7e15e36a2",
+  "evaluation_id": "374e20c1dc7e4a0b97912d0a3352d76c",
+  "observed_at": "2026-09-25T11:44:41.366985+00:00",
+  "reader_count": 1,
+  "completed": 10,
+  "missing": 22,
+  "cases": {
+    "hr-02": 2,
+    "lr-01": 2,
+    "lr-02": 3,
+    "hr-01": 3
+  },
+  "results": [
+    {
+      "index": 1,
+      "case_id": "hr-02",
+      "left": "C035",
+      "right": "D035",
+      "winner": "C035",
+      "identity_left": "none",
+      "identity_right": "none"
+    },
+    {
+      "index": 2,
+      "case_id": "hr-02",
+      "left": "E",
+      "right": "C035",
+      "winner": "E",
+      "identity_left": "none",
+      "identity_right": "none"
+    },
+    {
+      "index": 3,
+      "case_id": "lr-01",
+      "left": "C035",
+      "right": "A",
+      "winner": "A",
+      "identity_left": "none",
+      "identity_right": "none"
+    },
+    {
+      "index": 4,
+      "case_id": "lr-02",
+      "left": "E",
+      "right": "C035",
+      "winner": "E",
+      "identity_left": "none",
+      "identity_right": "none"
+    },
+    {
+      "index": 5,
+      "case_id": "lr-02",
+      "left": "A",
+      "right": "C035",
+      "winner": "A",
+      "identity_left": "none",
+      "identity_right": "none"
+    },
+    {
+      "index": 6,
+      "case_id": "hr-01",
+      "left": "C035",
+      "right": "A",
+      "winner": "A",
+      "identity_left": "none",
+      "identity_right": "none"
+    },
+    {
+      "index": 7,
+      "case_id": "lr-01",
+      "left": "C035",
+      "right": "C020",
+      "winner": "C035",
+      "identity_left": "none",
+      "identity_right": "none"
+    },
+    {
+      "index": 8,
+      "case_id": "hr-01",
+      "left": "A",
+      "right": "C020",
+      "winner": "A",
+      "identity_left": "none",
+      "identity_right": "none"
+    },
+    {
+      "index": 9,
+      "case_id": "lr-02",
+      "left": "C020",
+      "right": "A",
+      "winner": "A",
+      "identity_left": "none",
+      "identity_right": "none"
+    },
+    {
+      "index": 10,
+      "case_id": "hr-01",
+      "left": "C020",
+      "right": "D020",
+      "winner": "C020",
+      "identity_left": "minor",
+      "identity_right": "major"
+    }
+  ],
+  "limitations": [
+    "One unnamed reader; draft UI snapshot, not locked export; original vote timestamps unavailable.",
+    "Key consulted after documented fatigue amendment; two-reader complete protocol not met.",
+    "Five A/C comparisons concern three distinct portraits; repeated axes are not independent.",
+    "B has no observed comparison; eight validation portraits untouched."
+  ]
+}

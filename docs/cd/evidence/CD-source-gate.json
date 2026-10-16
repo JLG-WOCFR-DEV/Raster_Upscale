@@ -1,0 +1,13 @@
+{
+  "command": "scripts/check-local.sh",
+  "exit_code": 0,
+  "log_sha256": "51b2270107ad71a5c2370bd5fc1e608bb541f49806735a543b9fea2c21a69722",
+  "frontend_passed": 275,
+  "rust_passed": 98,
+  "python_passed": 1132,
+  "python_skipped": 2,
+  "python_warnings": 182,
+  "python_duration_seconds": 1818.25,
+  "terminal_marker": "Local validation passed.",
+  "scope": "Source tree at initial CD run; subsequent corpus scripts require their own focused checks."
+}
