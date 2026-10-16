@@ -3,8 +3,10 @@
 Sous-lot toujours affecté à Grok `medium` ; ce fichier ne le réaffecte pas à
 Codex. Lire [ROADMAP.md](../../ROADMAP.md), le
 [contrat mode B](R16-03a-contrat-seedvr2.md) et la
-[remise R16-03b](R16-03b.md). Attendre les preuves finales de R16-03b avant
-de qualifier une installation. Modèle/effort réels à consigner à la remise.
+[remise R16-03b](R16-03b.md). Les [preuves finales](R16-03b-installation-checks.json)
+qualifient maintenant l’installation réelle et la sélection Tauri release, sans
+poids. Le runtime est déjà présent dans les données locales de cet hôte ; ne pas
+le réinstaller pour simuler un écran vide. Modèle/effort réels à consigner à la remise.
 
 ## Entrées existantes
 
@@ -27,6 +29,12 @@ de qualifier une installation. Modèle/effort réels à consigner à la remise.
 Ces nouveaux objets JSON conservent leurs clés `snake_case`, contrairement
 aux arguments Tauri en `camelCase`. Définir des types/lectures bornées adaptés.
 Les événements sont ceux du canal `UpscaleProgressEvent` existant.
+
+Le statut natif vérifie l’intégrité complète des fichiers en Rust. Conserver une
+seule requête en vol, partager son résultat et rafraîchir à l’ouverture, après une
+opération ou sur action explicite. Éviter un polling chaque seconde qui empile
+des lectures lourdes. La progression d’installation vient du canal ; un statut
+`runtime_ready` ne remplace toujours pas une sonde Metal fraîche ni les poids.
 
 ## Parcours à implémenter
 

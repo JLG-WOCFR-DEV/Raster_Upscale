@@ -14,10 +14,12 @@ qualité mesurée → choix du moteur → portage matériel → garde-fous → i
 - **App livrée localement le 26 septembre** : paquet Mac arm64 signé ad hoc, Lanczos
   inclus, SeedVR2 créatif expérimental installé séparément.
   [Reçu et limites](docs/releases/2026-09-26/RELEASE.md).
-- **Validation courante** : gate complet vert sur `0f6bdd6` : 1 220 Python,
-  deux skips préexistants autorisés, 276 frontend, 108 Rust ; couverture 82,71 %.
-  Les 27 UI, le helper 8/16 bits et son HTTPS hors dépôt sont verts.
-  [Reçu commun R16-02a/R16-03b](docs/r16/R16-03b-checks.json).
+- **Validation courante** : gate complet vert sur `0cd3f30` : 1 220 Python,
+  deux skips préexistants autorisés, 276 frontend, 110 Rust et 27 UI ; couverture
+  82,71 %. Runtime autonome installé, sélection Tauri release et Metal vérifiés,
+  sans poids. [Preuve actuelle](docs/r16/R16-03b-installation-checks.json).
+  Le [reçu antérieur](docs/r16/R16-03b-checks.json) conserve le helper 8/16 bits
+  et son HTTPS hors dépôt ; helper et entrées Python inchangés.
 - **M18** : lots 01 à 07 livrés côté sources ; M18-08 partiel (VoiceOver, compte
   vierge, Intel et notarisation non validés). [Détail par lot](docs/m18/).
 - **Recherche** : finition SDXL arrêtée après 4/4 préférences pour SeedVR2 seul
@@ -36,11 +38,12 @@ qualité mesurée → choix du moteur → portage matériel → garde-fous → i
 - **R16-03a terminé** : le propriétaire a choisi l’installation SeedVR2 depuis
   l’app avec Python autonome (mode B). [Contrat et remise](docs/r16/R16-03a.md) ;
   l’implémentation et la qualification sont suivies en R16-03b.
-- **R16-03b partiel** : backend intégré, 9 tests Rust de résolution et
-  28 tests Python du runtime couverts par le gate vert ; helper construit depuis
-  l’arbre propre et notices préparées. Six nouveaux commits poussés jusqu’à
-  `0f6bdd6` ; Python autonome non exécuté, licences non acceptées.
-  [Remise technique](docs/r16/R16-03b.md).
+- **R16-03b terminé** : dossier exact de licences accepté par le propriétaire,
+  Python autonome installé dans les données de l’app, intégrité et `pip check`
+  verts. Sélection `managed` via la commande Tauri en release hors dépôt et sonde
+  Metal vérifiées, sans poids ; double contrôle de statut corrigé dans `0cd3f30`,
+  sans augmenter le délai. [Remise et preuves](docs/r16/R16-03b.md).
+  Le parcours Modèles reste R16-03c, affecté à Grok ; aucun nouveau paquet livré.
 - **R16-04a terminé** : [protocole de baseline](docs/r16/R16-04a.md) fixé avant
   mesures, avec limites de temps/mémoire, échecs inclus et p95 non estimé à n=3.
 - **R16-06a terminé** : [frontières Rust](docs/r16/R16-06a.md) définies pour
@@ -75,8 +78,11 @@ Pas de revue Astra systématique pour les documents, ni de `max`/`ultra` par dé
 
 ## Prochains lots, dans l'ordre
 
-**Prochaine action : recevoir l’acceptation du [dossier exact de licences](docs/r16/R16-03b.md),
-puis installer et qualifier le runtime autonome hors dépôt, sans poids.**
+**Prochaine action dans l’ordre : R16-02b, découpage du bundle par Grok
+`medium`, selon son [prompt](docs/r16/R16-02b-prompt-grok.md).** R16-03c est
+également prêt avec le [backend qualifié et son prompt](docs/r16/R16-03c-prompt-grok.md).
+Sans réaffectation des lots Grok, le prochain sous-lot Codex prêt est
+R16-06b, extraction image/crop selon les frontières déjà fixées.
 Les suffixes sont les unités de remise.
 Une dépendance sans suffixe désigne tous les sous-lots du lot. L'ordre R16-01 à
 R16-08 fixe la priorité ; une attente humaine ou matérielle permet de prendre le
@@ -95,8 +101,8 @@ remises sont plus petites. L'effort de raisonnement est distinct de cette charge
 | R16-01b | **Terminé** — versionnement par thème et rattachement des preuves | Sol `high` prévu ; tâche Codex | M | [Sources, tests et preuves committés, gate complet vert, 688/688 empreintes identiques et exclusions conservées](docs/r16/R16-01b.md) | R16-01a |
 | R16-02a | **Terminé** — durée persistée et contrôles stabilisés | Sol `medium` prévu ; tâche Codex | S | [Gate complet : 1 220 Python, 276 frontend, 108 Rust ; 27 UI et helper verts sur `0f6bdd6`](docs/r16/R16-02a.md) | R16-01 |
 | R16-02b | Découpage du bundle frontend principal | Grok `medium` | S | Mesure avant/après ; chunk d'entrée < 500 kB selon le même build, sans relever le seuil ; navigation et chargements différés vérifiés | R16-02a |
-| R16-03a | **Terminé** — contrat d’installation SeedVR2, mode B choisi par le propriétaire | Astra `high` prévu ; tâche Codex | S | [Runtime isolé, poids, compatibilité, versions/provenance, espace, erreurs et cycle d’installation définis](docs/r16/R16-03a.md) ; implémentation et qualification restent ouvertes | R16-01 |
-| R16-03b | **Partiel** — backend, gate et helper validés ; qualification autonome ouverte | Sol `high` prévu ; tâche Codex | M | [28 tests Python du runtime, 9 Rust, gate complet, helper et HTTPS verts ; acceptation des licences et installation réelle attendues](docs/r16/R16-03b.md) | R16-03a |
+| R16-03a | **Terminé** — contrat d’installation SeedVR2, mode B choisi par le propriétaire | Astra `high` prévu ; tâche Codex | S | [Runtime isolé, poids, compatibilité, versions/provenance, espace, erreurs et cycle d’installation définis](docs/r16/R16-03a.md) ; implémentation et qualification remises en R16-03b | R16-01 |
+| R16-03b | **Terminé** — backend et runtime autonome installés et qualifiés | Sol `high` prévu ; tâche Codex | M | [Accord sur les licences exactes, installation réelle, intégrité, Python/MLX/Metal et sélection Tauri release hors dépôt verts ; gate complet avec 110 Rust, sans poids ni paquet utilisateur](docs/r16/R16-03b.md) | R16-03a |
 | R16-03c | Parcours guidé depuis Modèles et notice | Grok `medium` | M | Actions explicites, progression, annulation, reprise et refus lisibles ; tests UI ; premier run depuis l'app sans terminal à qualifier en R16-05b | R16-03b |
 | R16-04a | **Terminé** — protocole de baseline Lanczos / SeedVR2 1K–2K–4K | Astra `high` prévu ; tâche Codex | S | [Géométries, identité, répétitions, budgets, mémoire, échecs et règle du p95 préenregistrés ; aucune mesure exécutée](docs/r16/R16-04a.md) | R16-01 |
 | R16-04b | Instrumentation et mesures sur hôte déclaré | Grok `medium` | M | Logs bruts, révision, runtime, paramètres, échecs et effectifs archivés ; une inférence lourde à la fois ; aucune fusion Mac/RTX | R16-04a |

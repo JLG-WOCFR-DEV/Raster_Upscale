@@ -28,8 +28,8 @@ accessibles ; elles ne déterminent plus le prochain lot.
 | [R16-01a — inventaire et commits](r16/R16-01a.md) | 233 chemins classés, exclusion Vitest, dépendances et plan de versionnement ; reçu IA et contrôles |
 | [R16-01b — versionnement et livraison](r16/R16-01b.md) | Commits locaux par thème, gate complet vert, 688 empreintes rattachées et captures privées conservées hors Git |
 | [R16-02a — durée persistée](r16/R16-02a.md) | Terminé : durée persistée, gate complet, helper et 27 UI verts ; remise finale et historique des diagnostics |
-| [R16-03a — contrat SeedVR2](r16/R16-03a.md) | Mode B choisi : installation depuis l’app avec Python autonome ; contrat fixé, runtime non installé |
-| [R16-03b — backend SeedVR2](r16/R16-03b.md) | Backend, gate, helper et HTTPS vérifiés ; notices exactes à examiner avant acceptation et qualification du Python autonome |
+| [R16-03a — contrat SeedVR2](r16/R16-03a.md) | Mode B choisi : installation depuis l’app avec Python autonome ; réalisation et preuves remises en R16-03b |
+| [R16-03b — runtime SeedVR2 qualifié](r16/R16-03b.md) | Licences acceptées, installation réelle, sélection Tauri release et Metal vérifiés sans poids ; preuves et prompt UI Grok |
 | [R16-04a — protocole de performance](r16/R16-04a.md) | Baseline 1K/2K/4K préenregistrée ; frontières de mesure, budgets et règle du p95 |
 | [R16-06a — frontières Rust](r16/R16-06a.md) | Contrat d’extraction image/crop, enveloppes et exécution ; IPC et tests réels conservés |
 | [R16-08a — glyphes et deux passes](r16/R16-08a.md) | Deux contrats inchangés, données présentes/manquantes rapprochées ; S6 ouvert et HY-25 sans sessions |

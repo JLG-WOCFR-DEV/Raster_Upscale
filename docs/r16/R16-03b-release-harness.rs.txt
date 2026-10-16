@@ -1,0 +1,48 @@
+
+#[cfg(test)]
+mod r16_managed_release_qualification {
+    use super::*;
+
+    #[test]
+    fn selects_and_probes_the_real_managed_runtime_in_release() {
+        assert!(!cfg!(debug_assertions));
+        for name in ["RASTER_UPSCALE_PYTHON", "RASTER_UPSCALE_MFLUX_PYTHON", "PYTHONPATH", "PYTHONHOME"] {
+            assert!(env::var_os(name).is_none(), "override présent : {name}");
+        }
+        let root = PathBuf::from(env::var("R16_QUAL_MANAGED_ROOT").unwrap());
+        let helper = PathBuf::from(env::var("R16_QUAL_HELPER").unwrap());
+        assert!(!repo_root().join(".venv").exists());
+        assert!(!repo_root().join(".venvs/mflux-seedvr2/bin/python").exists());
+        configure_root(root.clone()).unwrap();
+        configure_bundled_runtime(helper).unwrap();
+
+        let selected = resolve_interpreter().unwrap();
+        assert_eq!(selected.source, "managed");
+        assert!(Path::new(&selected.program).starts_with(&root));
+        let status = tauri::async_runtime::block_on(seedvr2_runtime_status()).unwrap();
+        assert_eq!(status["managed"]["runtime_ready"], true);
+        assert_eq!(status["selection"]["source"], "managed");
+        assert_eq!(status["selection"]["python"], selected.label);
+
+        let output = Command::new(&selected.program)
+            .args(["-I", "-m", "raster_upscale.runtimes.seedvr2_probe"])
+            .current_dir(env::current_dir().unwrap())
+            .env("HF_HUB_OFFLINE", "1")
+            .env("TRANSFORMERS_OFFLINE", "1")
+            .output().unwrap();
+        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        let probe: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(probe["ready_without_model_load"], true);
+        assert_eq!(probe["metal_available"], true);
+
+        let result = serde_json::json!({
+            "status": "passed", "build_profile": "release", "debug_assertions": false,
+            "source": selected.source, "python": selected.label,
+            "compiled_repo_root": repo_root(), "cwd": env::current_dir().unwrap(),
+            "development_environment_absent": true, "overrides_absent": true,
+            "tauri_command_status": status, "probe": probe, "weights_loaded": false
+        });
+        fs::write(env::var("R16_QUAL_REPORT").unwrap(), serde_json::to_vec_pretty(&result).unwrap()).unwrap();
+        println!("R16 : sélection managed et sonde Metal réelles validées en release, sans poids.");
+    }
+}
