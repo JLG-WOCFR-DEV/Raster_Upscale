@@ -31,7 +31,10 @@ qualité mesurée → choix du moteur → portage matériel → garde-fous → i
 - **R16-02a partiel** : durée persistée utilisée à la création et à la réouverture ;
   régression du vrai pont verte, 276 tests frontend verts. Suite Rust 97/99 en série
   et Playwright 4/5 ; test du comparateur également rouge sur la base sans correctif.
-  [Remise et réserves](docs/r16/R16-02a.md).
+  Commit `0ca8013`, [remise et réserves](docs/r16/R16-02a.md).
+- **R16-03a terminé** : le propriétaire a choisi l’installation SeedVR2 depuis
+  l’app avec Python autonome (mode B). [Contrat et remise](docs/r16/R16-03a.md) ;
+  implémentation et installation restent à faire en R16-03b.
 
 ## Affectation IA et effort
 
@@ -77,7 +80,7 @@ remises sont plus petites. L'effort de raisonnement est distinct de cette charge
 | R16-01b | **Terminé** — versionnement par thème et rattachement des preuves | Sol `high` prévu ; tâche Codex | M | [Sources, tests et preuves committés, gate complet vert, 688/688 empreintes identiques et exclusions conservées](docs/r16/R16-01b.md) | R16-01a |
 | R16-02a | **Partiel** — durée persistée cohérente ; contrôles globaux à terminer | Sol `medium` prévu ; tâche Codex | S | [Correctif et régressions de durée vérifiés ; deux délais Rust et un test UI préexistant empêchent la clôture](docs/r16/R16-02a.md) | R16-01 |
 | R16-02b | Découpage du bundle frontend principal | Grok `medium` | S | Mesure avant/après ; chunk d'entrée < 500 kB selon le même build, sans relever le seuil ; navigation et chargements différés vérifiés | R16-02a |
-| R16-03a | Contrat d'installation SeedVR2 : runtime isolé, poids et compatibilité | Astra `high` | S | Étapes, versions, licences/hashes séparés, espace requis, erreurs, annulation/reprise et retrait définis ; poids présents ≠ runtime prêt | R16-01 |
+| R16-03a | **Terminé** — contrat d’installation SeedVR2, mode B choisi par le propriétaire | Astra `high` prévu ; tâche Codex | S | [Runtime isolé, poids, compatibilité, versions/provenance, espace, erreurs et cycle d’installation définis](docs/r16/R16-03a.md) ; implémentation et qualification restent ouvertes | R16-01 |
 | R16-03b | Installation et vérification du runtime + assets | Sol `high` | M | Réutilisation du téléchargement géré HTTPS/licence/SHA-256 ; environnement isolé ; tests d'interruption, hash invalide et hôte incompatible ; aucun repli silencieux | R16-03a |
 | R16-03c | Parcours guidé depuis Modèles et notice | Grok `medium` | M | Actions explicites, progression, annulation, reprise et refus lisibles ; tests UI ; premier run depuis l'app sans terminal à qualifier en R16-05b | R16-03b |
 | R16-04a | Protocole de baseline Lanczos / SeedVR2 1K–2K–4K | Astra `high` | S | Géométries d'entrée/sortie, froid/chaud/cache, répétitions, budget de calcul, mémoire et échecs définis avant mesures ; règle de publication du p95 fixée | R16-01 |
