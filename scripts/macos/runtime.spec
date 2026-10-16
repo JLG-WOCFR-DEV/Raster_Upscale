@@ -17,6 +17,14 @@ if "native16 lossless" not in delivery or "gated by S5" in delivery:
 analysis = Analysis(
     [str(project_root / "src/raster_upscale/desktop/sidecar.py")],
     pathex=[str(project_root / "src")],
+    hiddenimports=[
+        "raster_upscale.audition.runner",
+        "raster_upscale.audition.crop",
+        "raster_upscale.cli_commands.models",
+        "raster_upscale.cli_commands.batches",
+        "raster_upscale.cli_commands.recipes",
+        "raster_upscale.cli_commands.exports",
+    ],
     datas=collect_data_files("raster_upscale") + copy_metadata("raster-upscale", recursive=True),
     excludes=[
         "torch", "torchvision", "spandrel", "lpips", "DISTS_pytorch",

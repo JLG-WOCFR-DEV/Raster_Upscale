@@ -509,6 +509,7 @@ mod tests {
 
     #[test]
     fn real_delivery_bridge_reuses_the_nested_master_and_rejects_stale_approval() {
+        let _runtime_guard = crate::local_runtime_test_guard();
         if !repo_root().join(".venv/bin/python").is_file() {
             return;
         }

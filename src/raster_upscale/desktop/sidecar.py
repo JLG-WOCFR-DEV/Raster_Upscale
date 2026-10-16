@@ -3,8 +3,7 @@ from __future__ import annotations
 import sys
 from collections.abc import Sequence
 
-from raster_upscale.cli import app
-from raster_upscale.desktop.controller import main as controller_main
+from raster_upscale.cli_entrypoint import run_cli
 
 _CLI_MODULE = "raster_upscale"
 _CONTROLLER_MODULE = "raster_upscale.desktop.controller"
@@ -18,11 +17,13 @@ def run_sidecar(arguments: Sequence[str] | None = None) -> int:
     module = values[1]
     sys.argv = [sys.argv[0], *values[2:]]
     if module == _CONTROLLER_MODULE:
+        from raster_upscale.desktop.controller import main as controller_main
+
         return controller_main()
     if module != _CLI_MODULE:
         return 2
     try:
-        app(prog_name="raster-upscale")
+        run_cli(prog_name="raster-upscale")
     except SystemExit as error:
         return error.code if isinstance(error.code, int) else 1
     return 0

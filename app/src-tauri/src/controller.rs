@@ -907,6 +907,7 @@ mod tests {
 
     #[test]
     fn runtime_controller_starts_without_repair() {
+        let _runtime_guard = crate::local_runtime_test_guard();
         let (program, working_directory) = match env::var_os("RASTER_TEST_SIDECAR") {
             Some(value) => {
                 let program = PathBuf::from(value);
@@ -950,6 +951,7 @@ mod tests {
 
     #[test]
     fn handshakes_and_recovers_after_an_unexpected_controller_exit() {
+        let _runtime_guard = crate::local_runtime_test_guard();
         let Some((python, root)) = project_runtime() else {
             return;
         };
@@ -973,6 +975,7 @@ mod tests {
 
     #[test]
     fn force_repairs_a_running_controller_generation() {
+        let _runtime_guard = crate::local_runtime_test_guard();
         let Some((python, root)) = project_runtime() else {
             return;
         };

@@ -139,7 +139,12 @@ npm run test:e2e
 npm run tauri dev
 ```
 
-Le navigateur Vite valide le premier lancement, les modes Simple/Lab, leur persistance, l’état
+`npm run test:e2e` construit d’abord le frontend, puis Playwright utilise `vite preview`.
+Les tests portent ainsi sur le build de production ; la compilation des modules à la demande
+du serveur de développement ne consomme plus leur budget de navigation. Les seuils Playwright
+restent inchangés.
+
+Le navigateur valide le premier lancement, les modes Simple/Lab, leur persistance, l’état
 vide, la préparation d’une fixture, deux rendus successifs, leur comparaison synchronisée puis sa
 réouverture après rechargement avec les axes du mode Lab, la
 comparaison d’une sortie batch persistée, ainsi que les deux reprises depuis l’historique sans

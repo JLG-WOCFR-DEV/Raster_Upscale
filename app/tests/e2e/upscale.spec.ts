@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import path from "node:path";
 import { skipFirstRunGuide } from "./helpers";
 
@@ -231,7 +231,7 @@ test("announces an 8-bit screen preview for a 16-bit Lanczos source", async ({ p
   await page.goto("/");
   await page.getByRole("button", { name: "Déposer ou choisir une image à agrandir" }).click();
   await expect(page.getByText("chart16.png").first()).toBeVisible();
-  await expect(page.getByText(/PNG · .+ · 16 bits/)).toBeVisible();
+  await expect(page.getByText(/^PNG · [^·]+ · 16 bits$/)).toBeVisible();
   await expect(
     page.getByText(
       "Aperçu écran 8 bits. Le master reste 16 bits pour Lanczos PNG/TIFF ; ce n’est ni une preuve HDR ni une mesure native16.",
@@ -552,7 +552,15 @@ for (const duration of [
     await page.addInitScript(
       ({ assetUrl, recordedDurationMs }) => {
         window.localStorage.setItem("raster-upscale:first-run-guide:v1", "completed");
-        let discoveryAttempt = 0;
+        let discoveryAvailable = false;
+        let releaseDiscovery = () => {};
+        const discoveryReady = new Promise<void>((resolve) => {
+          releaseDiscovery = resolve;
+        });
+        window.addEventListener("test:release-latest-discovery", () => releaseDiscovery());
+        window.addEventListener("test:verify-latest-result", () => {
+          discoveryAvailable = true;
+        });
         Object.defineProperty(window, "__TAURI_INTERNALS__", {
           configurable: true,
           value: {
@@ -588,10 +596,8 @@ for (const duration of [
                 };
               }
               if (command === "discover_latest_upscale_run") {
-                discoveryAttempt += 1;
-                await new Promise((resolve) => window.setTimeout(resolve, 500));
-                // React Strict Mode remounts effects once in development.
-                if (discoveryAttempt <= 2) {
+                await discoveryReady;
+                if (!discoveryAvailable) {
                   throw new Error(
                     "Dernier résultat non restauré : la sortie locale ne correspond plus à son empreinte de preuve",
                   );
@@ -743,9 +749,11 @@ for (const duration of [
     await page.goto("/");
     const unavailable = page.getByRole("heading", { name: "Dernier résultat indisponible" });
     await expect(page.locator("[data-activity-spinner='true']").last()).toBeVisible();
+    await page.evaluate(() => window.dispatchEvent(new Event("test:release-latest-discovery")));
     await expect(unavailable).toBeVisible();
     await expect(page.getByText(/ne correspond plus à son empreinte de preuve/)).toBeVisible();
 
+    await page.evaluate(() => window.dispatchEvent(new Event("test:verify-latest-result")));
     await page.getByRole("button", { name: "Réessayer" }).click();
     await expect(page.getByRole("heading", { name: "Dernier résultat vérifié" })).toBeVisible();
     await expect(
@@ -801,12 +809,20 @@ for (const duration of [
   });
 }
 
-test("keeps two local versions and compares the same relative zone", async ({ page }) => {
+async function installVariantComparisonMock(page: Page) {
   const fixtureUrl =
     "/fixtures/evidence-root/benchmarks/macos-fixture/runs/macos-text-01/artifacts/output-preview.png";
   await page.addInitScript((assetUrl) => {
     window.localStorage.setItem("raster-upscale:first-run-guide:v1", "completed");
     let runIndex = 0;
+    let releasePreviews = () => {};
+    const previewsReady = new Promise<void>((resolve) => {
+      releasePreviews = resolve;
+    });
+    window.addEventListener("test:release-comparison-previews", () => {
+      window.localStorage.setItem("test:comparison-previews-released", "true");
+      releasePreviews();
+    });
     Object.defineProperty(window, "__TAURI_INTERNALS__", {
       configurable: true,
       value: {
@@ -985,7 +1001,9 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
             };
           }
           if (command === "prepare_comparison_previews") {
-            await new Promise((resolve) => window.setTimeout(resolve, 450));
+            if (!window.localStorage.getItem("test:comparison-previews-released")) {
+              await previewsReady;
+            }
             return (args?.paths ?? []).map((path, index) => ({
               cacheHit: index > 0,
               optimized: true,
@@ -1055,7 +1073,10 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
       value: { unregisterListener: () => {} },
     });
   }, fixtureUrl);
+}
 
+async function prepareFirstComparisonVersion(page: Page) {
+  await installVariantComparisonMock(page);
   await page.goto("/");
   await page.getByRole("button", { name: "Déposer ou choisir une image à agrandir" }).click();
   const settingsTitle = page.getByRole("heading", { name: "Préparer l’upscale" });
@@ -1075,7 +1096,10 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
   await runAction.click();
   await expect(page.getByText("1 version conservée pour cette image.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Upscale", exact: true })).toBeVisible();
+}
 
+test("inspects the before-after image with pan, zoom and keyboard", async ({ page }) => {
+  await prepareFirstComparisonVersion(page);
   const beforeAfter = page.getByRole("region", { name: "Comparateur avant et après" });
   await expect(beforeAfter.getByText("Maintenez Espace", { exact: true })).toBeVisible();
   await expect(beforeAfter.getByRole("button", { name: "Adapter", exact: true })).toHaveAttribute(
@@ -1161,15 +1185,16 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
     .poll(() => beforeAfterZoom.inputValue().then(Number))
     .toBeGreaterThan(zoomBeforePinch);
   await beforeAfterZoom.fill("600");
-
-  await beforeAfterViewport.evaluate((element) => {
-    element.scrollLeft = 0;
-    element.scrollTop = 0;
-  });
+  await beforeAfterZoom.press("Enter");
+  await expect(beforeAfterViewport).toHaveAttribute("data-inspector-zoom-percent", "600.000");
   await expect(
     beforeAfter.getByText("Flèches : 1 px de l’image. Maj : 10 px. Option : pas large."),
   ).toBeVisible();
   await beforeAfterViewport.focus();
+  await beforeAfterViewport.evaluate((element) => {
+    element.scrollLeft = 0;
+    element.scrollTop = 0;
+  });
   await page.keyboard.press("ArrowRight");
   await expect.poll(() => beforeAfterViewport.evaluate((element) => element.scrollLeft)).toBe(6);
   await beforeAfterViewport.evaluate((element) => {
@@ -1195,12 +1220,18 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
   await expect
     .poll(() => beforeAfterViewport.evaluate((element) => element.scrollLeft))
     .toBeGreaterThan(30);
+});
 
+async function prepareTwoComparisonVersions(page: Page) {
+  await prepareFirstComparisonVersion(page);
   await page.getByRole("button", { name: "Créer une autre version" }).click();
   await page.getByRole("button", { name: "4×", exact: true }).click();
   await page.getByRole("button", { name: "Créer la version 4×" }).click();
   await expect(page.getByText("2 versions conservées pour cette image.")).toBeVisible();
+}
 
+test("keeps two local versions and compares the same relative zone", async ({ page }) => {
+  await prepareTwoComparisonVersions(page);
   const compare = page.getByRole("button", { name: "Comparer les 2 versions" });
   await compare.click();
   const dialog = page.getByRole("dialog", { name: "Comparer 2 versions" });
@@ -1208,6 +1239,7 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
   await expect(dialog.getByText("Préparation des aperçus locaux…", { exact: true })).toBeVisible();
   await expect(dialog.locator("[data-activity-spinner='true']")).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Exporter la vue comparative" })).toBeDisabled();
+  await page.evaluate(() => window.dispatchEvent(new Event("test:release-comparison-previews")));
   await expect(dialog.getByRole("status", { name: "État des aperçus comparatifs" })).toContainText(
     "Aperçus optimisés · 3 072 px max · originaux et preuves inchangés",
   );
@@ -1384,8 +1416,24 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(compare).toBeFocused();
+});
 
+test("restores the saved comparison zone and recorded durations", async ({ page }) => {
+  await prepareTwoComparisonVersions(page);
   await page.getByRole("button", { name: "Lab", exact: true }).click();
+  await page.getByRole("button", { name: "Comparer les 2 versions" }).click();
+  const dialog = page.getByRole("dialog", { name: "Comparer 2 versions" });
+  await expect(dialog).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event("test:release-comparison-previews")));
+  await expect(dialog.getByRole("status", { name: "État des aperçus comparatifs" })).toContainText(
+    "Aperçus optimisés",
+  );
+  await dialog.getByRole("spinbutton", { name: "Zoom personnalisé en pourcentage" }).fill("200");
+  await dialog.getByRole("button", { name: "Nommer la zone actuelle" }).click();
+  await dialog.getByRole("textbox", { name: "Nom de la zone" }).fill("Texte fin");
+  await dialog.getByRole("button", { name: "Enregistrer la zone" }).click();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
   await page.reload();
   await expect(page.getByText("2 versions précédentes")).toBeVisible();
   const reopen = page.getByRole("button", { name: "Rouvrir la comparaison" });
@@ -1578,9 +1626,7 @@ test("compares the hashed faithful intermediate after a single Photo IA run", as
   await expect(page.getByText("1 version conservée pour cette image.")).toBeVisible();
   await expect(page.getByText("2 passes · intermédiaire fidèle conservé")).toBeVisible();
   await expect(
-    page.getByText(
-      "Empreinte locale du fichier. Ce n’est pas une fidélité ni une qualité certifiée.",
-    ),
+    page.getByText("Empreinte dddddddddddd…. Ce n’est pas une fidélité ni une qualité certifiée."),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "Créer une autre version" })).toBeVisible();
   await page.getByRole("button", { name: "Afficher dans le Finder" }).click();

@@ -9432,6 +9432,7 @@ mod tests {
 
     #[test]
     fn two_hundred_mixed_overlays_use_the_production_item_contract() {
+        let _runtime_guard = crate::local_runtime_test_guard();
         if !repo_root().join(".venv/bin/python").is_file() {
             return;
         }
@@ -9503,6 +9504,7 @@ mod tests {
 
     #[test]
     fn a_small_batch_keeps_overlays_on_argv() {
+        let _runtime_guard = crate::local_runtime_test_guard();
         if !repo_root().join(".venv/bin/python").is_file() {
             return;
         }
@@ -9564,6 +9566,7 @@ mod tests {
 
     #[test]
     fn an_overlay_beyond_the_file_is_refused_before_launch() {
+        let _runtime_guard = crate::local_runtime_test_guard();
         if !repo_root().join(".venv/bin/python").is_file() {
             return;
         }
@@ -9590,6 +9593,7 @@ mod tests {
 
     #[test]
     fn visual_item_order_is_forwarded_to_the_scheduler() {
+        let _runtime_guard = crate::local_runtime_test_guard();
         if !repo_root().join(".venv/bin/python").is_file() {
             return;
         }
@@ -9776,6 +9780,7 @@ mod tests {
 
     #[test]
     fn exposes_the_typed_persistent_controller_in_the_runtime_probe() {
+        let _runtime_guard = crate::local_runtime_test_guard();
         if !repo_root().join(".venv/bin/python").is_file() {
             return;
         }
@@ -9982,6 +9987,7 @@ mod tests {
 
     #[test]
     fn exposes_a_bounded_model_catalog_without_protocol_fixtures() {
+        let _runtime_guard = crate::local_runtime_test_guard();
         if !repo_root().join(".venv/bin/python").is_file() {
             return;
         }
@@ -10016,6 +10022,7 @@ mod tests {
 
     #[test]
     fn reports_an_unmanaged_reference_model_without_claiming_integrity() {
+        let _runtime_guard = crate::local_runtime_test_guard();
         if !repo_root().join(".venv/bin/python").is_file() {
             return;
         }
@@ -10160,6 +10167,7 @@ mod tests {
     #[test]
     #[cfg(target_os = "macos")]
     fn creates_and_reuses_a_real_bounded_macos_comparison_preview() {
+        let _runtime_guard = crate::local_runtime_test_guard();
         let nonce = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap()
@@ -10322,6 +10330,7 @@ mod tests {
     #[test]
     #[cfg(unix)]
     fn reports_a_rejected_python_preflight_without_demanding_success_fields() {
+        let _runtime_guard = crate::local_runtime_test_guard();
         let python = repo_root().join(".venv/bin/python");
         if !python.is_file() {
             return;
@@ -10562,6 +10571,7 @@ mod tests {
 
     #[test]
     fn executes_the_real_local_lanczos_lane_when_the_project_runtime_exists() {
+        let _runtime_guard = crate::local_runtime_test_guard();
         if !repo_root().join(".venv/bin/python").is_file() {
             return;
         }
@@ -10770,6 +10780,7 @@ mod tests {
 
     #[test]
     fn refuses_native16_capacity_without_gpu_or_weight_load() {
+        let _runtime_guard = crate::local_runtime_test_guard();
         if !repo_root().join(".venv/bin/python").is_file() {
             return;
         }
@@ -10843,6 +10854,7 @@ mod tests {
 
     #[test]
     fn executes_the_real_lanczos_native16_lane_from_a_tiff16_source() {
+        let _runtime_guard = crate::local_runtime_test_guard();
         if !repo_root().join(".venv/bin/python").is_file() {
             return;
         }
@@ -10900,6 +10912,7 @@ mod tests {
 
     #[test]
     fn previews_renders_and_restores_custom_geometry_on_the_real_macos_bridge() {
+        let _runtime_guard = crate::local_runtime_test_guard();
         use crate::output_geometry::OutputGeometry;
         if !repo_root().join(".venv/bin/python").is_file() {
             return;
@@ -11007,6 +11020,7 @@ mod tests {
 
     #[test]
     fn refuses_a_custom_render_if_the_preview_destination_became_occupied() {
+        let _runtime_guard = crate::local_runtime_test_guard();
         use crate::output_geometry::OutputGeometry;
         if !repo_root().join(".venv/bin/python").is_file() {
             return;
@@ -11048,6 +11062,7 @@ mod tests {
 
     #[test]
     fn exports_and_reimports_a_canonical_local_recipe() {
+        let _runtime_guard = crate::local_runtime_test_guard();
         if !repo_root().join(".venv/bin/python").is_file() {
             return;
         }
@@ -11086,6 +11101,7 @@ mod tests {
 
     #[test]
     fn exports_a_portable_eight_case_commercial_challenge() {
+        let _runtime_guard = crate::local_runtime_test_guard();
         if !repo_root().join(".venv/bin/python").is_file() {
             return;
         }
@@ -11155,6 +11171,7 @@ mod tests {
 
     #[test]
     fn executes_and_reloads_a_real_two_image_lanczos_queue() {
+        let _runtime_guard = crate::local_runtime_test_guard();
         if !repo_root().join(".venv/bin/python").is_file() {
             return;
         }
@@ -11233,6 +11250,7 @@ mod tests {
 
     #[test]
     fn executes_and_reloads_a_real_mixed_png_jpeg_lanczos_queue() {
+        let _runtime_guard = crate::local_runtime_test_guard();
         if !repo_root().join(".venv/bin/python").is_file() {
             return;
         }
@@ -11346,6 +11364,7 @@ mod tests {
     #[test]
     #[cfg(target_os = "macos")]
     fn executes_and_reuses_a_real_two_profile_local_audition() {
+        let _runtime_guard = crate::local_runtime_test_guard();
         if !repo_root().join(".venv/bin/python").is_file() {
             return;
         }
@@ -11457,6 +11476,7 @@ mod tests {
     #[test]
     #[cfg(unix)]
     fn pauses_and_resumes_through_the_real_local_process_bridge() {
+        let _runtime_guard = crate::local_runtime_test_guard();
         if !repo_root().join(".venv/bin/python").is_file() {
             return;
         }
@@ -11936,6 +11956,7 @@ mod tests {
     #[cfg(target_os = "macos")]
     #[test]
     fn extracts_distinct_master_crops_from_coordinates_without_scores() {
+        let _runtime_guard = crate::local_runtime_test_guard();
         let nonce = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap()

@@ -1,0 +1,155 @@
+{
+  "lot": "R16-02a",
+  "status": "targeted-passed-full-gate-pending",
+  "recorded_at": "2026-10-16T16:43:00.068610+00:00",
+  "base_commit": "2627fabeaa26d05f2cf8064ea783340f9841491f",
+  "owner_authorization": "Commit, push, continue ; puis non, continue après la réserve sur les tests préexistants.",
+  "actual_model_effort": "non attestés par l’interface ; tâche Codex",
+  "source_sha256": {
+    "app/README.md": "6beb39e249c341bc64099d96532412d90917f3591ca2a95768e21a75cc3c34ac",
+    "app/package.json": "1a303324133cadbc9afc869f64f20e09e688391fdf12d78c47effa39209ea71a",
+    "app/playwright.config.ts": "bf0283cc9805eaba63d11947502a68cbf014725623eeb23fb909f734799db4ed",
+    "app/src-tauri/src/controller.rs": "57dac7dbf300cae5b38ed6ca319aa01d32de0c010ccac1b43167e7e6b59bbc34",
+    "app/src-tauri/src/deliveries.rs": "ee869d4d57ed61447b0047ee39fc0f60c112ea6bf69f3e38260cab55a4e2b214",
+    "app/src-tauri/src/lib.rs": "67b9a53ff8969883ee832d97edbdc4656528d89182595d8bb0c2c8c5760fd211",
+    "app/src-tauri/src/upscale.rs": "fa6ed2315e1755d2bd8a573a3ab9f71a0af8cd3ca089b0ea6238bec4f8dd7b93",
+    "app/tests/e2e/upscale.spec.ts": "09256a1e296dcc6f56836dbfc572c16b2b7756d03348d1102c927ce044faea89",
+    "scripts/macos/runtime.spec": "7cc02b8f618f967da19170706c6b7c65848262de5b746817eadfcd373362f98c",
+    "src/raster_upscale/__main__.py": "7687f8a6bb68a3dd2c56f80e882a5a896a551709df3d48fe45cf20bb5995a99c",
+    "src/raster_upscale/audition/__init__.py": "583a533706a77e5fcb7cf26dfb3de8c458cfe9f76bac734b93c8199ed3080874",
+    "src/raster_upscale/cli_entrypoint.py": "67d5c51fa36b872caad3b49eadc1aa62022260512a9aa7729c055566ec5f6273",
+    "src/raster_upscale/desktop/sidecar.py": "1b23dccae1d3fb080cc71f33782e729bcf116f7c881f7f9de97e671b66094686",
+    "tests/test_startup.py": "d6873667d8f215e76896c28629dda5406e58ee82f268ccdd6db3f548499c880c"
+  },
+  "checks": {
+    "source_gate": {
+      "command": "bash scripts/check-local.sh",
+      "portly_job": "tmp_de6ebc1f",
+      "status": "voluntarily-interrupted",
+      "exit_code": 143,
+      "portly_elapsed_seconds": 2427,
+      "reason": "Fenêtre globale de 50 minutes insuffisante pour les trois tests réels à 200 images puis le reste de la suite. Deux tests de rendu à 200 images passés ; troisième en cours. Aucun échec constaté avant arrêt. Relance finale prévue avec supervision de deux heures ; aucun délai de test modifié.",
+      "frontend_passed": 276,
+      "rust_passed": 99,
+      "python_complete": false
+    },
+    "ui_initial_full": {
+      "command": "npm --prefix app run test:e2e -- --workers 1",
+      "passed": 25,
+      "failed": 2,
+      "portly_job": "tmp_c1e43f80",
+      "exit_code": 1,
+      "diagnosis": "Sélecteur de métadonnées non ancré ambigu ; attente de texte sans hash alors que la fixture contient un hash."
+    },
+    "ui_final_full": {
+      "command": "npm --prefix app run test:e2e -- --workers 1",
+      "passed": 27,
+      "failed": 0,
+      "exit_code": 0
+    },
+    "python_targeted": {
+      "command": ".venv/bin/python -m pytest tests/test_startup.py tests/test_audition_roi.py tests/test_audition_runner.py tests/test_desktop_controller.py",
+      "passed": 55,
+      "failed": 0,
+      "exit_code": 0
+    },
+    "helper": {
+      "command": "bash scripts/macos/build-sidecar.sh",
+      "portly_job": "tmp_7fea94bc",
+      "exit_code": 0,
+      "identity": {
+        "schema_version": 1,
+        "kind": "raster-runtime-identity",
+        "core_version": "0.5.0",
+        "git_head": "2627fabeaa26d05f2cf8064ea783340f9841491f",
+        "git_dirty": true,
+        "target_arch": "arm64",
+        "helper_sha256_before_app_sign": "ab09631b79bb8530e90031a918c9a44cc1598721393346b3237f94e5c1a7660d",
+        "source_module": "src/raster_upscale",
+        "capabilities": {
+          "lanczos_uint8_png": true,
+          "lanczos_native16_tiff": true,
+          "lanczos_native16_png": true,
+          "jpeg16_refused": true,
+          "webp16_refused": true
+        },
+        "delivery_smoke": {
+          "lanczos_uint8_png": {
+            "status": "succeeded",
+            "output": "/private/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/raster-upscale-sidecar.ABV1Rx/smoke/delivery/out-8-png/chart8-upscaled.png",
+            "shape": [
+              12,
+              16,
+              3
+            ],
+            "dtype": "uint8",
+            "source_unchanged": true
+          },
+          "lanczos_native16_tiff": {
+            "status": "succeeded",
+            "output": "/private/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/raster-upscale-sidecar.ABV1Rx/smoke/delivery/out-16-tiff/chart16-upscaled.tif",
+            "shape": [
+              12,
+              16,
+              3
+            ],
+            "dtype": "uint16",
+            "source_unchanged": true
+          },
+          "lanczos_native16_png": {
+            "status": "succeeded",
+            "output": "/private/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/raster-upscale-sidecar.ABV1Rx/smoke/delivery/out-16-png/chart16-upscaled.png",
+            "shape": [
+              12,
+              16,
+              3
+            ],
+            "dtype": "uint16",
+            "source_unchanged": true
+          },
+          "jpeg16_refused": {
+            "status": "failed",
+            "code": "batch.configuration",
+            "message": "native16 delivery refuses JPEG/WebP",
+            "source_unchanged": true
+          },
+          "webp16_refused": {
+            "status": "failed",
+            "code": "batch.configuration",
+            "message": "native16 delivery refuses JPEG/WebP",
+            "source_unchanged": true
+          }
+        }
+      },
+      "binary_sha256": "ab09631b79bb8530e90031a918c9a44cc1598721393346b3237f94e5c1a7660d",
+      "scope": "Helper de contrôle construit avec diff non committé ; pas une nouvelle livraison de l’app."
+    }
+  },
+  "logs": {
+    "source-gate-r4": {
+      "path": "output/r16-02a/source-gate-r4.log",
+      "sha256": "c04c74f0f37eafe41f717204156e4c45538cb6aa9444b62e84c5830322a5bf60"
+    },
+    "ui-full-production": {
+      "path": "output/r16-02a/ui-full-production.log",
+      "sha256": "7137bcd834aefd08c1b76b0588303bb2733f653edfff313897c9338b0a684dc4"
+    },
+    "ui-full-production-fixed": {
+      "path": "output/r16-02a/ui-full-production-fixed.log",
+      "sha256": "5ef19c2266c2f5c96042546bf367bbdd0cff40fa3f116d0fb6dc70975e16a4be"
+    },
+    "startup-targeted-final": {
+      "path": "output/r16-02a/startup-targeted-final.log",
+      "sha256": "0a41876bc896c864454139dfe364be79a8c14a25c60e49e3007a5e6471a6ac30"
+    },
+    "sidecar-startup-smoke": {
+      "path": "output/r16-02a/sidecar-startup-smoke.log",
+      "sha256": "e48ddb941e883752fb51cf3384fed379d141ecc6d98237db3fb03004479468ab"
+    },
+    "version-after-r4": {
+      "path": "output/r16-02a/version-after-r4.log",
+      "sha256": "d2b138cf087be59a63a04bc3ed42840b0997646de0b18d51bcecece98df11787"
+    }
+  },
+  "next": "Implémenter R16-03b, puis gate complet sur les sources finales avant clôture R16-02a/R16-03b."
+}

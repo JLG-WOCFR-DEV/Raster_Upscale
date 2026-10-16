@@ -6,6 +6,17 @@ mod upscale;
 
 use tauri::Manager;
 
+#[cfg(test)]
+pub(crate) fn local_runtime_test_guard() -> std::sync::MutexGuard<'static, ()> {
+    // Native bridge tests share the same host and Python installation. Keep
+    // their subprocess trees separate so startup budgets measure one owner,
+    // while pure contract tests can still run in parallel.
+    static OWNER: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    OWNER
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default()

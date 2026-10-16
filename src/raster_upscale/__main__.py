@@ -1,4 +1,4 @@
-from raster_upscale.cli import app
+from raster_upscale.cli_entrypoint import run_cli
 
 if __name__ == "__main__":
-    app()
+    run_cli()
