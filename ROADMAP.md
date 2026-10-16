@@ -46,9 +46,10 @@ qualité mesurée → choix du moteur → portage matériel → garde-fous → i
   Le parcours Modèles reste R16-03c, affecté à Grok ; aucun nouveau paquet livré.
 - **R16-04a terminé** : [protocole de baseline](docs/r16/R16-04a.md) fixé avant
   mesures, avec limites de temps/mémoire, échecs inclus et p95 non estimé à n=3.
-- **R16-06a terminé** : [frontières Rust](docs/r16/R16-06a.md) définies pour
-  image/crop, contrats et exécution, avec IPC et tests réels conservés ; aucune
-  extraction exécutée pendant la validation courante.
+- **R16-06a/b terminés** : [frontières Rust](docs/r16/R16-06a.md) fixées,
+  puis [image/crop extrait](docs/r16/R16-06b.md) sans changement de comportement.
+  Corps, constantes et IPC conservés ; 110 Rust et 276 frontend verts sur
+  `7e5bb0f`. Enveloppes et exécution restent à extraire ; gate intégré en R16-06d.
 - **R16-08a terminé** : [contrats glyphes/deux passes rapprochés](docs/r16/R16-08a.md).
   Ancien n=5 vérifié, panel HY-14 n=11 et sessions HY-25 non retrouvés localement ;
   S6 reste ouvert, son protocole excluant explicitement une clôture produit.
@@ -82,7 +83,7 @@ Pas de revue Astra systématique pour les documents, ni de `max`/`ultra` par dé
 `medium`, selon son [prompt](docs/r16/R16-02b-prompt-grok.md).** R16-03c est
 également prêt avec le [backend qualifié et son prompt](docs/r16/R16-03c-prompt-grok.md).
 Sans réaffectation des lots Grok, le prochain sous-lot Codex prêt est
-R16-06b, extraction image/crop selon les frontières déjà fixées.
+R16-06c, extraction des enveloppes selon les frontières déjà fixées.
 Les suffixes sont les unités de remise.
 Une dépendance sans suffixe désigne tous les sous-lots du lot. L'ordre R16-01 à
 R16-08 fixe la priorité ; une attente humaine ou matérielle permet de prendre le
@@ -110,8 +111,8 @@ remises sont plus petites. L'effort de raisonnement est distinct de cette charge
 | R16-05a | Candidate locale qui embarque R16-02/03 | Sol `medium` | M | Gate vert sur la révision construite ; reçu commit/hashes après signature ad hoc ; helper 8/16 bits vérifié hors dépôt ; matrice native préparée | R16-02, R16-03, R16-04 |
 | R16-05b | Qualification VoiceOver, clavier et compte macOS vierge | Grok `low` + humain | M | Cas passé/échoué/non testé avec preuve du paquet R16-05a ; installation SeedVR2 puis premier résultat sans runtime préalable ; réserves explicites | R16-05a |
 | R16-05c | Test formatif du parcours import → sortie → réouverture | Grok `low` + humain | M | 4 réussites sans aide sur 5 personnes ; 3 premières sessions possibles comme étape partielle ; erreurs et temps conservés, sans conclusion statistique | R16-05b |
-| R16-06a | **Terminé** — frontières d’extraction Rust, M18-09 | Astra `high` prévu ; tâche Codex | S | [Image/crop, enveloppes, exécution, contrats publics, tests et risques figés ; aucun déplacement encore exécuté](docs/r16/R16-06a.md) | R16-01 |
-| R16-06b | Extraction image/crop | Sol `high` | M | Diff limité au déplacement et aux imports ; contrats géométriques et tests réels verts, sans optimisation mêlée | R16-06a |
+| R16-06a | **Terminé** — frontières d’extraction Rust, M18-09 | Astra `high` prévu ; tâche Codex | S | [Image/crop, enveloppes, exécution, contrats publics, tests et risques figés](docs/r16/R16-06a.md) | R16-01 |
+| R16-06b | **Terminé** — extraction image/crop | Sol `high` prévu ; tâche Codex | M | [Corps et IPC conservés, 110 Rust et 276 frontend verts sur `7e5bb0f` ; validation intégrée en R16-06d](docs/r16/R16-06b.md) | R16-06a |
 | R16-06c | Extraction des enveloppes | Sol `high` | M | Commandes, sérialisation et compatibilité inchangées ; tests du pont verts | R16-06b |
 | R16-06d | Extraction de l'exécution et validation intégrée | Sol `high` | M | Annulation, reprise et erreurs conservées ; gate complet et smoke du pont ; nouvelle preuve native pour tout paquet reconstruit | R16-06c |
 | R16-07a | Un candidat fidèle/rapide contre Lanczos, M18-10 | Astra `xhigh` | M | Candidat unique motivé, corpus et critères par domaine préenregistrés, licences/hashes séparés ; A05 reste « preuves insuffisantes » | R16-04 |
