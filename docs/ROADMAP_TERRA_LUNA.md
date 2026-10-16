@@ -1,5 +1,8 @@
 # Roadmap d’exécution Terra / Luna
 
+> **Historique depuis le 16 octobre 2026.** L'ordre des travaux est fixé uniquement
+> par [ROADMAP.md](../ROADMAP.md). Ce fichier reste lu par le générateur de `STATUS.md`.
+
 > **Traçabilité.** Les affectations `Terra` / `Luna` ci-dessous sont le contrat historique
 > des lots existants et ne sont pas renommées rétroactivement. À partir du 15 août 2026,
 > les nouveaux goals sont découpés uniquement en `LUNA` / `SOL` avec effort explicite.

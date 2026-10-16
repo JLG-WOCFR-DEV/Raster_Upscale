@@ -1,0 +1,2270 @@
+{
+  "head": "574b2a05c4601eb1d9cb8b0e0dcb57a27f280203",
+  "branch": "codex/macos-local-workflow",
+  "files": [
+    {
+      "path": ".grok/skills/upscale-lab-protocol/SKILL.md",
+      "status": " M",
+      "bytes": 6699,
+      "sha256": "a10a6c6f49197560eb729fa9245adcd09abff2ec9ebef88d525bb7f5f31a6ac4",
+      "group": "C09-DOCS",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "HANDOFF_GROK.md",
+      "status": " M",
+      "bytes": 29512,
+      "sha256": "086bf163c2ba11ac1fa8e3b41b1754d42d451892ce8a282d9124f98498e9d9bc",
+      "group": "C09-DOCS",
+      "disposition": "candidate-for-versioning",
+      "review_flags": [
+        "local-paths-review-before-staging"
+      ]
+    },
+    {
+      "path": "README.md",
+      "status": " M",
+      "bytes": 17868,
+      "sha256": "859c9179269d1a08027f3df1737519564697180b62f3033b210f8ab51b15f2e7",
+      "group": "C09-DOCS",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "ROADMAP.md",
+      "status": " M",
+      "bytes": 14690,
+      "sha256": "bddb217f15675660d73a42908260358c0f2e74cca11f1daa50a06fbcf8da9cc6",
+      "group": "C09-DOCS",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "STATUS.md",
+      "status": " M",
+      "bytes": 78500,
+      "sha256": "7f3b19a204c98a92093267d36acca2d2a49d7ba01a263d71f0e06b427e34ca12",
+      "group": "C09-DOCS",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/src-tauri/src/upscale.rs",
+      "status": " M",
+      "bytes": 438059,
+      "sha256": "d84d109785e81ab2fec00eac6bdf76d9fc2d11546c724b8fd9adee784f465afd",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": [
+        "local-paths-review-before-staging"
+      ]
+    },
+    {
+      "path": "app/src/FirstRunGuide.tsx",
+      "status": " M",
+      "bytes": 8577,
+      "sha256": "9ef936a3085817ef33a3a91afd46a21dae9090feb63c658e645df108f921b073",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/src/evidence/EvidenceLibraryScreen.tsx",
+      "status": " M",
+      "bytes": 29014,
+      "sha256": "ecc6512b22f04ef46118f3c07e54149af428a2fa1fdd57fd9197069b522c6285",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/src/evidence/libraryView.ts",
+      "status": " M",
+      "bytes": 1667,
+      "sha256": "bb85f0dee5f65f41354474a5e07c04636b68b3cfec4653ec67375fcffd7152ce",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/src/models/ModelManagerScreen.tsx",
+      "status": " M",
+      "bytes": 24247,
+      "sha256": "77055e0097162fa9e4341dce587f04444732932c3d410223201ce82560ab1377",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/src/models/catalog.ts",
+      "status": " M",
+      "bytes": 3222,
+      "sha256": "f14d1aa1f2dd84e80d987774878605cea183d011811cb6bbafbfc81f2557431b",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/src/upscale/AuditionDialog.tsx",
+      "status": " M",
+      "bytes": 39557,
+      "sha256": "21d303ec4355e2c6982d36ab8683fe6cb0db71f78763623384a0b2977d391bac",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/src/upscale/BatchQueuePane.tsx",
+      "status": " M",
+      "bytes": 38965,
+      "sha256": "cbf897b66cbe58b06d664510eff1f85435bb7616ebbeabf7ed2845ab96ab1eec",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/src/upscale/BatchQueueSidebar.tsx",
+      "status": " M",
+      "bytes": 14742,
+      "sha256": "aafe4223f1cd444a1c364f106e4bdcfa06e0dace17d590a1f199ad9d0f930e48",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/src/upscale/ComparisonViewer.tsx",
+      "status": " M",
+      "bytes": 15937,
+      "sha256": "31ddfc9cd47230f23134f44cfe7871c9693779db5c310ac2baf7fa6ee8420dd9",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/src/upscale/ImageInspectorViewport.tsx",
+      "status": " M",
+      "bytes": 12525,
+      "sha256": "00122810471a633bda273462f445f5a7491f5b29c02003d07ad873c57b08efa2",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/src/upscale/UpscalePresetPicker.tsx",
+      "status": " M",
+      "bytes": 5404,
+      "sha256": "242de6adf90aa1dd4df3763b6b204af33fa01c425bc0d1c03c7fe8da293fa97e",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/src/upscale/UpscaleScreen.tsx",
+      "status": " M",
+      "bytes": 39870,
+      "sha256": "0927393a56ac0b992674a40bc95df7d7f9e218787c4bfd7f9213dedaf6a5c869",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/src/upscale/UpscaleSettings.tsx",
+      "status": " M",
+      "bytes": 29530,
+      "sha256": "fd23cde4a5d2014c2ee47123ea888f959cbcb5faaabf811de1d903ef2750ec39",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/src/upscale/VariantComparisonDialog.tsx",
+      "status": " M",
+      "bytes": 16444,
+      "sha256": "7a4854292626199649ccf92a214ca1d655688f2ef53e284416695036489be90a",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/src/upscale/batchQueueView.ts",
+      "status": " M",
+      "bytes": 1746,
+      "sha256": "cdade14814e2518556ba400799d2ffdbdfbbaa7bd88ef0f29d09d32aa7cd3709",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/src/upscale/format.ts",
+      "status": " M",
+      "bytes": 4709,
+      "sha256": "85cd0abc8e1d9401339b56196106acf170eff9619cdca1ac7141ffee38611495",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/src/upscale/imageInspector.ts",
+      "status": " M",
+      "bytes": 5830,
+      "sha256": "69d1c2486b23b4f16cef960906d7712525b1d37ec011bf202d29d04b8bb1b5f6",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/src/upscale/masterCrop.ts",
+      "status": " M",
+      "bytes": 6490,
+      "sha256": "1f10915997882218578b88d075d33b00b2f66dc3f77d6d23802e303a9615240f",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/src/upscale/presets.ts",
+      "status": " M",
+      "bytes": 3529,
+      "sha256": "a6c6074b1451a59bc6b5a964e126a598d0a3c2e9f50e365e765cb14ef70e7a01",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/src/upscale/types.ts",
+      "status": " M",
+      "bytes": 13141,
+      "sha256": "3236f3dbfa774ef5fe26870b1b29ecfdc900f7786515ac153794a05a74fcfbdb",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/src/upscale/upscaleStyles.ts",
+      "status": " M",
+      "bytes": 33026,
+      "sha256": "5cb81356fcecd4b88c4907bf5bab1af6c022d4d7bb29609599f3ce3dfb384a0c",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/src/upscale/useAudition.ts",
+      "status": " M",
+      "bytes": 7185,
+      "sha256": "55a2b0e6ff4ce845fa918c175aac9623c168624d99e8a4331c239c6661c59e23",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/src/upscale/useMasterCrops.ts",
+      "status": " M",
+      "bytes": 2071,
+      "sha256": "a9bf6835e3cae638e0868af38fa779b26e798e9157347140c72d57b3843a1831",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/src/upscale/useNamedComparisonRois.ts",
+      "status": " M",
+      "bytes": 5514,
+      "sha256": "4d82ecea2b5bfd1bdff5cc17bb0ef315a1082540e7537827d49f6e14bff7f13c",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/src/upscale/useVariantComparison.ts",
+      "status": " M",
+      "bytes": 8185,
+      "sha256": "fd0a9ef96982d9b18c987f4dad0b251afc413307824662694bbb2fae412e141e",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/tests/batch-queue.test.ts",
+      "status": " M",
+      "bytes": 1082,
+      "sha256": "93a499badf7862982e6be25e4da93e274c3daae29ac27f094c569a748308cfa2",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": [
+        "local-paths-review-before-staging"
+      ]
+    },
+    {
+      "path": "app/tests/e2e/library.spec.ts",
+      "status": " M",
+      "bytes": 11006,
+      "sha256": "b3fa24b3a6ee4b435cdb29c67deb98a1893186ea3f035a67d68bfd920c919944",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/tests/e2e/models.spec.ts",
+      "status": " M",
+      "bytes": 21706,
+      "sha256": "298d41808eca897c7a1f3b1e59ab26784f9777a5359c99f3f042e55e12c96af3",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": [
+        "local-paths-review-before-staging"
+      ]
+    },
+    {
+      "path": "app/tests/e2e/queue.spec.ts",
+      "status": " M",
+      "bytes": 9263,
+      "sha256": "38036fbf67704c37ae3be9cfb626dcd3017048702d0439e4ced1168b4fb37ed3",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/tests/e2e/upscale.spec.ts",
+      "status": " M",
+      "bytes": 92907,
+      "sha256": "9a99d345fd4a367b322cbab5d68c51bb8a6bd0cb26235d3dbe2956d495cd9f44",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": [
+        "local-paths-review-before-staging"
+      ]
+    },
+    {
+      "path": "app/tests/evidence-library-view.test.ts",
+      "status": " M",
+      "bytes": 1755,
+      "sha256": "38dc4620b0b4142ac73fc742735aba05074253dd8ffb706a6dcdcdb720b33488",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/tests/image-inspector.test.ts",
+      "status": " M",
+      "bytes": 3248,
+      "sha256": "f55894c902335bc10268c7bf2a463b655bb586c2112a12c05767a9d96298b4b6",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/tests/master-crop.test.ts",
+      "status": " M",
+      "bytes": 4415,
+      "sha256": "7d31dd1a12070238274f8fed4ef20916e8c59ac2b749e65bc2bf54d5ebfc734e",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/tests/model-catalog.test.ts",
+      "status": " M",
+      "bytes": 5335,
+      "sha256": "8c44ba4bb7fb46b90f4f60e86e345ab410ad2a7ff30e5c1a99aca340c22839d7",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/tests/upscale-presets.test.ts",
+      "status": " M",
+      "bytes": 4118,
+      "sha256": "6f18bd5c390732b3f0ccbac5878fc4f73ed54d53bfa657d0f0a64fe285a5dccd",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/CLI_REFERENCE.md",
+      "status": " M",
+      "bytes": 49921,
+      "sha256": "607c0ebce8f8f7617bb18a640c2f1062f2bde53ffab68ccd5793c08aabb6c0f8",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/INDEX.md",
+      "status": " M",
+      "bytes": 7038,
+      "sha256": "fe2493a33762d964d1d28d005f37fbffab7b124fa63a29c2cb28fc291163f880",
+      "group": "C09-DOCS",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/NEXT_GOAL_LUNA_SOL.md",
+      "status": " M",
+      "bytes": 11598,
+      "sha256": "f818bbcb519e1057be1651a024271e3680ab5eed6fcc6bcdb1b8e611d992a57a",
+      "group": "C09-DOCS",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md",
+      "status": " M",
+      "bytes": 50045,
+      "sha256": "8172192d86d4beb1e0703291de88c20b8ae87988b1c8932c6e729af7431fc314",
+      "group": "C09-DOCS",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/ROADMAP_ASTRA_GROK_2026-09-08.md",
+      "status": " M",
+      "bytes": 49453,
+      "sha256": "bea693d3c899ca00a1cff89188a2d496274e98f9851d77632f5c7620d2f10a3c",
+      "group": "C09-DOCS",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/ROADMAP_EXECUTION_2026H2.md",
+      "status": " M",
+      "bytes": 56676,
+      "sha256": "c8ada2cb0a6949e5e331ec03e0eed5b9ed1de2fffb5814fabddaa1c96e0c2a36",
+      "group": "C09-DOCS",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/ROADMAP_HYBRID_DETAIL_2026-09-15.md",
+      "status": " M",
+      "bytes": 31083,
+      "sha256": "69f27b97efeb629e459d9e38feea5cc71430d1420af23218df03ae450849fc87",
+      "group": "C09-DOCS",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/ROADMAP_TERRA_LUNA.md",
+      "status": " M",
+      "bytes": 37840,
+      "sha256": "396c93d9f31d7d023ef35e7c66dca67d3f7081e746a7aad8ab0152bc399f30ff",
+      "group": "C09-DOCS",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/STATE_OF_THE_ART_2026.md",
+      "status": " M",
+      "bytes": 24517,
+      "sha256": "ae8e2488676c55d7d1a1d0d81271794b7f53695d27a32c36fd9203df6db9be79",
+      "group": "C04-HY25",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/benchmarks/hallucination-charts-v1.md",
+      "status": " M",
+      "bytes": 3021,
+      "sha256": "4285e45a5dd64fd310c86a04d550756e7f91fa0352a7f81a81853a86e384ce85",
+      "group": "C03-HY14",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/competitive-landscape.md",
+      "status": " M",
+      "bytes": 9631,
+      "sha256": "1babd53eed62d49682a9c6eb1be63a5dd1bdffebb0e17f0a3026f995c00bde63",
+      "group": "C04-HY25",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/glyph-hallucination.md",
+      "status": " M",
+      "bytes": 1759,
+      "sha256": "f742bef160749e7208397390a6e341d3432df157da6a8923a52262af00062399",
+      "group": "C03-HY14",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "scripts/evaluate_glyph_hallucination.py",
+      "status": " M",
+      "bytes": 5587,
+      "sha256": "2f8e19545d8d96e8e0c6da23dbd3a304bc31ca1e0ba8f0a6d9b8cea8a31ff04e",
+      "group": "C03-HY14",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "scripts/macos/build-app.sh",
+      "status": " M",
+      "bytes": 5626,
+      "sha256": "a294861fd666764746da36442db9e66692079b3c21ea40dbc6ff5473dd24cb11",
+      "group": "C07-PACKAGING",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "src/raster_upscale/campaign/runner.py",
+      "status": " M",
+      "bytes": 14119,
+      "sha256": "1beac22a4a4bf9bea2d6823defc753d391139bd5c75a7aa1d97f04e4498b6a91",
+      "group": "C04-HY25",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "src/raster_upscale/hallucination/chart.py",
+      "status": " M",
+      "bytes": 6183,
+      "sha256": "bcc42dfb233c69026d6e5ea9701904b5c703e385b71cb5902ce468c837d61dc2",
+      "group": "C03-HY14",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "src/raster_upscale/planning/preflight.py",
+      "status": " M",
+      "bytes": 41324,
+      "sha256": "f5810c6e11cdbc248dfe1b6054d10585638c750b7168299bd91b58a56dfb509f",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/src/upscale/auditionProgress.ts",
+      "status": "??",
+      "bytes": 1425,
+      "sha256": "d9840faeb6f42e3488bc83a48ef24d8f8045c277b2cbff5684bac50ca8ea0512",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/src/upscale/createdFileFacts.ts",
+      "status": "??",
+      "bytes": 1560,
+      "sha256": "7668fb2432fc9cb75747b2c2ba1c30b67b6c72a328c0ae494f82356cb1adad83",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/src/upscale/failureAction.ts",
+      "status": "??",
+      "bytes": 1714,
+      "sha256": "fa39412d96ce5f40cbb30f8c5cd219cba4f4599c77d49a024529c43843c915ab",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/src/upscale/launchBrief.ts",
+      "status": "??",
+      "bytes": 3455,
+      "sha256": "2ed9682d2430a89283db496758482f4a41ce7596e2e5fed67eea0a08296620dd",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/src/upscale/masterCropSession.ts",
+      "status": "??",
+      "bytes": 3609,
+      "sha256": "c43f5e650e0e6488e512f939514cfb3aba9fe6d69575ef026055544c7be1e87b",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/src/upscale/sourceFrames.ts",
+      "status": "??",
+      "bytes": 2066,
+      "sha256": "c48af0d8aec6f4d87f30d635958f3c7b75f0105ec27e9132cee40921f3229458",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/tests/audition-progress.test.ts",
+      "status": "??",
+      "bytes": 3539,
+      "sha256": "d20d350331e9e23aa138f98e063baf1149c45ee89a91af3a12a7dfb4447b3c93",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/tests/created-file-facts.test.ts",
+      "status": "??",
+      "bytes": 2028,
+      "sha256": "8637095316fadf15ef7d85ad7a6b282484d731bd4cb7adc74da167465b0b1b9e",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/tests/failure-action.test.ts",
+      "status": "??",
+      "bytes": 1555,
+      "sha256": "1072bc3ffd0b0f5a3fce35dfc96da3354e2f3a9b9929c91b96a0891286fe0787",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/tests/launch-brief.test.ts",
+      "status": "??",
+      "bytes": 3266,
+      "sha256": "9d69b256f837b4b128038fab3bcac3179b108336832c7e508a17001b3ceadb59",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/tests/master-crop-session.test.ts",
+      "status": "??",
+      "bytes": 12766,
+      "sha256": "551d119cfdfaf9ec3eea590e6f3e862025d13122ced90f7c011edd72e38f174d",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "app/tests/source-frames.test.ts",
+      "status": "??",
+      "bytes": 2469,
+      "sha256": "a5e3728d5a6d19bea76c19c7bcca1b41addc621acbbbd169133bb9d69920edb0",
+      "group": "C02-M18",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "campaigns/creative-detail-pilot-v1.json",
+      "status": "??",
+      "bytes": 7766,
+      "sha256": "e04054569b52367bef1257dbf9ca5eaad3baa5cb811b4dc43950455f4ebf4a3e",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "campaigns/hy25-seedvr2-2x2-vs-4x-v1.yaml",
+      "status": "??",
+      "bytes": 2240,
+      "sha256": "92351306fe54be07326b70b4a322ebef86bf1bf61b2a96229c20be6f8f15f727",
+      "group": "C04-HY25",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/BILAN_APP_2026-09-18.md",
+      "status": "??",
+      "bytes": 14365,
+      "sha256": "5880aabf3a7dae33a63732a22baca0de56531e20fc2313179f1494e9c21eadf6",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/HANDOFF_GROK_M18_2026-09-18.md",
+      "status": "??",
+      "bytes": 31442,
+      "sha256": "5dafb34b6902e4d5ffdc91e8f57095fb9fdc63a24fa9b7e211a2b4c848f340ed",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": [
+        "local-paths-review-before-staging"
+      ]
+    },
+    {
+      "path": "docs/ROADMAP_APP_2026-09-18.md",
+      "status": "??",
+      "bytes": 16031,
+      "sha256": "3f805aaea496616570ab3181a3fb31a47199d1a210db5526ea1b7a7ec45daa70",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/ROADMAP_CREATIVE_DETAIL_2026-09-25.md",
+      "status": "??",
+      "bytes": 19644,
+      "sha256": "d5913da3cfdd57a5fa606838ac1391d3c2c387d1146f0667e40d7d2cf2ca65a7",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/archive/ROADMAP_M0-M5.md",
+      "status": "??",
+      "bytes": 9427,
+      "sha256": "fb7a9a990da813e8ce963fd2b9b10737f7426c7216ddf9b29171b88a2c61c83d",
+      "group": "C09-DOCS",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/audits/2026-09-17/VALIDATION.md",
+      "status": "??",
+      "bytes": 1603,
+      "sha256": "f9cf6db2b294606c777972ce95fab2d9c0d46f47ec3ab34215a0282dcaf31659",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/audits/2026-09-17/logs/bundle-comparison-stderr.log",
+      "status": "??",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/audits/2026-09-17/logs/bundle-comparison.json",
+      "status": "??",
+      "bytes": 1978,
+      "sha256": "7a914086c50d1916e6d19be198ff101370dae8234cd78bbb5eb96737e689fdb6",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/audits/2026-09-17/logs/cli-repro.log",
+      "status": "??",
+      "bytes": 77,
+      "sha256": "10cfb59c940075d40e6d4a32c478198513efd751f49d4d28c742aecad62076bd",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/audits/2026-09-17/logs/frontend-build.log",
+      "status": "??",
+      "bytes": 1685,
+      "sha256": "731a2d7b28cddc9140ec4ee95584cb599a2ef69411fd29b4a2578c6fbb6948af",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/audits/2026-09-17/logs/frontend-check.log",
+      "status": "??",
+      "bytes": 1007,
+      "sha256": "1bb901a408ed6749256e9502da1a1f0c22fd4a10059d41856b6204926c2458f2",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/audits/2026-09-17/logs/frontend-format.log",
+      "status": "??",
+      "bytes": 402,
+      "sha256": "d418715dc933f0a7ad478c09fec070ca251b75bf1b185d61a72f8ac979217bb7",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/audits/2026-09-17/logs/frontend-tests.log",
+      "status": "??",
+      "bytes": 312,
+      "sha256": "eb20d43d70b92e79840019df103f8566fb34cfeee0187614055ae4fe3be8be16",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": [
+        "local-paths-review-before-staging"
+      ]
+    },
+    {
+      "path": "docs/audits/2026-09-17/logs/python-targeted.log",
+      "status": "??",
+      "bytes": 2329,
+      "sha256": "2899c95c043ea3c8c01ec6d2e9b01aeb4e2f684b5d5ac43c416f00d7d79cca84",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": [
+        "local-paths-review-before-staging"
+      ]
+    },
+    {
+      "path": "docs/audits/2026-09-17/logs/rust-tests.log",
+      "status": "??",
+      "bytes": 8754,
+      "sha256": "0822daac27d09dd4ebfaa7822d6c912b666ca10edbada1d99c37e09ccc6385a2",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/audits/2026-09-17/logs/source-gate.log",
+      "status": "??",
+      "bytes": 924,
+      "sha256": "e5baaccae9a499b4cc0e8ae8fcab7c137da9c0aa229b1f28ba0dce21a651376d",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": [
+        "local-paths-review-before-staging"
+      ]
+    },
+    {
+      "path": "docs/audits/2026-09-17/screenshots/01-accueil-paquet.png",
+      "status": "??",
+      "bytes": 74997,
+      "sha256": "0683714c2191ca918a256d1caf3766dcf66a7feec0676052c2245d49ffe1483d",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": [
+        "visual-review-before-staging"
+      ]
+    },
+    {
+      "path": "docs/audits/2026-09-17/screenshots/02-resultat-paquet.png",
+      "status": "??",
+      "bytes": 109651,
+      "sha256": "b18a1a0dbb084c213d4d048100aaa6e5f76fcfc53ff5e26df1b175ccdf4b385d",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": [
+        "visual-review-before-staging"
+      ]
+    },
+    {
+      "path": "docs/audits/2026-09-17/screenshots/03-file-paquet.png",
+      "status": "??",
+      "bytes": 102898,
+      "sha256": "872d48a8714598bdb62692738944e5878d12970082d11540301e5eccbe8676a9",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": [
+        "visual-review-before-staging"
+      ]
+    },
+    {
+      "path": "docs/audits/2026-09-17/screenshots/04-bibliotheque-paquet.png",
+      "status": "??",
+      "bytes": 46515,
+      "sha256": "5462baa5e4e3b7ee95e4094719e7bc09131a19ae12fa8b887998728e8407b3b0",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": [
+        "visual-review-before-staging"
+      ]
+    },
+    {
+      "path": "docs/audits/2026-09-17/screenshots/05-modeles-paquet.png",
+      "status": "??",
+      "bytes": 100790,
+      "sha256": "0698a0f9eab758e22b089974415b16d2b67be683500608c03c4aee60bd92ef87",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": [
+        "visual-review-before-staging"
+      ]
+    },
+    {
+      "path": "docs/benchmarks/2026-09-20-latent-x2.md",
+      "status": "??",
+      "bytes": 4998,
+      "sha256": "e7022867ce5f062c8968470282d707036c6b3911dfaf79d7b7fa8045570f20a1",
+      "group": "C05-LATENT",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/CD-02-inventory.md",
+      "status": "??",
+      "bytes": 11825,
+      "sha256": "6c15689116cae45621e4386c940f52636b8f81d402b353766538fb94ece308e8",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": [
+        "local-paths-review-before-staging"
+      ]
+    },
+    {
+      "path": "docs/cd/CD-02-public-corpus.md",
+      "status": "??",
+      "bytes": 5600,
+      "sha256": "18a4cef9c511db83e4352c4248a1015493c62636a1445ddfbafdcf0df5511a22",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/CD-03-sdxl-sesqui-contract.md",
+      "status": "??",
+      "bytes": 11596,
+      "sha256": "d7bdaa90a6375479122cb96421628297c8d287e1704ec5fb338e50f7e7de17ee",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/CD-04-assets.md",
+      "status": "??",
+      "bytes": 17839,
+      "sha256": "84661bfe85c63575cf90014a18529418a03727f6ead23e263c2494b1bda17257",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/CD-05-worker.md",
+      "status": "??",
+      "bytes": 3292,
+      "sha256": "671b76986f5f1e0b9489e590a7636a57587c7b24a997da45337d9230d4d4f2c1",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/CD-06-campaign.md",
+      "status": "??",
+      "bytes": 8139,
+      "sha256": "04d34447961b6e14ae0d96c31d2d8bab397dc1942694a06f546bc22b5ec7f52f",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/CD-07-pilots.md",
+      "status": "??",
+      "bytes": 3590,
+      "sha256": "23e6a52ccb820c98cbf2f2000c8dcee9f3aaba5eb0a10efd3f4822fae2770ada",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/CD-08-finish-brief.md",
+      "status": "??",
+      "bytes": 1569,
+      "sha256": "a06d98ddb04072d03aef315a380f37b9bf7005577ff8897ed4b7a8c4628072a4",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/CD-08-finish-decision.md",
+      "status": "??",
+      "bytes": 1556,
+      "sha256": "dca7f254156000a0f8e6ae73a7da3f65df2adb2e4150c5322cb5a2fa7facfc8b",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/CD-08-finish-results.md",
+      "status": "??",
+      "bytes": 3885,
+      "sha256": "e04ba2ea1bcf24010e190654810ac000f9c7c4284bae478992a91eddfa4b9607",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/CD-08-partial-pilot.md",
+      "status": "??",
+      "bytes": 2760,
+      "sha256": "eb0958d5c9f223551eabf7058ce34211ffc62ecf711bfe2ebaeaa6cd58fc419b",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/EXECUTION.md",
+      "status": "??",
+      "bytes": 7686,
+      "sha256": "5db9e38ccd63aae2608950673200737e12161ad46ef5b5c093be489eb558b3dc",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/evidence/CD-02-corpus-validation.json",
+      "status": "??",
+      "bytes": 1083,
+      "sha256": "3e0e9d9f8e4050e439fda70c692d6c26d437f7357029035b79256633016c2aeb",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/evidence/CD-02-grok-execution.json",
+      "status": "??",
+      "bytes": 173,
+      "sha256": "7755b0a02112a0bdb581517ace05d462cae6f3a08b85696e09ce69e72ed7c665",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/evidence/CD-02-local-metadata.json",
+      "status": "??",
+      "bytes": 4249,
+      "sha256": "7d8840a099ab3e781092f299716300f69488d263b4243b048f7b324182c4de52",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/evidence/CD-02-public-grok-execution.json",
+      "status": "??",
+      "bytes": 207,
+      "sha256": "e3ae0ce5f3cf046b3ccbb37aa6ec335c4da161d6e40413f5e1263df1ca0d982c",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/evidence/CD-02-source-validation.json",
+      "status": "??",
+      "bytes": 614,
+      "sha256": "a55e1b9e024084f8c7f609188edf66027e5e85c3c548ec4d3076af68750472f3",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/evidence/CD-03-diffusers-latent-boundary.json",
+      "status": "??",
+      "bytes": 848,
+      "sha256": "f135ca4c453afce9d25d0202c0846f226b575d9e8bf49abf09871cd43f354469",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/evidence/CD-03-sdxl-config-lock.json",
+      "status": "??",
+      "bytes": 1891,
+      "sha256": "82cbc46377c52b9bf2eb48aff1e06115920f17bf39d4b3b3a9ce0666966480c1",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/evidence/CD-03-sesqui-mps-r1.json",
+      "status": "??",
+      "bytes": 1762,
+      "sha256": "8ec643bded2b3c2b4bb68c29ad710cba3b63d0f8f39e4becb2dc21bb4f76a52c",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/evidence/CD-03-sesqui-mps-r2.json",
+      "status": "??",
+      "bytes": 1762,
+      "sha256": "a67628ecf75d69f895023aa40b4fa376fe0e98f8a837629c35b7f636e914d4e9",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/evidence/CD-03-smoke-guards.json",
+      "status": "??",
+      "bytes": 216,
+      "sha256": "15cbbfdc008bb08dd33f8c31ad3be88609b8734f03bcfd13008f127e415e28ee",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/evidence/CD-04-assets-local.json",
+      "status": "??",
+      "bytes": 13216,
+      "sha256": "b2a85d65fd8990d3b3db9f11526d0e5484f55a4960df7e5ea124dd0f35c5a11c",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": [
+        "local-paths-review-before-staging"
+      ]
+    },
+    {
+      "path": "docs/cd/evidence/CD-04-grok-execution.json",
+      "status": "??",
+      "bytes": 173,
+      "sha256": "77a22f26d0df747667ed72b4a30e2ff4a85f2e1afedddca3d08ffd5446181078",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/evidence/CD-04-manifest-validation.json",
+      "status": "??",
+      "bytes": 367,
+      "sha256": "52f3fe16643d47ef8618901e6746ba3a2b21a55744500455e3b1f3b31cc9c0b3",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/evidence/CD-04-sdxl-asset-metadata.json",
+      "status": "??",
+      "bytes": 7741,
+      "sha256": "2c32c85f75c375b9e6e5110031687426f8e00933b2bf337467f2519d5a329365",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/evidence/CD-05-mps-smokes.json",
+      "status": "??",
+      "bytes": 6598,
+      "sha256": "c9811b3433b3d481fb355e2c22b1d5706c174d8e45bbc96a945c60a2ed22e4ff",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": [
+        "local-paths-review-before-staging"
+      ]
+    },
+    {
+      "path": "docs/cd/evidence/CD-06-grok-execution.json",
+      "status": "??",
+      "bytes": 457,
+      "sha256": "8dbf34026a4ee1b27adcb4749aaa4b3fc4e1aa25520d07b9a47b2f4d7558cd48",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/evidence/CD-06-reader-grok-execution.json",
+      "status": "??",
+      "bytes": 738,
+      "sha256": "f15a506308bc846b9411d545549e90ca1fe99bb2fff82d01675ce3e63a6c4b50",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/evidence/CD-06-reader-validation.json",
+      "status": "??",
+      "bytes": 1502,
+      "sha256": "637cf4c55e582a53e6427fcc61053470447ae6aebfbd18a1f0b57614aca46306",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/evidence/CD-07-pilots.json",
+      "status": "??",
+      "bytes": 40928,
+      "sha256": "43c1dab73f45a6cec5940915761d56cfa78a4534347948ae53cceef0b7721bbf",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/evidence/CD-07-reader-build.json",
+      "status": "??",
+      "bytes": 1090,
+      "sha256": "28c917fa96caad2faa59e3e52bac7e2870c6cde7bb69db0532d2ff1438ac1390",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/evidence/CD-08-finish-grok.json",
+      "status": "??",
+      "bytes": 625,
+      "sha256": "b781ecf6d3cbcbbf9f273ab533157591fce70fb8a236ab5325b89736ac75b065",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/evidence/CD-08-finish-human-decision.json",
+      "status": "??",
+      "bytes": 1594,
+      "sha256": "ac4bf9d25082c57a65108ea5d57039e287f85eefe99ba4a9abff648fb81e2cfa",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/evidence/CD-08-finish-pilots.json",
+      "status": "??",
+      "bytes": 12266,
+      "sha256": "ff2f3a22448d269dc4830b2246dd3fdf2fb398bf27247c89160bca451f560f32",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": [
+        "local-paths-review-before-staging"
+      ]
+    },
+    {
+      "path": "docs/cd/evidence/CD-08-finish-reader.json",
+      "status": "??",
+      "bytes": 1048,
+      "sha256": "aaab5f4f565ebdeafa6236454642f11f85472364f11576002b93207063534f6a",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/evidence/CD-08-finish-smoke.json",
+      "status": "??",
+      "bytes": 2316,
+      "sha256": "4e390b459bf49260c5475b28aae6dd2cffb3343c5490a9449becb69bff049ec4",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": [
+        "local-paths-review-before-staging"
+      ]
+    },
+    {
+      "path": "docs/cd/evidence/CD-08-finish-source-gate.json",
+      "status": "??",
+      "bytes": 1219,
+      "sha256": "5679fae56864e1d83fff4d0c9ccb7ac926be4fb83def10f11d82668a931b1ee6",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/evidence/CD-08-partial-pilot.json",
+      "status": "??",
+      "bytes": 2804,
+      "sha256": "79c1a81fc4f4d710775db30300efd663ed1fafc2d1a1d7bad7f774b38e1b3759",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/evidence/CD-source-gate-r2.json",
+      "status": "??",
+      "bytes": 543,
+      "sha256": "70441d3456b289486904ac1d84ae47cb0cc46ab501b9eda917811f4885ad27c6",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/evidence/CD-source-gate.json",
+      "status": "??",
+      "bytes": 457,
+      "sha256": "541072705e96514b1af3ed8fd29a2f1dd99222216c1c13476c135287faf0e418",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/prompts/CD-02-grok-finish.md",
+      "status": "??",
+      "bytes": 1590,
+      "sha256": "def923a4cb4ffc8836fec5b460577b8fd6c551593e26f3e5fb8d6de5fba1e85c",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/prompts/CD-02-grok.md",
+      "status": "??",
+      "bytes": 2181,
+      "sha256": "a1536aa3b6a667c9c7a44d3af1c4878717638e32ec45a31819a03ea723ae2a54",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/prompts/CD-02-public-corpus-grok.md",
+      "status": "??",
+      "bytes": 3746,
+      "sha256": "20f83ad436559a44cbf048d130ae9a3e77c68c6526231bd1d0100d74e8fbbfd7",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/prompts/CD-04-grok-finish.md",
+      "status": "??",
+      "bytes": 1799,
+      "sha256": "cbe0b97548d0a2fff79f60e87351e0a9ce3394910338bd123af0abc6dd37b970",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/prompts/CD-04-grok.md",
+      "status": "??",
+      "bytes": 4435,
+      "sha256": "04f1b1bd873a4aeac19beaf1adff5d0474c4585741d94f82a2cfbc6daffa5faa",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/prompts/CD-06-grok.md",
+      "status": "??",
+      "bytes": 3160,
+      "sha256": "15c1e9be82316c1d38c2838533bd74727e4486f099cc8431714456c22ec1548b",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/cd/prompts/CD-06-reader-grok.md",
+      "status": "??",
+      "bytes": 3965,
+      "sha256": "ae508c6c5dc44a0a38a57431721f359b01e730329d85da91fb55f32bd5229252",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/hy14-s6-glyph-hardening.md",
+      "status": "??",
+      "bytes": 1676,
+      "sha256": "dc99c490f861761d1c9f39e3ed54c116d09e98786e3673c71ebb22e3164cdf60",
+      "group": "C03-HY14",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/hy25-seedvr2-2x2-vs-4x.md",
+      "status": "??",
+      "bytes": 1598,
+      "sha256": "88df9ba0e5d74e813d9b52addf4d9de045329b4ebdb30c7080ec9a403e4d794e",
+      "group": "C04-HY25",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/latent-x2-lab.md",
+      "status": "??",
+      "bytes": 6371,
+      "sha256": "81ab0f827fb0375ddde15169fd0d0237eec25bf567d7dbfa76c59460f4dd813c",
+      "group": "C05-LATENT",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/m18/M18-01.md",
+      "status": "??",
+      "bytes": 1763,
+      "sha256": "6e70cd0b2e3873f43ae8217fae7d474ba6062a293952e6539b63681c78087493",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/m18/M18-01a.md",
+      "status": "??",
+      "bytes": 1273,
+      "sha256": "2142717ffb94ff8fb9322593e92545b95ec3e66ef8729442524c57b0e67789c3",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/m18/M18-02-final-receipt.json",
+      "status": "??",
+      "bytes": 4432,
+      "sha256": "a7ba53f2c61b70705b9941404ec7c0aecd9ff463ab0833fb7f454d3ff5cd047c",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": [
+        "local-paths-review-before-staging"
+      ]
+    },
+    {
+      "path": "docs/m18/M18-02.md",
+      "status": "??",
+      "bytes": 2906,
+      "sha256": "395ea94d81ad845b578dbd5905dd8a9331b77da26eb2f12185863bb098cc86ba",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/m18/M18-03.md",
+      "status": "??",
+      "bytes": 2565,
+      "sha256": "c48b879046f19901d6d4d1da0e45a14ae74c48fe721bfd5bbad9972f069cc852",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/m18/M18-04.md",
+      "status": "??",
+      "bytes": 1717,
+      "sha256": "5bff77bf9296a7bda4a1a2d372a95235dcfba1f7b536f7b7205c9d58876b4a99",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/m18/M18-05.md",
+      "status": "??",
+      "bytes": 798,
+      "sha256": "4501c2440f7c8dd6c88d36c3eef1af31c91c6c8a93cd0cba46a35b2a0e7f00ea",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/m18/M18-06.md",
+      "status": "??",
+      "bytes": 539,
+      "sha256": "a8a89a64c3badcb0bd26e7257c91647cb6c90b38dd482e369147f5887842b0e3",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/m18/M18-07a.md",
+      "status": "??",
+      "bytes": 676,
+      "sha256": "e5c48461e793344c8b0e21f541ccad8eab93353ee6d2b2fb5b54313925669d9e",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/m18/M18-07b.md",
+      "status": "??",
+      "bytes": 722,
+      "sha256": "59896f088a7ac2da92d4ec303fd862377253a8eeeb590eccd9712473bca8b015",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/m18/M18-08-final-receipt.json",
+      "status": "??",
+      "bytes": 4432,
+      "sha256": "20cf636b96bd4b3cfbd9960e807d1b393981cb7729c2493d085279eda0d69fd6",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": [
+        "local-paths-review-before-staging"
+      ]
+    },
+    {
+      "path": "docs/m18/M18-08-native.md",
+      "status": "??",
+      "bytes": 3842,
+      "sha256": "a2974d53cb0d06d999c993b9d5ed71ffee82c9144397787deed961a21fc164df",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/m18/M18-08.md",
+      "status": "??",
+      "bytes": 5659,
+      "sha256": "fcc4f6cd3b1a4e5226e34875d70e9e2f8c9eb04dd4d410d3d7173c43d1b590ca",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/m18/logs/m18-01-check-local-rerun.log",
+      "status": "??",
+      "bytes": 36441,
+      "sha256": "96cf9c5a329319cdae9b5025ff5a6e5346b413a1ceeb0de989143992732bc84b",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": [
+        "local-paths-review-before-staging"
+      ]
+    },
+    {
+      "path": "docs/m18/logs/m18-01-check-local.log",
+      "status": "??",
+      "bytes": 271,
+      "sha256": "2e87ab1f2c82e4b1cd87cb74af9079e01672ffb22b8de00afd962c38acd39034",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/m18/logs/m18-01-npm-check.log",
+      "status": "??",
+      "bytes": 5039,
+      "sha256": "1f260ff5223bd481ebee06689dd88425682993cfea97e717691dda85f1248393",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": [
+        "local-paths-review-before-staging"
+      ]
+    },
+    {
+      "path": "docs/m18/logs/m18-02-build.log",
+      "status": "??",
+      "bytes": 19692,
+      "sha256": "545c7f5f5324b109e1812165290e6910108a4a1109e32e682c49d7567becf144",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": [
+        "local-paths-review-before-staging"
+      ]
+    },
+    {
+      "path": "docs/m18/logs/m18-02-helper/16.json",
+      "status": "??",
+      "bytes": 1911,
+      "sha256": "4ca61ffca2f006f2e308f26c23de66284262ea3e0f8deffc7ecaf9f8e2a5cccb",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/m18/logs/m18-02-helper/8.json",
+      "status": "??",
+      "bytes": 1911,
+      "sha256": "70509a51e37fddd9f1aa8ca7c04d4350089f7527245064551597b337132f5fff",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/m18/logs/m18-02-helper/jpeg16.json",
+      "status": "??",
+      "bytes": 207,
+      "sha256": "cdaa2be5b2c3ec4001c44353d36afd41b2ece3aefb3f109a5908e7b309afaba0",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/m18/logs/m18-02-helper/seedvr16-creative.json",
+      "status": "??",
+      "bytes": 480,
+      "sha256": "1f2a65fa855bc3cece4babc3bfec5df61749758f88344bd389addc64fcc3121d",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/m18/logs/m18-02-source-inventory.txt",
+      "status": "??",
+      "bytes": 7504,
+      "sha256": "34f5cb3e32bf34db47b71a17f0928f60e0e3ab4467fd2ffbdee5fcb979ea83bf",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": [
+        "local-paths-review-before-staging"
+      ]
+    },
+    {
+      "path": "docs/m18/logs/m18-05-07-npm-check.log",
+      "status": "??",
+      "bytes": 5089,
+      "sha256": "12a504ff3671fd0c45aaf28c51f18a026989454a7c0c1f1af1f0cc4eef5855c9",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": [
+        "local-paths-review-before-staging"
+      ]
+    },
+    {
+      "path": "docs/m18/logs/m18-08-build.log",
+      "status": "??",
+      "bytes": 19525,
+      "sha256": "89317756fd528283eb851413c192f01e1c99910404cddb5b73cd33c452990580",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": [
+        "local-paths-review-before-staging"
+      ]
+    },
+    {
+      "path": "docs/m18/logs/m18-08-format-matrix.json",
+      "status": "??",
+      "bytes": 2256,
+      "sha256": "b9e235448798d65705250afd6d33c1bffa66a54f069ea015dcc27d6b4740d755",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/m18/logs/m18-08-format-matrix.log",
+      "status": "??",
+      "bytes": 2256,
+      "sha256": "b9e235448798d65705250afd6d33c1bffa66a54f069ea015dcc27d6b4740d755",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/m18/logs/native/01-open.png",
+      "status": "??",
+      "bytes": 946731,
+      "sha256": "de9c40eb3ad7e76a0d72c2e0980160e37498bd61a6763b00ab505a1bc3dd8857",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": [
+        "visual-review-before-staging"
+      ]
+    },
+    {
+      "path": "docs/m18/logs/native/02-after-click.png",
+      "status": "??",
+      "bytes": 1073053,
+      "sha256": "582f33a2014a8153ac74434fa714db16653c1977a35c6c20eb5d001003762ebf",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": [
+        "visual-review-before-staging"
+      ]
+    },
+    {
+      "path": "docs/m18/logs/native/03-after-quartz.png",
+      "status": "??",
+      "bytes": 1073292,
+      "sha256": "ee7ad0e9bc518216e3655f1403ddd8aabdccc8d3361a1a0cd7471e03bcce36a4",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": [
+        "visual-review-before-staging"
+      ]
+    },
+    {
+      "path": "docs/m18/logs/native/04-click-at.png",
+      "status": "??",
+      "bytes": 1241872,
+      "sha256": "5dd808ecd10aeb9c71f3edc92873fd6c5dd3ec06acbc75fa0b74f0904c96d70b",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": [
+        "visual-review-before-staging"
+      ]
+    },
+    {
+      "path": "docs/m18/logs/native/05-after-goto.png",
+      "status": "??",
+      "bytes": 1099662,
+      "sha256": "f5fc966e5a13e7f47ecb36fc2910f3708873ab4fbd5af4a92ba69e138d183f70",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": [
+        "visual-review-before-staging"
+      ]
+    },
+    {
+      "path": "docs/m18/logs/native/06-loaded.png",
+      "status": "??",
+      "bytes": 1148569,
+      "sha256": "f3ea3c2ee6b91e1fa90f293c82367be8717bcaa9785c7ab45bcaf44a888371e3",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": [
+        "visual-review-before-staging"
+      ]
+    },
+    {
+      "path": "docs/m18/logs/native/07-result-8bit.png",
+      "status": "??",
+      "bytes": 1168893,
+      "sha256": "88ff134828ad6882d53481bbe4c69a292b42c98c21442b4320a6734d269672fa",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": [
+        "visual-review-before-staging"
+      ]
+    },
+    {
+      "path": "docs/m18/logs/native/08-result-16bit.png",
+      "status": "??",
+      "bytes": 1308601,
+      "sha256": "f6fdcf1c0b1b9300c22cf1d09b091b152b1230b587fee9d2a04884884a4241dd",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": [
+        "visual-review-before-staging"
+      ]
+    },
+    {
+      "path": "docs/m18/logs/native/09-relaunch.png",
+      "status": "??",
+      "bytes": 1172122,
+      "sha256": "55e64ea9e865b8ca9dcbce0f135076c0615960afe7c12bcbd1c80cf32a2edba7",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": [
+        "visual-review-before-staging"
+      ]
+    },
+    {
+      "path": "docs/m18/run_helper_format_matrix.py",
+      "status": "??",
+      "bytes": 6476,
+      "sha256": "87ddd81b9b53b645789c2fb0575628aaafc3e1486b87a422859865bfe7a82bc0",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/preregistrations/2026-09-16-hy14-s6-glyph-hardening.md",
+      "status": "??",
+      "bytes": 1772,
+      "sha256": "fbcd9258229daaae6448d25e69672028b8604489879393bd013d242d7d91d6ca",
+      "group": "C03-HY14",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/preregistrations/2026-09-16-hy25-seedvr2-2x2-vs-4x.md",
+      "status": "??",
+      "bytes": 2986,
+      "sha256": "affd3fd05ef832d76ff69ae7f2c107e9b7bd102055e08b4e859a3ef64f6cca08",
+      "group": "C04-HY25",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/preregistrations/2026-09-20-latent-x2.md",
+      "status": "??",
+      "bytes": 3319,
+      "sha256": "1b42ef64ae5b64e00c72acc867edf868484e5d0e90830262c524c350b777337b",
+      "group": "C05-LATENT",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/preregistrations/2026-09-25-creative-detail.md",
+      "status": "??",
+      "bytes": 14795,
+      "sha256": "1febe6f4a964a0359b17c3c9a4635962f5dac5987df3221a6584d9587555d2ae",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/preregistrations/2026-09-25-seedvr2-finish.md",
+      "status": "??",
+      "bytes": 3933,
+      "sha256": "5945c9f3e3902a3a33ed9f76529afa7039f489cdb7c210e47aa1ee0b02f1fed3",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/releases/2026-09-26/CLOTURE-GROK.md",
+      "status": "??",
+      "bytes": 889,
+      "sha256": "087c9e97b4df5f0f7258dff4bb24130c5b1124de8582797206106de6a7ffccf0",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/releases/2026-09-26/NOTICE.md",
+      "status": "??",
+      "bytes": 2086,
+      "sha256": "24e8d6c806e4c2f4fd841d48cfd2e46b1b3eb17f4f368df862f30f88fbd1932f",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/releases/2026-09-26/RELEASE.md",
+      "status": "??",
+      "bytes": 4329,
+      "sha256": "882020d100ee3bca733af3e36740e539cc9d45721ad125ca8606fcf7a9f410f4",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/releases/2026-09-26/archive-receipt.json",
+      "status": "??",
+      "bytes": 468,
+      "sha256": "185790c37ff5a8d2f089bd9e3510146703fae9d75e80cf7587a7eb501ea6ffb2",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/releases/2026-09-26/build-receipt.json",
+      "status": "??",
+      "bytes": 4432,
+      "sha256": "e17563f532932d4a97434642e5e8f55418f39f3b006bf1053301c5f2ef6e5989",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": [
+        "local-paths-review-before-staging"
+      ]
+    },
+    {
+      "path": "docs/releases/2026-09-26/completion-audit.json",
+      "status": "??",
+      "bytes": 1796,
+      "sha256": "698aa0899890b9b2ea1c8a540c767227f27a1152263816df81aea31919a2ae25",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/releases/2026-09-26/grok-closure-receipt.json",
+      "status": "??",
+      "bytes": 511,
+      "sha256": "13a371b648744a07bfab5ca66ee9af7579f218dbdaadc88cfdc4460ae125e200",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/releases/2026-09-26/grok-receipt.json",
+      "status": "??",
+      "bytes": 494,
+      "sha256": "0da2861ba6be600665957c7b87694172873c6d9ecc7ac1c997dcbe05e334309b",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/releases/2026-09-26/native-qa.json",
+      "status": "??",
+      "bytes": 6418,
+      "sha256": "00577df51cf8b14ab72d6b9805963d5069b6467f242e313c31d7351988bb76dc",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": [
+        "local-paths-review-before-staging"
+      ]
+    },
+    {
+      "path": "docs/releases/2026-09-26/source-gate.json",
+      "status": "??",
+      "bytes": 456,
+      "sha256": "4eae8c1bbc4c4335657781785eb844b802eeb0e5b8d6f82c169b489738f12b0f",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "docs/releases/2026-09-26/source-snapshot.json",
+      "status": "??",
+      "bytes": 76323,
+      "sha256": "95f5f60e8418788c6ae66982b201fa4a736e089db4b5b4922b356bee5ce68064",
+      "group": "C08-PREUVES",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "node_modules/.vite/vitest/da39a3ee5e6b4b0d3255bfef95601890afd80709/results.json",
+      "status": "??",
+      "bytes": 379,
+      "sha256": "1ad8ae00deb86fdf58dddf652b17a30273234721f88d3571272437a895dc16e7",
+      "group": "EXCLUDED",
+      "disposition": "exclude-generated",
+      "review_flags": []
+    },
+    {
+      "path": "scripts/creative_detail/build_reader.py",
+      "status": "??",
+      "bytes": 11597,
+      "sha256": "047867d59236cc294dbd55484a94ae0cfd4ebdb7c2d4ddaae69c8f8d4b93b7cf",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "scripts/creative_detail/import_votes.py",
+      "status": "??",
+      "bytes": 6682,
+      "sha256": "73c00ca5c62619fbc3f49cfdb057aab20a362ac4bffbfdc890cbb906aa153ec5",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "scripts/creative_detail/manifest.yaml",
+      "status": "??",
+      "bytes": 20416,
+      "sha256": "bdea55bc7d62945ecb168957507ccb91d1c20db625b9dde436b1710b9d0b0543",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "scripts/creative_detail/plan_campaign.py",
+      "status": "??",
+      "bytes": 13281,
+      "sha256": "d70cab752e6bde772a2b7265db323dbf59872ff36ccee2cee1f568afdb0abc6a",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "scripts/creative_detail/prepare_assets.py",
+      "status": "??",
+      "bytes": 4169,
+      "sha256": "6aca3ab7f070ed891c19444d7213cd80a74a482757731aa85ca36ec961bd413e",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "scripts/creative_detail/prepare_public_corpus.py",
+      "status": "??",
+      "bytes": 39590,
+      "sha256": "d1196bb2e31c0e9204627e201b22e8f46c742b4cc236780a598dcf05a1cebe92",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "scripts/creative_detail/public-corpus-lock.json",
+      "status": "??",
+      "bytes": 23884,
+      "sha256": "b33fd7f4e95c166b1a86bb55d929c95815b7583ba48f9594092f9e751ad8387f",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "scripts/creative_detail/reader.html.j2",
+      "status": "??",
+      "bytes": 27322,
+      "sha256": "2cbf5a379572b585e34f5792f707a01bd936fec73ff15c8f6be96bc4556c6cc0",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "scripts/creative_detail/requirements.txt",
+      "status": "??",
+      "bytes": 399,
+      "sha256": "e0100043e1fac3af92f66d8f2eea6e42f03782ea3f48f5b5ed2121c6b0e3a8b3",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "scripts/creative_detail/run_pilots.py",
+      "status": "??",
+      "bytes": 7792,
+      "sha256": "ba3d18c77a075c35f4744b76749380a2522fa67dfa655419edc25dfb70612a38",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "scripts/creative_detail/seedvr2_finish/README.md",
+      "status": "??",
+      "bytes": 2176,
+      "sha256": "03202e98aac17652718bf9c12a3f30275aed6e25b003590c6fb395e4ef5492f3",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "scripts/creative_detail/seedvr2_finish/build_reader.py",
+      "status": "??",
+      "bytes": 8215,
+      "sha256": "bb030c777f2839dabf578e2743a5a864b8bc7d71ce12d5a8e0a2048fd832c109",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "scripts/creative_detail/seedvr2_finish/manifest.yaml",
+      "status": "??",
+      "bytes": 14681,
+      "sha256": "deec187c6e8b3b1dd87b0291130348735d88e99b5b5a4dabe8b273bee4007c3a",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "scripts/creative_detail/seedvr2_finish/run.py",
+      "status": "??",
+      "bytes": 8204,
+      "sha256": "f8215178cf90956c22497ddc49bac87011088d04023e38669666924f33186c02",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "scripts/creative_detail/sesqui-smoke-lock.json",
+      "status": "??",
+      "bytes": 1167,
+      "sha256": "b27f55e72664070824df656edc5536c8ffa28adbb199f177d6a31d153ebbce34",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "scripts/creative_detail/smoke_lifecycle.py",
+      "status": "??",
+      "bytes": 3964,
+      "sha256": "2a3fa3c22c8e2e1c1047800f141a72d174e45e7a89f8c3bc54620281664df6a7",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "scripts/creative_detail/smoke_pipeline.py",
+      "status": "??",
+      "bytes": 2916,
+      "sha256": "7498644d0c3b06e2f038613e547b451aa5fc85c1d5ed8ede395270b972a29e09",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "scripts/creative_detail/smoke_sesqui.py",
+      "status": "??",
+      "bytes": 5293,
+      "sha256": "418c0c861a6496e6d7895a7d84b14b24e7518bfcdece51291cb0973e6857f386",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "scripts/latent_x2/manifest.yaml",
+      "status": "??",
+      "bytes": 10073,
+      "sha256": "0aea8fe790e563c4b26e5e78603ee56144fcb904eabbfa8b83ee92f3db1b805c",
+      "group": "C05-LATENT",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "scripts/latent_x2/prepare.py",
+      "status": "??",
+      "bytes": 2680,
+      "sha256": "db5c4dba64ec93941f9b639bcefb9940b34ce1589eb36ad2982f617ec811ae88",
+      "group": "C05-LATENT",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "scripts/latent_x2/requirements.txt",
+      "status": "??",
+      "bytes": 201,
+      "sha256": "9f41ef93c3b6a8f4b5b3593511a97309aa878dd8da0b0befe022e441826c0473",
+      "group": "C05-LATENT",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "scripts/latent_x2/run.py",
+      "status": "??",
+      "bytes": 5240,
+      "sha256": "0dce2ece33d8a825ad5fd82bdc42c0ef69e73b1838a82571e7dde5f36ec7a69e",
+      "group": "C05-LATENT",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "src/raster_upscale/campaign/hy14_s6.py",
+      "status": "??",
+      "bytes": 5403,
+      "sha256": "3d3d04c6618b06fb3e9cc4c676bd940ef33c965a5be5e6415a0e0b1ceb633841",
+      "group": "C03-HY14",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "src/raster_upscale/campaign/hy25_seedvr2.py",
+      "status": "??",
+      "bytes": 10806,
+      "sha256": "b35ef11d345af7a4661203aad7cf9e623d3a5fb12e55b2f3af40e421bb7fc74e",
+      "group": "C04-HY25",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "src/raster_upscale/workers/sd_latent_x2_persistent.py",
+      "status": "??",
+      "bytes": 11323,
+      "sha256": "9e718b27f86f82e3389a15e26c3f1535f3d9e56d58267995981d1af449c849e0",
+      "group": "C05-LATENT",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "src/raster_upscale/workers/sdxl_finish_persistent.py",
+      "status": "??",
+      "bytes": 19343,
+      "sha256": "e2b36bee6f429ec6c4446ccd34d836a5541f9d201bd0a21a0ea30e3f1db17bce",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "src/raster_upscale/workers/sdxl_sesqui_persistent.py",
+      "status": "??",
+      "bytes": 20618,
+      "sha256": "f02b82e7b0685577079f7983dd13417efaa0f3cd5fe553780c5b2354845bcc12",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "tests/test_creative_detail_campaign.py",
+      "status": "??",
+      "bytes": 3169,
+      "sha256": "e039473da8e719640f89da1daa6e53a09223be6483fd1f9b19fa5f7e744b4ab3",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "tests/test_creative_detail_reader.py",
+      "status": "??",
+      "bytes": 6055,
+      "sha256": "7403935dd9faf9dbb420171e6e20426df196bf55b4688b65b37c80591a795ddf",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "tests/test_creative_detail_worker.py",
+      "status": "??",
+      "bytes": 6340,
+      "sha256": "192aabad082942ba73096bca639934d0a3777edbe76c911462d401445cfd028f",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "tests/test_hy14_s6.py",
+      "status": "??",
+      "bytes": 4705,
+      "sha256": "0f4b435d9af553bee895a906ebcbc9eb442d5ff49c609ade253d56cf22b5fae5",
+      "group": "C03-HY14",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "tests/test_hy25_seedvr2.py",
+      "status": "??",
+      "bytes": 8648,
+      "sha256": "6833ee117325582eb033ac9e42cafce68ccc617106f9deab3f1c669ff069fa10",
+      "group": "C04-HY25",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "tests/test_sd_latent_x2_worker.py",
+      "status": "??",
+      "bytes": 7424,
+      "sha256": "867411e20977c0830472213b70648f7bf6190aa2441e5e460b0e2da2b05722c8",
+      "group": "C05-LATENT",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "tests/test_sdxl_finish_worker.py",
+      "status": "??",
+      "bytes": 4818,
+      "sha256": "408f69341e7411e34a7b9ecdedbfb8384c572ffa1feddd11e226db2dff29fc0f",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    },
+    {
+      "path": "tests/test_seedvr2_finish_campaign.py",
+      "status": "??",
+      "bytes": 3542,
+      "sha256": "fb3adcdfa81c554e4580e9a0013a193ee2b1ed305bff7215a25a600c7827c5b2",
+      "group": "C06-CD",
+      "disposition": "candidate-for-versioning",
+      "review_flags": []
+    }
+  ],
+  "schema_version": 1,
+  "lot": "R16-01a",
+  "date": "2026-10-16",
+  "scope": "Initial working-tree inventory before R16-01a edits; Git paths relative to repository root. Hashes are content fingerprints, not publication approval.",
+  "counts": {
+    "total": 233,
+    "tracked_modified": 58,
+    "untracked": 175,
+    "excluded_generated": 1,
+    "versioning_candidates": 232,
+    "by_group": {
+      "C02-M18": 50,
+      "C03-HY14": 8,
+      "C04-HY25": 8,
+      "C05-LATENT": 9,
+      "C06-CD": 77,
+      "C07-PACKAGING": 1,
+      "C08-PREUVES": 66,
+      "C09-DOCS": 13,
+      "EXCLUDED": 1
+    }
+  },
+  "additional_files_created_or_modified_by_this_lot": {
+    ".gitignore": "C01-EXCLUSIONS",
+    "ROADMAP.md": "C09-DOCS",
+    "docs/INDEX.md": "C09-DOCS",
+    "docs/r16/R16-01a.md": "C09-DOCS",
+    "docs/r16/R16-01a-inventory.json": "C09-DOCS",
+    "docs/r16/R16-01a-grok-receipt.json": "C09-DOCS",
+    "docs/r16/R16-01a-checks.json": "C09-DOCS",
+    "docs/r16/R16-01a-inventaire.md": "C09-DOCS"
+  },
+  "commit_dependencies": {
+    "C01-EXCLUSIONS": [],
+    "C02-M18": [
+      "C01-EXCLUSIONS"
+    ],
+    "C03-HY14": [
+      "C01-EXCLUSIONS"
+    ],
+    "C04-HY25": [
+      "C01-EXCLUSIONS"
+    ],
+    "C05-LATENT": [
+      "C01-EXCLUSIONS"
+    ],
+    "C06-CD": [
+      "C05-LATENT"
+    ],
+    "C07-PACKAGING": [
+      "C02-M18"
+    ],
+    "C08-PREUVES": [
+      "C02-M18",
+      "C03-HY14",
+      "C04-HY25",
+      "C05-LATENT",
+      "C06-CD",
+      "C07-PACKAGING"
+    ],
+    "C09-DOCS": [
+      "C08-PREUVES"
+    ]
+  },
+  "release_snapshot_check": {
+    "source": "docs/releases/2026-09-26/source-snapshot.json",
+    "matched": 688,
+    "changed": 0,
+    "missing": 0,
+    "claim": "Current files match recorded source fingerprints. No new build, commit or native qualification is asserted."
+  },
+  "concurrent_additions": [
+    {
+      "path": "AGENTS.md",
+      "status": "??",
+      "bytes": 997,
+      "sha256": "e2a4c74f20948cec9344a31e9f4beae23479a0598f9391516e8aadcdf44f7496",
+      "group": "C09-DOCS",
+      "disposition": "candidate-for-versioning",
+      "origin": "added by user during R16-01a; preserved"
+    },
+    {
+      "path": "docs/HANDOFF_CODEX_R16_2026-10-16.md",
+      "status": "??",
+      "bytes": 14742,
+      "sha256": "4992f72cefed8bf0a96057a4cec42dc7923e69b22a7c24fd55f2076c95ef4e68",
+      "group": "C09-DOCS",
+      "disposition": "candidate-for-versioning",
+      "origin": "added by user during R16-01a; preserved"
+    }
+  ]
+}

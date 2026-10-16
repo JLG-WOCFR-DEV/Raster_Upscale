@@ -1,5 +1,8 @@
 # Plan d'exécution H2 2026 — handoff agent (Grok 4.6 / Codex)
 
+> **Historique depuis le 16 octobre 2026.** L'ordre des travaux est fixé uniquement
+> par [ROADMAP.md](../ROADMAP.md).
+
 > **Plan historique au 4 septembre 2026.** Les paquets R1–R18 restent utiles pour leur
 > traçabilité scientifique et leurs runbooks, mais le prochain travail produit est ordonné par
 > [`ROADMAP_AI_EFFORT_MACOS_LINUX.md`](ROADMAP_AI_EFFORT_MACOS_LINUX.md).

@@ -1,0 +1,42 @@
+{
+  "sessionId": "01a1449b-9279-77f0-85dc-9aaefd91be61",
+  "stopReason": "end_turn",
+  "num_turns": 1,
+  "modelUsage": {
+    "grok-4.7-build": {
+      "inputTokens": 23250,
+      "outputTokens": 8073,
+      "cacheReadInputTokens": 1152,
+      "cacheCreationInputTokens": 0,
+      "modelCalls": 1,
+      "costUSD": 0.03247476
+    }
+  },
+  "requested_model": "grok-4.7",
+  "requested_effort": "low",
+  "effective_model": [
+    "grok-4.7-build"
+  ],
+  "effective_effort": "not echoed by CLI receipt; low flag accepted at invocation",
+  "cli_version": "1.0.60",
+  "portly_job_id": "tmp_a8053e59",
+  "exit_code": 0,
+  "images_sent": false,
+  "secrets_sent": false,
+  "scope": "233 relative filenames, proposed groups and redacted metadata flags; no file contents; tools denied; no subagents",
+  "prompt_sha256": "144a2a13144bb448350cddada607c0248b3f1a5d539bbd8374707333f978f1d3",
+  "startup_warning": "preferred model not in available models, falling back model_id=grok-4.7; final usage reports grok-4.7-build, not Fast",
+  "retry": {
+    "job_id": "tmp_b127f538",
+    "exit_code": 143,
+    "reason": "Stopped by parent after original successful receipt became available",
+    "response_used": false
+  },
+  "parent_review": [
+    "Counts recomputed from exact Git inventory, not model prose.",
+    "STATE_OF_THE_ART_2026.md and competitive-landscape.md moved from CD to HY25 after diff inspection.",
+    "CD source/tests/manifests kept together: proposed split omitted required manifests and script dependencies.",
+    "campaign/runner.py guard belongs to HY25; sharing a Python package does not create a HY14 dependency.",
+    "run_helper_format_matrix.py kept with M18 evidence: replay harness, not product runtime."
+  ]
+}

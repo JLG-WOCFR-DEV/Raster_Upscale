@@ -1,5 +1,8 @@
 # Roadmap d'exécution Astra / Grok — 8 septembre 2026
 
+> **Historique depuis le 16 octobre 2026.** L'ordre des travaux est fixé uniquement
+> par [ROADMAP.md](../ROADMAP.md). Cette page conserve les lots A00–A09 et G00–G28.
+
 ## 1. Mandat et statut
 
 Demande du propriétaire : faire le bilan de l'app, détailler la suite, réserver les sujets difficiles à Astra et exploiter le forfait Grok pour les autres travaux.

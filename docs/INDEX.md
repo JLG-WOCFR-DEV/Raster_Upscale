@@ -7,6 +7,8 @@ accessibles ; elles ne déterminent plus le prochain lot.
 
 | Document | Contenu |
 | --- | --- |
+| [Livraison locale Mac du 26 septembre](releases/2026-09-26/RELEASE.md) | Paquet actuel, archive, contrôles natifs, hashes et limites de distribution |
+| [Notice courte du paquet](releases/2026-09-26/NOTICE.md) | Premier résultat, réouverture, fichiers 16 bits et installation séparée de SeedVR2 |
 | [Guide utilisateur](GUIDE_UTILISATEUR.md) | Premier résultat sans terminal ; cils vs Lanczos ; résultat ≠ preuve ≠ aperçu ≠ poids ; reprise, cache, modèles |
 | [app/README.md](../app/README.md) | Périmètre de l’app macOS, permissions, build local |
 | [PRODUCT.md](../PRODUCT.md) | Engagements produit déjà décidés |
@@ -21,11 +23,34 @@ accessibles ; elles ne déterminent plus le prochain lot.
 
 | Document | Contenu |
 | --- | --- |
+| [ROADMAP.md](../ROADMAP.md) | **Seule roadmap active** : état, sous-lots R16, IA/effort, critères de sortie, dépendances, clos et backlog Lab |
+| [Handoff Codex R16](HANDOFF_CODEX_R16_2026-10-16.md) | Faits techniques, fichiers, commandes, points d'arrêt et prompt pour les sous-lots R16 Sol/Astra |
+| [R16-01a — inventaire et commits](r16/R16-01a.md) | 233 chemins classés, exclusion Vitest, dépendances et plan de versionnement ; reçu IA et contrôles |
+| [Exécution détails créatifs](cd/EXECUTION.md) | Worker MPS, poids vérifiés, campagne pilote, lecteur Grok ; preuves et dépendances réelles |
+| [Corpus public cils/peau](cd/CD-02-public-corpus.md) | 12 portraits, droits, quatre pilotes/huit réservés, crops/ROI et vérification locale ; aucun gain de qualité encore mesuré |
+| [Worker SDXL/Sesqui](cd/CD-05-worker.md) | Chaîne complète MPS jusqu’à 1024², bras C/D/E, annulation et limites techniques |
+| [Campagne et lecteur local](cd/CD-06-campaign.md) | 28 sorties pilotes, 32 paires par lecteur, export et import immuable des votes ; images locales |
+| [Bilan partiel du pilote](cd/CD-08-partial-pilot.md) | Dix fiches conservées, arrêt pour charge de lecture ; recette initiale suspendue |
+| [SeedVR2 puis finition légère](cd/CD-08-finish-results.md) | Huit runs à taille constante et témoin VAE ; historique technique, décision négative liée en tête |
+| [Décision sur la finition légère](cd/CD-08-finish-decision.md) | Quatre votes humains importés : SeedVR2 seul préféré 4/4 ; recette SDXL arrêtée, finalisation de l'app existante |
+| [Bilan SD latent ×2](benchmarks/2026-09-20-latent-x2.md) | Premier essai synthétique MPS ; portée corrigée le 25 septembre, intérêt créatif sur portraits réels encore non évalué |
+| [Guide Lab latent ×2](latent-x2-lab.md) | Prototype existant, environnement isolé et reproduction |
+| [Bilan applicatif du 18 septembre](BILAN_APP_2026-09-18.md) | État du code et du paquet distingués, cinq captures natives, tests rejoués et limites |
+| [M18-01](m18/M18-01.md) | Gate complet vert (244 TS, 97 Rust, 1120 pytest) |
+| [M18-01a](m18/M18-01a.md) | Ruff `zip(..., strict=True)` et formatage borné |
+| [M18-02](m18/M18-02.md) | Candidate arm64, reçu de hashes après signature ; helper 16 bits ; UI native partielle |
+| [M18-03](m18/M18-03.md) | Cycle asynchrone des crops master ; lint frontend |
+| [M18-04](m18/M18-04.md) | Audition : ROI visible, compteur candidats, garde terminale |
+| [M18-05](m18/M18-05.md) | Réglages repliés après résultat Simple |
+| [M18-06](m18/M18-06.md) | Résumé destination/compte près du lancement de file |
+| [M18-07a](m18/M18-07a.md) | Bibliothèque : résultat et source d’abord |
+| [M18-07b](m18/M18-07b.md) | Modèles : Lanczos inclus ; prêt ≠ fichier présent |
+| [M18-08](m18/M18-08.md) | Candidate `e8a87d90…` ; helper + **clics natifs 8/16 bits** |
+| [M18-08 native](m18/M18-08-native.md) | Gestes NSOpenPanel 8 bits et TIFF16 uint16 |
+| [Validation du 17–18 septembre](audits/2026-09-17/VALIDATION.md) | Commandes et logs de la nouvelle revue |
 | [Plan Grok du 13 septembre](audits/2026-09-13/PLAN_GROK.md) | Ordre R13, bugs reproduits, critères d’acceptation et prompt prêt à transmettre |
 | [État de l’art et audit du 13 septembre](audits/2026-09-13/AUDIT.md) | Comparatifs officiels, revue du code et du paquet G19, captures actuelles, résultats de tests |
-| [HANDOFF_GROK.md](../HANDOFF_GROK.md) | Mandat Grok, ordre des lots, format de remise |
-| [Roadmap Astra / Grok](ROADMAP_ASTRA_GROK_2026-09-08.md) | Lots A00–A09 et G00–G28 |
-| [Roadmap hybride cils / texte](ROADMAP_HYBRID_DETAIL_2026-09-15.md) | Feuille satellite 15–16 sept. 2026 : HY-A puis craft local HY-I ; ne réordonne pas H0–H2 ; pas de prior Clarity |
+| [HANDOFF_GROK.md](../HANDOFF_GROK.md) | Mandat Grok, contraintes et format de remise ; l'ordre vient de ROADMAP.md |
 | [Bilan applicatif](BILAN_APP_2026-09-08.md) | Défauts B01–B11 |
 | [Relevé de validation du bilan](VALIDATION_BILAN_2026-09-08.md) | Tests du 8 septembre 2026 |
 | [Baseline G00](VALIDATION_G00_2026-09-08.md) | Rejeu isolé des échecs Rust |
@@ -42,10 +67,18 @@ accessibles ; elles ne déterminent plus le prochain lot.
 - [docs/a05-conservative-corpus.md](a05-conservative-corpus.md)
 - [docs/a05-conservative-decision.md](a05-conservative-decision.md)
 - [docs/hy11-pisa-lambda-grid.md](hy11-pisa-lambda-grid.md)
+- [docs/hy25-seedvr2-2x2-vs-4x.md](hy25-seedvr2-2x2-vs-4x.md)
+- [docs/hy14-s6-glyph-hardening.md](hy14-s6-glyph-hardening.md)
 
 ## Histoire (ne plus exécuter comme plan actif)
 
-- [ROADMAP.md](../ROADMAP.md) — pointeur vers la roadmap active, puis séquences M0–M5
+- [Roadmap produit M18 du 18 septembre](ROADMAP_APP_2026-09-18.md) — contrats M18-01 à M18-11
+- [Handoff guidé Grok M18](HANDOFF_GROK_M18_2026-09-18.md) — procédures techniques M18
+- [Roadmap détails créatifs du 25 septembre](ROADMAP_CREATIVE_DETAIL_2026-09-25.md) — lots CD-01 à CD-14
+- [Roadmap hybride cils / texte](ROADMAP_HYBRID_DETAIL_2026-09-15.md) — lots HY
+- [Roadmap Astra / Grok](ROADMAP_ASTRA_GROK_2026-09-08.md) — lots A00–A09 et G00–G28
+- [docs/archive/ROADMAP_M0-M5.md](archive/ROADMAP_M0-M5.md) — checklists M0–M5
+- [docs/ROADMAP_EXECUTION_2026H2.md](ROADMAP_EXECUTION_2026H2.md) et [docs/NEXT_GOAL_LUNA_SOL.md](NEXT_GOAL_LUNA_SOL.md)
 - [docs/ROADMAP_TERRA_LUNA.md](ROADMAP_TERRA_LUNA.md) et `docs/roadmap-state.yaml`
 - [docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md](ROADMAP_AI_EFFORT_MACOS_LINUX.md)
 - [docs/archive/HANDOFF_GROK_2026-09-08_AVANT_BILAN.md](archive/HANDOFF_GROK_2026-09-08_AVANT_BILAN.md)

@@ -1,0 +1,105 @@
+{
+  "lot": "R16-01a",
+  "date": "2026-10-16",
+  "checks": {
+    "initial_inventory": {
+      "unique_paths": 233,
+      "tracked_modified": 58,
+      "untracked": 175,
+      "classified": 233,
+      "visual_review": 14,
+      "local_paths_review": 24
+    },
+    "preservation": {
+      "initial_files_present": 233,
+      "unchanged": 231,
+      "only_updated_existing_files": [
+        "ROADMAP.md",
+        "docs/INDEX.md"
+      ],
+      "source_files_modified_by_this_lot": 0
+    },
+    "git_state": {
+      "head": "574b2a05c4601eb1d9cb8b0e0dcb57a27f280203",
+      "index_empty": true,
+      "commits_created": 0
+    },
+    "generated_exclusion": {
+      "git_check_ignore": ".gitignore:31:/node_modules/\tnode_modules/.vite/vitest/da39a3ee5e6b4b0d3255bfef95601890afd80709/results.json",
+      "file_preserved": true,
+      "tracked_node_modules_files": 0
+    },
+    "concurrent_user_additions": {
+      "preserved": 2,
+      "classified": 2
+    },
+    "current_inventory_coverage": {
+      "paths_including_this_receipt": 240,
+      "unclassified": 0
+    },
+    "release_source_snapshot": {
+      "matched": 688,
+      "changed": 0,
+      "missing": 0,
+      "new_build_or_native_qualification": false
+    },
+    "commit_dependencies": {
+      "groups": 9,
+      "cycles": 0
+    },
+    "local_links": {
+      "checked": 98,
+      "missing": 0
+    }
+  },
+  "commands": [
+    {
+      "argv": [
+        "git",
+        "diff",
+        "--check",
+        "--",
+        ".gitignore",
+        "ROADMAP.md",
+        "docs/INDEX.md",
+        "docs/r16"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        ".venv/bin/python",
+        "scripts/generate_roadmap_state.py",
+        "--check"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        ".venv/bin/python",
+        "scripts/generate_cli_reference.py",
+        "--check"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        ".venv/bin/python",
+        "-m",
+        "pytest",
+        "tests/test_g25_install_pack.py::test_g25_pack_is_linked_and_refuses_commercial_distribution",
+        "tests/test_user_guide.py::test_user_guide_exists_and_is_linked"
+      ],
+      "exit_code": 0,
+      "stdout": "\u001b[32m.\u001b[0m\u001b[32m.\u001b[0m\u001b[32m                                                                       [100%]\u001b[0m\n\u001b[32m\u001b[32m\u001b[1m2 passed\u001b[0m\u001b[32m in 0.05s\u001b[0m\u001b[0m",
+      "stderr": ""
+    }
+  ],
+  "status": "passed"
+}

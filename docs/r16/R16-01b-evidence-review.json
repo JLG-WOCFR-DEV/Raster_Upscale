@@ -1,0 +1,239 @@
+{
+  "lot": "R16-01b",
+  "date": "2026-10-16",
+  "scope": "Local versioning review of the 38 flagged files; no public release or push",
+  "items": [
+    {
+      "path": "HANDOFF_GROK.md",
+      "sha256": "086bf163c2ba11ac1fa8e3b41b1754d42d451892ce8a282d9124f98498e9d9bc",
+      "disposition": "version-local",
+      "reason": "Inspected paths: synthetic test fixtures or technical repo/cache/build locations; no credential material found. Preserve historical text; no publication authorized."
+    },
+    {
+      "path": "app/src-tauri/src/upscale.rs",
+      "sha256": "d84d109785e81ab2fec00eac6bdf76d9fc2d11546c724b8fd9adee784f465afd",
+      "disposition": "version-local",
+      "reason": "Inspected paths: synthetic test fixtures or technical repo/cache/build locations; no credential material found. Preserve historical text; no publication authorized."
+    },
+    {
+      "path": "app/tests/batch-queue.test.ts",
+      "sha256": "93a499badf7862982e6be25e4da93e274c3daae29ac27f094c569a748308cfa2",
+      "disposition": "version-local",
+      "reason": "Inspected paths: synthetic test fixtures or technical repo/cache/build locations; no credential material found. Preserve historical text; no publication authorized."
+    },
+    {
+      "path": "app/tests/e2e/models.spec.ts",
+      "sha256": "298d41808eca897c7a1f3b1e59ab26784f9777a5359c99f3f042e55e12c96af3",
+      "disposition": "version-local",
+      "reason": "Inspected paths: synthetic test fixtures or technical repo/cache/build locations; no credential material found. Preserve historical text; no publication authorized."
+    },
+    {
+      "path": "app/tests/e2e/upscale.spec.ts",
+      "sha256": "9a99d345fd4a367b322cbab5d68c51bb8a6bd0cb26235d3dbe2956d495cd9f44",
+      "disposition": "version-local",
+      "reason": "Inspected paths: synthetic test fixtures or technical repo/cache/build locations; no credential material found. Preserve historical text; no publication authorized."
+    },
+    {
+      "path": "docs/HANDOFF_GROK_M18_2026-09-18.md",
+      "sha256": "5dafb34b6902e4d5ffdc91e8f57095fb9fdc63a24fa9b7e211a2b4c848f340ed",
+      "disposition": "version-local",
+      "reason": "Inspected paths: synthetic test fixtures or technical repo/cache/build locations; no credential material found. Preserve historical text; no publication authorized."
+    },
+    {
+      "path": "docs/audits/2026-09-17/logs/frontend-tests.log",
+      "sha256": "eb20d43d70b92e79840019df103f8566fb34cfeee0187614055ae4fe3be8be16",
+      "disposition": "version-local",
+      "reason": "Inspected paths: synthetic test fixtures or technical repo/cache/build locations; no credential material found. Preserve historical text; no publication authorized."
+    },
+    {
+      "path": "docs/audits/2026-09-17/logs/python-targeted.log",
+      "sha256": "2899c95c043ea3c8c01ec6d2e9b01aeb4e2f684b5d5ac43c416f00d7d79cca84",
+      "disposition": "version-local",
+      "reason": "Inspected paths: synthetic test fixtures or technical repo/cache/build locations; no credential material found. Preserve historical text; no publication authorized."
+    },
+    {
+      "path": "docs/audits/2026-09-17/logs/source-gate.log",
+      "sha256": "e5baaccae9a499b4cc0e8ae8fcab7c137da9c0aa229b1f28ba0dce21a651376d",
+      "disposition": "version-local",
+      "reason": "Inspected paths: synthetic test fixtures or technical repo/cache/build locations; no credential material found. Preserve historical text; no publication authorized."
+    },
+    {
+      "path": "docs/audits/2026-09-17/screenshots/01-accueil-paquet.png",
+      "sha256": "0683714c2191ca918a256d1caf3766dcf66a7feec0676052c2245d49ffe1483d",
+      "disposition": "version-local",
+      "reason": "Visually inspected: Upscale Lab window only, synthetic sample or application catalog, no unrelated desktop content."
+    },
+    {
+      "path": "docs/audits/2026-09-17/screenshots/02-resultat-paquet.png",
+      "sha256": "b18a1a0dbb084c213d4d048100aaa6e5f76fcfc53ff5e26df1b175ccdf4b385d",
+      "disposition": "version-local",
+      "reason": "Visually inspected: Upscale Lab window only, synthetic sample or application catalog, no unrelated desktop content."
+    },
+    {
+      "path": "docs/audits/2026-09-17/screenshots/03-file-paquet.png",
+      "sha256": "872d48a8714598bdb62692738944e5878d12970082d11540301e5eccbe8676a9",
+      "disposition": "version-local",
+      "reason": "Visually inspected: Upscale Lab window only, synthetic sample or application catalog, no unrelated desktop content."
+    },
+    {
+      "path": "docs/audits/2026-09-17/screenshots/04-bibliotheque-paquet.png",
+      "sha256": "5462baa5e4e3b7ee95e4094719e7bc09131a19ae12fa8b887998728e8407b3b0",
+      "disposition": "version-local",
+      "reason": "Visually inspected: Upscale Lab window only, synthetic sample or application catalog, no unrelated desktop content."
+    },
+    {
+      "path": "docs/audits/2026-09-17/screenshots/05-modeles-paquet.png",
+      "sha256": "0698a0f9eab758e22b089974415b16d2b67be683500608c03c4aee60bd92ef87",
+      "disposition": "version-local",
+      "reason": "Visually inspected: Upscale Lab window only, synthetic sample or application catalog, no unrelated desktop content."
+    },
+    {
+      "path": "docs/cd/CD-02-inventory.md",
+      "sha256": "6c15689116cae45621e4386c940f52636b8f81d402b353766538fb94ece308e8",
+      "disposition": "version-local",
+      "reason": "Inspected paths: synthetic test fixtures or technical repo/cache/build locations; no credential material found. Preserve historical text; no publication authorized."
+    },
+    {
+      "path": "docs/cd/evidence/CD-04-assets-local.json",
+      "sha256": "b2a85d65fd8990d3b3db9f11526d0e5484f55a4960df7e5ea124dd0f35c5a11c",
+      "disposition": "version-local",
+      "reason": "Inspected paths: synthetic test fixtures or technical repo/cache/build locations; no credential material found. Preserve historical text; no publication authorized."
+    },
+    {
+      "path": "docs/cd/evidence/CD-05-mps-smokes.json",
+      "sha256": "c9811b3433b3d481fb355e2c22b1d5706c174d8e45bbc96a945c60a2ed22e4ff",
+      "disposition": "version-local",
+      "reason": "Inspected paths: synthetic test fixtures or technical repo/cache/build locations; no credential material found. Preserve historical text; no publication authorized."
+    },
+    {
+      "path": "docs/cd/evidence/CD-08-finish-pilots.json",
+      "sha256": "ff2f3a22448d269dc4830b2246dd3fdf2fb398bf27247c89160bca451f560f32",
+      "disposition": "version-local",
+      "reason": "Inspected paths: synthetic test fixtures or technical repo/cache/build locations; no credential material found. Preserve historical text; no publication authorized."
+    },
+    {
+      "path": "docs/cd/evidence/CD-08-finish-smoke.json",
+      "sha256": "4e390b459bf49260c5475b28aae6dd2cffb3343c5490a9449becb69bff049ec4",
+      "disposition": "version-local",
+      "reason": "Inspected paths: synthetic test fixtures or technical repo/cache/build locations; no credential material found. Preserve historical text; no publication authorized."
+    },
+    {
+      "path": "docs/m18/M18-02-final-receipt.json",
+      "sha256": "a7ba53f2c61b70705b9941404ec7c0aecd9ff463ab0833fb7f454d3ff5cd047c",
+      "disposition": "version-local",
+      "reason": "Inspected paths: synthetic test fixtures or technical repo/cache/build locations; no credential material found. Preserve historical text; no publication authorized."
+    },
+    {
+      "path": "docs/m18/M18-08-final-receipt.json",
+      "sha256": "20cf636b96bd4b3cfbd9960e807d1b393981cb7729c2493d085279eda0d69fd6",
+      "disposition": "version-local",
+      "reason": "Inspected paths: synthetic test fixtures or technical repo/cache/build locations; no credential material found. Preserve historical text; no publication authorized."
+    },
+    {
+      "path": "docs/m18/logs/m18-01-check-local-rerun.log",
+      "sha256": "96cf9c5a329319cdae9b5025ff5a6e5346b413a1ceeb0de989143992732bc84b",
+      "disposition": "version-local",
+      "reason": "Inspected paths: synthetic test fixtures or technical repo/cache/build locations; no credential material found. Preserve historical text; no publication authorized."
+    },
+    {
+      "path": "docs/m18/logs/m18-01-npm-check.log",
+      "sha256": "1f260ff5223bd481ebee06689dd88425682993cfea97e717691dda85f1248393",
+      "disposition": "version-local",
+      "reason": "Inspected paths: synthetic test fixtures or technical repo/cache/build locations; no credential material found. Preserve historical text; no publication authorized."
+    },
+    {
+      "path": "docs/m18/logs/m18-02-build.log",
+      "sha256": "545c7f5f5324b109e1812165290e6910108a4a1109e32e682c49d7567becf144",
+      "disposition": "version-local",
+      "reason": "Inspected paths: synthetic test fixtures or technical repo/cache/build locations; no credential material found. Preserve historical text; no publication authorized."
+    },
+    {
+      "path": "docs/m18/logs/m18-02-source-inventory.txt",
+      "sha256": "34f5cb3e32bf34db47b71a17f0928f60e0e3ab4467fd2ffbdee5fcb979ea83bf",
+      "disposition": "version-local",
+      "reason": "Inspected paths: synthetic test fixtures or technical repo/cache/build locations; no credential material found. Preserve historical text; no publication authorized."
+    },
+    {
+      "path": "docs/m18/logs/m18-05-07-npm-check.log",
+      "sha256": "12a504ff3671fd0c45aaf28c51f18a026989454a7c0c1f1af1f0cc4eef5855c9",
+      "disposition": "version-local",
+      "reason": "Inspected paths: synthetic test fixtures or technical repo/cache/build locations; no credential material found. Preserve historical text; no publication authorized."
+    },
+    {
+      "path": "docs/m18/logs/m18-08-build.log",
+      "sha256": "89317756fd528283eb851413c192f01e1c99910404cddb5b73cd33c452990580",
+      "disposition": "version-local",
+      "reason": "Inspected paths: synthetic test fixtures or technical repo/cache/build locations; no credential material found. Preserve historical text; no publication authorized."
+    },
+    {
+      "path": "docs/m18/logs/native/01-open.png",
+      "sha256": "de9c40eb3ad7e76a0d72c2e0980160e37498bd61a6763b00ab505a1bc3dd8857",
+      "disposition": "keep-local",
+      "reason": "Full desktop capture shows unrelated project source/conversations and desktop context. Original retained unchanged; excluded from Git."
+    },
+    {
+      "path": "docs/m18/logs/native/02-after-click.png",
+      "sha256": "582f33a2014a8153ac74434fa714db16653c1977a35c6c20eb5d001003762ebf",
+      "disposition": "keep-local",
+      "reason": "Full desktop capture shows unrelated project source/conversations and desktop context. Original retained unchanged; excluded from Git."
+    },
+    {
+      "path": "docs/m18/logs/native/03-after-quartz.png",
+      "sha256": "ee7ad0e9bc518216e3655f1403ddd8aabdccc8d3361a1a0cd7471e03bcce36a4",
+      "disposition": "keep-local",
+      "reason": "Full desktop capture shows unrelated project source/conversations and desktop context. Original retained unchanged; excluded from Git."
+    },
+    {
+      "path": "docs/m18/logs/native/04-click-at.png",
+      "sha256": "5dd808ecd10aeb9c71f3edc92873fd6c5dd3ec06acbc75fa0b74f0904c96d70b",
+      "disposition": "keep-local",
+      "reason": "Full desktop capture shows unrelated project source/conversations and desktop context. Original retained unchanged; excluded from Git."
+    },
+    {
+      "path": "docs/m18/logs/native/05-after-goto.png",
+      "sha256": "f5fc966e5a13e7f47ecb36fc2910f3708873ab4fbd5af4a92ba69e138d183f70",
+      "disposition": "keep-local",
+      "reason": "Full desktop capture shows unrelated project source/conversations and desktop context. Original retained unchanged; excluded from Git."
+    },
+    {
+      "path": "docs/m18/logs/native/06-loaded.png",
+      "sha256": "f3ea3c2ee6b91e1fa90f293c82367be8717bcaa9785c7ab45bcaf44a888371e3",
+      "disposition": "keep-local",
+      "reason": "Full desktop capture shows unrelated project source/conversations and desktop context. Original retained unchanged; excluded from Git."
+    },
+    {
+      "path": "docs/m18/logs/native/07-result-8bit.png",
+      "sha256": "88ff134828ad6882d53481bbe4c69a292b42c98c21442b4320a6734d269672fa",
+      "disposition": "keep-local",
+      "reason": "Full desktop capture shows unrelated project source/conversations and desktop context. Original retained unchanged; excluded from Git."
+    },
+    {
+      "path": "docs/m18/logs/native/08-result-16bit.png",
+      "sha256": "f6fdcf1c0b1b9300c22cf1d09b091b152b1230b587fee9d2a04884884a4241dd",
+      "disposition": "keep-local",
+      "reason": "Full desktop capture shows unrelated project source/conversations and desktop context. Original retained unchanged; excluded from Git."
+    },
+    {
+      "path": "docs/m18/logs/native/09-relaunch.png",
+      "sha256": "55e64ea9e865b8ca9dcbce0f135076c0615960afe7c12bcbd1c80cf32a2edba7",
+      "disposition": "keep-local",
+      "reason": "Full desktop capture shows unrelated project source/conversations and desktop context. Original retained unchanged; excluded from Git."
+    },
+    {
+      "path": "docs/releases/2026-09-26/build-receipt.json",
+      "sha256": "e17563f532932d4a97434642e5e8f55418f39f3b006bf1053301c5f2ef6e5989",
+      "disposition": "version-local",
+      "reason": "Inspected paths: synthetic test fixtures or technical repo/cache/build locations; no credential material found. Preserve historical text; no publication authorized."
+    },
+    {
+      "path": "docs/releases/2026-09-26/native-qa.json",
+      "sha256": "00577df51cf8b14ab72d6b9805963d5069b6467f242e313c31d7351988bb76dc",
+      "disposition": "version-local",
+      "reason": "Inspected paths: synthetic test fixtures or technical repo/cache/build locations; no credential material found. Preserve historical text; no publication authorized."
+    }
+  ],
+  "local_only_images": 9,
+  "versioned_app_images": 5,
+  "reviewed_text_files": 24,
+  "original_images_deleted_or_modified": 0
+}

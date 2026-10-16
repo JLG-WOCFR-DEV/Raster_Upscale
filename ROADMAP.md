@@ -1,184 +1,166 @@
-# Roadmap
+# Roadmap — Raster Upscale
 
-**Roadmap active au 8 septembre 2026 :**
-[`docs/ROADMAP_ASTRA_GROK_2026-09-08.md`](docs/ROADMAP_ASTRA_GROK_2026-09-08.md).
-Elle réserve dix lots de contrats/architecture/qualification à Astra et confie vingt-neuf lots
-d'implémentation bornée à Grok. Le [bilan actuel](docs/BILAN_APP_2026-09-08.md) identifie les
-défauts d'intégration R5 à stabiliser avant la suite. Lire [HANDOFF_GROK.md](HANDOFF_GROK.md)
-pour l'ordre immédiat ; aucun de ces lots n'est déclaré implémenté par le seul bilan.
+**Page active unique depuis le 16 octobre 2026.** Elle seule fixe l'ordre des prochains
+travaux. Les autres roadmaps et handoffs sont historiques : ils conservent contrats,
+identifiants et preuves, mais ne désignent plus le prochain lot. Un nouveau plan se
+traduit par une mise à jour de cette page ; un document de détail peut exister s'il
+est lié depuis la table ci-dessous.
 
-**Feuille satellite (15 septembre 2026, rév. 16 sept.), non exécutoire :**
-[`docs/ROADMAP_HYBRID_DETAIL_2026-09-15.md`](docs/ROADMAP_HYBRID_DETAIL_2026-09-15.md)
-détaille une voie hybride cils / texte / détails fins, plus un jalon **HY-I**
-(craft local : coutures, trop restaurer, ×2→×2 mesuré). Elle n'admet aucun
-moteur, n'importe pas Clarity / Crystal, ne réordonne pas H0–H2, et n'ouvre
-qu'un slice UI (HY-01–HY-05) en parallèle de R13-06/R13-08. Le collage spatial
-reste de la recherche.
+Ordre de vérité inchangé ([protocole](.grok/skills/upscale-lab-protocol/SKILL.md)) :
+qualité mesurée → choix du moteur → portage matériel → garde-fous → interface.
 
-Les séquences M0–M5 ci-dessous et le plan
-[`docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md`](docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md)
-sont historiques. Ils conservent les acquis et les identifiants ; ils ne déterminent plus
-le prochain lot. R2/R3 sont déjà construits, avec des réserves de qualification explicites.
+## État au 16 octobre 2026
 
-La roadmap normative historique, avec affectation `Terra` / `Luna`, effort de raisonnement,
-charge de réalisation et gates produit, est disponible dans
-[`docs/ROADMAP_TERRA_LUNA.md`](docs/ROADMAP_TERRA_LUNA.md).
-L'ancien handoff Windows/RTX reste archivé dans
-[`docs/NEXT_GOAL_LUNA_SOL.md`](docs/NEXT_GOAL_LUNA_SOL.md). Les anciennes étiquettes restent
-inchangées pour conserver la traçabilité des lots déjà définis et exécutés.
-Les décisions de portefeuille sont justifiées par l'[état de l'art open source,
-scientifique et commercial au 9 août 2026](docs/STATE_OF_THE_ART_2026.md).
+- **App livrée localement le 26 septembre** : paquet Mac arm64 signé ad hoc, Lanczos
+  inclus, SeedVR2 créatif expérimental installé séparément.
+  [Reçu et limites](docs/releases/2026-09-26/RELEASE.md).
+- **Validation** : gate complet vert sur les sources de la livraison (1 181 Python,
+  275 frontend, 98 Rust). `npm --prefix app run check` repasse le 16 octobre.
+- **M18** : lots 01 à 07 livrés côté sources ; M18-08 partiel (VoiceOver, compte
+  vierge, Intel et notarisation non validés). [Détail par lot](docs/m18/).
+- **Recherche** : finition SDXL arrêtée après 4/4 préférences pour SeedVR2 seul
+  ([décision](docs/cd/CD-08-finish-decision.md)) ; A05 conclu « preuves insuffisantes »
+  ([décision](docs/a05-conservative-decision.md)) ; HY-14 S6 ouvert, HY-25 préenregistré
+  non exécuté.
+- **Dépôt** : R16-01b en cours depuis `574b2a0` (17 septembre) ; sources et preuves
+  de septembre versionnées par thème. Clôture après le gate complet et le
+  rattachement du commit aux empreintes de livraison.
+- **R16-01a terminé** : 233 chemins classés, généré Vitest exclu, plan de commits
+  vérifié ; 688/688 empreintes de septembre identiques. [Inventaire et remise](docs/r16/R16-01a.md).
 
-Le plan historique H2 daté du 13 août, découpé en paquets autoporteurs pour un
-agent de reprise (Grok 4.6, Codex ou équivalent), avec faits externes vérifiés, runbooks,
-définitions de done et amendements soumis au propriétaire, est dans
-[`docs/ROADMAP_EXECUTION_2026H2.md`](docs/ROADMAP_EXECUTION_2026H2.md) (13 août 2026).
+## Affectation IA et effort
 
-## M0 — Reproducible core · complete in 0.1
+Les huit priorités proposées par Claude sont conservées. Le découpage reprend la
+préférence du projet pour Grok sur les tâches bornées ; ces IA développent l'app,
+elles ne remplacent pas les moteurs d'image. Affectations prévues, sans lancement
+d'agent ni changement de configuration automatique ; seuls les lots munis d'une
+preuve de clôture ci-dessous sont terminés.
 
-- [x] package and CLI;
-- [x] versioned model manifests;
-- [x] common adapter protocol;
-- [x] run store with hashes, environment, timings and memory;
-- [x] Lanczos reference and optional Spandrel adapter;
-- [x] standalone reports and tests;
-- [x] validate installation and CUDA execution on the user's Windows 11 / RTX 4080 machine;
-- [ ] validate the current checkout and imported RTX bundles on the user's macOS machine.
+| IA | Modèle prévu | Effort et rôle |
+| --- | --- | --- |
+| Grok | `grok-4.7` | `low` : inventaire, docs, exécution d'un runbook ; `medium` : scripts, UI et tests sur contrat fixé |
+| Sol | `gpt-6-sol` | `medium` : correctif ou build borné ; `high` : runtime, intégration et refactor Rust |
+| Astra | `gpt-6-astra` | `high` : contrats, protocole et décisions ; `xhigh` réservé au choix du candidat fidèle R16-07a |
+| Humain | propriétaire / testeurs | Session macOS réelle, VoiceOver, compréhension et votes aveugles ; pas d'effort IA |
 
-## M1 — Smoke benchmark · implementation complete in 0.2
+Choix de planification propres au dépôt : conserver les rôles Sol/Astra existants,
+sans migration de modèle. Repères : [OpenAI Docs](https://developers.openai.com/api/docs/guides/model-selection)
+et [efforts Grok 4.7](https://docs.x.ai/developers/grok-4-7). Consigner le modèle et
+l'effort réellement acceptés à chaque remise ; un réglage indisponible se signale.
+Grok utilise l'accès existant, sans achat ni activation de dépassement. Un contrat
+manquant revient à Astra ; une difficulté runtime sur contrat fixé revient à Sol.
+Pas de revue Astra systématique pour les documents, ni de `max`/`ultra` par défaut.
 
-- [x] eight content families and deterministic degradation recipes;
-- [x] fixed ROIs extracted after full-image inference;
-- [x] reference metrics and technical sentinels;
-- [x] corpus, run and aggregate HTML reports;
-- [x] summary JSON, per-case CSV and external-result import;
-- [x] exact case-id filters for focused hardware runs;
-- [ ] validate the full corpus on Windows and macOS.
+## Prochains lots, dans l'ordre
 
-## M2 — First CUDA comparison · instrumentation and transfer path complete in 0.5
+**Prochaine action : R16-01b, Sol `high`.** Les suffixes sont les unités de remise.
+Une dépendance sans suffixe désigne tous les sous-lots du lot. L'ordre R16-01 à
+R16-08 fixe la priorité ; une attente humaine ou matérielle permet de prendre le
+prochain sous-lot prêt, sans lancer plusieurs agents ou inférences lourdes à la fois.
+R16-08 ne dépend pas de l'admission d'un moteur R16-07.
+Faits techniques, fichiers et commandes par sous-lot : [handoff Codex R16](docs/HANDOFF_CODEX_R16_2026-10-16.md).
 
-- [x] shared model-session lifecycle;
-- [x] one-shot and persistent worker protocols;
-- [x] managed checkpoint cache and licence gate;
-- [x] pinned Real-PLKSR checkpoint slot;
-- [x] context-crop pixel tiling;
-- [x] declared-boundary seam diagnostics;
-- [x] encoded-RGB bias and clipping diagnostics;
-- [x] pinned PiSA-SR Python 3.10/CUDA bridge;
-- [x] RTX Real-PLKSR full-frame/tiled smoke script;
-- [x] PiSA-SR balanced smoke runner;
-- [x] verified, weight-free evidence bundles for hardware transfer;
-- [x] fail-closed macOS transfer-pack verifier with retained receipt and blind-package guard;
-- [x] execute Real-PLKSR BF16 full-frame and tiled smokes on the RTX 4080;
-- [ ] verify both RTX evidence bundles on another machine and record blind full/tiled votes;
-- [ ] execute PiSA-SR on the RTX 4080;
-- [ ] resolve and record PiSA checkpoint/base-model hashes and licences;
-- [ ] calibrate seam diagnostics against real outputs;
-- [ ] add OSEDiff only if it adds measured value beyond PiSA-SR.
+Tailles : S = changement borné ; M = plusieurs composants ; L = plusieurs couches ;
+XL = matériel ou étude. Ce sont des charges relatives, pas des durées ni des budgets
+de tokens. Runtime + UI + qualification SeedVR2 forment un ensemble L, même si les
+remises sont plus petites. L'effort de raisonnement est distinct de cette charge.
 
-**Exit criterion:** at least two neural engines plus the deterministic baseline complete the same selected corpus through the same schema on target CUDA hardware, and their evidence bundles verify on another machine.
+| ID | Livrable borné | IA / effort | Taille | Critère de sortie | Dépend de |
+| --- | --- | --- | --- | --- | --- |
+| R16-01a | **Terminé** — inventaire depuis `574b2a0` et plan de commits M18 / CD / HY / docs-preuves / livraison | Grok `low` demandé + revue parent | S | [233 chemins classés, dépendances vérifiées, généré exclu et preuves conservées](docs/r16/R16-01a.md) ; modèle effectif `grok-4.7-build` | — |
+| R16-01b | Versionnement par thème et rattachement des preuves | Sol `high` | M | Sources, tests et preuves partageables committés ; gate complet vert sur la base finale ; comparaison aux empreintes de septembre et écarts consignés | R16-01a |
+| R16-02a | Durée cohérente en résultat et après réouverture | Sol `medium` | S | Même périmètre nommé et même valeur persistée/relue ; ancien run sans cette donnée traité explicitement ; régression couverte | R16-01 |
+| R16-02b | Découpage du bundle frontend principal | Grok `medium` | S | Mesure avant/après ; chunk d'entrée < 500 kB selon le même build, sans relever le seuil ; navigation et chargements différés vérifiés | R16-02a |
+| R16-03a | Contrat d'installation SeedVR2 : runtime isolé, poids et compatibilité | Astra `high` | S | Étapes, versions, licences/hashes séparés, espace requis, erreurs, annulation/reprise et retrait définis ; poids présents ≠ runtime prêt | R16-01 |
+| R16-03b | Installation et vérification du runtime + assets | Sol `high` | M | Réutilisation du téléchargement géré HTTPS/licence/SHA-256 ; environnement isolé ; tests d'interruption, hash invalide et hôte incompatible ; aucun repli silencieux | R16-03a |
+| R16-03c | Parcours guidé depuis Modèles et notice | Grok `medium` | M | Actions explicites, progression, annulation, reprise et refus lisibles ; tests UI ; premier run depuis l'app sans terminal à qualifier en R16-05b | R16-03b |
+| R16-04a | Protocole de baseline Lanczos / SeedVR2 1K–2K–4K | Astra `high` | S | Géométries d'entrée/sortie, froid/chaud/cache, répétitions, budget de calcul, mémoire et échecs définis avant mesures ; règle de publication du p95 fixée | R16-01 |
+| R16-04b | Instrumentation et mesures sur hôte déclaré | Grok `medium` | M | Logs bruts, révision, runtime, paramètres, échecs et effectifs archivés ; une inférence lourde à la fois ; aucune fusion Mac/RTX | R16-04a |
+| R16-04c | Tableau et conclusions de performance | Astra `high` | S | p50/p95 seulement si justifiés par le protocole et les effectifs ; sinon « non estimé » ; plafonds mémoire/taille proposés sur mesures | R16-04b |
+| R16-05a | Candidate locale qui embarque R16-02/03 | Sol `medium` | M | Gate vert sur la révision construite ; reçu commit/hashes après signature ad hoc ; helper 8/16 bits vérifié hors dépôt ; matrice native préparée | R16-02, R16-03, R16-04 |
+| R16-05b | Qualification VoiceOver, clavier et compte macOS vierge | Grok `low` + humain | M | Cas passé/échoué/non testé avec preuve du paquet R16-05a ; installation SeedVR2 puis premier résultat sans runtime préalable ; réserves explicites | R16-05a |
+| R16-05c | Test formatif du parcours import → sortie → réouverture | Grok `low` + humain | M | 4 réussites sans aide sur 5 personnes ; 3 premières sessions possibles comme étape partielle ; erreurs et temps conservés, sans conclusion statistique | R16-05b |
+| R16-06a | Frontières d'extraction de `upscale.rs` (12 143 lignes), M18-09 | Astra `high` | S | Découpage image/crop, enveloppes, exécution et contrats publics figés ; tests de comportement et risques identifiés | R16-01 |
+| R16-06b | Extraction image/crop | Sol `high` | M | Diff limité au déplacement et aux imports ; contrats géométriques et tests réels verts, sans optimisation mêlée | R16-06a |
+| R16-06c | Extraction des enveloppes | Sol `high` | M | Commandes, sérialisation et compatibilité inchangées ; tests du pont verts | R16-06b |
+| R16-06d | Extraction de l'exécution et validation intégrée | Sol `high` | M | Annulation, reprise et erreurs conservées ; gate complet et smoke du pont ; nouvelle preuve native pour tout paquet reconstruit | R16-06c |
+| R16-07a | Un candidat fidèle/rapide contre Lanczos, M18-10 | Astra `xhigh` | M | Candidat unique motivé, corpus et critères par domaine préenregistrés, licences/hashes séparés ; A05 reste « preuves insuffisantes » | R16-04 |
+| R16-07b | Adapter le candidat dans le Lab si nécessaire | Sol `high` | M | Réutilisation de l'existant ou worker isolé minimal ; capacités/refus et smoke technique prouvés ; aucune admission produit anticipée | R16-07a |
+| R16-07c | Campagne et lecture aveugle | Grok `medium` + humain | XL | Sessions auditées, corpus commun, coût par hôte et votes conservés ; échecs inclus ; pas de recherche de la meilleure seed | R16-07b, matériel et lecteurs |
+| R16-07d | Décision par domaine | Astra `high` | S | Admission bornée, rejet étayé ou preuves insuffisantes ; aucune promesse globale ; une intégration admise exige un nouveau lot explicite ici | R16-07c |
+| R16-08a | Reprise des contrats existants HY-14 S6 et HY-25, M18-11 | Astra `high` | S | Préenregistrements, données disponibles et manquants rapprochés ; deux études distinctes, sans réécriture après résultats | R16-01 |
+| R16-08b | Qualification glyphes HY-14 S6 | Grok `medium` + humain | XL | Critères S6 exécutés avec preuves ; fermeture uniquement selon son protocole ; blocage ou effectif incomplet explicite | R16-08a, matériel et lecteurs |
+| R16-08c | SeedVR2 ×2→×2 contre ×4 direct, HY-25 | Grok `medium` + humain | XL | Géométrie commune, seeds figées, temps et axes séparés ; revue nommée ; aucun best-of-n | R16-08a, matériel et lecteurs |
+| R16-08d | Décisions glyphes et deux passes, séparément | Astra `high` | S | État S6 selon son protocole ; HY-25 « sans écart utile / pire / à revoir avec humain », ou preuves insuffisantes ; aucune admission produit HY-25 | R16-08b ou R16-08c, pour l'étude concernée |
 
-## M3 — Apple reference · worker and evidence path complete in 0.5
+R16-01b compare le commit aux [empreintes des sources du 26 septembre](docs/releases/2026-09-26/source-snapshot.json).
+Un commit fait aujourd'hui ne prouve pas à lui seul l'origine du paquet ancien :
+si la correspondance ne peut être établie, conserver cette réserve et qualifier
+une nouvelle candidate en R16-05a. Les archives, poids, corpus et données privées
+restent locaux ; seul leur inventaire partageable entre dans Git.
 
-- [x] MFLUX SeedVR2 3B persistent worker;
-- [x] MFLUX 0.18.0 version guard and Apple Silicon probe;
-- [x] exact-size normalization and alpha passthrough;
-- [x] setup and focused smoke scripts;
-- [x] automatic verified evidence bundle after the Mac smoke session;
-- [x] execute the legacy unquantized SeedVR2 3B smoke on Mac mini M4 (evidence ZIP verified; requested `fp16`, actual MFLUX default `bfloat16`, therefore `precision_unverified` until replay);
-- [x] measure 8-bit quantize mode on the same cases (evidence ZIP + blind A/B vs the legacy unquantized run and vs Lanczos; not a controlled fp16/q8 comparison);
-- [x] expanded multi-family q8 smoke (11 cases) + evidence ZIP + A/B vs Lanczos;
-- [x] record HF hub revision + per-file SHA-256 for SeedVR2/VAE cache assets;
-- [x] SeedVR2 licence/provenance note (`docs/seedvr2-licensing.md`);
-- [x] SSIM always + optional LPIPS/DISTS (`.[metrics]`, recompute script);
-- [x] OCR-free text structure proxy metrics;
-- [x] PaddleOCR CER/WER consistency metrics (isolated env + recompute);
-- [x] first human votes + summarize for expanded SeedVR2 q8 vs Lanczos (1 rater: jeje);
-- [x] human↔auto metric correlation (LPIPS/DISTS best trackers);
-- [x] OCR auto-rank SeedVR2 q8 vs Lanczos and legacy unquantized vs q8 on text cases;
-- [x] wave-2 multi-family q8 + OCR confirmation;
-- [x] wave-3 multi-family q8 + OCR;
-- [x] wave-4 multi-family q8 + French OCR rank on smoke grid;
-- [x] French synthetic text corpus + OCR FR **16–0** vs Lanczos;
-- [x] LPIPS auto-rank across all Mac waves (SeedVR2 wins all shared cases);
-- [x] portrait ROI LPIPS face-proxy rank (SeedVR2 12–0 across waves);
-- [x] FaceNet cosine identity on portrait ROIs (SeedVR2 12–0; optional `.[face]`);
-- [x] consolidated auto-judge dashboard (`docs/lab-auto-judges.md`);
-- [x] lab scoreboard roll-up (`scripts/metrics/lab_scoreboard.py` → `evaluations/lab-scoreboard-mac/`);
-- [x] local source-gate hardening on macOS (GitHub automation retired by owner on 20 August 2026);
-- [x] source-redgradation rank (Lanczos wins LR-cycle; SeedVR2 wins perceptual axes);
-- [x] face-artifact rank on portrait ROIs (SeedVR2 12–0);
-- [x] session inspect/compare debug CLI + doctor judge readiness;
-- [x] multi-session additive recompute (redgrad+text persisted on 86 Mac runs);
-- [x] document-gate-v1 strata report (EN/FR ×2/×4 JPEG50, bi-OCR agree);
-- [x] native-LR + digit CER + field presence on Paddle FUNSD/XFUND;
-- [x] NTIRE 2026 perceptual-partial (LPIPS+DISTS only, research);
-- [x] RTX 4080 day script + runbook (local only);
-- [x] synthetic text-ui R10 slice (6 SeedVR2 cases) folded into document-gate;
-- [x] field_exact / digit_cer metric keys;
-- [x] document ×2/×4 human study preregistration + Bradley-Terry script;
-- [ ] document study raters (5–10; not started);
-- [x] AuraSR-v2 S0 research-external-only (no product slot);
-- [x] degradation-distribution-v1 spec + deterministic generator + CLI;
-- [x] matrix_slice strata (scale × severity × family) + worst decile;
-- [ ] degradation-distribution SeedVR2 q8 campaign (listed, not executed);
-- [x] degradation matrix corpus (scale×JPEG) + campaign YAML;
-- [x] unified `judge run` + `campaign validate/run/judge` CLI;
-- [x] degradation campaign executed (36/36 Seed+Lanczos; multi-judge scoreboard);
-- [x] matrix slice report (OCR/LPIPS/redgrad by scale×JPEG cells);
-- [x] campaign SUMMARY.md + auto matrix_slice in judge pipeline;
-- [x] engine selection guide from measured evidence (`docs/engine-selection.md`);
-- [x] FUNSD scanned-forms corpus v1 + import CLI + campaign YAML;
-- [x] FUNSD campaign executed (24/24 Seed+Lanczos; OCR scale-gated confirmed on real scans);
-- [x] XFUND-FR corpus + campaign (16/16; same OCR scale gate in French);
-- [x] annotation-GT OCR ranker (`annotation_ocr_rank_sessions.py`);
-- [x] evidence ZIPs for scanned EN/FR sessions;
-- [x] annotation_ocr wired into campaign manifests;
-- [x] real-scans EN+FR rollup with timings;
-- [x] `raster-upscale export nvidia` pack (START.html button + RUN_ME.ps1 for RTX);
-- [x] competitive landscape doc (measured lab vs market apps; no false Topaz claims);
-- [x] commercial comparison path: `export commercial-challenge` + `import-session`;
-- [ ] optional additional human raters (not required for OCR-led ranking);
-- [ ] complete shared-corpus output-quality comparison against imported CUDA candidates;
-  keep RTX and Mac timing profiles separate (the Real-PLKSR technical smoke is captured);
-- [ ] add DiffBIR/MPS only if it brings measured value without destabilising the protocol.
+R16-05 ferme la qualification du périmètre annoncé, avec zéro défaut bloquant ;
+un cas obligatoire échoué ou non testé garde le sous-lot partiel. Les corrections
+nécessitent un paquet identifié et un rejeu des cas affectés. Intel reste non
+qualifié ; la notarisation reste hors périmètre. R16-07/08 restent conditionnels :
+leurs attentes matérielles ou humaines ne bloquent pas la maintenance de l'app.
 
-## M4 — Evaluation and safeguards · blind A/B foundation complete in 0.5
+## Clos ou arrêtés — ne pas relancer
 
-- [x] encoded-RGB colour transport diagnostics;
-- [x] uncalibrated residual tile-seam detector;
-- [x] deterministic blind A/B interface by content family and ROI;
-- [x] separate fidelity, detail, artifact and overall-preference questions;
-- [x] blinded answer key and exported vote schema;
-- [x] descriptive aggregation by question, family and model/configuration;
-- [x] session audit and portable evidence verification;
-- [ ] scene-linear ICC-aware colour metrics and Delta-E;
-- [x] LPIPS (optional Alex backend) for known-reference cases;
-- [x] DISTS (optional) for known-reference cases;
-- [x] OCR transcription consistency (PaddleOCR CER/WER; optional);
-- [ ] richer glyph / font-identity checks;
-- [x] face identity proxy (FaceNet cosine on portrait ROIs; optional);
-- [x] face-artifact structural checks (oversmooth / HF residual / composite index);
-- [x] source-redgradation consistency with multi-kernel uncertainty band;
-- [ ] masked anti-hallucination experiments;
-- [ ] best-of-n only after scorer validation;
-- [ ] confidence intervals and statistical design for larger human studies.
+| Plan | Situation |
+| --- | --- |
+| M18-01 à M18-07 | Livrés côté sources ; M18-02 fermé par la livraison du 26 septembre |
+| CD-01 à CD-08 | Exécutés ; finition SDXL arrêtée. CD-09 à CD-14 sans objet tant qu'aucune nouvelle recette créative n'est décidée ([état](docs/cd/EXECUTION.md)) |
+| A05 / HY-10 / R13-13 | Preuves insuffisantes ; repris uniquement via R16-07 |
+| R13, G00–G28, A00–A09, HY-A | Réconciliés dans M18 ([table de rapprochement](docs/ROADMAP_APP_2026-09-18.md#état-réconcilié-avec-les-anciens-plans)) |
 
-## M5 — Product shell
+## Backlog Lab, non planifié
 
-- [x] Tauri 2 + React + Vite scaffold for the experimental read-only macOS U0 viewer;
-- [x] Base UI + StyleX for the U0 viewer;
-- [x] queue, presets, before/after viewer and batch mode;
-- [x] headless local model manager with explicit licence acceptance;
-- [x] graphical model manager with verified manual install and resumable macOS downloads;
-- [x] light/dark U0 interface without decorative gradients or AI-styled excess.
+Repris des cases ouvertes de M0–M4 ([archive](docs/archive/ROADMAP_M0-M5.md)).
+Aucun n'est ordonné tant qu'il n'entre pas dans la table des prochains lots.
 
-## Current sequence (RTX smoke complete; calibration and independent review next)
+- Vérifier les bundles RTX Real-PLKSR sur une autre machine et voter à l'aveugle plein cadre / tuiles.
+- Exécuter PiSA-SR sur la RTX 4080 après relevé des chemins, hashes et licences.
+- Calibrer les diagnostics de coutures sur de vraies sorties.
+- Comparer les sorties CUDA importées et MLX sur un corpus commun, sans fusionner les temps.
+- Lecteurs de l'étude documents ×2/×4 (5 à 10) ; campagne degradation-distribution SeedVR2 q8.
+- Métriques couleur ICC/Delta-E ; contrôles glyphes/police plus riches ; anti-hallucination masquée.
+- Intervalles de confiance pour les études humaines ; best-of-n seulement après validation d'un scoreur.
 
-1. ~~MFLUX SeedVR2 unquantized + 8-bit + expanded q8~~ **done**
-2. ~~Provenance hashes + licence note + SSIM/LPIPS/OCR/face/scoreboard~~ **done**
-3. ~~RTX 4080 Real-PLKSR BF16 full-frame/tiled smoke + local bundle verification~~ **done**
-4. Verify the RTX bundles independently on macOS and complete the blind full/tiled review
-5. Calibrate seams and build repeated S10 timings; a single smoke is not a Pareto benchmark
-6. Run PiSA only after exact local paths, hashes and licence boundaries are recorded
-7. Then compare shared-corpus CUDA/MLX outputs; never merge RTX/Mac timings or hardware Pareto
+## Hors périmètre
+
+Cloud, vidéo, éditeur à nœuds, port Linux complet, mélange génératif automatique,
+nouveaux moteurs sans préenregistrement. Notarisation et distribution publique :
+nécessitent un compte Apple Developer payant, non engagé. Aucune automatisation
+GitHub Actions.
+
+## Règles de pilotage
+
+- Mettre à jour la section « État » et la table ci-dessus à chaque lot terminé, avec
+  lien vers sa preuve.
+- Une remise indique sous-lot, modèle/effort effectifs, révision/diff, fichiers,
+  commandes/résultats, preuve, réserves et une seule prochaine action prête.
+- Vérification proportionnée : liens et générateur pour les docs ; tests ciblés
+  pour les correctifs ; gate complet avant intégration/build ; gestes réels pour
+  la qualification native. Une exécution de script ne vaut pas un vote humain.
+- `STATUS.md` contient un bloc généré depuis `docs/roadmap-state.yaml` pour les lots
+  historiques Terra/Luna : ne pas l'éditer à la main (`python scripts/generate_roadmap_state.py`).
+- Un handoff d'agent renvoie vers cette page pour l'ordre ; il ne le redéfinit pas.
+
+## Historique
+
+| Document | Rôle conservé |
+| --- | --- |
+| [Bilan du 18 septembre](docs/BILAN_APP_2026-09-18.md) | Constats B18, captures du paquet G19 |
+| [Roadmap produit M18](docs/ROADMAP_APP_2026-09-18.md) | Contrats et critères d'acceptation M18-01 à M18-11 |
+| [Handoff guidé M18](docs/HANDOFF_GROK_M18_2026-09-18.md) | Procédures techniques M18 |
+| [Roadmap détails créatifs](docs/ROADMAP_CREATIVE_DETAIL_2026-09-25.md) | Protocole et lots CD-01 à CD-14 |
+| [Roadmap hybride cils / texte](docs/ROADMAP_HYBRID_DETAIL_2026-09-15.md) | Lots HY, dont HY-14 et HY-25 |
+| [Plan R13](docs/audits/2026-09-13/PLAN_GROK.md) | Bugs reproduits et critères du 13 septembre |
+| [Roadmap Astra / Grok](docs/ROADMAP_ASTRA_GROK_2026-09-08.md) | Lots A00–A09 et G00–G28 |
+| [Roadmap Terra / Luna](docs/ROADMAP_TERRA_LUNA.md) | Contrat normatif lu par le générateur de `STATUS.md` |
+| [Roadmap IA / effort macOS–Linux](docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md) | Séquence post-U6 |
+| [Plan H2 2026](docs/ROADMAP_EXECUTION_2026H2.md) | Paquets R1–R18 et runbooks |
+| [Goal Luna / Sol](docs/NEXT_GOAL_LUNA_SOL.md) | Séquence Windows/RTX |
+| [Checklists M0–M5](docs/archive/ROADMAP_M0-M5.md) | Acquis et cases ouvertes du cœur et du Lab |
+| [État de l'art au 9 août](docs/STATE_OF_THE_ART_2026.md) | Justification du portefeuille de moteurs |

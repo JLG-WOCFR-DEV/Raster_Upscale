@@ -1,5 +1,8 @@
 # Roadmap IA / effort — macOS puis Linux
 
+> **Historique depuis le 16 octobre 2026.** L'ordre des travaux est fixé uniquement
+> par [ROADMAP.md](../ROADMAP.md).
+
 > **Historique depuis le 8 septembre 2026.** La roadmap active est
 > [ROADMAP_ASTRA_GROK_2026-09-08.md](ROADMAP_ASTRA_GROK_2026-09-08.md), selon la nouvelle
 > demande du propriétaire : contrats difficiles réservés à Astra, lots bornés remis à Grok.

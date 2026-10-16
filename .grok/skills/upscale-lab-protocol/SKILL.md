@@ -35,8 +35,8 @@ Hard rules:
 - Never claim “better than Topaz” without a named protocol, locked corpus, and stable human preference.
 - Licences of code, checkpoints, base models, and external assets are **separate**. Never infer one from another.
 
-Active execution order: [HANDOFF_GROK.md](../../../HANDOFF_GROK.md) and
-[docs/ROADMAP_ASTRA_GROK_2026-09-08.md](../../../docs/ROADMAP_ASTRA_GROK_2026-09-08.md).
+Active execution order: [ROADMAP.md](../../../ROADMAP.md) (single active plan since
+16 October 2026). Constraints and hand-off format: [HANDOFF_GROK.md](../../../HANDOFF_GROK.md).
 Documentation index: [docs/INDEX.md](../../../docs/INDEX.md).
 
 ## What the lab answers
@@ -125,7 +125,7 @@ This sequence does not postpone maintenance of the existing Mac app.
 
 - Prefer measured claims; say “not validated on this machine” when true.
 - Prefer fixing protocol bugs over adding models.
-- When asked for features, map them to the active Astra/Grok roadmap; refuse silent reordering.
+- When asked for features, map them to ROADMAP.md and its R16 sub-lots, model/effort assignments, and dependencies; refuse silent reordering.
 - Keep STATUS.md / ROADMAP honesty: no fabricated neural quality.
 - Do not edit the generated STATUS block by hand; change `docs/roadmap-state.yaml` then regenerate.
 

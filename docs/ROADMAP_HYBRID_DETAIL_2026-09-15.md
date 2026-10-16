@@ -1,5 +1,16 @@
 # Roadmap hybride — cils, texte, détails fins
 
+> **Historique depuis le 16 octobre 2026.** L'ordre des travaux est fixé uniquement
+> par [ROADMAP.md](../ROADMAP.md). Cette page conserve les lots HY.
+
+**Amendement du 25 septembre 2026 :** la [roadmap détails créatifs](ROADMAP_CREATIVE_DETAIL_2026-09-25.md)
+complète cette feuille et précise son périmètre génératif. Inventer des cils ou une
+texture de peau plausibles est un bénéfice recherché, évalué séparément de la fidélité.
+Une finition SDXL/Sesqui conditionnée par la photo entre dans la recherche autorisée ;
+la formulation historique « pas de second générateur T2I » ci-dessous ne l'exclut pas.
+Les lots CD réutilisent HY-A/HY-B, sans attendre un collage HY-F ni renuméroter HY.
+L'ordre produit actuel est celui de [M18](ROADMAP_APP_2026-09-18.md).
+
 **Statut :** feuille **satellite**. Elle ne remplace pas la
 [roadmap active Astra / Grok](ROADMAP_ASTRA_GROK_2026-09-08.md) ni le
 [plan R13 du 13 septembre](audits/2026-09-13/PLAN_GROK.md).  
@@ -97,7 +108,7 @@ coutures, coût local). On n’importe **pas** le prior. Lots **HY-I**.
 | --- | --- | --- | --- |
 | **HY-A** Exposer | Après Photo IA, on compare Lanczos et SeedVR2 **sur les cils** sans relancer | HY-01–HY-05 | CNN, PiSA, masque |
 | **HY-B** Inspecter | Crop 1:1 du master + zone d’audition mémorisée | HY-06–HY-08 | Nouveau moteur |
-| **HY-I** Craft local | Coutures / N tuiles, trop restaurer, ×2→×2 mesuré | HY-23–HY-25 | Prior SD, Crystal, 16× produit |
+| **HY-I** Craft local | Coutures / N tuiles, trop restaurer, ×2→×2 figé (pas 16×) | HY-23–HY-25 | Prior SD, Crystal, 16× produit |
 | **HY-C** Restaurer | Un CNN conservateur admis **ou** rejet documenté | HY-09–HY-10 = A05/R13-13 | Génératif local |
 | **HY-D** Régler | Preuve PiSA : cils vs texte, `λpix`/`λsem` | HY-11–HY-13 | Slot produit PiSA |
 | **HY-E** Juger | Protocoles cils + glyphes assez durs pour dire non | HY-14–HY-15 | Fermeture S9 identité |
@@ -155,6 +166,9 @@ humains, sorties commerciales, licences.
 - **Done :** après un Photo IA, l’utilisateur compare cils/texte en 1:1 entre
   Lanczos cible et SeedVR2, sans nouvelle inférence.
 - **Hors lot :** masque, troisième moteur, PiSA.
+- **Livré (16 sept. 2026) :** variante non exécutée **Fidèle (intermédiaire)**
+  dans le comparateur Photo IA ; hash + géométrie relus ; refus si divergence.
+  Pas de relance Lanczos.
 
 #### HY-02 — Audition → zone nommée du comparateur · Grok · M · P1
 
@@ -170,6 +184,9 @@ humains, sorties commerciales, licences.
   dans le label ; clavier.
 - **Done :** une zone cils testée en audition se retrouve dans le wipe plein
   cadre, même centre relatif.
+- **Livré (16 sept. 2026) :** **Retenir cette zone** (label éditable, défaut
+  « Zone testée », jamais « cils ») ; centre relatif + zoom 1:1 ; plafond 8 ;
+  source changée → zone invalidée ; aveugle d’audition sans nom de moteur.
 
 #### HY-03 — Vocabulaire d’intention et de risque · Grok · S · P1
 
@@ -187,6 +204,9 @@ humains, sorties commerciales, licences.
   `GUIDE_UTILISATEUR.md`, tests presets/E2E.
 - **Done :** aucun libellé « Photo » ou « Texte » qui cache le moteur. Recettes
   historiques se rouvrent. Aucun slider qui imite Magnific.
+- **Livré (16 sept. 2026) :** Fidèle · Netteté douce · Créatif IA · Texte /
+  illustration ; invention annoncée avant lancement ; Créatif IA refusé sur
+  document. Pas de `creativity` / `resemblance` / `fractality`.
 
 #### HY-04 — Deux passes visibles dans le résumé de résultat · Grok · S · P2
 
@@ -196,6 +216,9 @@ humains, sorties commerciales, licences.
   artefacts. Finder sur l’intermédiaire **et** le livrable.
 - **Done :** l’utilisateur comprend qu’il peut revenir au Lanczos cible sans
   relancer. Aucune promesse de fidélité certifiée (R13-07).
+- **Livré (16 sept. 2026) :** résumé « 2 passes · intermédiaire fidèle conservé » ;
+  Lab : empreinte recette, invention, chemins et SHA-256 des deux artefacts ;
+  Finder sur l’intermédiaire **et** le livrable.
 
 #### HY-05 — Guide : quand tester les cils, quand rester Lanczos · Grok · S · P2
 
@@ -204,6 +227,8 @@ humains, sorties commerciales, licences.
   comparaison HY-01 ; document lisible → Texte/Fidèle ; document illisible →
   Créatif IA **et** relecture OCR humaine. Aucun claim vs Topaz.
 - **Done :** les instructions se déroulent sur des comportements existants.
+- **Livré (16 sept. 2026) :** [GUIDE_UTILISATEUR.md](GUIDE_UTILISATEUR.md)
+  § « Cils, texture, texte : que lancer » ; aucun claim commercial.
 
 ---
 
@@ -215,6 +240,8 @@ humains, sorties commerciales, licences.
   panneau Lab du run : géométrie, candidats, runtime, cache hit. Pas de
   nouveau score.
 - **Done :** un chercheur reconstitue la zone cils depuis le ZIP sans l’UI.
+- **Livré (16 sept. 2026) :** Lab relit le plan d’audition hashé (géométrie,
+  candidats, runtime, cache hit). Pas de nouveau score.
 
 #### HY-07 — Crop master 1:1 sur zone haute fréquence · Grok · L · P2
 
@@ -309,6 +336,13 @@ leur 38K marketing, pas leur API.
   possible ici. Issues possibles : `sans écart utile` | `×2→×2 pire` |
   `à revoir avec humain`. Pas de slider 8×/16× dans Simple.
 - **Hors lot :** UI d’échelle continue, second palier automatique dans Photo IA.
+- **Livré (16 sept. 2026) :** YAML
+  [`campaigns/hy25-seedvr2-2x2-vs-4x-v1.yaml`](../campaigns/hy25-seedvr2-2x2-vs-4x-v1.yaml)
+  + préenregistrement ; deux bras MLX q8, une seed chacun ; `campaign run`
+  refuse le bras chaîné (un passage vers la référence ×4 serait un mensonge).
+  Issues possibles : `sans écart utile` | `×2→×2 pire` | `à revoir avec humain`.
+  `admis pour produit` n’en est pas une. Pas de slider Simple 8×/16×. Zéro
+  inférence dans ce lot.
 
 ---
 
@@ -399,6 +433,9 @@ leur 38K marketing, pas leur API.
   8/0/6, chiffres FR), SeedVR2 **et** tout CNN admis en HY-10. Toujours pas de
   pass/fail produit.
 - **Done :** tableau reproductible. `best-of-n` reste interdit.
+- **Livré (16 sept. 2026) :** mires additionnelles 8/0/6 (cell 12 px) et
+  chiffres FR 1/7 ; 11 seeds déclarées ; latin v1 inchangé. Tableau Lanczos ×2
+  (zéros exploratoires). SeedVR2 non relancé. S6 **ouvert**. Aucun CNN HY-10.
 
 #### HY-15 — ROI cils / cheveux dans le corpus portrait · Grok · M · P1 scientifique
 

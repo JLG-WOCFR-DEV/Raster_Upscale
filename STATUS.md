@@ -1,5 +1,8 @@
 # Current status · 0.5.0
 
+> **Since 16 October 2026 the only active plan is [ROADMAP.md](ROADMAP.md).** The dated
+> snapshots below are historical.
+
 ## Audit and planning snapshot — 8 September 2026
 
 The current plan is [Astra / Grok](docs/ROADMAP_ASTRA_GROK_2026-09-08.md), with the

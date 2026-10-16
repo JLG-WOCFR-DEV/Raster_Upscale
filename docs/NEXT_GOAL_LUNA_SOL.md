@@ -1,5 +1,8 @@
 # Prochain goal — LUNA / SOL uniquement
 
+> **Historique depuis le 16 octobre 2026.** L'ordre des travaux est fixé uniquement
+> par [ROADMAP.md](../ROADMAP.md).
+
 > **Historique au 4 septembre 2026.** Ce handoff conserve la séquence Windows/RTX et son
 > transfert vers le Mac. Il n'est plus le pointeur du prochain travail produit. La roadmap
 > active post-U6 est [`ROADMAP_AI_EFFORT_MACOS_LINUX.md`](ROADMAP_AI_EFFORT_MACOS_LINUX.md).

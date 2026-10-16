@@ -1,5 +1,74 @@
 # Handoff Grok — Raster Upscale
 
+> **Depuis le 16 octobre 2026, l'ordre des travaux est fixé uniquement par
+> [ROADMAP.md](ROADMAP.md).** Ce handoff conserve mandat, contraintes et remises
+> historiques ; ses sections « reprise » ne désignent plus le prochain lot.
+
+**Reprise au 26 septembre :** lire d’abord la [livraison Mac actuelle](docs/releases/2026-09-26/RELEASE.md),
+ses preuves natives et sa validation. Le paquet est reconstruit avec les sources
+actuelles. Ne pas redémarrer les anciens lots M18 déjà traités ni demander de
+nouveaux votes sur la finition SDXL arrêtée. Grok 4.7 `low` a préparé la notice
+de cette livraison ; la tâche principale a effectué la qualification et la relecture.
+
+## Tranche détails créatifs — 25 septembre 2026
+
+**Avancement :** [worker MPS et lecteur livrés ; 28 sorties pilotes réussies](docs/cd/EXECUTION.md).
+Grok 4.7 est disponible via le CLI ; l’autorisation explicite sur les
+extraits nécessaires a été reçue, sans images ni secrets. Lire cet
+état avant d'exécuter les affectations ci-dessous.
+
+Pour la demande cils/peau et agrandissement latent, lire la
+[roadmap CD](docs/ROADMAP_CREATIVE_DETAIL_2026-09-25.md). Elle complète M18.
+Grok prend les 8 lots bornés CD-02/04/06/07/09/12/13/14 sur leurs contrats et
+dépendances ; prochain défaut `grok-4.7 --reasoning-effort low` via l’accès existant ;
+`medium` pour CD-06/12. Consigner modèle/effort acceptés. **Corpus, poids vérifiés,
+worker, plan et lecteur sont livrés.** CD-06 a utilisé `grok-4.7-build`, effort demandé
+`medium`, puis contrôles parent. CD-05 est produit par la tâche principale ; ne pas
+créditer Sol d'une exécution non attestée.
+Le propriétaire a arrêté la première lecture à dix fiches pour charge excessive.
+[Bilan provisoire](docs/cd/CD-08-partial-pilot.md) : SeedVR2 préféré dans les cinq
+comparaisons directes observées. Il a accepté le nouvel essai SeedVR2 puis finition
+SDXL 0,10 à taille constante. Huit runs réussis et [quatre paires seulement](docs/cd/CD-08-finish-results.md)
+prêtes à lire ; aucun vote pour cette recette, aucune admission. Grok a rédigé
+la fiche préalable, modèle `grok-4.7-build`, effort demandé `low`.
+**Actualisation du 26 septembre :** les quatre votes du nouvel essai sont
+verrouillés et importés. SeedVR2 seul gagne 4/4 sur ensemble, cils et peau.
+[Décision](docs/cd/CD-08-finish-decision.md) : arrêter la finition SDXL 0,10,
+ne pas lancer les réservés ni intégrer cette recette. Le propriétaire demande
+de finir l'app : priorité au paquet Mac actuel et à sa qualification native,
+avec Lanczos et SeedVR2 existants. Aucun questionnaire supplémentaire requis.
+CD-01/03/08/10 restent à Astra (`high`, sauf CD-03 `xhigh`) ; CD-05/11 à Sol `high`.
+Une attente de contrat ne justifie pas d'en improviser un.
+
+Le premier essai latent synthétique ne conclut pas sur les vrais cils ou la peau.
+L'objectif créatif autorise des détails plausibles absents de la source ; sa qualité
+se juge aussi par préférence humaine, naturel et cohérence du visage. Ne pas
+rejeter cette piste sur le seul PSNR/SSIM, ni déclarer un moteur admis sans CD-10.
+Ce handoff prépare les reprises ; aucun agent externe n'est lancé automatiquement.
+
+## Reprise produit M18
+
+**Point d'entrée exécutable : [handoff guidé M18 du 18 septembre](docs/HANDOFF_GROK_M18_2026-09-18.md).**
+Il contient l'ordre strict, les procédures détaillées pour les crops asynchrones,
+le build/signature/helper, l'audition, les tests et le prompt à transmettre.
+Commencer par ce document. Les anciens prompts et files G00/G01/R13 ci-dessous
+sont conservés comme historique et ne doivent pas être rejoués par défaut.
+
+## Reprise actualisée — 18 septembre 2026
+
+Lire d'abord le [bilan actuel](docs/BILAN_APP_2026-09-18.md) et la
+[roadmap produit M18](docs/ROADMAP_APP_2026-09-18.md). Revue de HEAD `574b2a0`
+avec travaux locaux HY-14/HY-25 préexistants à préserver. Les 229 tests frontend,
+97 tests Rust et 96 tests Python ciblés passent ; le gate complet reste bloqué
+par Ruff B905, et le contrôle frontend par le lint du hook de crop, avec deux
+fichiers à formater. Les anciens défauts JSON/admission 16 bits sont corrigés
+dans le code testé. Le paquet observé reste G19 et refuse encore la livraison 16 bits.
+
+Commencer par M18-01 et la reproduction M18-03, puis construire/qualifier M18-02.
+Les améliorations Simple et crop déjà codées ne sont pas à recréer. Les sections
+suivantes conservent les remises historiques ; la table M18 détermine les travaux restants.
+Aucun correctif applicatif ni nouveau build natif n'a été réalisé pendant ce bilan.
+
 ## Reprise actualisée — 13 septembre 2026
 
 Lire d’abord le [plan R13 prêt à transmettre](docs/audits/2026-09-13/PLAN_GROK.md)
