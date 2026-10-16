@@ -7,10 +7,21 @@ pub mod deliveries;
 pub mod images;
 #[path = "seedvr2.rs"]
 pub mod seedvr2;
-use images::{
-    PreparedImage, canonical_image, describe_prepared_image, image_extension, sips_image_dimensions,
+use images::{canonical_image, describe_prepared_image, image_extension, sips_image_dimensions};
+#[path = "upscale_contracts.rs"]
+pub mod contracts;
+#[cfg(test)]
+use contracts::{AuditionCandidateRequest, RunTimings};
+use contracts::{
+    AuditionCandidateResponse, AuditionLabCandidate, AuditionLabEvidence, AuditionPixelRect,
+    AuditionPlanRecord, AuditionRequest, AuditionResponse, BatchDelivery, BatchItemRecord,
+    BatchRecord, BatchRunResult, CreatedFileFacts, DifficultyMap, DifficultyRoi,
+    DifficultyRoiReading, DifficultySignal, FaithfulIntermediate, JobRecord, MachineEnvelope,
+    OutputPreflight, RunEvidence, StoredAuditionLab, StoredPostprocessDiagnostics, TileSeams,
+    UpscaleBatchItem, UpscaleBatchRequest, UpscaleBatchResponse, UpscaleInspection,
+    UpscaleOutputPlan, UpscaleProgressEvent, UpscaleRequest, UpscaleResponse, UpscaleRuntime,
+    VersionResult, bounded_text, parse_machine_envelope, progress_event_from_line,
 };
-use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -272,168 +283,6 @@ struct MfluxRuntime {
     interpreter: Interpreter,
     model_root: PathBuf,
     version: String,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct UpscaleRequest {
-    name_template: Option<String>,
-    input_path: String,
-    output_root: String,
-    scale: Option<u8>,
-    geometry: Option<crate::output_geometry::OutputGeometry>,
-    expected_plan_hash: Option<String>,
-    output_format: String,
-    engine_id: String,
-    domain: String,
-    treatment_profile: String,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct AuditionRequest {
-    input_path: String,
-    scale: u8,
-    roi: AuditionPixelRect,
-    context_pixels: Option<u16>,
-    candidates: Vec<AuditionCandidateRequest>,
-}
-
-#[derive(Debug, Clone, Deserialize, PartialEq, Serialize)]
-#[serde(rename_all(serialize = "camelCase", deserialize = "snake_case"))]
-pub struct AuditionPixelRect {
-    x: u32,
-    y: u32,
-    width: u32,
-    height: u32,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct AuditionCandidateRequest {
-    label: String,
-    profile: String,
-    domain: String,
-}
-
-#[derive(Debug, Clone, Deserialize, PartialEq, Serialize)]
-#[serde(rename_all(serialize = "camelCase", deserialize = "snake_case"))]
-struct AuditionPlanCandidate {
-    candidate_id: String,
-    label: String,
-    model_id: String,
-    seed: Option<i64>,
-    recipe_sha256: String,
-    treatment_sha256: String,
-}
-
-#[derive(Debug, Clone, Deserialize, PartialEq, Serialize)]
-#[serde(rename_all(serialize = "camelCase", deserialize = "snake_case"))]
-struct AuditionPlanRecord {
-    schema_version: u8,
-    document_type: String,
-    source_sha256: String,
-    source_width: u32,
-    source_height: u32,
-    scale: u8,
-    roi: AuditionPixelRect,
-    context_pixels: u16,
-    crop: AuditionPixelRect,
-    output_roi: AuditionPixelRect,
-    candidates: Vec<AuditionPlanCandidate>,
-    plan_sha256: String,
-}
-
-#[derive(Debug, Clone, Deserialize, PartialEq, Serialize)]
-#[serde(rename_all(serialize = "camelCase", deserialize = "snake_case"))]
-struct AuditionCropRecord {
-    path: String,
-    source_roi_path: String,
-    source_sha256: String,
-    plan_sha256: String,
-    crop_sha256: String,
-    source_roi_sha256: String,
-    width: u32,
-    height: u32,
-    has_alpha: bool,
-    icc_profile_sha256: Option<String>,
-    orientation_applied: bool,
-    metadata_policy: String,
-}
-
-#[derive(Debug, Clone, Deserialize, PartialEq, Serialize)]
-#[serde(rename_all(serialize = "camelCase", deserialize = "snake_case"))]
-struct AuditionRuntimeRecord {
-    runtime_id: String,
-    provider: String,
-    device: String,
-    dtype: String,
-    fingerprint_sha256: String,
-}
-
-#[derive(Debug, Clone, Deserialize, PartialEq, Serialize)]
-#[serde(rename_all(serialize = "camelCase", deserialize = "snake_case"))]
-pub struct AuditionCandidateResponse {
-    candidate_id: String,
-    label: String,
-    model_id: String,
-    recipe_sha256: String,
-    treatment_sha256: String,
-    plan_sha256: String,
-    status: String,
-    cache_hit: bool,
-    cache_key: Option<String>,
-    output_path: Option<String>,
-    output_sha256: Option<String>,
-    output_width: Option<u32>,
-    output_height: Option<u32>,
-    run_directory: Option<String>,
-    runtime: Option<AuditionRuntimeRecord>,
-    reproducibility_status: Option<String>,
-    duration_ms: u128,
-    error: Option<String>,
-}
-
-#[derive(Debug, Clone, Deserialize, PartialEq, Serialize)]
-#[serde(rename_all(serialize = "camelCase", deserialize = "snake_case"))]
-pub struct AuditionResponse {
-    schema_version: u8,
-    document_type: String,
-    audition_id: String,
-    audition_directory: String,
-    status: String,
-    plan: AuditionPlanRecord,
-    crop: AuditionCropRecord,
-    crop_cache_hit: bool,
-    candidates: Vec<AuditionCandidateResponse>,
-    duration_ms: u128,
-    warnings: Vec<String>,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct UpscaleBatchRequest {
-    #[serde(default)]
-    input_paths: Vec<String>,
-    output_root: Option<String>,
-    scale: Option<u8>,
-    output_format: Option<String>,
-    engine_id: Option<String>,
-    domain: Option<String>,
-    treatment_profile: Option<String>,
-    resume_batch: Option<String>,
-    #[serde(default)]
-    rerun_item_ids: Vec<String>,
-    #[serde(default)]
-    item_parameter_overlays: Vec<String>,
-    #[serde(default)]
-    item_geometry_overlays: Vec<String>,
-    #[serde(default)]
-    item_format_overlays: Vec<String>,
-    #[serde(default)]
-    item_model_overlays: Vec<String>,
-    #[serde(default)]
-    item_order: Vec<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -925,224 +774,6 @@ pub struct UpscaleEngineProbe {
     detail: String,
 }
 
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct UpscaleRuntime {
-    status: String,
-    runtime_id: Option<String>,
-    framework: Option<String>,
-    provider: Option<String>,
-    device: Option<String>,
-    dtype: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct FaithfulIntermediate {
-    path: String,
-    sha256: String,
-    width: u32,
-    height: u32,
-    size_bytes: u64,
-}
-
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct AuditionLabCandidate {
-    candidate_id: String,
-    label: String,
-    model_id: String,
-    recipe_sha256: String,
-    treatment_sha256: String,
-    status: String,
-    cache_hit: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    runtime_id: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    provider: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    device: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    dtype: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct AuditionLabEvidence {
-    plan_sha256: String,
-    source_sha256: String,
-    scale: u8,
-    roi: AuditionPixelRect,
-    crop: AuditionPixelRect,
-    output_roi: AuditionPixelRect,
-    context_pixels: u16,
-    crop_cache_hit: bool,
-    crop_sha256: String,
-    source_roi_sha256: String,
-    candidates: Vec<AuditionLabCandidate>,
-}
-
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct DifficultySignal {
-    signal_id: String,
-    category: String,
-    label: String,
-    value_label: String,
-    unit: String,
-    protocol: String,
-    calibration: String,
-    availability: String,
-    limitation: String,
-}
-
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct DifficultyRoiReading {
-    signal_id: String,
-    value_label: String,
-}
-
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct DifficultyRoi {
-    roi_id: String,
-    label: String,
-    x: u32,
-    y: u32,
-    width: u32,
-    height: u32,
-    readings: Vec<DifficultyRoiReading>,
-}
-
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct DifficultyMap {
-    signals: Vec<DifficultySignal>,
-    rois: Vec<DifficultyRoi>,
-}
-
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct TileSeams {
-    vertical_px: Vec<u32>,
-    horizontal_px: Vec<u32>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    tile_count: Option<u32>,
-    protocol: String,
-    limitation: String,
-}
-
-#[derive(Debug, Deserialize)]
-struct StoredPostprocessDiagnostics {
-    document_type: String,
-    #[serde(default)]
-    signals: Vec<StoredPostprocessSignal>,
-}
-
-#[derive(Debug, Deserialize)]
-struct StoredPostprocessSignal {
-    signal_id: String,
-    category: String,
-    label: String,
-    #[serde(default)]
-    value: serde_json::Value,
-    unit: String,
-    protocol: String,
-    calibration: String,
-    availability: String,
-    limitation: String,
-}
-
-#[derive(Debug, Deserialize)]
-struct StoredAuditionLabCandidate {
-    candidate_id: String,
-    label: String,
-    model_id: String,
-    recipe_sha256: String,
-    treatment_sha256: String,
-    status: String,
-    cache_hit: bool,
-    #[serde(default)]
-    runtime: Option<AuditionRuntimeRecord>,
-}
-
-#[derive(Debug, Deserialize)]
-struct StoredAuditionLab {
-    document_type: String,
-    plan_sha256: String,
-    crop_cache_hit: bool,
-    crop_sha256: String,
-    source_roi_sha256: String,
-    candidates: Vec<StoredAuditionLabCandidate>,
-}
-
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct UpscaleResponse {
-    name_template: Option<String>,
-    run_id: String,
-    run_directory: String,
-    output_path: String,
-    job_journal: String,
-    status: String,
-    scale: Option<u8>,
-    geometry: crate::output_geometry::OutputGeometry,
-    duration_ms: u128,
-    reproducibility_status: String,
-    quality_metrics: BTreeMap<String, f64>,
-    runtime: UpscaleRuntime,
-    output_format: String,
-    output_width: u32,
-    output_height: u32,
-    output_size_bytes: u64,
-    conflict_action: String,
-    delivery_verification_status: String,
-    engine_id: String,
-    intent: Option<String>,
-    domain: Option<String>,
-    output_bit_depth: u8,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    faithful_intermediate: Option<FaithfulIntermediate>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    recipe_hash: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    output_sha256: Option<String>,
-    #[serde(default, skip_serializing_if = "is_false")]
-    invention_allowed: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    audition_lab: Option<AuditionLabEvidence>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    difficulty_map: Option<DifficultyMap>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    tile_seams: Option<TileSeams>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    created_file_facts: Option<CreatedFileFacts>,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct CreatedFileFacts {
-    color: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    source_icc_profile_sha256: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    output_icc_profile_sha256: Option<String>,
-    orientation: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    source_orientation: Option<u8>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    output_orientation: Option<u8>,
-}
-
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct UpscaleInspection {
-    source: PreparedImage,
-    output_root: String,
-    result: UpscaleResponse,
-}
-
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 struct LatestUpscaleRunPointer {
@@ -1163,120 +794,6 @@ pub struct UpscaleRecipeSummary {
     treatment_profile: String,
     qualification_status: String,
     recommendation_status: String,
-}
-
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct UpscaleBatchResponse {
-    batch_id: String,
-    batch_directory: String,
-    job_journal: String,
-    status: String,
-    scale: u8,
-    output_format: String,
-    output_root: String,
-    engine_id: String,
-    intent: Option<String>,
-    domain: Option<String>,
-    duration_ms: u128,
-    reproducibility_status: String,
-    runtime: UpscaleRuntime,
-    succeeded: u32,
-    failed: u32,
-    skipped: u32,
-    attempts: usize,
-    items: Vec<UpscaleBatchItem>,
-}
-
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct UpscaleBatchItem {
-    item_id: String,
-    source_path: String,
-    file_name: String,
-    source_width: u32,
-    source_height: u32,
-    target_width: u32,
-    target_height: u32,
-    status: String,
-    output_path: Option<String>,
-    output_size_bytes: Option<u64>,
-    output_width: Option<u32>,
-    output_height: Option<u32>,
-    output_format: String,
-    output_bit_depth: Option<u8>,
-    delivery_source: String,
-    conflict_action: String,
-    delivery_verification_status: Option<String>,
-    error: Option<String>,
-    attempt_count: usize,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct UpscaleProgressEvent {
-    operation_id: String,
-    event: String,
-    phase: Option<String>,
-    current: Option<u64>,
-    total: Option<u64>,
-    unit: Option<String>,
-    elapsed_seconds: Option<f64>,
-    phase_elapsed_seconds: Option<f64>,
-    eta_seconds: Option<f64>,
-    eta_is_estimate: bool,
-    message: Option<String>,
-}
-
-#[derive(Debug, Deserialize)]
-struct MachineProgressLine {
-    schema_version: u8,
-    event: String,
-    phase: Option<String>,
-    message: Option<String>,
-    progress: Option<MachineProgressValue>,
-}
-
-#[derive(Debug, Deserialize)]
-struct MachineProgressValue {
-    current: u64,
-    total: Option<u64>,
-    unit: String,
-    elapsed_seconds: f64,
-    phase_elapsed_seconds: f64,
-    eta_seconds: Option<f64>,
-    eta_is_estimate: bool,
-}
-
-#[derive(Debug, Deserialize)]
-struct MachineEnvelope<T> {
-    status: String,
-    result: Option<T>,
-    error: Option<MachineError>,
-}
-
-#[derive(Debug, Deserialize)]
-struct RawMachineEnvelope {
-    status: String,
-    #[serde(default)]
-    result: Option<serde_json::Value>,
-    #[serde(default)]
-    error: Option<MachineError>,
-}
-
-#[derive(Debug, Deserialize)]
-struct MachineError {
-    code: String,
-    message: String,
-    #[serde(default)]
-    details: serde_json::Value,
-    #[serde(default)]
-    retryable: bool,
-}
-
-#[derive(Debug, Deserialize)]
-struct VersionResult {
-    version: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -1336,187 +853,6 @@ struct MfluxProbeReport {
     ready_without_model_load: bool,
     packages: BTreeMap<String, Option<String>>,
     imports: BTreeMap<String, serde_json::Value>,
-}
-
-#[derive(Debug, Deserialize)]
-struct BatchRunResult {
-    #[serde(default)]
-    plan_hash: Option<String>,
-    batch_id: String,
-    batch_directory: String,
-    job_journal: String,
-    succeeded: u32,
-    failed: u32,
-    #[serde(default)]
-    skipped: u32,
-    #[serde(default)]
-    paused: bool,
-    outputs: Vec<String>,
-    delivery_spec: BatchDeliverySpec,
-}
-
-#[derive(Debug, Deserialize)]
-struct BatchDeliverySpec {
-    format: String,
-    #[serde(default)]
-    bit_depth: Option<u8>,
-    #[serde(default)]
-    quality: Option<u8>,
-}
-
-#[derive(Debug, Deserialize)]
-struct BatchRecord {
-    #[serde(default)]
-    name_template: Option<String>,
-    #[serde(default)]
-    plan_hash: Option<String>,
-    #[serde(default)]
-    geometry_request: Option<serde_json::Value>,
-    batch_id: String,
-    model_id: String,
-    device: String,
-    dtype: String,
-    seed: Option<i64>,
-    scale: Option<f64>,
-    #[serde(default)]
-    parameters: BTreeMap<String, serde_json::Value>,
-    output_root: String,
-    output_directory: String,
-    preserve_tree: bool,
-    name_suffix: String,
-    conflict_policy: String,
-    delivery_spec: BatchDeliverySpec,
-    model_session: BatchModelSession,
-    items: Vec<BatchItemRecord>,
-}
-
-#[derive(Debug, Deserialize)]
-struct BatchModelSession {
-    #[serde(default)]
-    reproducibility_status: Option<String>,
-    #[serde(default)]
-    runtime: Option<RunRuntime>,
-    #[serde(default)]
-    recipe: Option<BatchRecipe>,
-}
-
-#[derive(Debug, Deserialize)]
-struct BatchRecipe {
-    intent: String,
-    domain: String,
-}
-
-#[derive(Debug, Deserialize)]
-struct BatchItemExecutionSpec {
-    #[serde(default)]
-    source: Option<String>,
-    #[serde(default)]
-    delivery_spec: Option<BatchDeliverySpec>,
-}
-
-#[derive(Debug, Deserialize)]
-struct BatchItemRecord {
-    input: BatchInputRecord,
-    status: String,
-    run_id: Option<String>,
-    run_directory: Option<String>,
-    delivered_output: Option<String>,
-    delivered_output_sha256: Option<String>,
-    delivery: Option<BatchDelivery>,
-    error: Option<String>,
-    #[serde(default)]
-    attempts: Vec<serde_json::Value>,
-    #[serde(default)]
-    execution: Option<BatchItemExecutionSpec>,
-}
-
-#[derive(Debug, Deserialize)]
-struct BatchInputRecord {
-    item_id: String,
-    source_path: String,
-    source_sha256: String,
-    source_width: u32,
-    source_height: u32,
-    target_width: u32,
-    target_height: u32,
-    conflict_action: String,
-}
-
-#[derive(Debug, Deserialize)]
-struct BatchDelivery {
-    path: String,
-    sha256: String,
-    format: String,
-    width: u32,
-    height: u32,
-    #[serde(default)]
-    bit_depth: Option<u8>,
-    verification_status: String,
-    #[serde(default)]
-    metadata_detail_status: Option<String>,
-    #[serde(default)]
-    source_icc_profile_sha256: Option<String>,
-    #[serde(default)]
-    output_icc_profile_sha256: Option<String>,
-    #[serde(default)]
-    orientation_policy: Option<String>,
-    #[serde(default)]
-    source_orientation: Option<u8>,
-    #[serde(default)]
-    output_orientation: Option<u8>,
-    #[serde(default)]
-    exif_present: Option<bool>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-struct RunEvidence {
-    run_id: String,
-    #[serde(default)]
-    timings: RunTimings,
-    #[serde(default)]
-    quality_metrics: BTreeMap<String, serde_json::Value>,
-    #[serde(default)]
-    artifacts: BTreeMap<String, serde_json::Value>,
-    #[serde(default)]
-    adapter_metrics: BTreeMap<String, serde_json::Value>,
-    #[serde(default)]
-    context: serde_json::Value,
-}
-
-#[derive(Debug, Default, Clone, Deserialize)]
-struct RunTimings {
-    #[serde(default)]
-    total_seconds: f64,
-}
-
-#[derive(Debug, Deserialize)]
-struct RunRuntime {
-    status: String,
-    resolved: Option<ResolvedRuntime>,
-}
-
-#[derive(Debug, Deserialize)]
-struct ResolvedRuntime {
-    runtime_id: Option<String>,
-    framework: Option<String>,
-    provider: Option<String>,
-    device: Option<String>,
-    dtype: Option<String>,
-}
-
-#[derive(Debug, Deserialize)]
-struct JobRecord {
-    state: String,
-    #[serde(default)]
-    attempts: Vec<serde_json::Value>,
-    #[serde(default)]
-    transitions: Vec<JobTransition>,
-}
-
-#[derive(Debug, Deserialize)]
-struct JobTransition {
-    #[serde(default)]
-    details: serde_json::Value,
 }
 
 struct BatchExecution {
@@ -1640,48 +976,6 @@ fn interpreter_candidates() -> Result<Vec<Interpreter>, String> {
     Ok(candidates)
 }
 
-fn bounded_text(bytes: &[u8]) -> String {
-    let text = String::from_utf8_lossy(bytes).trim().to_string();
-    if text.chars().count() <= MAX_ERROR_CHARS {
-        return text;
-    }
-    let prefix: String = text.chars().take(MAX_ERROR_CHARS).collect();
-    format!("{prefix}…")
-}
-
-fn json_output_error(error: serde_json::Error, output: &Output) -> String {
-    let stderr = bounded_text(&output.stderr);
-    let detail = if stderr.is_empty() {
-        bounded_text(&output.stdout)
-    } else {
-        stderr
-    };
-    format!("réponse JSON locale invalide ({error}) : {detail}")
-}
-
-fn parse_machine_envelope<T: DeserializeOwned>(
-    output: &Output,
-) -> Result<MachineEnvelope<T>, String> {
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let raw: RawMachineEnvelope =
-        serde_json::from_str(stdout.trim()).map_err(|error| json_output_error(error, output))?;
-    let result = if matches!(raw.status.as_str(), "succeeded" | "partial") {
-        match raw.result {
-            None | Some(serde_json::Value::Null) => None,
-            Some(value) => Some(
-                serde_json::from_value(value).map_err(|error| json_output_error(error, output))?,
-            ),
-        }
-    } else {
-        None
-    };
-    Ok(MachineEnvelope {
-        status: raw.status,
-        result,
-        error: raw.error,
-    })
-}
-
 fn run_python_with_environment(
     interpreter: &Interpreter,
     arguments: &[&str],
@@ -1785,27 +1079,6 @@ fn run_command_with_timeout_and_cancel(
         status,
         stdout,
         stderr,
-    })
-}
-
-fn progress_event_from_line(line: &str, operation_id: &str) -> Option<UpscaleProgressEvent> {
-    let parsed: MachineProgressLine = serde_json::from_str(line).ok()?;
-    if parsed.schema_version != 2 || !matches!(parsed.event.as_str(), "started" | "progress") {
-        return None;
-    }
-    let progress = parsed.progress;
-    Some(UpscaleProgressEvent {
-        operation_id: operation_id.to_string(),
-        event: parsed.event,
-        phase: parsed.phase,
-        current: progress.as_ref().map(|value| value.current),
-        total: progress.as_ref().and_then(|value| value.total),
-        unit: progress.as_ref().map(|value| value.unit.clone()),
-        elapsed_seconds: progress.as_ref().map(|value| value.elapsed_seconds),
-        phase_elapsed_seconds: progress.as_ref().map(|value| value.phase_elapsed_seconds),
-        eta_seconds: progress.as_ref().and_then(|value| value.eta_seconds),
-        eta_is_estimate: progress.as_ref().is_some_and(|value| value.eta_is_estimate),
-        message: parsed.message,
     })
 }
 
@@ -4584,10 +3857,6 @@ fn is_sha256(value: &str) -> bool {
             .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
 }
 
-fn is_false(value: &bool) -> bool {
-    !*value
-}
-
 fn verified_sha256(value: &str) -> Option<String> {
     is_sha256(value).then(|| value.to_string())
 }
@@ -5800,78 +5069,6 @@ fn batch_geometry(batch: &BatchRecord) -> Result<crate::output_geometry::OutputG
         return Err("le facteur historique contredit la géométrie de la preuve".into());
     }
     Ok(geometry)
-}
-
-#[derive(Debug, Deserialize, Serialize)]
-pub struct OutputPlanCheck {
-    code: String,
-    status: String,
-    detail: String,
-}
-
-#[derive(Debug, Deserialize, Serialize)]
-pub struct PlannedOutputGeometry {
-    source_width: u32,
-    source_height: u32,
-    target_width: u32,
-    target_height: u32,
-    effective_scale_x: f64,
-    effective_scale_y: f64,
-    aspect_ratio_changed: bool,
-    actual_megapixels: f64,
-    requested: serde_json::Value,
-}
-
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct UpscaleOutputPlan {
-    plan_hash: String,
-    can_execute: bool,
-    output_path: String,
-    conflict_action: String,
-    geometry: PlannedOutputGeometry,
-    checks: Vec<OutputPlanCheck>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    source_bit_depth: Option<u8>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    source_icc_profile_sha256: Option<String>,
-}
-
-#[derive(Deserialize)]
-struct OutputPreflight {
-    dry_run: bool,
-    plan: OutputPreflightPlan,
-}
-
-#[derive(Deserialize)]
-struct OutputPreflightPlan {
-    command: String,
-    plan_hash: String,
-    can_execute: bool,
-    intent: OutputPreflightIntent,
-    checks: Vec<OutputPlanCheck>,
-}
-
-#[derive(Deserialize)]
-struct OutputPreflightIntent {
-    #[serde(default)]
-    name_template: Option<String>,
-    geometry_request: serde_json::Value,
-    inputs: Vec<OutputPreflightInput>,
-    output_directory: String,
-}
-
-#[derive(Deserialize)]
-struct OutputPreflightInput {
-    source_path: String,
-    source_sha256: String,
-    destination: String,
-    conflict_action: String,
-    geometry: PlannedOutputGeometry,
-    #[serde(default)]
-    source_bit_depth: Option<u8>,
-    #[serde(default)]
-    source_icc_profile_sha256: Option<String>,
 }
 
 fn preview_upscale_blocking(
@@ -8676,7 +7873,7 @@ mod tests {
     }
 
     #[cfg(unix)]
-    fn exit_status(code: i32) -> ExitStatus {
+    pub(super) fn exit_status(code: i32) -> ExitStatus {
         use std::os::unix::process::ExitStatusExt;
         ExitStatus::from_raw(code << 8)
     }
@@ -9112,7 +8309,7 @@ mod tests {
     }
 
     #[cfg(unix)]
-    fn parse_batch_envelope(
+    pub(super) fn parse_batch_envelope(
         stdout: &str,
         code: i32,
     ) -> Result<MachineEnvelope<BatchRunResult>, String> {
@@ -9120,84 +8317,11 @@ mod tests {
     }
 
     #[cfg(unix)]
-    fn machine_ui_error(envelope: &MachineEnvelope<BatchRunResult>) -> String {
+    pub(super) fn machine_ui_error(envelope: &MachineEnvelope<BatchRunResult>) -> String {
         envelope.error.as_ref().map_or_else(
             || "le traitement local a échoué sans détail".into(),
             |error| format!("{} : {}", error.code, error.message),
         )
-    }
-
-    #[test]
-    #[cfg(unix)]
-    fn parses_the_typed_batch_envelope() {
-        let stdout = r#"{"status":"succeeded","result":{"batch_id":"batch-1","batch_directory":"/tmp/batch-1","job_journal":"/tmp/batch-1/job.json","succeeded":1,"failed":0,"outputs":["/tmp/photo-upscaled-2x.png"],"delivery_spec":{"format":"png"}},"error":null}"#;
-        let envelope = parse_batch_envelope(stdout, 0).unwrap();
-        let result = envelope.result.unwrap();
-        assert_eq!(result.batch_id, "batch-1");
-        assert_eq!(result.outputs, vec!["/tmp/photo-upscaled-2x.png"]);
-        assert_eq!(result.delivery_spec.format, "png");
-    }
-
-    #[test]
-    #[cfg(unix)]
-    fn reads_failed_preflight_status_before_success_fields() {
-        let stdout = r#"{"status":"failed","result":{"dry_run":false,"plan":{}},"error":{"code":"preflight.failed","message":"Preflight checks failed","details":{"failed_checks":[{"code":"runtime.device","status":"failed","detail":"Device 'cuda' is not declared by lanczos"}]},"retryable":false}}"#;
-        let envelope = parse_batch_envelope(stdout, 2).unwrap();
-        assert_eq!(envelope.status, "failed");
-        assert!(envelope.result.is_none());
-        assert_eq!(envelope.error.as_ref().unwrap().code, "preflight.failed");
-        let message = machine_ui_error(&envelope);
-        assert!(message.starts_with("preflight.failed : "));
-        assert!(!message.contains("batch_id"));
-        assert!(!message.contains("JSON"));
-    }
-
-    #[test]
-    #[cfg(unix)]
-    fn reads_failed_envelope_with_null_result() {
-        let stdout = r#"{"status":"failed","result":null,"error":{"code":"batch.configuration","message":"destination is not writable","details":{},"retryable":false}}"#;
-        let envelope = parse_batch_envelope(stdout, 2).unwrap();
-        assert_eq!(envelope.status, "failed");
-        assert!(envelope.result.is_none());
-        assert_eq!(
-            machine_ui_error(&envelope),
-            "batch.configuration : destination is not writable"
-        );
-    }
-
-    #[test]
-    #[cfg(unix)]
-    fn keeps_retryable_interruption_details_without_a_batch_result() {
-        let stdout = r#"{"status":"failed","result":null,"error":{"code":"batch.run.interrupted","message":"interrupted by SIGINT","details":{"source":"sigint","batch_directory":"/tmp/batch-1"},"retryable":true}}"#;
-        let envelope = parse_batch_envelope(stdout, 130).unwrap();
-        let error = envelope.error.unwrap();
-        assert_eq!(envelope.status, "failed");
-        assert!(envelope.result.is_none());
-        assert_eq!(error.code, "batch.run.interrupted");
-        assert!(error.retryable);
-        assert_eq!(error.details["batch_directory"], "/tmp/batch-1");
-    }
-
-    #[test]
-    #[cfg(unix)]
-    fn still_requires_batch_id_on_partial_and_successful_envelopes() {
-        let partial = r#"{"status":"partial","result":{"batch_id":"batch-2","batch_directory":"/tmp/batch-2","job_journal":"/tmp/batch-2/job.json","succeeded":1,"failed":1,"outputs":["/tmp/ok.png"],"delivery_spec":{"format":"png"}},"error":null}"#;
-        let envelope = parse_batch_envelope(partial, 1).unwrap();
-        assert_eq!(envelope.status, "partial");
-        assert_eq!(envelope.result.unwrap().batch_id, "batch-2");
-
-        let malformed =
-            r#"{"status":"succeeded","result":{"dry_run":false,"plan":{}},"error":null}"#;
-        let error = parse_batch_envelope(malformed, 0).unwrap_err();
-        assert!(error.contains("réponse JSON locale invalide"));
-        assert!(error.contains("batch_id"));
-    }
-
-    #[test]
-    #[cfg(unix)]
-    fn still_rejects_invalid_machine_json() {
-        let error = parse_batch_envelope("{not-json", 1).unwrap_err();
-        assert!(error.contains("réponse JSON locale invalide"));
     }
 
     #[test]
@@ -9276,42 +8400,6 @@ mod tests {
         assert_eq!(json["items"][0]["relativeSource"], "a/keep.png");
         assert_eq!(json["rejections"][0]["code"], "symlink");
         assert_eq!(inventory.items.len(), 1);
-    }
-
-    #[test]
-    #[cfg(unix)]
-    fn parses_machine_envelopes_larger_than_the_error_bound() {
-        let stdout = format!(
-            r#"{{"status":"succeeded","result":{{"version":"0.5.0","padding":"{}"}},"error":null}}"#,
-            "x".repeat(MAX_ERROR_CHARS + 500)
-        );
-        let output = Output {
-            status: exit_status(0),
-            stdout: stdout.into_bytes(),
-            stderr: Vec::new(),
-        };
-        let envelope: MachineEnvelope<VersionResult> = parse_machine_envelope(&output).unwrap();
-        assert_eq!(envelope.result.unwrap().version, "0.5.0");
-    }
-
-    #[test]
-    fn bounds_process_errors_before_they_cross_ipc() {
-        let text = bounded_text("é".repeat(MAX_ERROR_CHARS + 10).as_bytes());
-        assert_eq!(text.chars().count(), MAX_ERROR_CHARS + 1);
-        assert!(text.ends_with('…'));
-    }
-
-    #[test]
-    fn translates_machine_progress_to_the_frontend_operation() {
-        let line = r#"{"schema_version":2,"command":"batch.run","operation_id":"python-job","sequence":2,"emitted_at":"2026-08-29T10:00:00Z","phase":"inference","message":"Upscaling source.png","event":"progress","progress":{"current":1,"total":2,"unit":"images","elapsed_seconds":3.2,"phase_elapsed_seconds":2.1,"eta_seconds":2.1,"eta_is_estimate":true}}"#;
-        let event = progress_event_from_line(line, "ui-operation").unwrap();
-
-        assert_eq!(event.operation_id, "ui-operation");
-        assert_eq!(event.phase.as_deref(), Some("inference"));
-        assert_eq!((event.current, event.total), (Some(1), Some(2)));
-        assert_eq!(event.eta_seconds, Some(2.1));
-        assert!(event.eta_is_estimate);
-        assert!(progress_event_from_line("plain diagnostic", "ui-operation").is_none());
     }
 
     #[test]
