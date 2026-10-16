@@ -14,8 +14,10 @@ qualité mesurée → choix du moteur → portage matériel → garde-fous → i
 - **App livrée localement le 26 septembre** : paquet Mac arm64 signé ad hoc, Lanczos
   inclus, SeedVR2 créatif expérimental installé séparément.
   [Reçu et limites](docs/releases/2026-09-26/RELEASE.md).
-- **Validation** : gate complet vert le 16 octobre sur `64c4093` : 1 181 Python,
-  275 frontend, 98 Rust ; couverture 82,89 %. [Reçu R16-01b](docs/r16/R16-01b-checks.json).
+- **Validation courante** : gate complet vert sur `0f6bdd6` : 1 220 Python,
+  deux skips préexistants autorisés, 276 frontend, 108 Rust ; couverture 82,71 %.
+  Les 27 UI, le helper 8/16 bits et son HTTPS hors dépôt sont verts.
+  [Reçu commun R16-02a/R16-03b](docs/r16/R16-03b-checks.json).
 - **M18** : lots 01 à 07 livrés côté sources ; M18-08 partiel (VoiceOver, compte
   vierge, Intel et notarisation non validés). [Détail par lot](docs/m18/).
 - **Recherche** : finition SDXL arrêtée après 4/4 préférences pour SeedVR2 seul
@@ -28,17 +30,16 @@ qualité mesurée → choix du moteur → portage matériel → garde-fous → i
   tag local `local-mac-2026-09-26`. [Remise et exclusions conservées](docs/r16/R16-01b.md).
 - **R16-01a terminé** : 233 chemins classés, généré Vitest exclu, plan de commits
   vérifié ; 688/688 empreintes de septembre identiques. [Inventaire et remise](docs/r16/R16-01a.md).
-- **R16-02a partiel** : durée persistée cohérente (`0ca8013`), démarrage et tests
-  stabilisés après la demande de poursuite du propriétaire. 276 frontend,
-  99 Rust par défaut, 55 Python ciblés et 27 UI verts ; helper 8/16 bits vérifié.
-  Suite Python complète encore incomplète après interruption volontaire du gate
-  trop court. [Remise et preuves](docs/r16/R16-02a.md).
+- **R16-02a terminé** : durée persistée cohérente (`0ca8013`), démarrage et tests
+  stabilisés ; gate complet, suite UI et helper verts sur `0f6bdd6`.
+  [Remise et preuves](docs/r16/R16-02a.md).
 - **R16-03a terminé** : le propriétaire a choisi l’installation SeedVR2 depuis
   l’app avec Python autonome (mode B). [Contrat et remise](docs/r16/R16-03a.md) ;
   l’implémentation et la qualification sont suivies en R16-03b.
-- **R16-03b en validation** : backend intégré, 9 tests Rust de résolution et
-  27 tests Python du runtime verts ; archives et notices préparées. Gate final
-  en cours ; Python autonome non exécuté, licences non acceptées.
+- **R16-03b partiel** : backend intégré, 9 tests Rust de résolution et
+  28 tests Python du runtime couverts par le gate vert ; helper construit depuis
+  l’arbre propre et notices préparées. Six nouveaux commits poussés jusqu’à
+  `0f6bdd6` ; Python autonome non exécuté, licences non acceptées.
   [Remise technique](docs/r16/R16-03b.md).
 - **R16-04a terminé** : [protocole de baseline](docs/r16/R16-04a.md) fixé avant
   mesures, avec limites de temps/mémoire, échecs inclus et p95 non estimé à n=3.
@@ -74,8 +75,8 @@ Pas de revue Astra systématique pour les documents, ni de `max`/`ultra` par dé
 
 ## Prochains lots, dans l'ordre
 
-**Prochaine action : terminer le gate complet commun R16-02a/R16-03b, puis
-remettre les licences du runtime autonome au propriétaire avant installation.**
+**Prochaine action : recevoir l’acceptation du [dossier exact de licences](docs/r16/R16-03b.md),
+puis installer et qualifier le runtime autonome hors dépôt, sans poids.**
 Les suffixes sont les unités de remise.
 Une dépendance sans suffixe désigne tous les sous-lots du lot. L'ordre R16-01 à
 R16-08 fixe la priorité ; une attente humaine ou matérielle permet de prendre le
@@ -92,10 +93,10 @@ remises sont plus petites. L'effort de raisonnement est distinct de cette charge
 | --- | --- | --- | --- | --- | --- |
 | R16-01a | **Terminé** — inventaire depuis `574b2a0` et plan de commits M18 / CD / HY / docs-preuves / livraison | Grok `low` demandé + revue parent | S | [233 chemins classés, dépendances vérifiées, généré exclu et preuves conservées](docs/r16/R16-01a.md) ; modèle effectif `grok-4.7-build` | — |
 | R16-01b | **Terminé** — versionnement par thème et rattachement des preuves | Sol `high` prévu ; tâche Codex | M | [Sources, tests et preuves committés, gate complet vert, 688/688 empreintes identiques et exclusions conservées](docs/r16/R16-01b.md) | R16-01a |
-| R16-02a | **Partiel** — durée et contrôles stabilisés ; gate complet à terminer | Sol `medium` prévu ; tâche Codex | S | [99 Rust, 276 frontend, 55 Python ciblés, 27 UI et helper verts ; suite Python complète encore incomplète](docs/r16/R16-02a.md) | R16-01 |
+| R16-02a | **Terminé** — durée persistée et contrôles stabilisés | Sol `medium` prévu ; tâche Codex | S | [Gate complet : 1 220 Python, 276 frontend, 108 Rust ; 27 UI et helper verts sur `0f6bdd6`](docs/r16/R16-02a.md) | R16-01 |
 | R16-02b | Découpage du bundle frontend principal | Grok `medium` | S | Mesure avant/après ; chunk d'entrée < 500 kB selon le même build, sans relever le seuil ; navigation et chargements différés vérifiés | R16-02a |
 | R16-03a | **Terminé** — contrat d’installation SeedVR2, mode B choisi par le propriétaire | Astra `high` prévu ; tâche Codex | S | [Runtime isolé, poids, compatibilité, versions/provenance, espace, erreurs et cycle d’installation définis](docs/r16/R16-03a.md) ; implémentation et qualification restent ouvertes | R16-01 |
-| R16-03b | **Partiel** — backend intégré, validation globale en cours | Sol `high` prévu ; tâche Codex | M | [Tests ciblés et précontrôle helper verts ; gate final, acceptation des licences et qualification autonome encore ouverts](docs/r16/R16-03b.md) | R16-03a |
+| R16-03b | **Partiel** — backend, gate et helper validés ; qualification autonome ouverte | Sol `high` prévu ; tâche Codex | M | [28 tests Python du runtime, 9 Rust, gate complet, helper et HTTPS verts ; acceptation des licences et installation réelle attendues](docs/r16/R16-03b.md) | R16-03a |
 | R16-03c | Parcours guidé depuis Modèles et notice | Grok `medium` | M | Actions explicites, progression, annulation, reprise et refus lisibles ; tests UI ; premier run depuis l'app sans terminal à qualifier en R16-05b | R16-03b |
 | R16-04a | **Terminé** — protocole de baseline Lanczos / SeedVR2 1K–2K–4K | Astra `high` prévu ; tâche Codex | S | [Géométries, identité, répétitions, budgets, mémoire, échecs et règle du p95 préenregistrés ; aucune mesure exécutée](docs/r16/R16-04a.md) | R16-01 |
 | R16-04b | Instrumentation et mesures sur hôte déclaré | Grok `medium` | M | Logs bruts, révision, runtime, paramètres, échecs et effectifs archivés ; une inférence lourde à la fois ; aucune fusion Mac/RTX | R16-04a |
