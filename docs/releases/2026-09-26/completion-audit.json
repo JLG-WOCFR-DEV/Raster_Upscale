@@ -1,0 +1,34 @@
+{
+  "scope": "Creative-detail investigation with conditional admission, then delivery of the existing local Mac app after negative pilot decision",
+  "previous_turn_classification": "progress",
+  "evidence": {
+    "roadmap_models_efforts": "docs/ROADMAP_CREATIVE_DETAIL_2026-09-25.md",
+    "public_corpus_rights": "docs/cd/CD-02-public-corpus.md",
+    "working_candidate_and_measured_pilot": "docs/cd/CD-08-finish-results.md",
+    "human_decision_and_conditional_stop": "docs/cd/CD-08-finish-decision.md",
+    "app_and_archive_integrity": "docs/releases/2026-09-26/archive-receipt.json",
+    "source_build_identity": "docs/releases/2026-09-26/source-snapshot.json",
+    "complete_source_gate": "docs/releases/2026-09-26/source-gate.json",
+    "actual_native_app_and_reopen": "docs/releases/2026-09-26/native-qa.json",
+    "grok_delegation": "docs/releases/2026-09-26/grok-closure-receipt.json",
+    "user_notice_and_limits": "docs/releases/2026-09-26/NOTICE.md"
+  },
+  "current_reverification": {
+    "archive_hash": true,
+    "signed_executables": true,
+    "codesign": true,
+    "all_688_source_hashes": true,
+    "source_gate_log": true,
+    "native_output_hashes": true
+  },
+  "conditional_work_not_opened": "CD-09–14 require favorable candidate selection; tested SDXL recipes stopped. No further reserved images or admission required for rejection.",
+  "not_claimed": [
+    "Windows execution or distribution",
+    "Intel",
+    "notarization",
+    "clean-account setup",
+    "VoiceOver"
+  ],
+  "known_nonblocking_limit": "Elapsed time before/after reopening uses two timing scopes, documented in RELEASE.md.",
+  "acceptance_basis": "M18 native acceptance permits explicit non-tested cases and requires no blocking defect on announced scope; no universal platform qualification claimed."
+}

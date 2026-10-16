@@ -1,0 +1,185 @@
+{
+  "date_utc": "2026-09-26T00:36:17.436153+00:00",
+  "bundle": "output/app-final-2026-09-26/Raster Upscale.app",
+  "native_ui_tool": "cua_repl",
+  "sources_unchanged": true,
+  "runs": [
+    {
+      "record": "output/app-final-2026-09-26/qa/.raster-upscale-evidence/20260926t002927z_batch_788d531b/runs/20260926T002927Z_lanczos_chart-rgb_c1b4297b/run.json",
+      "record_sha256": "55515c6e24d061240ced9ca1d26b7ec42906d650a1235d3c6276f49f38d8f290",
+      "status": "succeeded",
+      "model": "lanczos",
+      "runtime": {
+        "status": "verified",
+        "requested": {
+          "provider": "auto",
+          "device": "cpu",
+          "dtype": "uint8"
+        },
+        "resolved": {
+          "runtime_id": "pillow-lanczos",
+          "framework": "pillow",
+          "execution": "in-process",
+          "provider": "pillow-cpu",
+          "device": "cpu",
+          "dtype": "uint8",
+          "conversion": {
+            "mode": "none",
+            "format": null,
+            "cacheable": false
+          },
+          "cache": {
+            "mode": "none",
+            "scope": "request",
+            "key_fields": []
+          }
+        },
+        "reasons": [],
+        "fallbacks": []
+      },
+      "helper_executable": "/Volumes/Dev/Code/ChatGPT-Upscale_Lab/output/app-final-2026-09-26/Raster Upscale.app/Contents/Helpers/Raster Runtime.app/Contents/MacOS/raster-upscale-sidecar",
+      "reproducibility_status": "qualified",
+      "provenance_reasons": [],
+      "total_seconds": 0.11324745900492417
+    },
+    {
+      "record": "output/app-final-2026-09-26/qa/.raster-upscale-evidence/20260926t003007z_batch_7a884b20/runs/20260926T003007Z_lanczos_chart-16_f5c3c0b8/run.json",
+      "record_sha256": "cc7290016afb0a1b97e29c67b944976e66f06b726a3945848df078c198e1bc7d",
+      "status": "succeeded",
+      "model": "lanczos",
+      "runtime": {
+        "status": "verified",
+        "requested": {
+          "provider": "auto",
+          "device": "cpu",
+          "dtype": "uint8"
+        },
+        "resolved": {
+          "runtime_id": "pillow-lanczos",
+          "framework": "pillow",
+          "execution": "in-process",
+          "provider": "pillow-cpu",
+          "device": "cpu",
+          "dtype": "uint8",
+          "conversion": {
+            "mode": "none",
+            "format": null,
+            "cacheable": false
+          },
+          "cache": {
+            "mode": "none",
+            "scope": "request",
+            "key_fields": []
+          }
+        },
+        "reasons": [],
+        "fallbacks": []
+      },
+      "helper_executable": "/Volumes/Dev/Code/ChatGPT-Upscale_Lab/output/app-final-2026-09-26/Raster Upscale.app/Contents/Helpers/Raster Runtime.app/Contents/MacOS/raster-upscale-sidecar",
+      "reproducibility_status": "unqualified",
+      "provenance_reasons": [
+        "model assets have not been resolved"
+      ],
+      "total_seconds": 0.17318150000210153
+    },
+    {
+      "record": "output/app-final-2026-09-26/qa/.raster-upscale-evidence/20260926t003054z_batch_966c9357/runs/20260926T003109Z_mflux-seedvr2-3b_hr-01_aaca61c9/run.json",
+      "record_sha256": "ca61a99559708c2e947d3de7290e7d84124e5dfb851a2488bf333b4665e62bac",
+      "status": "succeeded",
+      "model": "mflux-seedvr2-3b",
+      "runtime": {
+        "status": "verified",
+        "requested": {
+          "provider": "auto",
+          "device": "mlx",
+          "dtype": "fp16"
+        },
+        "resolved": {
+          "runtime_id": "mflux-seedvr2",
+          "framework": "mflux-mlx",
+          "execution": "external-persistent",
+          "provider": "mlx-metal",
+          "device": "mlx",
+          "dtype": "fp16",
+          "conversion": {
+            "mode": "load-time",
+            "format": "mlx-module",
+            "cacheable": true
+          },
+          "cache": {
+            "mode": "hybrid",
+            "scope": "session",
+            "key_fields": [
+              "weights",
+              "runtime",
+              "provider",
+              "device",
+              "driver",
+              "dtype",
+              "quantization",
+              "tiling",
+              "shapes"
+            ]
+          }
+        },
+        "reasons": [],
+        "fallbacks": []
+      },
+      "helper_executable": "/Volumes/Dev/Code/ChatGPT-Upscale_Lab/output/app-final-2026-09-26/Raster Upscale.app/Contents/Helpers/Raster Runtime.app/Contents/MacOS/raster-upscale-sidecar",
+      "reproducibility_status": "unqualified",
+      "provenance_reasons": [
+        "runtime cache unverified: Metal kernel cache is system managed and cannot be isolated by MLX"
+      ],
+      "total_seconds": 148.6255893330017
+    }
+  ],
+  "outputs": [
+    {
+      "path": "output/app-final-2026-09-26/qa/chart-rgb-upscaled-2x.png",
+      "size": [
+        640,
+        480
+      ],
+      "dtype": "uint8",
+      "sha256": "f62566f2f3e64dbbe9f158401eef9c7435e8fb4b223079d663a4463b1d37a951"
+    },
+    {
+      "path": "output/app-final-2026-09-26/qa/chart-16-upscaled-2x.png",
+      "size": [
+        640,
+        480
+      ],
+      "dtype": "uint16",
+      "sha256": "4668f90e8f0f00b5114e8aee93600016aa486d7c619a7dd499d1efe1d69354b9"
+    },
+    {
+      "path": "output/app-final-2026-09-26/qa/hr-01-upscaled-2x.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "dtype": "uint8",
+      "sha256": "c23bab6958ab007596e72cb1c00d4b008a8a9ad253c4843baaaa01abd86268d2"
+    }
+  ],
+  "ui_observations": {
+    "simple_profile_and_destination": true,
+    "png8_success": true,
+    "png16_success": true,
+    "jpeg_webp_creative_disabled_for_16bit": true,
+    "comparison_1_to_1": true,
+    "seedvr2_local_success": true,
+    "faithful_creative_comparison": true,
+    "escape_closes_comparison_and_restores_focus": true,
+    "quit_via_native_menu_confirmed_app_absent": true,
+    "relaunch_reopens_result_with_matching_sha256": true,
+    "model_catalog_two_of_two_ready": true
+  },
+  "limits": [
+    "No Windows, Intel, clean-account, VoiceOver or notarization qualification.",
+    "Native queue pause/resume and multi-format QA retained from 18 September; not repeated on this bundle.",
+    "SeedVR2 runtime and weights are separate existing local installation.",
+    "Duration before restart 171 s includes application overhead; reopened result shows rounded recorded run time 149 s.",
+    "SeedVR2 reproducibility remains unqualified because system-managed Metal kernel cache cannot be isolated."
+  ]
+}

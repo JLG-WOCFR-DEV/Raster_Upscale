@@ -1,0 +1,10 @@
+npm notice run raster-upscale-evidence-app@0.1.0 format:check
+npm notice run oxfmt --check .
+Checking formatting...
+
+src/upscale/useNamedComparisonRois.ts (0ms)
+tests/master-crop.test.ts (0ms)
+
+Format issues found in above 2 files. Run without `--check` to fix.
+Finished in 100ms on 208 files using 10 threads.
+No config found, using defaults. Please add a config file or try `oxfmt --init` if needed.

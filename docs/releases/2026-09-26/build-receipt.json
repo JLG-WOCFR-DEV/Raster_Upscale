@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "kind": "raster-final-receipt",
+  "bundle_path": "/Volumes/Dev/Code/ChatGPT-Upscale_Lab/app/src-tauri/target/release/bundle/macos/Raster Upscale.app",
+  "git_head": "574b2a05c4601eb1d9cb8b0e0dcb57a27f280203",
+  "git_dirty": true,
+  "signature": "adhoc",
+  "notarization": false,
+  "frontend": {
+    "path": "Contents/MacOS/raster-upscale-evidence-app",
+    "sha256_before_last_app_sign": "5aa436a28823c4c2b33ee95d8504a88342ef7f3a07e58446b1eeceff16a92eae",
+    "sha256": "517b30ad935d2006e1d6fcc694c9500f9dbef9f984d7692b00aa25d0aee92418"
+  },
+  "helper": {
+    "path": "Contents/Helpers/Raster Runtime.app/Contents/MacOS/raster-upscale-sidecar",
+    "sha256_before_last_app_sign": "af42a23d5ed2aa22111838e187cfe0d4ae55174a90cde1198bcb005d58c6d618",
+    "sha256": "af42a23d5ed2aa22111838e187cfe0d4ae55174a90cde1198bcb005d58c6d618",
+    "core_version": "0.5.0",
+    "git_head": "574b2a05c4601eb1d9cb8b0e0dcb57a27f280203",
+    "capabilities": {
+      "lanczos_uint8_png": true,
+      "lanczos_native16_tiff": true,
+      "lanczos_native16_png": true,
+      "jpeg16_refused": true,
+      "webp16_refused": true
+    },
+    "helper_sha256_before_app_sign": "e2c82439e78882defcb437a27ce97ddd2fcf3b067a0e8fc167f0332267e48b2d"
+  },
+  "internal_identities": {
+    "raster-bundle-identity": {
+      "schema_version": 1,
+      "kind": "raster-bundle-identity",
+      "git_head": "574b2a05c4601eb1d9cb8b0e0dcb57a27f280203",
+      "git_dirty": true,
+      "signature": "adhoc",
+      "frontend": {
+        "path": "Contents/MacOS/raster-upscale-evidence-app",
+        "sha256": "5aa436a28823c4c2b33ee95d8504a88342ef7f3a07e58446b1eeceff16a92eae"
+      },
+      "helper": {
+        "path": "Contents/Helpers/Raster Runtime.app/Contents/MacOS/raster-upscale-sidecar",
+        "sha256": "af42a23d5ed2aa22111838e187cfe0d4ae55174a90cde1198bcb005d58c6d618",
+        "core_version": "0.5.0",
+        "git_head": "574b2a05c4601eb1d9cb8b0e0dcb57a27f280203",
+        "capabilities": {
+          "lanczos_uint8_png": true,
+          "lanczos_native16_tiff": true,
+          "lanczos_native16_png": true,
+          "jpeg16_refused": true,
+          "webp16_refused": true
+        }
+      }
+    },
+    "raster-runtime-identity": {
+      "schema_version": 1,
+      "kind": "raster-runtime-identity",
+      "core_version": "0.5.0",
+      "git_head": "574b2a05c4601eb1d9cb8b0e0dcb57a27f280203",
+      "git_dirty": true,
+      "target_arch": "arm64",
+      "helper_sha256_before_app_sign": "e2c82439e78882defcb437a27ce97ddd2fcf3b067a0e8fc167f0332267e48b2d",
+      "source_module": "src/raster_upscale",
+      "capabilities": {
+        "lanczos_uint8_png": true,
+        "lanczos_native16_tiff": true,
+        "lanczos_native16_png": true,
+        "jpeg16_refused": true,
+        "webp16_refused": true
+      },
+      "delivery_smoke": {
+        "lanczos_uint8_png": {
+          "status": "succeeded",
+          "output": "/private/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/raster-upscale-sidecar.9RBgOZ/smoke/delivery/out-8-png/chart8-upscaled.png",
+          "shape": [
+            12,
+            16,
+            3
+          ],
+          "dtype": "uint8",
+          "source_unchanged": true
+        },
+        "lanczos_native16_tiff": {
+          "status": "succeeded",
+          "output": "/private/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/raster-upscale-sidecar.9RBgOZ/smoke/delivery/out-16-tiff/chart16-upscaled.tif",
+          "shape": [
+            12,
+            16,
+            3
+          ],
+          "dtype": "uint16",
+          "source_unchanged": true
+        },
+        "lanczos_native16_png": {
+          "status": "succeeded",
+          "output": "/private/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/raster-upscale-sidecar.9RBgOZ/smoke/delivery/out-16-png/chart16-upscaled.png",
+          "shape": [
+            12,
+            16,
+            3
+          ],
+          "dtype": "uint16",
+          "source_unchanged": true
+        },
+        "jpeg16_refused": {
+          "status": "failed",
+          "code": "batch.configuration",
+          "message": "native16 delivery refuses JPEG/WebP",
+          "source_unchanged": true
+        },
+        "webp16_refused": {
+          "status": "failed",
+          "code": "batch.configuration",
+          "message": "native16 delivery refuses JPEG/WebP",
+          "source_unchanged": true
+        }
+      }
+    }
+  },
+  "codesign_verify_deep_strict": true
+}

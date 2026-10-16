@@ -1,0 +1,7 @@
+Local validation: macOS-27.0-arm64-arm-64bit 3.12.13
+No broken requirements found.
+[1;32mAll checks passed![0m
+[1;32mAll checks passed![0m
+Success: no issues found in 45 source files
+docs/CLI_REFERENCE.md is stale; run python scripts/generate_cli_reference.py
+EXIT:1

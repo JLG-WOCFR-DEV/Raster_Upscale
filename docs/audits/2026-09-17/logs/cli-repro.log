@@ -1,0 +1,2 @@
+exit=2; stdout_envelopes=1
+{"status": "failed", "error": "preflight.failed"}

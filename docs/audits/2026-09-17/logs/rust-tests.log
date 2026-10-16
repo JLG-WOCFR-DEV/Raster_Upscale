@@ -1,0 +1,116 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.71s
+     Running unittests src/lib.rs (app/src-tauri/target/debug/deps/raster_upscale_evidence_app_lib-aa4e47c2d25c6449)
+
+running 97 tests
+test image_header::tests::png_ihdr_reports_sixteen_bit_rgb ... ok
+test image_header::tests::classic_tiff_reports_sixteen_bit_rgb_from_offset_bits_per_sample ... ok
+test controller::tests::rejects_controller_ids_outside_the_exact_handshake_shape ... ok
+test output_geometry::tests::rejects_incomplete_mixed_and_nonfinite_geometry ... ok
+test output_geometry::tests::roundtrips_every_core_geometry_without_pixel_arithmetic ... ok
+test upscale::deliveries::tests::delivery_envelopes_must_agree_with_terminal_status_and_exit_code ... ok
+test upscale::tests::accepts_only_a_hash_verified_local_model_installation ... ok
+test upscale::tests::accepts_only_a_matching_local_model_removal ... ok
+test upscale::tests::accepts_only_a_verified_single_root_for_mflux_assets ... ok
+test upscale::tests::accepts_only_exact_macos_treatment_profiles ... ok
+test upscale::tests::accepts_only_supported_image_extensions ... ok
+test upscale::tests::bounds_process_errors_before_they_cross_ipc ... ok
+test controller::tests::accepts_a_reported_child_from_the_launched_process_group ... ok
+test upscale::tests::builds_only_the_allowlisted_macos_model_download_contract ... ok
+test upscale::tests::cancellation_wins_over_a_pending_pause ... ok
+test evidence::tests::user_selected_parent_exposes_only_its_raster_evidence ... ok
+test upscale::deliveries::tests::private_delivery_transport_is_exclusive_bounded_and_removed ... ok
+test upscale::tests::builds_a_share_safe_allowlisted_support_diagnostic ... ok
+test upscale::tests::delays_a_pause_requested_before_spawn_until_python_is_ready ... ok
+test upscale::tests::evicts_old_comparison_previews_without_removing_active_files ... ok
+test upscale::tests::copies_hashed_audition_geometry_into_run_evidence_without_scores ... ok
+test upscale::tests::cancels_a_read_only_preview_before_spawn_and_while_running ... ok
+test upscale::tests::a_small_batch_keeps_overlays_on_argv ... ok
+test upscale::tests::an_overlay_beyond_the_file_is_refused_before_launch ... ok
+test controller::tests::handshakes_and_recovers_after_an_unexpected_controller_exit ... ok
+test upscale::tests::exports_a_coded_diagnostic_when_the_core_runtime_is_unavailable ... ok
+test controller::tests::force_repairs_a_running_controller_generation ... ok
+test controller::tests::runtime_controller_starts_without_repair ... ok
+test upscale::tests::creates_and_reuses_a_real_bounded_macos_comparison_preview ... ok
+test upscale::tests::exposes_creative_faithful_intermediate_when_hash_and_geometry_match ... ok
+test upscale::tests::exposes_only_finite_top_level_quality_axes ... ok
+test upscale::tests::executes_the_real_lanczos_native16_lane_from_a_tiff16_source ... ok
+test upscale::tests::exposes_the_typed_persistent_controller_in_the_runtime_probe ... ok
+test upscale::tests::fails_closed_when_an_allowlisted_support_value_is_unsafe ... ok
+test upscale::tests::forces_the_mflux_parent_process_offline ... ok
+test upscale::tests::inherits_v6_batch_format_when_item_execution_is_absent ... ok
+test upscale::tests::inspect_keeps_mixed_formats_when_a_jpeg_delivery_file_is_missing ... ok
+test upscale::tests::interrupts_a_running_local_process_with_sigint ... ok
+test upscale::tests::item_format_overlay_accepts_a_different_product_format_only ... ok
+test upscale::tests::item_geometry_overlay_accepts_the_other_product_scale_only ... ok
+test upscale::tests::item_model_overlay_accepts_the_other_app_engine_only ... ok
+test upscale::tests::item_parameter_overlay_accepts_lanczos_sharpening_only ... ok
+test upscale::tests::keeps_retryable_interruption_details_without_a_batch_result ... ok
+test upscale::tests::keeps_source_and_output_in_the_batch_preview_scope ... ok
+test upscale::tests::maps_batch_inventory_to_camel_case_without_raising_the_item_cap ... ok
+test upscale::tests::master_crop_keys_change_with_geometry_not_with_scores ... ok
+test upscale::tests::master_crop_rect_keeps_a_high_frequency_center_inside_the_extract ... ok
+test upscale::tests::names_only_recipe_contracts_supported_by_the_macos_app ... ok
+test upscale::tests::omits_audition_lab_when_plan_hash_diverges ... ok
+test upscale::tests::omits_difficulty_map_when_postprocess_hash_diverges ... ok
+test upscale::tests::omits_faithful_intermediate_for_faithful_intent ... ok
+test upscale::tests::omits_faithful_intermediate_when_geometry_does_not_match_delivery ... ok
+test upscale::tests::omits_faithful_intermediate_when_hash_diverges ... ok
+test upscale::tests::omits_malformed_recipe_hash_and_denies_invention_without_pass_or_intent ... ok
+test upscale::tests::omits_tile_seams_for_full_frame_and_malformed_boundaries ... ok
+test upscale::tests::parses_machine_envelopes_larger_than_the_error_bound ... ok
+test upscale::tests::parses_the_typed_batch_envelope ... ok
+test upscale::tests::exports_and_reimports_a_canonical_local_recipe ... ok
+test upscale::tests::exposes_a_bounded_model_catalog_without_protocol_fixtures ... ok
+test upscale::tests::reads_existing_clipping_redgrad_and_roi_without_inventing_a_score ... ok
+test upscale::tests::reads_failed_envelope_with_null_result ... ok
+test upscale::tests::reads_failed_preflight_status_before_success_fields ... ok
+test upscale::tests::reads_mixed_png_and_jpeg_deliveries_from_a_fixture_batch ... ok
+test upscale::tests::reads_quality_face_art_when_sidecar_is_absent ... ok
+test upscale::tests::reads_recipe_hash_and_invention_from_creative_evidence ... ok
+test upscale::tests::reads_recorded_tile_boundaries_without_inventing_a_seam_score ... ok
+test upscale::tests::reads_the_mac_unified_memory_capacity ... ok
+test upscale::tests::reads_webp_and_tiff_deliveries_by_extension ... ok
+test upscale::tests::executes_and_reloads_a_real_mixed_png_jpeg_lanczos_queue ... ok
+test upscale::tests::extracts_distinct_master_crops_from_coordinates_without_scores ... ok
+test upscale::tests::rejects_a_profile_domain_not_declared_by_the_engine ... ok
+test upscale::tests::rejects_deliveries_that_break_the_item_contract ... ok
+test upscale::tests::remembers_cancellation_requested_before_process_spawn ... ok
+test upscale::tests::refuses_native16_capacity_without_gpu_or_weight_load ... ok
+test upscale::tests::executes_and_reloads_a_real_two_image_lanczos_queue ... ok
+test upscale::tests::resolves_the_packaged_sidecar_next_to_the_macos_executable ... ok
+test upscale::tests::resolves_the_ready_to_run_macos_runtime ... ok
+test upscale::tests::still_rejects_invalid_machine_json ... ok
+test upscale::tests::still_requires_batch_id_on_partial_and_successful_envelopes ... ok
+test upscale::tests::stops_a_runtime_probe_that_exceeds_its_deadline ... ok
+test upscale::tests::translates_machine_progress_to_the_frontend_operation ... ok
+test upscale::tests::two_hundred_and_one_inputs_are_refused_before_launch ... ok
+test upscale::tests::two_hundred_item_overlays_use_item_contract_before_argv_overflow ... ok
+test upscale::tests::two_hundred_mixed_overlays_use_the_production_item_contract ... ok
+test upscale::tests::validates_and_writes_only_bounded_png_comparison_exports ... ok
+test upscale::tests::reports_a_rejected_python_preflight_without_demanding_success_fields ... ok
+test upscale::tests::writes_a_bounded_desktop_item_contract ... ok
+test upscale::tests::writes_support_diagnostics_atomically_with_private_permissions ... ok
+test upscale::tests::reports_an_unmanaged_reference_model_without_claiming_integrity ... ok
+test upscale::tests::visual_item_order_is_forwarded_to_the_scheduler ... ok
+test upscale::tests::exports_a_portable_eight_case_commercial_challenge ... ok
+test upscale::tests::executes_the_real_local_lanczos_lane_when_the_project_runtime_exists ... ok
+test upscale::tests::refuses_a_custom_render_if_the_preview_destination_became_occupied ... ok
+test upscale::tests::pauses_and_resumes_through_the_real_local_process_bridge ... ok
+test upscale::deliveries::tests::real_delivery_bridge_reuses_the_nested_master_and_rejects_stale_approval ... ok
+test upscale::tests::executes_and_reuses_a_real_two_profile_local_audition ... ok
+test upscale::tests::previews_renders_and_restores_custom_geometry_on_the_real_macos_bridge ... ok
+
+test result: ok. 97 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 33.92s
+
+     Running unittests src/main.rs (app/src-tauri/target/debug/deps/raster_upscale_evidence_app-030b4a52f2f25a1d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests raster_upscale_evidence_app_lib
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

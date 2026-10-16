@@ -1,0 +1,15 @@
+{
+  "command": "scripts/check-local.sh",
+  "portly_job": "tmp_e685c53d",
+  "exit_code": 0,
+  "duration_seconds": 1393.0,
+  "python_passed": 1181,
+  "python_skipped": 2,
+  "python_warnings": 182,
+  "frontend_passed": 275,
+  "rust_passed": 98,
+  "coverage_percent": 82.89,
+  "coverage_display": "exact pytest total",
+  "log": "output/app-final-2026-09-26/source-gate.log",
+  "log_sha256": "3a6ddd9992c0d0b7d12287efe530d143f8e1d814dc93c363cad00e1e98dd26a6"
+}

@@ -1,0 +1,7 @@
+npm notice run raster-upscale-evidence-app@0.1.0 check
+npm notice run npm run typegen:check && npm run lint && npm run format:check && npm run test && npm run build
+npm notice run raster-upscale-evidence-app@0.1.0 typegen:check
+npm notice run node scripts/generate-types.mjs --check
+npm notice run raster-upscale-evidence-app@0.1.0 lint
+npm notice run oxlint --deny-warnings --react-plugin --jsx-a11y-plugin --vitest-plugin --ignore-pattern 'src/generated/**' src tests vite.config.ts vitest.config.ts playwright.config.ts
+src/upscale/useMasterCrops.ts:38:5: warning react(set-state-in-effect): Calling setState synchronously within an effect can trigger cascading renders help: Effects should synchronize React with external systems. Calling setState synchronously inside an effect starts another render and is usually unnecessary. Derive the value during render, initialize state directly, or update it from the event that caused the change. Use an effect only when synchronizing with an external system.

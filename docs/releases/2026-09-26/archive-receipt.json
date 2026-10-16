@@ -1,0 +1,18 @@
+{
+  "archive": "output/app-final-2026-09-26/Raster-Upscale-Mac-arm64-2026-09-26.zip",
+  "archive_sha256": "ce74f87b146189a89c966ca7bb1380f658bd7ed704dba9d03d7ca90e23c8c322",
+  "bytes": 35168618,
+  "zip_crc_check": true,
+  "signed_executable_hashes_match_build_receipt": true,
+  "includes": [
+    "Raster Upscale.app",
+    "NOTICE.md",
+    "build-receipt.json"
+  ],
+  "excludes": [
+    "model weights",
+    "research corpus",
+    "QA outputs",
+    "previous app"
+  ]
+}

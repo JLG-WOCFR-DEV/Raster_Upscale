@@ -1,0 +1,19 @@
+{
+  "sessionId": "01a0db29-a262-7a10-ba40-1a3f384b45ff",
+  "stopReason": "end_turn",
+  "num_turns": 1,
+  "modelUsage": {
+    "grok-4.7-build": {
+      "inputTokens": 19245,
+      "outputTokens": 629,
+      "cacheReadInputTokens": 1152,
+      "cacheCreationInputTokens": 0,
+      "modelCalls": 1,
+      "costUSD": 0.0145656
+    }
+  },
+  "requested_model": "grok-4.7",
+  "requested_effort": "low",
+  "scope": "Cl\u00f4ture documentaire \u00e0 partir de faits anonymis\u00e9s uniquement",
+  "images_sent": false
+}

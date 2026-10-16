@@ -1,0 +1,27 @@
+........................................................................ [ 75%]
+........................                                                 [100%]
+=============================== warnings summary ===============================
+tests/test_native16_lanczos_run.py::test_lanczos_native16_run_publishes_verified_png_and_tiff_masters
+tests/test_native16_lanczos_run.py::test_lanczos_native16_run_publishes_verified_png_and_tiff_masters
+tests/test_native16_lanczos_run.py::test_native16_deliveries_admit_png_tiff_and_refuse_jpeg
+tests/test_native16_lanczos_run.py::test_native16_deliveries_admit_png_tiff_and_refuse_jpeg
+tests/test_native16_lanczos_run.py::test_native16_deliveries_admit_png_tiff_and_refuse_jpeg
+tests/test_native16_lanczos_run.py::test_native16_megapixel_smoke_records_time_and_rss
+tests/test_native16_lanczos_run.py::test_single_item_lanczos_native16_batch_delivers_verified_png16
+  /Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/tifffile/tifffile.py:9371: DeprecationWarning: Setting the shape on a NumPy array has been deprecated in NumPy 2.5.
+  As an alternative, you can create a new view using np.reshape (with copy=False if needed).
+    result.shape = keyframe.shaped
+
+tests/test_native16_lanczos_run.py::test_lanczos_native16_run_publishes_verified_png_and_tiff_masters
+tests/test_native16_lanczos_run.py::test_lanczos_native16_run_publishes_verified_png_and_tiff_masters
+tests/test_native16_lanczos_run.py::test_native16_deliveries_admit_png_tiff_and_refuse_jpeg
+tests/test_native16_lanczos_run.py::test_native16_deliveries_admit_png_tiff_and_refuse_jpeg
+tests/test_native16_lanczos_run.py::test_native16_deliveries_admit_png_tiff_and_refuse_jpeg
+tests/test_native16_lanczos_run.py::test_native16_megapixel_smoke_records_time_and_rss
+tests/test_native16_lanczos_run.py::test_single_item_lanczos_native16_batch_delivers_verified_png16
+  /Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/tifffile/tifffile.py:9375: DeprecationWarning: Setting the shape on a NumPy array has been deprecated in NumPy 2.5.
+  As an alternative, you can create a new view using np.reshape (with copy=False if needed).
+    result.shape = keyframe.shape
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+96 passed, 14 warnings in 75.27s (0:01:15)

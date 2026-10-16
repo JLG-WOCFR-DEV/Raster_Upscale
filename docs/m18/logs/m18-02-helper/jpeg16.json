@@ -1,0 +1,1 @@
+{"schema_version":1,"command":"batch.run","status":"failed","result":null,"warnings":[],"error":{"code":"batch.configuration","message":"native16 delivery refuses JPEG/WebP","details":{},"retryable":false}}

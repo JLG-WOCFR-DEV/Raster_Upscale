@@ -1,0 +1,99 @@
+npm notice run raster-upscale-evidence-app@0.1.0 check
+npm notice run npm run typegen:check && npm run lint && npm run format:check && npm run test && npm run build
+npm notice run raster-upscale-evidence-app@0.1.0 typegen:check
+npm notice run node scripts/generate-types.mjs --check
+npm notice run raster-upscale-evidence-app@0.1.0 lint
+npm notice run oxlint --deny-warnings --react-plugin --jsx-a11y-plugin --vitest-plugin --ignore-pattern 'src/generated/**' src tests vite.config.ts vitest.config.ts playwright.config.ts
+Found 0 warnings and 0 errors.
+Finished in 35ms on 200 files with 179 rules using 10 threads.
+npm notice run raster-upscale-evidence-app@0.1.0 format:check
+npm notice run oxfmt --check .
+Checking formatting...
+
+All matched files use the correct format.
+Finished in 106ms on 212 files using 10 threads.
+No config found, using defaults. Please add a config file or try `oxfmt --init` if needed.
+npm notice run raster-upscale-evidence-app@0.1.0 test
+npm notice run vitest run
+
+ RUN  v4.1.11 /Volumes/Dev/Code/ChatGPT-Upscale_Lab/app
+
+ ✓ tests/comparison-rois.test.ts (7 tests) 9ms
+ ✓ tests/operation-deadline.test.ts (4 tests) 4ms
+ ✓ tests/batch-preparation.test.ts (2 tests) 13ms
+ ✓ tests/delivery-sets.test.ts (5 tests) 7ms
+ ✓ tests/delivery-presets.test.ts (15 tests) 9ms
+ ✓ tests/batch-inventory.test.ts (2 tests) 7ms
+ ✓ tests/library-deliveries.test.ts (15 tests) 23ms
+ ✓ tests/batch-item-selection.test.ts (13 tests) 3ms
+ ✓ tests/faithful-intermediate.test.ts (7 tests) 6ms
+ ✓ tests/navigation.test.ts (4 tests) 4ms
+ ✓ tests/variant-history.test.ts (6 tests) 2ms
+ ✓ tests/contracts.test.ts (13 tests) 5ms
+ ✓ tests/batch-item-identity.test.ts (13 tests) 6ms
+ ✓ tests/tokens-contrast.test.ts (2 tests) 1ms
+ ✓ tests/history-replay.test.ts (4 tests) 2ms
+ ✓ tests/lazy-screens.test.ts (3 tests) 4ms
+ ✓ tests/history-surface.test.ts (3 tests) 5ms
+ ✓ tests/batch-projection.test.ts (6 tests) 4ms
+ ✓ tests/batch-preflight.test.ts (4 tests) 3ms
+ ✓ tests/batch-order.test.ts (3 tests) 3ms
+ ✓ tests/batch-restore.test.ts (9 tests) 3ms
+ ✓ tests/comparison-export.test.ts (3 tests) 2ms
+ ✓ tests/tile-seams.test.ts (3 tests) 4ms
+ ✓ tests/master-crop.test.ts (4 tests) 2ms
+ ✓ tests/drop-selection.test.ts (2 tests) 4ms
+ ✓ tests/image-inspector.test.ts (6 tests) 3ms
+ ✓ tests/master-crop-session.test.ts (15 tests) 8ms
+ ✓ tests/workspace-mode.test.ts (4 tests) 2ms
+ ✓ tests/audition-selection.test.ts (4 tests) 4ms
+ ✓ tests/output-geometry.test.ts (21 tests) 3ms
+ ✓ tests/upscale-format.test.ts (6 tests) 2ms
+ ✓ tests/resource-projection.test.ts (4 tests) 4ms
+ ✓ tests/batch-run-request.test.ts (3 tests) 4ms
+ ✓ tests/comparison-previews.test.ts (3 tests) 4ms
+ ✓ tests/batch-comparison.test.ts (6 tests) 2ms
+ ✓ tests/upscale-presets.test.ts (5 tests) 4ms
+ ✓ tests/audition-progress.test.ts (8 tests) 3ms
+ ✓ tests/difficulty-map.test.ts (3 tests) 2ms
+ ✓ tests/model-catalog.test.ts (3 tests) 2ms
+ ✓ tests/over-restore.test.ts (2 tests) 2ms
+ ✓ tests/batch-queue.test.ts (2 tests) 2ms
+ ✓ tests/evidence-library-view.test.ts (2 tests) 2ms
+ ✓ tests/upscale-action.test.ts (3 tests) 1ms
+ ✓ tests/audition-lab.test.ts (2 tests) 2ms
+
+ Test Files  44 passed (44)
+      Tests  254 passed (254)
+   Start at  16:11:00
+   Duration  690ms (transform 1.03s, setup 0ms, import 1.72s, tests 192ms, environment 2ms)
+
+npm notice run raster-upscale-evidence-app@0.1.0 build
+npm notice run npm run typegen:check && tsc -b && vite build
+npm notice run raster-upscale-evidence-app@0.1.0 typegen:check
+npm notice run node scripts/generate-types.mjs --check
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 2141 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                  0.86 kB │ gzip:   0.43 kB
+dist/assets/index-DXPNs7cR.css                  49.41 kB │ gzip:  10.95 kB
+dist/assets/search-CSdJxz00.js                   0.17 kB │ gzip:   0.17 kB
+dist/assets/trash-2-DSlsZbPc.js                  0.32 kB │ gzip:   0.21 kB
+dist/assets/rolldown-runtime-CbXtAM7H.js         0.58 kB │ gzip:   0.36 kB
+dist/assets/batchRestore-Bi65LviT.js             5.33 kB │ gzip:   2.36 kB
+dist/assets/operationDeadline--RCb9sNO.js       24.99 kB │ gzip:  10.03 kB
+dist/assets/EvidenceLibraryScreen-DqaNrkf4.js   32.53 kB │ gzip:  10.78 kB
+dist/assets/ModelManagerScreen-SrpOg9Ow.js      51.73 kB │ gzip:  13.32 kB
+dist/assets/DialogTitle-Beh7ZmSt.js             55.21 kB │ gzip:  18.55 kB
+dist/assets/BatchQueueScreen-BoUF3s0o.js        73.30 kB │ gzip:  21.49 kB
+dist/assets/index-Dc0WpHAz.js                  511.03 kB │ gzip: 150.56 kB
+
+✓ built in 773ms
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+EXIT:0

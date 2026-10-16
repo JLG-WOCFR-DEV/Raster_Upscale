@@ -1,0 +1,271 @@
+npm notice run raster-upscale-evidence-app@0.1.0 tauri:build
+npm notice run ../scripts/macos/build-app.sh
+33 INFO: PyInstaller: 6.22.2, contrib hooks: 2026.7
+33 INFO: Python: 3.12.13
+40 INFO: Platform: macOS-27.0-arm64-arm-64bit
+40 INFO: Python environment: /Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv
+43 INFO: Removing temporary files and cleaning cache in /var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T//raster-upscale-sidecar.lmECuC/config/pyinstaller
+91 INFO: Module search paths (PYTHONPATH):
+['/Volumes/Dev/Code/ChatGPT-Upscale_Lab/app',
+ '/opt/homebrew/Cellar/python@3.12/3.12.13_4/Frameworks/Python.framework/Versions/3.12/lib/python312.zip',
+ '/opt/homebrew/Cellar/python@3.12/3.12.13_4/Frameworks/Python.framework/Versions/3.12/lib/python3.12',
+ '/opt/homebrew/Cellar/python@3.12/3.12.13_4/Frameworks/Python.framework/Versions/3.12/lib/python3.12/lib-dynload',
+ '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages',
+ '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/src',
+ '/Users/legoussejerome/Code/ChatGPT-Upscale_Lab/src',
+ '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/src']
+226 INFO: Appending 'datas' from .spec
+229 INFO: checking Analysis
+229 INFO: Building Analysis because Analysis-00.toc is non existent
+230 INFO: Looking for Python shared library...
+231 INFO: Using Python shared library: /opt/homebrew/Cellar/python@3.12/3.12.13_4/Frameworks/Python.framework/Versions/3.12/Python
+231 INFO: Running Analysis Analysis-00.toc
+231 INFO: Target bytecode optimization level: 0
+231 INFO: Initializing module dependency graph...
+232 INFO: Initializing module graph hook caches...
+236 INFO: Analyzing modules for base_library.zip ...
+451 INFO: Processing standard module hook 'hook-heapq.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/PyInstaller/hooks'
+577 INFO: Processing standard module hook 'hook-encodings.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/PyInstaller/hooks'
+1045 INFO: Processing standard module hook 'hook-math.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/PyInstaller/hooks'
+1151 INFO: Processing standard module hook 'hook-pickle.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/PyInstaller/hooks'
+1733 INFO: Caching module dependency graph...
+1747 INFO: Analyzing /Volumes/Dev/Code/ChatGPT-Upscale_Lab/src/raster_upscale/desktop/sidecar.py
+1800 INFO: Processing standard module hook 'hook-_ctypes.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/PyInstaller/hooks'
+1808 INFO: Processing pre-safe-import-module hook 'hook-typing_extensions.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/PyInstaller/hooks/pre_safe_import_module'
+1809 INFO: SetuptoolsInfo: initializing cached setuptools info...
+2051 INFO: Processing standard module hook 'hook-multiprocessing.util.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/PyInstaller/hooks'
+2112 INFO: Processing standard module hook 'hook-xml.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/PyInstaller/hooks'
+2391 INFO: Processing standard module hook 'hook-difflib.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/PyInstaller/hooks'
+2439 INFO: Processing standard module hook 'hook-platform.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/PyInstaller/hooks'
+2478 INFO: Processing standard module hook 'hook-rich.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+2692 INFO: Processing standard module hook 'hook-pygments.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/PyInstaller/hooks'
+3313 INFO: Processing standard module hook 'hook-sysconfig.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/PyInstaller/hooks'
+3319 INFO: Processing standard module hook 'hook-_osx_support.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/PyInstaller/hooks'
+3355 INFO: Processing standard module hook 'hook-webbrowser.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/PyInstaller/hooks'
+3430 INFO: Processing standard module hook 'hook-pydantic.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+3708 INFO: Processing standard module hook 'hook-zoneinfo.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+4060 INFO: Processing standard module hook 'hook-PIL.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/PyInstaller/hooks'
+4115 INFO: Processing standard module hook 'hook-PIL.Image.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/PyInstaller/hooks'
+4203 INFO: Processing standard module hook 'hook-numpy.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/PyInstaller/hooks'
+4968 INFO: Processing standard module hook 'hook-psutil.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+5201 INFO: Processing standard module hook 'hook-charset_normalizer.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+5364 INFO: Processing standard module hook 'hook-xml.etree.cElementTree.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/PyInstaller/hooks'
+5429 INFO: Processing standard module hook 'hook-PIL.ImageFilter.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/PyInstaller/hooks'
+5752 INFO: Processing standard module hook 'hook-jinja2.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+6296 INFO: Processing standard module hook 'hook-xml.dom.domreg.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/PyInstaller/hooks'
+6355 INFO: Processing pre-find-module-path hook 'hook-tkinter.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/PyInstaller/hooks/pre_find_module_path'
+6356 INFO: TclTkInfo: initializing cached Tcl/Tk info...
+6387 WARNING: tkinter installation is broken. It will be excluded from the application
+6753 INFO: Processing module hooks (post-graph stage)...
+7744 INFO: Processing pre-safe-import-module hook 'hook-tomli.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/PyInstaller/hooks/pre_safe_import_module'
+7744 INFO: Setuptools: 'tomli' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.tomli'!
+7747 INFO: Processing standard module hook 'hook-setuptools.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/PyInstaller/hooks'
+7751 INFO: Processing pre-safe-import-module hook 'hook-distutils.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/PyInstaller/hooks/pre_safe_import_module'
+7762 INFO: Processing pre-safe-import-module hook 'hook-jaraco.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/PyInstaller/hooks/pre_safe_import_module'
+7763 INFO: Setuptools: 'jaraco' appears to be a full setuptools-vendored copy - creating alias to 'setuptools._vendor.jaraco'!
+7768 INFO: Processing pre-safe-import-module hook 'hook-more_itertools.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/PyInstaller/hooks/pre_safe_import_module'
+7768 INFO: Setuptools: 'more_itertools' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.more_itertools'!
+7823 INFO: Processing pre-safe-import-module hook 'hook-packaging.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/PyInstaller/hooks/pre_safe_import_module'
+7924 INFO: Processing standard module hook 'hook-setuptools._vendor.jaraco.text.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/PyInstaller/hooks'
+7925 INFO: Processing pre-safe-import-module hook 'hook-importlib_resources.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/PyInstaller/hooks/pre_safe_import_module'
+7937 INFO: Processing pre-safe-import-module hook 'hook-backports.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/PyInstaller/hooks/pre_safe_import_module'
+7938 INFO: Setuptools: 'backports' appears to be a full setuptools-vendored copy - creating alias to 'setuptools._vendor.backports'!
+8305 INFO: Processing pre-safe-import-module hook 'hook-wheel.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/PyInstaller/hooks/pre_safe_import_module'
+8539 INFO: Processing standard module hook 'hook-PIL.SpiderImagePlugin.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/PyInstaller/hooks'
+9343 INFO: Performing binary vs. data reclassification (164 entries)
+9364 INFO: Looking for ctypes DLLs
+9385 INFO: Analyzing run-time hooks ...
+9388 INFO: Including run-time hook 'pyi_rth_inspect.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/PyInstaller/hooks/rthooks'
+9389 INFO: Including run-time hook 'pyi_rth_pkgutil.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/PyInstaller/hooks/rthooks'
+9389 INFO: Including run-time hook 'pyi_rth_multiprocessing.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/PyInstaller/hooks/rthooks'
+9390 INFO: Including run-time hook 'pyi_rth_setuptools.py' from '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/PyInstaller/hooks/rthooks'
+9399 INFO: Creating base_library.zip...
+9418 INFO: Looking for dynamic libraries
+9613 INFO: Warnings written to /var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/raster-upscale-sidecar.lmECuC/work/runtime/warn-runtime.txt
+9644 INFO: Graph cross-reference written to /var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/raster-upscale-sidecar.lmECuC/work/runtime/xref-runtime.html
+9711 INFO: checking PYZ
+9711 INFO: Building PYZ because PYZ-00.toc is non existent
+9711 INFO: Building PYZ (ZlibArchive) /var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/raster-upscale-sidecar.lmECuC/work/runtime/PYZ-00.pyz
+10324 INFO: Building PYZ (ZlibArchive) /var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/raster-upscale-sidecar.lmECuC/work/runtime/PYZ-00.pyz completed successfully.
+10334 INFO: EXE target arch: arm64
+10334 INFO: Code signing identity: None
+10334 INFO: checking PKG
+10334 INFO: Building PKG because PKG-00.toc is non existent
+10334 INFO: Building PKG (CArchive) raster-upscale-sidecar.pkg
+10343 INFO: Building PKG (CArchive) raster-upscale-sidecar.pkg completed successfully.
+10343 INFO: Bootloader /Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/PyInstaller/bootloader/Darwin-64bit/run
+10343 INFO: checking EXE
+10343 INFO: Building EXE because EXE-00.toc is non existent
+10343 INFO: Building EXE from EXE-00.toc
+10343 INFO: Copying bootloader EXE to /var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/raster-upscale-sidecar.lmECuC/work/runtime/raster-upscale-sidecar
+10344 INFO: Converting EXE to target arch (arm64)
+10362 INFO: Removing signature(s) from EXE
+10373 INFO: Modifying Mach-O image UUID(s) in EXE
+10379 INFO: Appending PKG archive to EXE
+10382 INFO: Fixing EXE headers for code signing
+10383 INFO: Re-signing the EXE
+10404 INFO: Building EXE from EXE-00.toc completed successfully.
+10407 INFO: checking BUNDLE
+10407 INFO: Building BUNDLE because BUNDLE-00.toc is non existent
+10407 INFO: Building BUNDLE BUNDLE-00.toc
+13827 INFO: Signing the BUNDLE...
+13914 INFO: Building BUNDLE BUNDLE-00.toc completed successfully.
+13917 INFO: Build complete! The results are available in: /var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/raster-upscale-sidecar.lmECuC/dist
+{
+  "helper": "/private/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/raster-upscale-sidecar.lmECuC/dist/Raster Runtime.app/Contents/MacOS/raster-upscale-sidecar",
+  "cases": {
+    "lanczos_uint8_png": {
+      "status": "succeeded",
+      "output": "/private/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/raster-upscale-sidecar.lmECuC/smoke/delivery/out-8-png/chart8-upscaled.png",
+      "shape": [
+        12,
+        16,
+        3
+      ],
+      "dtype": "uint8",
+      "source_unchanged": true
+    },
+    "lanczos_native16_tiff": {
+      "status": "succeeded",
+      "output": "/private/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/raster-upscale-sidecar.lmECuC/smoke/delivery/out-16-tiff/chart16-upscaled.tif",
+      "shape": [
+        12,
+        16,
+        3
+      ],
+      "dtype": "uint16",
+      "source_unchanged": true
+    },
+    "lanczos_native16_png": {
+      "status": "succeeded",
+      "output": "/private/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/raster-upscale-sidecar.lmECuC/smoke/delivery/out-16-png/chart16-upscaled.png",
+      "shape": [
+        12,
+        16,
+        3
+      ],
+      "dtype": "uint16",
+      "source_unchanged": true
+    },
+    "jpeg16_refused": {
+      "status": "failed",
+      "code": "batch.configuration",
+      "message": "native16 delivery refuses JPEG/WebP",
+      "source_unchanged": true
+    },
+    "webp16_refused": {
+      "status": "failed",
+      "code": "batch.configuration",
+      "message": "native16 delivery refuses JPEG/WebP",
+      "source_unchanged": true
+    }
+  }
+}
+Portable macOS runtime built and verified (aarch64-apple-darwin): /Volumes/Dev/Code/ChatGPT-Upscale_Lab/app/src-tauri/binaries/Raster Runtime.app
+        Info Looking up installed tauri packages to check mismatched versions...
+     Running beforeBuildCommand `npm run build`
+npm notice run raster-upscale-evidence-app@0.1.0 build
+npm notice run npm run typegen:check && tsc -b && vite build
+npm notice run raster-upscale-evidence-app@0.1.0 typegen:check
+npm notice run node scripts/generate-types.mjs --check
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 2141 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                  0.86 kB │ gzip:   0.43 kB
+dist/assets/index-DXPNs7cR.css                  49.41 kB │ gzip:  10.95 kB
+dist/assets/search-CSdJxz00.js                   0.17 kB │ gzip:   0.17 kB
+dist/assets/trash-2-DSlsZbPc.js                  0.32 kB │ gzip:   0.21 kB
+dist/assets/rolldown-runtime-CbXtAM7H.js         0.58 kB │ gzip:   0.36 kB
+dist/assets/batchRestore-Bi65LviT.js             5.33 kB │ gzip:   2.36 kB
+dist/assets/operationDeadline--RCb9sNO.js       24.99 kB │ gzip:  10.03 kB
+dist/assets/EvidenceLibraryScreen-DqaNrkf4.js   32.53 kB │ gzip:  10.78 kB
+dist/assets/ModelManagerScreen-SrpOg9Ow.js      51.73 kB │ gzip:  13.32 kB
+dist/assets/DialogTitle-Beh7ZmSt.js             55.21 kB │ gzip:  18.55 kB
+dist/assets/BatchQueueScreen-BoUF3s0o.js        73.30 kB │ gzip:  21.49 kB
+dist/assets/index-Dc0WpHAz.js                  511.03 kB │ gzip: 150.56 kB
+
+✓ built in 756ms
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+   Compiling raster-upscale-evidence-app v0.1.0 (/Volumes/Dev/Code/ChatGPT-Upscale_Lab/app/src-tauri)
+    Finished `release` profile [optimized] target(s) in 26.45s
+       Built application at: /Volumes/Dev/Code/ChatGPT-Upscale_Lab/app/src-tauri/target/release/raster-upscale-evidence-app
+    Bundling Raster Upscale.app (/Volumes/Dev/Code/ChatGPT-Upscale_Lab/app/src-tauri/target/release/bundle/macos/Raster Upscale.app)
+    Finished 1 bundle at:
+        /Volumes/Dev/Code/ChatGPT-Upscale_Lab/app/src-tauri/target/release/bundle/macos/Raster Upscale.app
+
+/Volumes/Dev/Code/ChatGPT-Upscale_Lab/app/src-tauri/target/release/bundle/macos/Raster Upscale.app: replacing existing signature
+{
+  "helper": "/private/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/raster-upscale-helper-smoke.WwzoqD/Raster Runtime.app/Contents/MacOS/raster-upscale-sidecar",
+  "cases": {
+    "lanczos_uint8_png": {
+      "status": "succeeded",
+      "output": "/private/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/raster-upscale-helper-smoke.WwzoqD/work/out-8-png/chart8-upscaled.png",
+      "shape": [
+        12,
+        16,
+        3
+      ],
+      "dtype": "uint8",
+      "source_unchanged": true
+    },
+    "lanczos_native16_tiff": {
+      "status": "succeeded",
+      "output": "/private/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/raster-upscale-helper-smoke.WwzoqD/work/out-16-tiff/chart16-upscaled.tif",
+      "shape": [
+        12,
+        16,
+        3
+      ],
+      "dtype": "uint16",
+      "source_unchanged": true
+    },
+    "lanczos_native16_png": {
+      "status": "succeeded",
+      "output": "/private/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/raster-upscale-helper-smoke.WwzoqD/work/out-16-png/chart16-upscaled.png",
+      "shape": [
+        12,
+        16,
+        3
+      ],
+      "dtype": "uint16",
+      "source_unchanged": true
+    },
+    "jpeg16_refused": {
+      "status": "failed",
+      "code": "batch.configuration",
+      "message": "native16 delivery refuses JPEG/WebP",
+      "source_unchanged": true
+    },
+    "webp16_refused": {
+      "status": "failed",
+      "code": "batch.configuration",
+      "message": "native16 delivery refuses JPEG/WebP",
+      "source_unchanged": true
+    }
+  }
+}
+/Volumes/Dev/Code/ChatGPT-Upscale_Lab/app/src-tauri/target/release/bundle/macos/Raster Upscale.app: replacing existing signature
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
+     Running unittests src/lib.rs (src-tauri/target/debug/deps/raster_upscale_evidence_app_lib-aa4e47c2d25c6449)
+
+running 1 test
+startup 1: 765.962709ms, Ok(DesktopControllerProbe { available: true, protocol_version: 1, core_version: Some("0.5.0"), generation: 1, restart_count: 0, recovered: false })
+startup 2: 351.527041ms, Ok(DesktopControllerProbe { available: true, protocol_version: 1, core_version: Some("0.5.0"), generation: 1, restart_count: 0, recovered: false })
+startup 3: 342.905167ms, Ok(DesktopControllerProbe { available: true, protocol_version: 1, core_version: Some("0.5.0"), generation: 1, restart_count: 0, recovered: false })
+test controller::tests::runtime_controller_starts_without_repair ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 1.59s
+
+Portable macOS app built and verified: /Volumes/Dev/Code/ChatGPT-Upscale_Lab/app/src-tauri/target/release/bundle/macos/Raster Upscale.app
+frontend-sha256-before-last-app-sign=dd9fb7d7751c5698bbddc3b8f1d498132f99bfefb7b95afe61f3c25d2201274b
+helper-sha256-before-last-app-sign=0642b54bb8ea96733c56fc64935fa571f3dfde15255c3975299c7865220f4d68
+frontend-sha256=e8a87d908c0fb023a297b260d80758788834f44514054bf2329c5766523f3052
+helper-sha256=0642b54bb8ea96733c56fc64935fa571f3dfde15255c3975299c7865220f4d68
+final-receipt=/Volumes/Dev/Code/ChatGPT-Upscale_Lab/app/src-tauri/target/release/bundle/macos/Raster Upscale.final-receipt.json
+EXIT:0

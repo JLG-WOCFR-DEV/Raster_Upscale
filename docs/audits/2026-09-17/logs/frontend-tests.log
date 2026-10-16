@@ -1,0 +1,11 @@
+npm notice run raster-upscale-evidence-app@0.1.0 test
+npm notice run vitest run
+
+ RUN  v4.1.11 /Volumes/Dev/Code/ChatGPT-Upscale_Lab/app
+
+
+ Test Files  42 passed (42)
+      Tests  229 passed (229)
+   Start at  13:51:42
+   Duration  992ms (transform 1.45s, setup 0ms, import 2.48s, tests 241ms, environment 4ms)
+

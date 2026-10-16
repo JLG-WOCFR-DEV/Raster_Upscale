@@ -1,0 +1,72 @@
+{
+  "helper": "/private/tmp/m18-08-formats.xIEQTh/Raster Runtime.app/Contents/MacOS/raster-upscale-sidecar",
+  "cases": {
+    "png_alpha": {
+      "status": "succeeded",
+      "output": "/private/tmp/m18-08-formats.xIEQTh/work/out-alpha/alpha-160x120-upscaled.png",
+      "shape": [
+        240,
+        320,
+        4
+      ],
+      "mode": "RGBA",
+      "source_unchanged": true,
+      "output_sha256": "362a131bfcd276af3d8d0bb09dd7ca007a8efaa375a9d913eb7448128a37067d"
+    },
+    "jpeg_exif": {
+      "status": "succeeded",
+      "output": "/private/tmp/m18-08-formats.xIEQTh/work/out-jpeg/exif-160x120-upscaled.jpg",
+      "shape": [
+        240,
+        320,
+        3
+      ],
+      "mode": "RGB",
+      "source_unchanged": true,
+      "output_sha256": "675b4d2814ba64fd28b794c30907f0612250c203cf6c34bc81892bc872c2d423"
+    },
+    "webp_8bit": {
+      "status": "succeeded",
+      "output": "/private/tmp/m18-08-formats.xIEQTh/work/out-webp/plain-160x120-upscaled.webp",
+      "shape": [
+        240,
+        320,
+        3
+      ],
+      "mode": "RGB",
+      "source_unchanged": true,
+      "output_sha256": "415ef8dc26eb906b3ce49e6dfd69607aa7cf46d3d94d7270b1cb97d4ee5faa60"
+    },
+    "unicode_cafe": {
+      "status": "succeeded",
+      "output": "/private/tmp/m18-08-formats.xIEQTh/work/out-unicode/caf\u00e9-160x120-upscaled.png",
+      "shape": [
+        240,
+        320,
+        3
+      ],
+      "mode": "RGB",
+      "source_unchanged": true,
+      "output_sha256": "d94afe32a72678df74e53083fee9d06f397964d8ed1354377e03ffdad7dce663"
+    },
+    "collision_rename": {
+      "status": "succeeded",
+      "first": "/private/tmp/m18-08-formats.xIEQTh/work/out-collision/caf\u00e9-160x120-upscaled.png",
+      "second": "/private/tmp/m18-08-formats.xIEQTh/work/out-collision/caf\u00e9-160x120-upscaled-2.png",
+      "distinct": true,
+      "source_unchanged": true
+    },
+    "tiff16_to_png16": {
+      "status": "succeeded",
+      "output": "/private/tmp/m18-08-formats.xIEQTh/work/out-16-png/m18-16bit-160x120-upscaled.png",
+      "shape": [
+        240,
+        320,
+        4
+      ],
+      "dtype": "uint16",
+      "source_unchanged": true,
+      "output_sha256": "6c36c0e75d71411b864a0a77a87fc1adb7394acd938721961e16142f30286077"
+    }
+  }
+}

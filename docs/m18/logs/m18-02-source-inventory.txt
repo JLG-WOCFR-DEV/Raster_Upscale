@@ -1,0 +1,110 @@
+date: 2026-09-18T13:52:53Z
+host: macOS 27.0 arm64
+HEAD: 574b2a05c4601eb1d9cb8b0e0dcb57a27f280203 feat(macos): warn in Lab when 2× may over-restore a readable document
+branch: codex/macos-local-workflow
+python: 3.12.13
+pyinstaller: 6.22.2
+rustc: aarch64-apple-darwin
+--- git status ---
+ M HANDOFF_GROK.md
+ M ROADMAP.md
+ M app/src/upscale/VariantComparisonDialog.tsx
+ M app/src/upscale/masterCrop.ts
+ M app/src/upscale/useMasterCrops.ts
+ M app/src/upscale/useNamedComparisonRois.ts
+ M app/tests/master-crop.test.ts
+ M docs/CLI_REFERENCE.md
+ M docs/INDEX.md
+ M docs/ROADMAP_HYBRID_DETAIL_2026-09-15.md
+ M docs/STATE_OF_THE_ART_2026.md
+ M docs/benchmarks/hallucination-charts-v1.md
+ M docs/competitive-landscape.md
+ M docs/glyph-hallucination.md
+ M scripts/evaluate_glyph_hallucination.py
+ M scripts/macos/build-app.sh
+ M src/raster_upscale/campaign/runner.py
+ M src/raster_upscale/hallucination/chart.py
+ M src/raster_upscale/planning/preflight.py
+?? app/src/upscale/masterCropSession.ts
+?? app/tests/master-crop-session.test.ts
+?? campaigns/hy25-seedvr2-2x2-vs-4x-v1.yaml
+?? docs/BILAN_APP_2026-09-18.md
+?? docs/HANDOFF_GROK_M18_2026-09-18.md
+?? docs/ROADMAP_APP_2026-09-18.md
+?? docs/audits/2026-09-17/
+?? docs/hy14-s6-glyph-hardening.md
+?? docs/hy25-seedvr2-2x2-vs-4x.md
+?? docs/m18/
+?? docs/preregistrations/2026-09-16-hy14-s6-glyph-hardening.md
+?? docs/preregistrations/2026-09-16-hy25-seedvr2-2x2-vs-4x.md
+?? node_modules/
+?? src/raster_upscale/campaign/hy14_s6.py
+?? src/raster_upscale/campaign/hy25_seedvr2.py
+?? tests/test_hy14_s6.py
+?? tests/test_hy25_seedvr2.py
+--- git diff --stat ---
+ HANDOFF_GROK.md                             | 21 ++++++
+ ROADMAP.md                                  | 17 +++--
+ app/src/upscale/VariantComparisonDialog.tsx | 11 +++-
+ app/src/upscale/masterCrop.ts               | 15 +++++
+ app/src/upscale/useMasterCrops.ts           | 99 ++++++++++++++---------------
+ app/src/upscale/useNamedComparisonRois.ts   |  7 +-
+ app/tests/master-crop.test.ts               |  5 +-
+ docs/CLI_REFERENCE.md                       | 33 +++++++++-
+ docs/INDEX.md                               |  8 +++
+ docs/ROADMAP_HYBRID_DETAIL_2026-09-15.md    | 28 +++++++-
+ docs/STATE_OF_THE_ART_2026.md               |  2 +-
+ docs/benchmarks/hallucination-charts-v1.md  |  5 ++
+ docs/competitive-landscape.md               |  2 +-
+ docs/glyph-hallucination.md                 |  5 ++
+ scripts/evaluate_glyph_hallucination.py     | 14 +++-
+ scripts/macos/build-app.sh                  | 55 +++++++++++++++-
+ src/raster_upscale/campaign/runner.py       | 20 +++++-
+ src/raster_upscale/hallucination/chart.py   | 61 +++++++++++++-----
+ src/raster_upscale/planning/preflight.py    |  5 +-
+ 19 files changed, 326 insertions(+), 87 deletions(-)
+--- G19 backup ---
+G19_KEEP missing
+current bundle exists
+553ddb2a9fcc0d025d9020e78d43062e21ef19993cd3ddee7ca4f04801afb262  app/src-tauri/target/release/bundle/macos/Raster Upscale.app/Contents/MacOS/raster-upscale-evidence-app
+--- running Raster processes ---
+95292 /Volumes/Dev/Code/ChatGPT-Upscale_Lab/app/src-tauri/target/release/bundle/macos/Raster Upscale.app/Contents/MacOS/raster-upscale-evidence-app
+95333 /Volumes/Dev/Code/ChatGPT-Upscale_Lab/app/src-tauri/target/release/bundle/macos/Raster Upscale.app/Contents/Helpers/Raster Runtime.app/Contents/MacOS/raster-upscale-sidecar -m raster_upscale.desktop.controller --state-root /Users/legoussejerome/Library/Application Support/dev.wocfr.raster-upscale-evidence/desktop-controller-v1
+--- useful untracked hashes ---
+c43f5e650e0e6488e512f939514cfb3aba9fe6d69575ef026055544c7be1e87b  app/src/upscale/masterCropSession.ts
+551d119cfdfaf9ec3eea590e6f3e862025d13122ced90f7c011edd72e38f174d  app/tests/master-crop-session.test.ts
+92351306fe54be07326b70b4a322ebef86bf1bf61b2a96229c20be6f8f15f727  campaigns/hy25-seedvr2-2x2-vs-4x-v1.yaml
+5880aabf3a7dae33a63732a22baca0de56531e20fc2313179f1494e9c21eadf6  docs/BILAN_APP_2026-09-18.md
+09872a861549ca0fd01a2867729ff2c83331a8fad19b89573a9bacfd5d8378b1  docs/HANDOFF_GROK_M18_2026-09-18.md
+9fb64d8f1fcc3057ffe23694baa32f22488b6dc2e72950dec065c6f0f2172235  docs/ROADMAP_APP_2026-09-18.md
+f9cf6db2b294606c777972ce95fab2d9c0d46f47ec3ab34215a0282dcaf31659  docs/audits/2026-09-17/VALIDATION.md
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs/audits/2026-09-17/logs/bundle-comparison-stderr.log
+7a914086c50d1916e6d19be198ff101370dae8234cd78bbb5eb96737e689fdb6  docs/audits/2026-09-17/logs/bundle-comparison.json
+10cfb59c940075d40e6d4a32c478198513efd751f49d4d28c742aecad62076bd  docs/audits/2026-09-17/logs/cli-repro.log
+731a2d7b28cddc9140ec4ee95584cb599a2ef69411fd29b4a2578c6fbb6948af  docs/audits/2026-09-17/logs/frontend-build.log
+1bb901a408ed6749256e9502da1a1f0c22fd4a10059d41856b6204926c2458f2  docs/audits/2026-09-17/logs/frontend-check.log
+d418715dc933f0a7ad478c09fec070ca251b75bf1b185d61a72f8ac979217bb7  docs/audits/2026-09-17/logs/frontend-format.log
+eb20d43d70b92e79840019df103f8566fb34cfeee0187614055ae4fe3be8be16  docs/audits/2026-09-17/logs/frontend-tests.log
+2899c95c043ea3c8c01ec6d2e9b01aeb4e2f684b5d5ac43c416f00d7d79cca84  docs/audits/2026-09-17/logs/python-targeted.log
+0822daac27d09dd4ebfaa7822d6c912b666ca10edbada1d99c37e09ccc6385a2  docs/audits/2026-09-17/logs/rust-tests.log
+e5baaccae9a499b4cc0e8ae8fcab7c137da9c0aa229b1f28ba0dce21a651376d  docs/audits/2026-09-17/logs/source-gate.log
+0683714c2191ca918a256d1caf3766dcf66a7feec0676052c2245d49ffe1483d  docs/audits/2026-09-17/screenshots/01-accueil-paquet.png
+b18a1a0dbb084c213d4d048100aaa6e5f76fcfc53ff5e26df1b175ccdf4b385d  docs/audits/2026-09-17/screenshots/02-resultat-paquet.png
+872d48a8714598bdb62692738944e5878d12970082d11540301e5eccbe8676a9  docs/audits/2026-09-17/screenshots/03-file-paquet.png
+5462baa5e4e3b7ee95e4094719e7bc09131a19ae12fa8b887998728e8407b3b0  docs/audits/2026-09-17/screenshots/04-bibliotheque-paquet.png
+0698a0f9eab758e22b089974415b16d2b67be683500608c03c4aee60bd92ef87  docs/audits/2026-09-17/screenshots/05-modeles-paquet.png
+dc99c490f861761d1c9f39e3ed54c116d09e98786e3673c71ebb22e3164cdf60  docs/hy14-s6-glyph-hardening.md
+88df9ba0e5d74e813d9b52addf4d9de045329b4ebdb30c7080ec9a403e4d794e  docs/hy25-seedvr2-2x2-vs-4x.md
+6e70cd0b2e3873f43ae8217fae7d474ba6062a293952e6539b63681c78087493  docs/m18/M18-01.md
+2142717ffb94ff8fb9322593e92545b95ec3e66ef8729442524c57b0e67789c3  docs/m18/M18-01a.md
+c48b879046f19901d6d4d1da0e45a14ae74c48fe721bfd5bbad9972f069cc852  docs/m18/M18-03.md
+96cf9c5a329319cdae9b5025ff5a6e5346b413a1ceeb0de989143992732bc84b  docs/m18/logs/m18-01-check-local-rerun.log
+2e87ab1f2c82e4b1cd87cb74af9079e01672ffb22b8de00afd962c38acd39034  docs/m18/logs/m18-01-check-local.log
+1f260ff5223bd481ebee06689dd88425682993cfea97e717691dda85f1248393  docs/m18/logs/m18-01-npm-check.log
+b1e5f13666119ccedf80f25e4292abf422132bceec5c52f9f060fbb454ff4221  docs/m18/logs/m18-02-source-inventory.txt
+fbcd9258229daaae6448d25e69672028b8604489879393bd013d242d7d91d6ca  docs/preregistrations/2026-09-16-hy14-s6-glyph-hardening.md
+affd3fd05ef832d76ff69ae7f2c107e9b7bd102055e08b4e859a3ef64f6cca08  docs/preregistrations/2026-09-16-hy25-seedvr2-2x2-vs-4x.md
+3d3d04c6618b06fb3e9cc4c676bd940ef33c965a5be5e6415a0e0b1ceb633841  src/raster_upscale/campaign/hy14_s6.py
+b35ef11d345af7a4661203aad7cf9e623d3a5fb12e55b2f3af40e421bb7fc74e  src/raster_upscale/campaign/hy25_seedvr2.py
+0f4b435d9af553bee895a906ebcbc9eb442d5ff49c609ade253d56cf22b5fae5  tests/test_hy14_s6.py
+6833ee117325582eb033ac9e42cafce68ccc617106f9deab3f1c669ff069fa10  tests/test_hy25_seedvr2.py

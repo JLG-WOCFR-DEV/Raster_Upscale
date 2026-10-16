@@ -1,0 +1,543 @@
+Local validation: macOS-27.0-arm64-arm-64bit 3.12.13
+No broken requirements found.
+[1;32mAll checks passed![0m
+[1;32mAll checks passed![0m
+Success: no issues found in 45 source files
+npm notice run raster-upscale-evidence-app@0.1.0 check
+npm notice run npm run typegen:check && npm run lint && npm run format:check && npm run test && npm run build
+npm notice run raster-upscale-evidence-app@0.1.0 typegen:check
+npm notice run node scripts/generate-types.mjs --check
+npm notice run raster-upscale-evidence-app@0.1.0 lint
+npm notice run oxlint --deny-warnings --react-plugin --jsx-a11y-plugin --vitest-plugin --ignore-pattern 'src/generated/**' src tests vite.config.ts vitest.config.ts playwright.config.ts
+Found 0 warnings and 0 errors.
+Finished in 94ms on 198 files with 179 rules using 10 threads.
+npm notice run raster-upscale-evidence-app@0.1.0 format:check
+npm notice run oxfmt --check .
+Checking formatting...
+
+All matched files use the correct format.
+Finished in 128ms on 210 files using 10 threads.
+No config found, using defaults. Please add a config file or try `oxfmt --init` if needed.
+npm notice run raster-upscale-evidence-app@0.1.0 test
+npm notice run vitest run
+
+ RUN  v4.1.11 /Volumes/Dev/Code/ChatGPT-Upscale_Lab/app
+
+ ✓ tests/batch-preparation.test.ts (2 tests) 12ms
+ ✓ tests/contracts.test.ts (13 tests) 5ms
+ ✓ tests/comparison-rois.test.ts (7 tests) 9ms
+ ✓ tests/batch-inventory.test.ts (2 tests) 11ms
+ ✓ tests/master-crop-session.test.ts (15 tests) 4ms
+ ✓ tests/delivery-sets.test.ts (5 tests) 11ms
+ ✓ tests/library-deliveries.test.ts (15 tests) 24ms
+ ✓ tests/variant-history.test.ts (6 tests) 5ms
+ ✓ tests/output-geometry.test.ts (21 tests) 3ms
+ ✓ tests/resource-projection.test.ts (4 tests) 3ms
+ ✓ tests/upscale-format.test.ts (6 tests) 2ms
+ ✓ tests/image-inspector.test.ts (6 tests) 3ms
+ ✓ tests/batch-comparison.test.ts (6 tests) 2ms
+ ✓ tests/batch-preflight.test.ts (4 tests) 4ms
+ ✓ tests/batch-projection.test.ts (6 tests) 5ms
+ ✓ tests/lazy-screens.test.ts (3 tests) 4ms
+ ✓ tests/operation-deadline.test.ts (4 tests) 10ms
+ ✓ tests/batch-restore.test.ts (9 tests) 4ms
+ ✓ tests/comparison-previews.test.ts (3 tests) 2ms
+ ✓ tests/batch-item-identity.test.ts (13 tests) 5ms
+ ✓ tests/comparison-export.test.ts (3 tests) 4ms
+ ✓ tests/upscale-action.test.ts (3 tests) 2ms
+ ✓ tests/delivery-presets.test.ts (15 tests) 9ms
+ ✓ tests/workspace-mode.test.ts (4 tests) 2ms
+ ✓ tests/drop-selection.test.ts (2 tests) 4ms
+ ✓ tests/batch-item-selection.test.ts (13 tests) 6ms
+ ✓ tests/difficulty-map.test.ts (3 tests) 2ms
+ ✓ tests/audition-selection.test.ts (4 tests) 3ms
+ ✓ tests/evidence-library-view.test.ts (1 test) 3ms
+ ✓ tests/history-surface.test.ts (3 tests) 4ms
+ ✓ tests/master-crop.test.ts (4 tests) 4ms
+ ✓ tests/over-restore.test.ts (2 tests) 2ms
+ ✓ tests/faithful-intermediate.test.ts (7 tests) 8ms
+ ✓ tests/history-replay.test.ts (4 tests) 4ms
+ ✓ tests/model-catalog.test.ts (3 tests) 2ms
+ ✓ tests/batch-order.test.ts (3 tests) 4ms
+ ✓ tests/tokens-contrast.test.ts (2 tests) 5ms
+ ✓ tests/navigation.test.ts (4 tests) 5ms
+ ✓ tests/tile-seams.test.ts (3 tests) 3ms
+ ✓ tests/upscale-presets.test.ts (5 tests) 3ms
+ ✓ tests/batch-run-request.test.ts (3 tests) 2ms
+ ✓ tests/batch-queue.test.ts (1 test) 2ms
+ ✓ tests/audition-lab.test.ts (2 tests) 3ms
+
+ Test Files  43 passed (43)
+      Tests  244 passed (244)
+   Start at  15:35:24
+   Duration  819ms (transform 1.18s, setup 0ms, import 1.85s, tests 214ms, environment 3ms)
+
+npm notice run raster-upscale-evidence-app@0.1.0 build
+npm notice run npm run typegen:check && tsc -b && vite build
+npm notice run raster-upscale-evidence-app@0.1.0 typegen:check
+npm notice run node scripts/generate-types.mjs --check
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 2140 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                  0.86 kB │ gzip:   0.43 kB
+dist/assets/index-DXPNs7cR.css                  49.41 kB │ gzip:  10.95 kB
+dist/assets/search-BTYeuUoM.js                   0.17 kB │ gzip:   0.17 kB
+dist/assets/trash-2-C8BthswV.js                  0.32 kB │ gzip:   0.21 kB
+dist/assets/rolldown-runtime-CbXtAM7H.js         0.58 kB │ gzip:   0.36 kB
+dist/assets/batchRestore-DL4Tr4it.js             5.33 kB │ gzip:   2.36 kB
+dist/assets/operationDeadline-BNGxcCqm.js       24.87 kB │ gzip:   9.98 kB
+dist/assets/EvidenceLibraryScreen-6SjCRBYj.js   32.64 kB │ gzip:  10.86 kB
+dist/assets/ModelManagerScreen-DMbH3FZt.js      51.52 kB │ gzip:  13.23 kB
+dist/assets/DialogTitle-Bd9Oxwa2.js             55.21 kB │ gzip:  18.55 kB
+dist/assets/BatchQueueScreen-mg7pN-iN.js        73.00 kB │ gzip:  21.40 kB
+dist/assets/index-EvFGvfGz.js                  509.05 kB │ gzip: 150.03 kB
+
+✓ built in 866ms
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+    Checking raster-upscale-evidence-app v0.1.0 (/Volumes/Dev/Code/ChatGPT-Upscale_Lab/app/src-tauri)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.30s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.20s
+     Running unittests src/lib.rs (app/src-tauri/target/debug/deps/raster_upscale_evidence_app_lib-aa4e47c2d25c6449)
+
+running 97 tests
+test image_header::tests::png_ihdr_reports_sixteen_bit_rgb ... ok
+test controller::tests::rejects_controller_ids_outside_the_exact_handshake_shape ... ok
+test image_header::tests::classic_tiff_reports_sixteen_bit_rgb_from_offset_bits_per_sample ... ok
+test output_geometry::tests::rejects_incomplete_mixed_and_nonfinite_geometry ... ok
+test output_geometry::tests::roundtrips_every_core_geometry_without_pixel_arithmetic ... ok
+test upscale::deliveries::tests::delivery_envelopes_must_agree_with_terminal_status_and_exit_code ... ok
+test upscale::tests::accepts_only_a_hash_verified_local_model_installation ... ok
+test upscale::tests::accepts_only_a_matching_local_model_removal ... ok
+test upscale::tests::accepts_only_a_verified_single_root_for_mflux_assets ... ok
+test upscale::tests::accepts_only_exact_macos_treatment_profiles ... ok
+test upscale::tests::accepts_only_supported_image_extensions ... ok
+test upscale::tests::bounds_process_errors_before_they_cross_ipc ... ok
+test evidence::tests::user_selected_parent_exposes_only_its_raster_evidence ... ok
+test upscale::tests::builds_only_the_allowlisted_macos_model_download_contract ... ok
+test upscale::tests::cancellation_wins_over_a_pending_pause ... ok
+test controller::tests::accepts_a_reported_child_from_the_launched_process_group ... ok
+test upscale::tests::builds_a_share_safe_allowlisted_support_diagnostic ... ok
+test upscale::deliveries::tests::private_delivery_transport_is_exclusive_bounded_and_removed ... ok
+test upscale::tests::delays_a_pause_requested_before_spawn_until_python_is_ready ... ok
+test upscale::tests::copies_hashed_audition_geometry_into_run_evidence_without_scores ... ok
+test upscale::tests::evicts_old_comparison_previews_without_removing_active_files ... ok
+test upscale::tests::cancels_a_read_only_preview_before_spawn_and_while_running ... ok
+test upscale::tests::a_small_batch_keeps_overlays_on_argv ... ok
+test upscale::tests::an_overlay_beyond_the_file_is_refused_before_launch ... ok
+test controller::tests::handshakes_and_recovers_after_an_unexpected_controller_exit ... ok
+test upscale::tests::exports_a_coded_diagnostic_when_the_core_runtime_is_unavailable ... ok
+test upscale::tests::creates_and_reuses_a_real_bounded_macos_comparison_preview ... ok
+test controller::tests::force_repairs_a_running_controller_generation ... ok
+test controller::tests::runtime_controller_starts_without_repair ... ok
+test upscale::tests::exposes_creative_faithful_intermediate_when_hash_and_geometry_match ... ok
+test upscale::tests::exposes_only_finite_top_level_quality_axes ... ok
+test upscale::tests::executes_and_reloads_a_real_mixed_png_jpeg_lanczos_queue ... ok
+test upscale::tests::executes_and_reloads_a_real_two_image_lanczos_queue ... ok
+test upscale::tests::fails_closed_when_an_allowlisted_support_value_is_unsafe ... ok
+test upscale::tests::forces_the_mflux_parent_process_offline ... ok
+test upscale::tests::inherits_v6_batch_format_when_item_execution_is_absent ... ok
+test upscale::tests::inspect_keeps_mixed_formats_when_a_jpeg_delivery_file_is_missing ... ok
+test upscale::tests::interrupts_a_running_local_process_with_sigint ... ok
+test upscale::tests::item_format_overlay_accepts_a_different_product_format_only ... ok
+test upscale::tests::item_geometry_overlay_accepts_the_other_product_scale_only ... ok
+test upscale::tests::item_model_overlay_accepts_the_other_app_engine_only ... ok
+test upscale::tests::item_parameter_overlay_accepts_lanczos_sharpening_only ... ok
+test upscale::tests::keeps_retryable_interruption_details_without_a_batch_result ... ok
+test upscale::tests::keeps_source_and_output_in_the_batch_preview_scope ... ok
+test upscale::tests::maps_batch_inventory_to_camel_case_without_raising_the_item_cap ... ok
+test upscale::tests::master_crop_keys_change_with_geometry_not_with_scores ... ok
+test upscale::tests::master_crop_rect_keeps_a_high_frequency_center_inside_the_extract ... ok
+test upscale::tests::names_only_recipe_contracts_supported_by_the_macos_app ... ok
+test upscale::tests::omits_audition_lab_when_plan_hash_diverges ... ok
+test upscale::tests::omits_difficulty_map_when_postprocess_hash_diverges ... ok
+test upscale::tests::omits_faithful_intermediate_for_faithful_intent ... ok
+test upscale::tests::omits_faithful_intermediate_when_geometry_does_not_match_delivery ... ok
+test upscale::tests::omits_faithful_intermediate_when_hash_diverges ... ok
+test upscale::tests::omits_malformed_recipe_hash_and_denies_invention_without_pass_or_intent ... ok
+test upscale::tests::omits_tile_seams_for_full_frame_and_malformed_boundaries ... ok
+test upscale::tests::parses_machine_envelopes_larger_than_the_error_bound ... ok
+test upscale::tests::parses_the_typed_batch_envelope ... ok
+test upscale::tests::extracts_distinct_master_crops_from_coordinates_without_scores ... ok
+test upscale::tests::executes_the_real_lanczos_native16_lane_from_a_tiff16_source ... ok
+test upscale::tests::reads_existing_clipping_redgrad_and_roi_without_inventing_a_score ... ok
+test upscale::tests::reads_failed_envelope_with_null_result ... ok
+test upscale::tests::reads_failed_preflight_status_before_success_fields ... ok
+test upscale::tests::reads_mixed_png_and_jpeg_deliveries_from_a_fixture_batch ... ok
+test upscale::tests::reads_quality_face_art_when_sidecar_is_absent ... ok
+test upscale::tests::reads_recipe_hash_and_invention_from_creative_evidence ... ok
+test upscale::tests::reads_recorded_tile_boundaries_without_inventing_a_seam_score ... ok
+test upscale::tests::reads_the_mac_unified_memory_capacity ... ok
+test upscale::tests::reads_webp_and_tiff_deliveries_by_extension ... ok
+test upscale::tests::exports_and_reimports_a_canonical_local_recipe ... ok
+test upscale::tests::refuses_native16_capacity_without_gpu_or_weight_load ... ok
+test upscale::tests::rejects_a_profile_domain_not_declared_by_the_engine ... ok
+test upscale::tests::rejects_deliveries_that_break_the_item_contract ... ok
+test upscale::tests::remembers_cancellation_requested_before_process_spawn ... ok
+test upscale::tests::executes_the_real_local_lanczos_lane_when_the_project_runtime_exists ... ok
+test upscale::tests::exposes_the_typed_persistent_controller_in_the_runtime_probe ... ok
+test upscale::tests::resolves_the_packaged_sidecar_next_to_the_macos_executable ... ok
+test upscale::tests::resolves_the_ready_to_run_macos_runtime ... ok
+test upscale::tests::still_rejects_invalid_machine_json ... ok
+test upscale::tests::still_requires_batch_id_on_partial_and_successful_envelopes ... ok
+test upscale::tests::stops_a_runtime_probe_that_exceeds_its_deadline ... ok
+test upscale::tests::translates_machine_progress_to_the_frontend_operation ... ok
+test upscale::tests::two_hundred_and_one_inputs_are_refused_before_launch ... ok
+test upscale::tests::two_hundred_item_overlays_use_item_contract_before_argv_overflow ... ok
+test upscale::tests::reports_a_rejected_python_preflight_without_demanding_success_fields ... ok
+test upscale::tests::validates_and_writes_only_bounded_png_comparison_exports ... ok
+test upscale::tests::exposes_a_bounded_model_catalog_without_protocol_fixtures ... ok
+test upscale::tests::writes_a_bounded_desktop_item_contract ... ok
+test upscale::tests::writes_support_diagnostics_atomically_with_private_permissions ... ok
+test upscale::tests::refuses_a_custom_render_if_the_preview_destination_became_occupied ... ok
+test upscale::tests::two_hundred_mixed_overlays_use_the_production_item_contract ... ok
+test upscale::tests::visual_item_order_is_forwarded_to_the_scheduler ... ok
+test upscale::tests::reports_an_unmanaged_reference_model_without_claiming_integrity ... ok
+test upscale::tests::pauses_and_resumes_through_the_real_local_process_bridge ... ok
+test upscale::tests::executes_and_reuses_a_real_two_profile_local_audition ... ok
+test upscale::tests::exports_a_portable_eight_case_commercial_challenge ... ok
+test upscale::deliveries::tests::real_delivery_bridge_reuses_the_nested_master_and_rejects_stale_approval ... ok
+test upscale::tests::previews_renders_and_restores_custom_geometry_on_the_real_macos_bridge ... ok
+
+test result: ok. 97 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 30.48s
+
+     Running unittests src/main.rs (app/src-tauri/target/debug/deps/raster_upscale_evidence_app-030b4a52f2f25a1d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests raster_upscale_evidence_app_lib
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+........................................................................ [  6%]
+........................................................................ [ 12%]
+........................................................................ [ 19%]
+........................................................................ [ 25%]
+........................................................................ [ 32%]
+........................................................................ [ 38%]
+........................................................................ [ 44%]
+........................................................................ [ 51%]
+................................................s....................... [ 57%]
+........................................................................ [ 64%]
+........................................................................ [ 70%]
+........................................................................ [ 77%]
+........................................................................ [ 83%]
+........................................................................ [ 89%]
+........................................................................ [ 96%]
+................................s.........                              [100%]
+============================== warnings summary ===============================
+tests/test_image_precision.py::test_big_endian_bigtiff_cannot_silently_enter_eight_bit_execution[False-3]
+tests/test_image_precision.py::test_big_endian_bigtiff_cannot_silently_enter_eight_bit_execution[False-4]
+tests/test_image_precision.py::test_big_endian_bigtiff_cannot_silently_enter_eight_bit_execution[True-3]
+tests/test_image_precision.py::test_big_endian_bigtiff_cannot_silently_enter_eight_bit_execution[True-4]
+  /Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/PIL/TiffImagePlugin.py:950: UserWarning: Corrupt EXIF data.  Expecting to read 2 bytes but only got 0. 
+    warnings.warn(str(msg))
+
+tests/test_image_precision.py: 8 warnings
+tests/test_native16_conversion.py: 22 warnings
+tests/test_native16_lanczos_run.py: 7 warnings
+tests/test_tiff16.py: 52 warnings
+  /Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/tifffile/tifffile.py:9371: DeprecationWarning: Setting the shape on a NumPy array has been deprecated in NumPy 2.5.
+  As an alternative, you can create a new view using np.reshape (with copy=False if needed).
+    result.shape = keyframe.shaped
+
+tests/test_image_precision.py: 8 warnings
+tests/test_native16_conversion.py: 22 warnings
+tests/test_native16_lanczos_run.py: 7 warnings
+tests/test_tiff16.py: 52 warnings
+  /Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages/tifffile/tifffile.py:9375: DeprecationWarning: Setting the shape on a NumPy array has been deprecated in NumPy 2.5.
+  As an alternative, you can create a new view using np.reshape (with copy=False if needed).
+    result.shape = keyframe.shape
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=============================== tests coverage ================================
+______________ coverage: platform darwin, python 3.12.13-final-0 ______________
+
+Name                                                     Stmts   Miss  Cover
+----------------------------------------------------------------------------
+src/raster_upscale/__init__.py                               1      0   100%
+src/raster_upscale/__main__.py                               3      3     0%
+src/raster_upscale/adapters/__init__.py                      0      0   100%
+src/raster_upscale/adapters/base.py                         42      0   100%
+src/raster_upscale/adapters/external.py                    529     83    84%
+src/raster_upscale/adapters/lanczos.py                      35      3    91%
+src/raster_upscale/adapters/registry.py                     11      0   100%
+src/raster_upscale/adapters/spandrel.py                    178    123    31%
+src/raster_upscale/audition/__init__.py                      4      0   100%
+src/raster_upscale/audition/crop.py                        119     32    73%
+src/raster_upscale/audition/runner.py                      224     30    87%
+src/raster_upscale/audition/schema.py                      181      8    96%
+src/raster_upscale/backends/__init__.py                      3      0   100%
+src/raster_upscale/backends/catalog.py                       8      0   100%
+src/raster_upscale/backends/schema.py                      122      6    95%
+src/raster_upscale/batch/__init__.py                         0      0   100%
+src/raster_upscale/batch/delivery.py                       196     35    82%
+src/raster_upscale/batch/effective.py                       38      1    97%
+src/raster_upscale/batch/geometry.py                       128      2    98%
+src/raster_upscale/batch/identity.py                        54      5    91%
+src/raster_upscale/batch/inputs.py                         226     30    87%
+src/raster_upscale/batch/item_contract.py                   35      3    91%
+src/raster_upscale/batch/naming.py                          26      0   100%
+src/raster_upscale/batch/overrides.py                       94      9    90%
+src/raster_upscale/batch/runner.py                         462     72    84%
+src/raster_upscale/batch/schema.py                         411     38    91%
+src/raster_upscale/benchmark/__init__.py                     0      0   100%
+src/raster_upscale/benchmark/commercial_evidence.py         61      7    89%
+src/raster_upscale/benchmark/commercial_snapshot.py         42      4    90%
+src/raster_upscale/benchmark/import_session.py             398     41    90%
+src/raster_upscale/benchmark/report.py                      99      3    97%
+src/raster_upscale/benchmark/roi.py                         83      5    94%
+src/raster_upscale/benchmark/runner.py                     453     85    81%
+src/raster_upscale/benchmark/schema.py                      81      3    96%
+src/raster_upscale/benchmark/summary.py                     40      0   100%
+src/raster_upscale/bundles/__init__.py                       2      0   100%
+src/raster_upscale/bundles/archive.py                      926    188    80%
+src/raster_upscale/bundles/schema.py                        67      2    97%
+src/raster_upscale/campaign/__init__.py                      2      0   100%
+src/raster_upscale/campaign/a05_conservative.py             95      6    94%
+src/raster_upscale/campaign/hy11_pisa.py                    62     11    82%
+src/raster_upscale/campaign/hy14_s6.py                      74      6    92%
+src/raster_upscale/campaign/hy25_seedvr2.py                164     31    81%
+src/raster_upscale/campaign/io.py                           34      8    76%
+src/raster_upscale/campaign/judge_runner.py                237     68    71%
+src/raster_upscale/campaign/runner.py                      177     33    81%
+src/raster_upscale/campaign/schema.py                       28      0   100%
+src/raster_upscale/campaign/summary.py                      81     16    80%
+src/raster_upscale/cli.py                                  187     57    70%
+src/raster_upscale/cli_commands/__init__.py                  0      0   100%
+src/raster_upscale/cli_commands/auditions.py                59     14    76%
+src/raster_upscale/cli_commands/batches.py                 169     40    76%
+src/raster_upscale/cli_commands/benchmarks.py               86     35    59%
+src/raster_upscale/cli_commands/bundles.py                  83     51    39%
+src/raster_upscale/cli_commands/campaigns.py               173     76    56%
+src/raster_upscale/cli_commands/corpora.py                 125     85    32%
+src/raster_upscale/cli_commands/evaluations.py              65     31    52%
+src/raster_upscale/cli_commands/exports.py                 134     56    58%
+src/raster_upscale/cli_commands/judges.py                  106     31    71%
+src/raster_upscale/cli_commands/models.py                  179     77    57%
+src/raster_upscale/cli_commands/recipes.py                  33     10    70%
+src/raster_upscale/cli_commands/sessions.py                 59     31    47%
+src/raster_upscale/cli_job_support.py                       44     17    61%
+src/raster_upscale/cli_support.py                          171     28    84%
+src/raster_upscale/color/__init__.py                         5      0   100%
+src/raster_upscale/color/chart.py                          176     37    79%
+src/raster_upscale/color/compare.py                         40      7    82%
+src/raster_upscale/color/evaluation.py                     115      9    92%
+src/raster_upscale/color/icc.py                            298     36    88%
+src/raster_upscale/color/linear.py                          53      2    96%
+src/raster_upscale/color/roundtrip.py                       44      5    89%
+src/raster_upscale/color/schema.py                         210     18    91%
+src/raster_upscale/comparison/__init__.py                    2      0   100%
+src/raster_upscale/comparison/schema.py                     80      3    96%
+src/raster_upscale/conflicts.py                             54      1    98%
+src/raster_upscale/contracts/__init__.py                     2      0   100%
+src/raster_upscale/contracts/json_schema.py                 83      7    92%
+src/raster_upscale/contracts/machine.py                    165      3    98%
+src/raster_upscale/contracts/migrations.py                 134      5    96%
+src/raster_upscale/contracts/precision.py                  232     22    91%
+src/raster_upscale/corpus/__init__.py                        0      0   100%
+src/raster_upscale/corpus/builtin/__init__.py                0      0   100%
+src/raster_upscale/corpus/degradation_matrix.py             79      8    90%
+src/raster_upscale/corpus/degradations.py                  146     16    89%
+src/raster_upscale/corpus/distribution.py                  242     17    93%
+src/raster_upscale/corpus/generate.py                      258      6    98%
+src/raster_upscale/corpus/hybrid_rois.py                   134     27    80%
+src/raster_upscale/corpus/report.py                         19      0   100%
+src/raster_upscale/corpus/repository.py                     45      9    80%
+src/raster_upscale/corpus/scanned_forms.py                 132     12    91%
+src/raster_upscale/corpus/schema.py                         70      3    96%
+src/raster_upscale/corpus/synthetic_document_gt.py          17      1    94%
+src/raster_upscale/corpus/xfund_forms.py                    93      0   100%
+src/raster_upscale/debug/__init__.py                         2      0   100%
+src/raster_upscale/debug/judge_readiness.py                 35      2    94%
+src/raster_upscale/debug/session_inspect.py                245     83    66%
+src/raster_upscale/deliveries/__init__.py                    0      0   100%
+src/raster_upscale/deliveries/schema.py                    198     25    87%
+src/raster_upscale/deliveries/service.py                   284     27    90%
+src/raster_upscale/desktop/__init__.py                       0      0   100%
+src/raster_upscale/desktop/controller.py                   238    152    36%
+src/raster_upscale/desktop/geometry.py                      20      0   100%
+src/raster_upscale/desktop/protocol.py                     448     64    86%
+src/raster_upscale/desktop/sidecar.py                       26     26     0%
+src/raster_upscale/env.py                                   12      1    92%
+src/raster_upscale/evaluation/__init__.py                    3      0   100%
+src/raster_upscale/evaluation/bradley_terry.py              89     11    88%
+src/raster_upscale/evaluation/builder.py                   319     60    81%
+src/raster_upscale/evaluation/coverage.py                   63      8    87%
+src/raster_upscale/evaluation/precision.py                  75      9    88%
+src/raster_upscale/evaluation/protocol.py                  131     10    92%
+src/raster_upscale/evaluation/questions.py                  14      3    79%
+src/raster_upscale/evaluation/schema.py                     67      0   100%
+src/raster_upscale/evaluation/summary.py                   139     15    89%
+src/raster_upscale/export/__init__.py                        0      0   100%
+src/raster_upscale/export/nvidia.py                        113      9    92%
+src/raster_upscale/export/transfer.py                      163     14    91%
+src/raster_upscale/hallucination/__init__.py                 5      0   100%
+src/raster_upscale/hallucination/chart.py                   85     13    85%
+src/raster_upscale/hallucination/evaluate.py               169     24    86%
+src/raster_upscale/hallucination/lines.py                   89     10    89%
+src/raster_upscale/hallucination/schema.py                 153      9    94%
+src/raster_upscale/image/__init__.py                         0      0   100%
+src/raster_upscale/image/conversion16.py                    67      4    94%
+src/raster_upscale/image/gainmap.py                        100     11    89%
+src/raster_upscale/image/geometry.py                        33      7    79%
+src/raster_upscale/image/io.py                             118     16    86%
+src/raster_upscale/image/io_benchmark.py                    72      5    93%
+src/raster_upscale/image/native.py                          13      0   100%
+src/raster_upscale/image/png16.py                          249     21    92%
+src/raster_upscale/image/precision.py                       76      1    99%
+src/raster_upscale/image/tiff16.py                         136     24    82%
+src/raster_upscale/jobs/__init__.py                          0      0   100%
+src/raster_upscale/jobs/cancellation.py                     99      5    95%
+src/raster_upscale/jobs/fingerprint.py                      17      0   100%
+src/raster_upscale/jobs/journal.py                         112     12    89%
+src/raster_upscale/jobs/schema.py                          148     20    86%
+src/raster_upscale/manifests/__init__.py                     3      0   100%
+src/raster_upscale/manifests/builtin/__init__.py             0      0   100%
+src/raster_upscale/manifests/parameters.py                  35      7    80%
+src/raster_upscale/manifests/repository.py                  42      8    81%
+src/raster_upscale/manifests/schema.py                     249     19    92%
+src/raster_upscale/measurement/__init__.py                   5      0   100%
+src/raster_upscale/measurement/collectors.py               296     33    89%
+src/raster_upscale/measurement/performance.py               45      8    82%
+src/raster_upscale/measurement/runner.py                   197     32    84%
+src/raster_upscale/measurement/schema.py                   481     55    89%
+src/raster_upscale/measurement/session.py                   96     12    88%
+src/raster_upscale/metrics/__init__.py                       0      0   100%
+src/raster_upscale/metrics/analysis.py                     150     18    88%
+src/raster_upscale/metrics/builtin/__init__.py               0      0   100%
+src/raster_upscale/metrics/document_gate.py                135     34    75%
+src/raster_upscale/metrics/evaluators.py                   181     17    91%
+src/raster_upscale/metrics/face.py                          41      3    93%
+src/raster_upscale/metrics/face_artifacts.py                56      3    95%
+src/raster_upscale/metrics/ocr.py                          294    146    50%
+src/raster_upscale/metrics/ranking.py                      120     11    91%
+src/raster_upscale/metrics/redgradation.py                  68      5    93%
+src/raster_upscale/metrics/reference.py                    137     50    64%
+src/raster_upscale/metrics/registry.py                     164     18    89%
+src/raster_upscale/metrics/seam_charts.py                  101      6    94%
+src/raster_upscale/metrics/seam_study.py                    95      6    94%
+src/raster_upscale/metrics/seams.py                        126     12    90%
+src/raster_upscale/metrics/text.py                          34      3    91%
+src/raster_upscale/models/__init__.py                        2      0   100%
+src/raster_upscale/models/admission.py                     225      9    96%
+src/raster_upscale/models/cache.py                         459     92    80%
+src/raster_upscale/models/provenance.py                    207     31    85%
+src/raster_upscale/models/readiness.py                     229     21    91%
+src/raster_upscale/models/security.py                      120     27    78%
+src/raster_upscale/planning/__init__.py                      2      0   100%
+src/raster_upscale/planning/preflight.py                   375     39    90%
+src/raster_upscale/postprocess/__init__.py                   2      0   100%
+src/raster_upscale/postprocess/diagnostics.py              110     16    85%
+src/raster_upscale/postprocess/schema.py                    58      2    97%
+src/raster_upscale/progress.py                             133     11    92%
+src/raster_upscale/recipes/__init__.py                       0      0   100%
+src/raster_upscale/recipes/artifacts.py                     22      0   100%
+src/raster_upscale/recipes/repository.py                    46      1    98%
+src/raster_upscale/recipes/schema.py                        70      5    93%
+src/raster_upscale/release.py                              103      6    94%
+src/raster_upscale/reporting/__init__.py                     0      0   100%
+src/raster_upscale/reporting/html.py                        95      6    94%
+src/raster_upscale/runs/__init__.py                          0      0   100%
+src/raster_upscale/runs/environment.py                      14      0   100%
+src/raster_upscale/runs/importer.py                         53      2    96%
+src/raster_upscale/runs/measurement_validation.py           76     10    87%
+src/raster_upscale/runs/memory.py                           37      0   100%
+src/raster_upscale/runs/native16_lanczos.py                 47      3    94%
+src/raster_upscale/runs/orchestrator.py                    603     83    86%
+src/raster_upscale/runs/runtime.py                         118     28    76%
+src/raster_upscale/runs/runtime_cache.py                   189     28    85%
+src/raster_upscale/runs/schema.py                          118      3    97%
+src/raster_upscale/runs/session.py                          94     13    86%
+src/raster_upscale/services/__init__.py                      6      0   100%
+src/raster_upscale/services/backends.py                     82      1    99%
+src/raster_upscale/services/diagnostics.py                  75      6    92%
+src/raster_upscale/services/evaluators.py                   12      0   100%
+src/raster_upscale/services/models.py                      169     18    89%
+src/raster_upscale/services/recipes.py                      38      0   100%
+src/raster_upscale/services/workspaces.py                  292     50    83%
+src/raster_upscale/storage.py                               45      3    93%
+src/raster_upscale/support/__init__.py                       2      0   100%
+src/raster_upscale/support/schema.py                        69      6    91%
+src/raster_upscale/tiling/__init__.py                        2      0   100%
+src/raster_upscale/tiling/grid.py                           53      4    92%
+src/raster_upscale/workers/__init__.py                       0      0   100%
+src/raster_upscale/workers/isolation.py                     20      2    90%
+src/raster_upscale/workers/mflux_seedvr2_persistent.py     268     71    74%
+src/raster_upscale/workers/persistent.py                    88      8    91%
+src/raster_upscale/workers/pisasr_persistent.py            178     24    87%
+src/raster_upscale/workers/protocol.py                     111      9    92%
+src/raster_upscale/workers/reference.py                     49     35    29%
+src/raster_upscale/workers/reference_persistent.py          55     32    42%
+----------------------------------------------------------------------------
+TOTAL                                                    23734   3805    84%
+Required test coverage of 67% reached. Total coverage: 83.97%
+=========================== short test summary info ===========================
+SKIPPED [1] tests/test_measurement_contract.py:209: filesystem normalizes colliding Unicode names before the application
+SKIPPED [1] tests/test_worker_compatibility.py:62: Python 3.10 is not configured via RASTER_UPSCALE_PISASR_PYTHON and no python3.10 executable is available
+1120 passed, 2 skipped, 182 warnings in 880.74s (0:14:40)
+# Lab automatic scoreboard
+
+Consolidated automatic judges from existing rank JSON. No human votes required. Family roll-up collapses session-qualified labels (e.g. mflux-seedvr2-3b-q8@…) into config families (seedvr2-q8, lanczos).
+
+## SeedVR2 vs Lanczos (family roll-up)
+
+| Judge | Seed wins | Lanczos wins | ties | n | Verdict |
+|-------|----------:|-------------:|-----:|--:|---------|
+| `paddleocr-cer` | 2 | 0 | 0 | 2 | **seedvr2-q8** |
+| `lpips-dists-ssim-psnr` | 2 | 0 | 0 | 2 | **seedvr2-q8** |
+
+## Per-judge rankings
+
+### `paddleocr-cer`
+
+Profile: `ocr-consistency-v1` · primary metric: `ocr_cer`.
+
+Direction: **lower better**.
+
+| Rank | Config | n | mean |
+|-----:|--------|--:|------:|
+| 1 | `mflux-seedvr2-3b-q8@y` | 1 | 0.1000 |
+
+Family head-to-head:
+
+| A | B | A wins | B wins | ties | n |
+|---|---|-------:|-------:|-----:|--:|
+| `lanczos` | `seedvr2-q8` | 0 | 2 | 0 | 2 |
+
+Source: `/private/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/raster-upscale-scoreboard.nZzk5D/ocr-rank.json`
+
+### `lpips-dists-ssim-psnr`
+
+Profile: `reference-quality-v1` · primary metric: `reference_lpips_alex`.
+
+Direction: **lower better**.
+
+| Rank | Config | n | mean |
+|-----:|--------|--:|------:|
+| 1 | `mflux-seedvr2-3b-q8@y` | 1 | 0.1000 |
+
+Family head-to-head:
+
+| A | B | A wins | B wins | ties | n |
+|---|---|-------:|-------:|-----:|--:|
+| `lanczos` | `seedvr2-q8` | 0 | 2 | 0 | 2 |
+
+Source: `/private/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/raster-upscale-scoreboard.nZzk5D/lpips-rank.json`
+
+## Sources
+
+- `/private/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/raster-upscale-scoreboard.nZzk5D/ocr-rank.json` · judge=`paddleocr-cer`
+- `/private/var/folders/1b/4f6yjccx0wxgjgnjbd0g9f280000gn/T/raster-upscale-scoreboard.nZzk5D/lpips-rank.json` · judge=`lpips-dists-ssim-psnr`
+
+Local validation passed.
+EXIT:0
