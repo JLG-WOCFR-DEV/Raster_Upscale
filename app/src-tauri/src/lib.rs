@@ -80,8 +80,8 @@ pub fn run() {
             upscale::export_commercial_challenge,
             upscale::import_commercial_challenge,
             upscale::reveal_commercial_challenge,
-            upscale::pause_upscale,
-            upscale::cancel_upscale,
+            upscale::execution::pause_upscale,
+            upscale::execution::cancel_upscale,
             upscale::reveal_output,
         ]);
     #[cfg(not(test))]
