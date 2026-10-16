@@ -17,6 +17,12 @@ from raster_upscale.runs.process_tree_memory import ProcessTreeMemorySampler
 from raster_upscale.storage import write_json_atomic
 
 
+class CampaignInterference(RuntimeError):
+    def __init__(self, pids: list[int]) -> None:
+        super().__init__(f"environnement perturbé : autre inférence du Lab active (PID {pids})")
+        self.pids = pids
+
+
 def macos_pressure_level() -> int:
     """The read-only sysctl returns dispatch masks: 1 normal, 2 warn, 4 critical.
 
@@ -169,7 +175,13 @@ def run_timed_process(
                         break
                     threading.Event().wait(0.02)
         except BaseException as exc:
-            result["stop_reason"] = result["stop_reason"] or "observer_or_owner_interrupted"
+            result["stop_reason"] = result["stop_reason"] or (
+                "environment_perturbed"
+                if isinstance(exc, CampaignInterference)
+                else "observer_or_owner_interrupted"
+            )
+            if isinstance(exc, CampaignInterference):
+                result["foreign_inference_pids"] = exc.pids
             result["memory_error"] = f"{type(exc).__name__}: {exc}"
             if not isinstance(exc, Exception):
                 result["owner_interrupted"] = True

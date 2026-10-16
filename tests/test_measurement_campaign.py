@@ -8,7 +8,11 @@ from pathlib import Path
 import psutil
 import pytest
 
-from raster_upscale.measurement.campaign import macos_pressure_level, run_timed_process
+from raster_upscale.measurement.campaign import (
+    CampaignInterference,
+    macos_pressure_level,
+    run_timed_process,
+)
 
 
 def _run(tmp_path: Path, code: str, **overrides: object) -> dict:
@@ -71,6 +75,25 @@ def test_campaign_refuses_critical_pressure_before_launch(tmp_path: Path) -> Non
     with pytest.raises(RuntimeError, match="critical memory pressure before launch"):
         _run(tmp_path, "raise AssertionError('must not run')", pressure_reader=lambda: 4)
     assert not (tmp_path / "attempt").exists()
+
+
+def test_campaign_marks_foreign_inference_as_perturbed_and_stops_its_own_process(
+    tmp_path: Path,
+) -> None:
+    calls = 0
+
+    def observed() -> int:
+        nonlocal calls
+        calls += 1
+        if calls > 1:
+            raise CampaignInterference([987654])
+        return 1
+
+    result = _run(tmp_path, "import time; time.sleep(30)", pressure_reader=observed)
+    assert result["status"] == "stopped"
+    assert result["stop_reason"] == "environment_perturbed"
+    assert result["foreign_inference_pids"] == [987654]
+    assert result["surviving_owned_pids"] == []
 
 
 def test_campaign_timeout_stops_its_known_descendant_after_owner_exit(tmp_path: Path) -> None:

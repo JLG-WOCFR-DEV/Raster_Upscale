@@ -30,7 +30,11 @@ from raster_upscale.color.icc import freeze_icc_creation_datetime
 from raster_upscale.corpus.repository import load_corpus, save_corpus, validate_corpus_files
 from raster_upscale.corpus.schema import CorpusCase, CorpusManifest
 from raster_upscale.image.io import sha256_file
-from raster_upscale.measurement.campaign import macos_pressure_level, run_timed_process
+from raster_upscale.measurement.campaign import (
+    CampaignInterference,
+    macos_pressure_level,
+    run_timed_process,
+)
 from raster_upscale.network import https_context
 from raster_upscale.runtimes.seedvr2 import status as managed_status
 from raster_upscale.storage import write_json_atomic
@@ -52,6 +56,8 @@ LICENSE_URL = "https://raw.githubusercontent.com/ByteDance-Seed/SeedVR/main/LICE
 
 
 def _foreign_inference_pids() -> list[int]:
+    owned = {os.getpid()}
+    owned.update(child.pid for child in psutil.Process().children(recursive=True))
     markers = (
         "raster_upscale.workers.mflux_seedvr2_persistent",
         "raster_upscale.workers.sesqui",
@@ -60,7 +66,7 @@ def _foreign_inference_pids() -> list[int]:
     matches = []
     for process in psutil.process_iter(["pid", "cmdline"]):
         try:
-            if process.pid != os.getpid() and any(
+            if process.pid not in owned and any(
                 marker in argument
                 for argument in (process.info["cmdline"] or [])
                 for marker in markers
@@ -69,6 +75,13 @@ def _foreign_inference_pids() -> list[int]:
         except (psutil.NoSuchProcess, psutil.AccessDenied):
             continue
     return matches
+
+
+def _campaign_pressure() -> int:
+    foreign = _foreign_inference_pids()
+    if foreign:
+        raise CampaignInterference(foreign)
+    return macos_pressure_level()
 
 
 def build_corpus(directory: Path) -> Path:
@@ -438,7 +451,7 @@ def run(path: Path, approved_hash: str) -> None:
                         output_directory=output / "processes" / case["id"],
                         budget_seconds=min(case["budget_seconds"], remaining),
                         rss_limit_bytes=manifest["rss_limit_bytes"],
-                        pressure_reader=macos_pressure_level,
+                        pressure_reader=_campaign_pressure,
                     )
                     row["id"] = case["id"]
                     if row["status"] != "succeeded" and case["model"] != "lanczos":
@@ -447,7 +460,11 @@ def run(path: Path, approved_hash: str) -> None:
                 write_json_atomic(results_path, results)
             results["status"] = "completed_with_all_attempts_preserved"
         except BaseException as exc:
-            results["status"] = "owner_or_campaign_interrupted"
+            results["status"] = (
+                "environment_perturbed"
+                if isinstance(exc, CampaignInterference)
+                else "owner_or_campaign_interrupted"
+            )
             results["error"] = f"{type(exc).__name__}: {exc}"
             recorded = {row["id"] for row in results["rows"]}
             for case in manifest["cases"]:
