@@ -43,7 +43,7 @@ qualité mesurée → choix du moteur → portage matériel → garde-fous → i
   verts. Sélection `managed` via la commande Tauri en release hors dépôt et sonde
   Metal vérifiées, sans poids ; double contrôle de statut corrigé dans `0cd3f30`,
   sans augmenter le délai. [Remise et preuves](docs/r16/R16-03b.md).
-  Le parcours Modèles reste R16-03c, affecté à Grok ; aucun nouveau paquet livré.
+  Le parcours Modèles reste R16-03c, repris par Codex le 17 octobre ; aucun nouveau paquet livré.
 - **R16-04a terminé** : [protocole de baseline](docs/r16/R16-04a.md) fixé avant
   mesures, avec limites de temps/mémoire, échecs inclus et p95 non estimé à n=3.
 - **R16-06a à d terminés** : [frontières](docs/r16/R16-06a.md),
@@ -81,11 +81,17 @@ Pas de revue Astra systématique pour les documents, ni de `max`/`ultra` par dé
 
 ## Prochains lots, dans l'ordre
 
-**Prochaine action dans l’ordre : R16-02b, découpage du bundle par Grok
-`medium`, selon son [prompt](docs/r16/R16-02b-prompt-grok.md).** R16-03c est
-également prêt avec le [backend qualifié et son prompt](docs/r16/R16-03c-prompt-grok.md).
+**Réaffectation du 17 octobre : Codex reprend le travail IA des sous-lots Grok
+sur demande explicite du propriétaire.** Les efforts prévus restent des repères ;
+modèle et effort effectifs non attestés par l’interface. Les gestes humains restent
+réservés au propriétaire.
+
+**R16-02b terminé le 17 octobre : entrée 519,13 → 490,62 kB, 283 tests frontend
+et 29 UI verts ; [remise et preuves](docs/r16/R16-02b.md).** Prochaine action :
+R16-03c, parcours Modèles repris par Codex, avec le
+[backend qualifié et son contrat](docs/r16/R16-03c-prompt-grok.md).
 Les trois extractions Codex R16-06 sont terminées. Les prochains lots Sol/Astra
-attendent les mesures ou études Grok/humaines prévues ; aucun autre n’est prêt.
+attendent les mesures ou études prévues ; leurs dépendances restent applicables.
 Les suffixes sont les unités de remise.
 Une dépendance sans suffixe désigne tous les sous-lots du lot. L'ordre R16-01 à
 R16-08 fixe la priorité ; une attente humaine ou matérielle permet de prendre le
@@ -103,27 +109,27 @@ remises sont plus petites. L'effort de raisonnement est distinct de cette charge
 | R16-01a | **Terminé** — inventaire depuis `574b2a0` et plan de commits M18 / CD / HY / docs-preuves / livraison | Grok `low` demandé + revue parent | S | [233 chemins classés, dépendances vérifiées, généré exclu et preuves conservées](docs/r16/R16-01a.md) ; modèle effectif `grok-4.7-build` | — |
 | R16-01b | **Terminé** — versionnement par thème et rattachement des preuves | Sol `high` prévu ; tâche Codex | M | [Sources, tests et preuves committés, gate complet vert, 688/688 empreintes identiques et exclusions conservées](docs/r16/R16-01b.md) | R16-01a |
 | R16-02a | **Terminé** — durée persistée et contrôles stabilisés | Sol `medium` prévu ; tâche Codex | S | [Gate complet : 1 220 Python, 276 frontend, 108 Rust ; 27 UI et helper verts sur `0f6bdd6`](docs/r16/R16-02a.md) | R16-01 |
-| R16-02b | Découpage du bundle frontend principal | Grok `medium` | S | Mesure avant/après ; chunk d'entrée < 500 kB selon le même build, sans relever le seuil ; navigation et chargements différés vérifiés | R16-02a |
+| R16-02b | **Terminé** — découpage du bundle frontend principal | Codex — reprise Grok, `medium` prévu | S | [Entrée 490,62 kB, seuil conservé ; 283 tests frontend, 29 UI et React Doctor sans régression](docs/r16/R16-02b.md) | R16-02a |
 | R16-03a | **Terminé** — contrat d’installation SeedVR2, mode B choisi par le propriétaire | Astra `high` prévu ; tâche Codex | S | [Runtime isolé, poids, compatibilité, versions/provenance, espace, erreurs et cycle d’installation définis](docs/r16/R16-03a.md) ; implémentation et qualification remises en R16-03b | R16-01 |
 | R16-03b | **Terminé** — backend et runtime autonome installés et qualifiés | Sol `high` prévu ; tâche Codex | M | [Accord sur les licences exactes, installation réelle, intégrité, Python/MLX/Metal et sélection Tauri release hors dépôt verts ; gate complet avec 110 Rust, sans poids ni paquet utilisateur](docs/r16/R16-03b.md) | R16-03a |
-| R16-03c | Parcours guidé depuis Modèles et notice | Grok `medium` | M | Actions explicites, progression, annulation, reprise et refus lisibles ; tests UI ; premier run depuis l'app sans terminal à qualifier en R16-05b | R16-03b |
+| R16-03c | Parcours guidé depuis Modèles et notice | Codex — reprise Grok, `medium` prévu | M | Actions explicites, progression, annulation, reprise et refus lisibles ; tests UI ; premier run depuis l'app sans terminal à qualifier en R16-05b | R16-03b |
 | R16-04a | **Terminé** — protocole de baseline Lanczos / SeedVR2 1K–2K–4K | Astra `high` prévu ; tâche Codex | S | [Géométries, identité, répétitions, budgets, mémoire, échecs et règle du p95 préenregistrés ; aucune mesure exécutée](docs/r16/R16-04a.md) | R16-01 |
-| R16-04b | Instrumentation et mesures sur hôte déclaré | Grok `medium` | M | Logs bruts, révision, runtime, paramètres, échecs et effectifs archivés ; une inférence lourde à la fois ; aucune fusion Mac/RTX | R16-04a |
+| R16-04b | Instrumentation et mesures sur hôte déclaré | Codex — reprise Grok, `medium` prévu | M | Logs bruts, révision, runtime, paramètres, échecs et effectifs archivés ; une inférence lourde à la fois ; aucune fusion Mac/RTX | R16-04a |
 | R16-04c | Tableau et conclusions de performance | Astra `high` | S | p50/p95 seulement si justifiés par le protocole et les effectifs ; sinon « non estimé » ; plafonds mémoire/taille proposés sur mesures | R16-04b |
 | R16-05a | Candidate locale qui embarque R16-02/03 | Sol `medium` | M | Gate vert sur la révision construite ; reçu commit/hashes après signature ad hoc ; helper 8/16 bits vérifié hors dépôt ; matrice native préparée | R16-02, R16-03, R16-04 |
-| R16-05b | Qualification VoiceOver, clavier et compte macOS vierge | Grok `low` + humain | M | Cas passé/échoué/non testé avec preuve du paquet R16-05a ; installation SeedVR2 puis premier résultat sans runtime préalable ; réserves explicites | R16-05a |
-| R16-05c | Test formatif du parcours import → sortie → réouverture | Grok `low` + humain | M | 4 réussites sans aide sur 5 personnes ; 3 premières sessions possibles comme étape partielle ; erreurs et temps conservés, sans conclusion statistique | R16-05b |
+| R16-05b | Qualification VoiceOver, clavier et compte macOS vierge | Codex — reprise Grok, `low` prévu + humain | M | Cas passé/échoué/non testé avec preuve du paquet R16-05a ; installation SeedVR2 puis premier résultat sans runtime préalable ; réserves explicites | R16-05a |
+| R16-05c | Test formatif du parcours import → sortie → réouverture | Codex — reprise Grok, `low` prévu + humain | M | 4 réussites sans aide sur 5 personnes ; 3 premières sessions possibles comme étape partielle ; erreurs et temps conservés, sans conclusion statistique | R16-05b |
 | R16-06a | **Terminé** — frontières d’extraction Rust, M18-09 | Astra `high` prévu ; tâche Codex | S | [Image/crop, enveloppes, exécution, contrats publics, tests et risques figés](docs/r16/R16-06a.md) | R16-01 |
 | R16-06b | **Terminé** — extraction image/crop | Sol `high` prévu ; tâche Codex | M | [Corps et IPC conservés, 110 Rust et 276 frontend verts sur `7e5bb0f` ; validation intégrée en R16-06d](docs/r16/R16-06b.md) | R16-06a |
 | R16-06c | **Terminé** — extraction des enveloppes et records | Sol `high` prévu ; tâche Codex | M | [Corps et IPC conservés, 110 Rust et 276 frontend verts sur `a1ca5d6` ; validation intégrée en R16-06d](docs/r16/R16-06c.md) | R16-06b |
 | R16-06d | **Terminé** — extraction de l’exécution et validation intégrée | Sol `high` prévu ; tâche Codex | M | [Corps et IPC conservés, gate complet, 27 UI, helper 8/16 bits et sélection Tauri release/Metal verts sur `60450da` ; aucun paquet utilisateur](docs/r16/R16-06d.md) | R16-06c |
 | R16-07a | Un candidat fidèle/rapide contre Lanczos, M18-10 | Astra `xhigh` | M | Candidat unique motivé, corpus et critères par domaine préenregistrés, licences/hashes séparés ; A05 reste « preuves insuffisantes » | R16-04 |
 | R16-07b | Adapter le candidat dans le Lab si nécessaire | Sol `high` | M | Réutilisation de l'existant ou worker isolé minimal ; capacités/refus et smoke technique prouvés ; aucune admission produit anticipée | R16-07a |
-| R16-07c | Campagne et lecture aveugle | Grok `medium` + humain | XL | Sessions auditées, corpus commun, coût par hôte et votes conservés ; échecs inclus ; pas de recherche de la meilleure seed | R16-07b, matériel et lecteurs |
+| R16-07c | Campagne et lecture aveugle | Codex — reprise Grok, `medium` prévu + humain | XL | Sessions auditées, corpus commun, coût par hôte et votes conservés ; échecs inclus ; pas de recherche de la meilleure seed | R16-07b, matériel et lecteurs |
 | R16-07d | Décision par domaine | Astra `high` | S | Admission bornée, rejet étayé ou preuves insuffisantes ; aucune promesse globale ; une intégration admise exige un nouveau lot explicite ici | R16-07c |
 | R16-08a | **Terminé** — contrats HY-14 S6 et HY-25 rapprochés, M18-11 | Astra `high` prévu ; tâche Codex | S | [Préenregistrements inchangés, données/manquants inventoriés ; deux études distinctes ; fermeture S6 exclue par le contrat actuel](docs/r16/R16-08a.md) | R16-01 |
-| R16-08b | Qualification glyphes HY-14 S6 | Grok `medium` + humain | XL | Critères S6 exécutés avec preuves ; fermeture uniquement selon son protocole ; blocage ou effectif incomplet explicite | R16-08a, matériel et lecteurs |
-| R16-08c | SeedVR2 ×2→×2 contre ×4 direct, HY-25 | Grok `medium` + humain | XL | Géométrie commune, seeds figées, temps et axes séparés ; revue nommée ; aucun best-of-n | R16-08a, matériel et lecteurs |
+| R16-08b | Qualification glyphes HY-14 S6 | Codex — reprise Grok, `medium` prévu + humain | XL | Critères S6 exécutés avec preuves ; fermeture uniquement selon son protocole ; blocage ou effectif incomplet explicite | R16-08a, matériel et lecteurs |
+| R16-08c | SeedVR2 ×2→×2 contre ×4 direct, HY-25 | Codex — reprise Grok, `medium` prévu + humain | XL | Géométrie commune, seeds figées, temps et axes séparés ; revue nommée ; aucun best-of-n | R16-08a, matériel et lecteurs |
 | R16-08d | Décisions glyphes et deux passes, séparément | Astra `high` | S | État S6 selon son protocole ; HY-25 « sans écart utile / pire / à revoir avec humain », ou preuves insuffisantes ; aucune admission produit HY-25 | R16-08b ou R16-08c, pour l'étude concernée |
 
 R16-01b compare le commit aux [empreintes des sources du 26 septembre](docs/releases/2026-09-26/source-snapshot.json).

@@ -28,6 +28,7 @@ accessibles ; elles ne déterminent plus le prochain lot.
 | [R16-01a — inventaire et commits](r16/R16-01a.md) | 233 chemins classés, exclusion Vitest, dépendances et plan de versionnement ; reçu IA et contrôles |
 | [R16-01b — versionnement et livraison](r16/R16-01b.md) | Commits locaux par thème, gate complet vert, 688 empreintes rattachées et captures privées conservées hors Git |
 | [R16-02a — durée persistée](r16/R16-02a.md) | Terminé : durée persistée, gate complet, helper et 27 UI verts ; remise finale et historique des diagnostics |
+| [R16-02b — bundle différé](r16/R16-02b.md) | Entrée sous 500 kB, dialogues différés et reprise après échec ; 283 tests frontend et 29 UI verts |
 | [R16-03a — contrat SeedVR2](r16/R16-03a.md) | Mode B choisi : installation depuis l’app avec Python autonome ; réalisation et preuves remises en R16-03b |
 | [R16-03b — runtime SeedVR2 qualifié](r16/R16-03b.md) | Licences acceptées, installation réelle, sélection Tauri release et Metal vérifiés sans poids ; preuves et prompt UI Grok |
 | [R16-04a — protocole de performance](r16/R16-04a.md) | Baseline 1K/2K/4K préenregistrée ; frontières de mesure, budgets et règle du p95 |

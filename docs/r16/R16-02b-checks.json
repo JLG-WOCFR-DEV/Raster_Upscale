@@ -1,0 +1,128 @@
+{
+  "lot": "R16-02b",
+  "date": "2026-10-17",
+  "base_commit": "b10441ac45cae361c7139c8259461da4bd2c83a7",
+  "tested_tree": "working tree; source hashes below identify the tested code",
+  "actual_model_effort": "non attestés par l’interface ; tâche Codex",
+  "authorization": "reprise explicite des sous-lots Grok le 17 octobre ; commit/push/continue déjà autorisés",
+  "command_before_after": "npm --prefix app run build",
+  "entry_before": {
+    "file": "index-BMeNI8Az.js",
+    "bytes": 519136,
+    "sha256": "5f8d99f2881b8ca0fdd6c5f31236a21995aa4ca6b97f54650b8d2c9c1ace774a"
+  },
+  "entry_after": {
+    "file": "index-BAyJyfoX.js",
+    "bytes": 490625,
+    "sha256": "2cb0de3420736d60a4a33b1924aa493a8f383a1b41ef0539cd86ce08f0531db8"
+  },
+  "delta_bytes": -28511,
+  "dependencies_and_vite_config_unchanged": true,
+  "chunks_after": [
+    {
+      "file": "AuditionDialog-CDaNfQo9.js",
+      "bytes": 35307,
+      "sha256": "e79e55d1346e3f6d4765ec7e3e0b77f8e39e8bf2a40ef33d60e14e5c432d1072"
+    },
+    {
+      "file": "BatchQueueScreen-D-mk6KmW.js",
+      "bytes": 73442,
+      "sha256": "199295a6547cf41f4a7cda71746bad9956cdb3c62c80e92fea8ab7fc3aaf5429"
+    },
+    {
+      "file": "EvidenceLibraryScreen-DO5JeeUO.js",
+      "bytes": 32567,
+      "sha256": "db3d2c0c98a4cc5401d2ad6a51bbd7696d32e7e11f2425dbd1859c79ddda3645"
+    },
+    {
+      "file": "ModelManagerScreen-DhgVGpXj.js",
+      "bytes": 51719,
+      "sha256": "7b46b2a9fbed77c6ac51cb402bda471eb22dd7abbbe66c7cd6372e4883d806cb"
+    },
+    {
+      "file": "VariantComparisonDialog-Bf_mOpbf.js",
+      "bytes": 46765,
+      "sha256": "a28950daea42728312f18e575905f85b1e3e38cf63bfa5a110257954b007cfcd"
+    },
+    {
+      "file": "batchRestore-CX5PVCdP.js",
+      "bytes": 5369,
+      "sha256": "4e78ff9a9e9db1bb37180943f91c963a13ed5176c340bdfba9743fff494496a3"
+    },
+    {
+      "file": "index-BAyJyfoX.js",
+      "bytes": 490625,
+      "sha256": "2cb0de3420736d60a4a33b1924aa493a8f383a1b41ef0539cd86ce08f0531db8"
+    },
+    {
+      "file": "io-DtZcilb1.js",
+      "bytes": 3897,
+      "sha256": "ec643c197d927e4bfbeff5cfef8b7d16548313c11e38206e0d6413ce8cff1a16"
+    },
+    {
+      "file": "operationDeadline-iYlB95mI.js",
+      "bytes": 24325,
+      "sha256": "b868120f896f252f4f4f1832f845d424e35b4e8650108d32588517d6bba64933"
+    },
+    {
+      "file": "rolldown-runtime-CbXtAM7H.js",
+      "bytes": 589,
+      "sha256": "bbf7c5086ae414dc3f33777e3eebf16ea8631325b8bb4690d25091c03567f31a"
+    },
+    {
+      "file": "search-DHFlj66w.js",
+      "bytes": 175,
+      "sha256": "1857b3d7d5954ea689e24fe643249534f120c7a68ca16cfd1b899989fa88e399"
+    },
+    {
+      "file": "trash-2-WWL0s6kg.js",
+      "bytes": 329,
+      "sha256": "bca8e8a905a41766784961d293c01a2e17e08bb05b5a29ff37b45a7b4b9aa3f3"
+    },
+    {
+      "file": "useDragToPan-BnoY029k.js",
+      "bytes": 2641,
+      "sha256": "0e24223094070a5b2f665e2f3f9f8dfa73d4783d216e541347a709338b160f3c"
+    }
+  ],
+  "checks": {
+    "frontend_tests": 283,
+    "ui_tests": 29,
+    "react_doctor_before": 74,
+    "react_doctor_after": 74,
+    "react_doctor_warnings_before_after": 46,
+    "new_skips": 0,
+    "native_or_python_changes": false
+  },
+  "portly_jobs": {
+    "baseline": "tmp_71cea3d0",
+    "composition": "tmp_cd95edba",
+    "baseline_reproduced": "tmp_e6c588ec",
+    "doctor_baseline": "tmp_74cde8da",
+    "final": "tmp_5eb0b3d2"
+  },
+  "source_sha256": {
+    "app/src/DeferredDialog.tsx": "4342fc7b81ae3792818cca3886653cfce5eafb74bc52b311dda3076384e98cf4",
+    "app/src/LazyScreenBoundary.tsx": "cec81cf673edc9ab4083366b6f7da89aa30ac4c53b4039f5b4ab3d047a7a42e5",
+    "app/src/retryDialogImport.ts": "ab5bdb5855f80fdceff077ec3f282e95f466ec12dc2765fd9da5806784162034",
+    "app/src/upscale/deferredDialogs.tsx": "0b5282821a042ea1e6d1784bc0380e3d640257353e63649febb44cdcc42b66b5",
+    "app/src/upscale/UpscaleScreen.tsx": "7e392f6355535f7670ebe588c4449e64ad111650dea13fe9bd8687780a5a8320",
+    "app/tests/e2e/deferred-dialogs.spec.ts": "d634c83fd6466a0fc45840bb030b4a75ec0c24d1eabd62fe09e6b3cd421ef48a",
+    "app/tests/retry-dialog-import.test.ts": "10a67cc21846af252881795dd4099c32ee4d9c67e12451fb8c08536838d7ad11"
+  },
+  "raw_log_sha256": {
+    "before-build.log": "567427cfc24e92c778067f6ede8fba77bdcf40dff50ed0c2383939b9d699cf2e",
+    "before-reproduced.log": "54dc400b18df831b491b02080c60aea8f7a14b2887cc51f1b78400be17c076aa",
+    "composition.json": "1d60766edefcbfb7ec73ff7525c813824ff815c564a440048cc83dcbde11c620",
+    "doctor-baseline-real.log": "da288a46f15df0414e1eb3d445f7522a2d50e96f1bd96d572e7f7c723528db8d",
+    "final-check.log": "8f0d137e19d4f74d598734cc9814b7977480a0edb48adc28a796f34c6372ba0a",
+    "final-ui.log": "7c2d6cb93a26b6d93b91e3256777525853c4cd175470a9b868672796a60c7e76",
+    "final-doctor.log": "3e41beeaeeda4b3d4ec4d1eb3871054a8c9eb5ebf2524c39bb902fff982bcc50"
+  },
+  "limits": [
+    "Pas de nouveau paquet macOS distribué",
+    "Qualification native macOS des imports différés non remplacée par les tests Chromium",
+    "Reprise par URL restreinte aux chunks nommés de même origine lorsque le navigateur fournit leur URL dans l’erreur ; sinon échec conservé et fermeture disponible",
+    "Anciennes erreurs de mocks et scan de 0 fichiers exclus des preuves de validation"
+  ]
+}

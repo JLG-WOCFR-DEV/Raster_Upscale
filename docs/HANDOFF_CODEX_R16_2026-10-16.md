@@ -7,6 +7,12 @@ sous-lot. Il n'en crée aucun ; un écart avec ROADMAP.md se signale dans la rem
 
 ## 1. Qui exécute quoi
 
+**Réaffectation du 17 octobre 2026 :** le propriétaire demande à Codex de
+reprendre les sous-lots de Grok. Cette autorisation couvre leur travail IA ; les
+gestes humains et les accords propres aux licences, poids et installations restent
+ceux indiqués dans les contrats. Les mentions Grok ci-dessous conservent le plan
+initial. Modèle et effort effectifs : non attestés par l’interface ; tâche Codex.
+
 Codex exécute les sous-lots affectés à **Sol** (`gpt-6-sol`) et **Astra**
 (`gpt-6-astra`), avec l'effort indiqué dans ROADMAP.md. Les sous-lots affectés à
 **Grok** ne sont exécutés par Codex que si le propriétaire les lui réaffecte

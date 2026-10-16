@@ -49,8 +49,7 @@ import type {
 import { expandFaithfulIntermediateVariants } from "./faithfulIntermediate";
 import { LatestResultNotice } from "./LatestResultNotice";
 import { CommercialChallengeExport } from "./CommercialChallengeExport";
-import { VariantComparisonDialog } from "./VariantComparisonDialog";
-import { AuditionDialog } from "./AuditionDialog";
+import { DeferredAuditionDialog, DeferredVariantComparisonDialog } from "./deferredDialogs";
 import { UpscaleSettings } from "./UpscaleSettings";
 import { type Dimensions, UpscaleStage } from "./UpscaleStage";
 import { upscaleStyles as styles } from "./upscaleStyles";
@@ -1180,7 +1179,7 @@ export function UpscaleScreen({
           />
         </section>
       )}
-      <VariantComparisonDialog
+      <DeferredVariantComparisonDialog
         key={
           comparisonTrigger
             ? comparisonVariants.map(({ result: item }) => item.runId).join(":")
@@ -1196,7 +1195,7 @@ export function UpscaleScreen({
         workspaceMode={workspaceMode}
       />
       {auditionTrigger && inputDimensions && source && scale ? (
-        <AuditionDialog
+        <DeferredAuditionDialog
           key={`${source.image.path}:${scale}`}
           dimensions={inputDimensions}
           domain={domain}

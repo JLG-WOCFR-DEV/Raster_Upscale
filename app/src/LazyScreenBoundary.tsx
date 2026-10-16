@@ -47,7 +47,7 @@ export function ScreenLoadFailed({
 }
 
 export class LazyScreenBoundary extends Component<
-  { screenTitle: string; onRetry: () => void; children: ReactNode },
+  { screenTitle: string; onRetry: () => void; children: ReactNode; failure?: ReactNode },
   { failed: boolean }
 > {
   state = { failed: false };
@@ -62,7 +62,11 @@ export class LazyScreenBoundary extends Component<
 
   override render() {
     if (this.state.failed) {
-      return <ScreenLoadFailed screenTitle={this.props.screenTitle} onRetry={this.props.onRetry} />;
+      return (
+        this.props.failure ?? (
+          <ScreenLoadFailed screenTitle={this.props.screenTitle} onRetry={this.props.onRetry} />
+        )
+      );
     }
     return this.props.children;
   }
