@@ -28,6 +28,10 @@ Thumbs.db
 /.playwright-cli/
 /test-results/
 /output/
+/node_modules/
+
+# Historical full-desktop captures include unrelated private projects; retain locally.
+/docs/m18/logs/native/*.png
 
 # Lab runtime artifacts (repo-root only — do not use bare "corpus/" which
 # also matches scripts/corpus and src/**/corpus)
