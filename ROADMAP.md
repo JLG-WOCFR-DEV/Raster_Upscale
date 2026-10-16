@@ -91,7 +91,9 @@ réservés au propriétaire.
 **R16-02b terminé le 17 octobre : entrée 519,13 → 490,62 kB, 283 tests frontend
 et 29 UI verts ; [remise et preuves](docs/r16/R16-02b.md).** R16-03c est également
 [terminé côté interface](docs/r16/R16-03c.md). Prochaine action : R16-04b,
-instrumentation puis mesures selon le préenregistrement, repris par Codex.
+instrumentation prête et testée, puis mesures selon le préenregistrement,
+repris par Codex. [R16-04b reste ouvert](docs/r16/R16-04b.md) : préparation du
+manifeste et accord du propriétaire sur les poids avant la campagne lourde.
 Les trois extractions Codex R16-06 sont terminées. Les prochains lots Sol/Astra
 attendent les mesures ou études prévues ; leurs dépendances restent applicables.
 Les suffixes sont les unités de remise.
@@ -116,7 +118,7 @@ remises sont plus petites. L'effort de raisonnement est distinct de cette charge
 | R16-03b | **Terminé** — backend et runtime autonome installés et qualifiés | Sol `high` prévu ; tâche Codex | M | [Accord sur les licences exactes, installation réelle, intégrité, Python/MLX/Metal et sélection Tauri release hors dépôt verts ; gate complet avec 110 Rust, sans poids ni paquet utilisateur](docs/r16/R16-03b.md) | R16-03a |
 | R16-03c | **Terminé** — parcours guidé depuis Modèles et guide | Codex — reprise Grok, `medium` prévu | M | [Licences exactes, progression, annulation/reprise, refus, retrait et 37 UI verts ; premier run natif sans terminal restant R16-05b](docs/r16/R16-03c.md) | R16-03b |
 | R16-04a | **Terminé** — protocole de baseline Lanczos / SeedVR2 1K–2K–4K | Astra `high` prévu ; tâche Codex | S | [Géométries, identité, répétitions, budgets, mémoire, échecs et règle du p95 préenregistrés ; aucune mesure exécutée](docs/r16/R16-04a.md) | R16-01 |
-| R16-04b | Instrumentation et mesures sur hôte déclaré | Codex — reprise Grok, `medium` prévu | M | Logs bruts, révision, runtime, paramètres, échecs et effectifs archivés ; une inférence lourde à la fois ; aucune fusion Mac/RTX | R16-04a |
+| R16-04b | **En cours** — instrumentation prête ; campagne à autoriser | Codex — reprise Grok, `medium` prévu | M | [33 tests ciblés verts ; journal durable, RSS de l’arbre et arrêts vérifiés](docs/r16/R16-04b.md) ; manifeste et accord poids avant mesures, aucune fusion Mac/RTX | R16-04a |
 | R16-04c | Tableau et conclusions de performance | Astra `high` | S | p50/p95 seulement si justifiés par le protocole et les effectifs ; sinon « non estimé » ; plafonds mémoire/taille proposés sur mesures | R16-04b |
 | R16-05a | Candidate locale qui embarque R16-02/03 | Sol `medium` | M | Gate vert sur la révision construite ; reçu commit/hashes après signature ad hoc ; helper 8/16 bits vérifié hors dépôt ; matrice native préparée | R16-02, R16-03, R16-04 |
 | R16-05b | Qualification VoiceOver, clavier et compte macOS vierge | Codex — reprise Grok, `low` prévu + humain | M | Cas passé/échoué/non testé avec preuve du paquet R16-05a ; installation SeedVR2 puis premier résultat sans runtime préalable ; réserves explicites | R16-05a |

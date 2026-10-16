@@ -1,0 +1,41 @@
+{
+  "lot": "R16-04b-instrumentation",
+  "date": "2026-10-17",
+  "base_commit": "118efc5",
+  "actual_model_effort": "non attestés par l’interface ; tâche Codex",
+  "checks": {
+    "targeted_tests": 33,
+    "failures": 0,
+    "skips": 0,
+    "ruff": "passed",
+    "mypy_source_files": 10,
+    "test_counts": {
+      "tests.test_r16_performance_campaign": 4,
+      "tests.test_measurement_campaign": 8,
+      "tests.test_measurement_sample_journal": 3,
+      "tests.test_process_tree_memory": 9,
+      "tests.test_repeated_measurement": 9
+    }
+  },
+  "portly_job": "tmp_422a1c5a",
+  "source_sha256": {
+    "src/raster_upscale/measurement/runner.py": "b4e9dd881eaac353fe7b0c7043508bdf08ae032b4f32844cfe0e4cc1d0ec0fa7",
+    "src/raster_upscale/measurement/sample_journal.py": "caf87a5d4a8125876c65633518854c13bb9c65942f13db61e7f26f2d04c85703",
+    "src/raster_upscale/measurement/campaign.py": "419a51f1464b201ab8da08e8b3cbb5828198521f13801da4eee7f09bebc487d0",
+    "src/raster_upscale/measurement/r16_campaign.py": "4a19147f6938dd42a0347c894b8bb4a63794887fb1455ac383ddc3a2cb6676c3",
+    "src/raster_upscale/runs/process_tree_memory.py": "718a0a0fd071f438b6389c97b30c5610d3eb62aaffae94569cb5c683e9dca2bb",
+    "tests/test_measurement_sample_journal.py": "684f4a99539cfbcd32ba2dda7711d04799e50f9298d3fd20021d6d0dd16b6c8d",
+    "tests/test_measurement_campaign.py": "529744c1bb716f35d820b9931481902d4a0f1f5423b5ad6279033946f67fac6c",
+    "tests/test_r16_performance_campaign.py": "fd01a18a5a781488208cd7878329d965a9cd63de6d9c5575e49c8ba58fe0e078",
+    "tests/test_process_tree_memory.py": "8feca72ac904ebb23d3177328ec955ee67d89fa9a0cdc832b3969f36c922fe5c"
+  },
+  "raw_log_sha256": {
+    "instrumentation-tests.log": "312dc4f44ddf19c3c43268c13ba219784f4ebe6b8204779f0f939022a59aea11",
+    "instrumentation-tests.xml": "d6ceb4122b096eb0910c6874b94e1b6f062e4c900a6f8cb23d68ac5272e25fbb"
+  },
+  "campaign_executed": false,
+  "heavy_seedvr2_inference_executed": false,
+  "runtime_reinstalled_or_modified": false,
+  "public_schema_dependency_threshold_or_app_timeout_changed": false,
+  "remaining": "Freeze manifest and owner weight-license/campaign authorization, then measurements and R16-04c. Integrated gate evidence recorded separately on the frozen code revision."
+}

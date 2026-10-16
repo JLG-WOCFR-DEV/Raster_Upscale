@@ -1,6 +1,7 @@
 # R16-04b — Remise pour l’instrumentation et les mesures
 
-Sous-lot affecté à Grok `medium`, sans réaffectation à Codex. Ordre :
+**Réaffecté à Codex le 17 octobre.** [Instrumentation et état de la campagne](R16-04b.md).
+Le contrat initial reste ci-dessous. Ordre :
 [ROADMAP.md](../../ROADMAP.md). Lire le
 [préenregistrement R16-04a](R16-04a-protocole-perf.md) et sa
 [remise](R16-04a.md) avant toute modification ou mesure.

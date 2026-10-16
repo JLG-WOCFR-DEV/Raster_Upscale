@@ -15,6 +15,7 @@ from raster_upscale.image.io import prepare_input, sha256_file
 from raster_upscale.jobs.cancellation import CancellationToken, JobInterrupted
 from raster_upscale.manifests.parameters import resolve_parameters
 from raster_upscale.measurement.performance import build_performance_measurement
+from raster_upscale.measurement.sample_journal import SampleJournal
 from raster_upscale.measurement.schema import (
     PerformanceProtocolRecord,
     PerformanceSampleRecord,
@@ -90,13 +91,9 @@ def run_repeated_measurement(
         session_directory = resume_session.expanduser().resolve()
         session = _load_session(session_directory)
         if session.identity_sha256 != identity:
-            raise ValueError(
-                "resume session identity does not match the requested measurement"
-            )
+            raise ValueError("resume session identity does not match the requested measurement")
         if session_directory.parent != output_root.expanduser().resolve():
-            raise ValueError(
-                "resume session parent does not match the measurement output root"
-            )
+            raise ValueError("resume session parent does not match the measurement output root")
     else:
         session_directory = output_root.expanduser().resolve() / _make_session_id(model_id)
         session_directory.mkdir(parents=True, exist_ok=False)
@@ -126,18 +123,12 @@ def run_repeated_measurement(
         )
         _write_session(session_directory, session)
 
-    pending = [
-        case
-        for case in selected
-        if _case_index(session, case.id).status != "complete"
-    ]
+    pending = [case for case in selected if _case_index(session, case.id).status != "complete"]
     model_session: ModelSession | None = None
     try:
         if pending:
             _check_cancellation(cancellation)
-            attempt = sum(
-                1 for path in session_directory.glob("model-session*") if path.is_dir()
-            )
+            attempt = sum(1 for path in session_directory.glob("model-session*") if path.is_dir())
             model_session_directory = session_directory / (
                 "model-session" if attempt == 0 else f"model-session-{attempt + 1}"
             )
@@ -296,26 +287,60 @@ def _measure_case(
     phases.extend(("warmup", index) for index in range(protocol.warmup_count))
     phases.extend(("measured", index) for index in range(protocol.measured_count))
     first_hash: str | None = None
-    for phase, index in phases:
-        _check_cancellation(cancellation)
-        output_path = (
-            canonical_output if phase == "first" else scratch_directory / f"{phase}-{index}.png"
+    journal = SampleJournal(
+        model_session.directory / "sample-journals" / f"{case.id}.json",
+        {
+            "session_id": session.session_id,
+            "model_session_id": model_session.session_id,
+            "case_id": case.id,
+            "measurement_identity_sha256": session.identity_sha256,
+            "hardware_receipt_sha256": session.hardware_receipt_sha256,
+            "source_identity_sha256": session.source_identity_sha256,
+            "corpus_sha256": session.corpus_sha256,
+            "model_id": session.model_id,
+            "device": session.device,
+            "resolved_dtype": session.resolved_dtype,
+            "seed": model_session.seed,
+            "parameters": model_session.parameters,
+            "input_sha256": prepared.metadata.sha256,
+            "input_size": [prepared.metadata.width, prepared.metadata.height],
+            "output_size": [geometry.target_width, geometry.target_height],
+            "load_seconds": model_session.load_seconds,
+            "protocol": protocol.model_dump(mode="json"),
+            "expected_samples": len(phases),
+        },
+    )
+    try:
+        for phase, index in phases:
+            _check_cancellation(cancellation)
+            output_path = (
+                canonical_output if phase == "first" else scratch_directory / f"{phase}-{index}.png"
+            )
+            sample = _time_inference(
+                model_session=model_session,
+                runtime=runtime,
+                input_path=prepared.path,
+                output_path=output_path,
+                geometry=geometry,
+                protocol=protocol,
+                phase=phase,
+                index=index,
+                journal=journal,
+            )
+            if phase == "first":
+                first_hash = sample.output_sha256
+            samples.append(sample)
+            if phase != "first":
+                output_path.unlink(missing_ok=True)
+    except BaseException as exc:
+        journal.finish(
+            "interrupted"
+            if isinstance(exc, (JobInterrupted, KeyboardInterrupt, SystemExit))
+            else "failed",
+            exc,
         )
-        sample = _time_inference(
-            model_session=model_session,
-            runtime=runtime,
-            input_path=prepared.path,
-            output_path=output_path,
-            geometry=geometry,
-            protocol=protocol,
-            phase=phase,
-            index=index,
-        )
-        if phase == "first":
-            first_hash = sample.output_sha256
-        samples.append(sample)
-        if phase != "first":
-            output_path.unlink(missing_ok=True)
+        raise
+    journal.finish("samples_complete")
 
     receipt = model_session.hardware_receipt
     if receipt is None:
@@ -352,6 +377,7 @@ def _measure_case(
                 ]
             }
         )
+    journal.finish("complete")
     return measurement, "outputs/" + case.id + "/output.png"
 
 
@@ -365,6 +391,7 @@ def _time_inference(
     protocol: PerformanceProtocolRecord,
     phase: str,
     index: int,
+    journal: SampleJournal,
 ) -> PerformanceSampleRecord:
     _synchronize_cuda(protocol)
     started = time.perf_counter()
@@ -386,13 +413,15 @@ def _time_inference(
     if elapsed <= 0:
         raise ValueError("inference timer could not resolve a positive duration")
     allocated = result.metrics.get("gpu_peak_memory_bytes")
-    return PerformanceSampleRecord(
+    sample = PerformanceSampleRecord(
         phase=phase,  # type: ignore[arg-type]
         index=index,
         infer_seconds=elapsed,
         output_sha256=sha256_file(result.output_path),
         allocated_memory_bytes=int(allocated) if allocated is not None else None,
     )
+    journal.append(sample, dict(result.metrics))
+    return sample
 
 
 def _published_row(
@@ -431,9 +460,7 @@ def _replace_case(
     updated: RepeatedMeasurementCaseIndex,
     published: PublishedTimingRow | None = None,
 ) -> RepeatedMeasurementSessionRecord:
-    cases = [
-        updated if item.case_id == updated.case_id else item for item in session.cases
-    ]
+    cases = [updated if item.case_id == updated.case_id else item for item in session.cases]
     timings = [row for row in session.published_timings if row.case_id != updated.case_id]
     if published is not None:
         timings.append(published)
@@ -468,9 +495,7 @@ def _load_session(session_directory: Path) -> RepeatedMeasurementSessionRecord:
     path = session_directory / "session.json"
     if not path.is_file():
         raise ValueError(f"resume session is missing session.json: {session_directory}")
-    return RepeatedMeasurementSessionRecord.model_validate_json(
-        path.read_text(encoding="utf-8")
-    )
+    return RepeatedMeasurementSessionRecord.model_validate_json(path.read_text(encoding="utf-8"))
 
 
 def _write_session(
