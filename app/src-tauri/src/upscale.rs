@@ -1523,6 +1523,7 @@ struct BatchDelivery {
 #[derive(Debug, Clone, Deserialize)]
 struct RunEvidence {
     run_id: String,
+    #[serde(default)]
     timings: RunTimings,
     #[serde(default)]
     quality_metrics: BTreeMap<String, serde_json::Value>,
@@ -5259,8 +5260,11 @@ fn verified_tile_seams(
     if output_width == 0 || output_height == 0 {
         return None;
     }
-    let vertical_px =
-        optional_tile_boundaries(&evidence.adapter_metrics, "tile_vertical_boundaries_px", output_width)?;
+    let vertical_px = optional_tile_boundaries(
+        &evidence.adapter_metrics,
+        "tile_vertical_boundaries_px",
+        output_width,
+    )?;
     let horizontal_px = optional_tile_boundaries(
         &evidence.adapter_metrics,
         "tile_horizontal_boundaries_px",
@@ -5273,13 +5277,16 @@ fn verified_tile_seams(
         .adapter_metrics
         .get("tile_count")
         .and_then(json_u32)
-        .filter(|count| *count >= 2 && *count <= (MAX_RECORDED_TILE_SEAMS * MAX_RECORDED_TILE_SEAMS) as u32);
+        .filter(|count| {
+            *count >= 2 && *count <= (MAX_RECORDED_TILE_SEAMS * MAX_RECORDED_TILE_SEAMS) as u32
+        });
     Some(TileSeams {
         vertical_px,
         horizontal_px,
         tile_count,
         protocol: "recorded-tile-boundaries-v1".into(),
-        limitation: "Frontières enregistrées par l’adapteur. Pas un verdict de couture calibré.".into(),
+        limitation: "Frontières enregistrées par l’adapteur. Pas un verdict de couture calibré."
+            .into(),
     })
 }
 
@@ -6296,7 +6303,6 @@ fn run_upscale_blocking(
     {
         return Err("vérifie les dimensions de sortie avant de lancer le traitement".into());
     }
-    let started = Instant::now();
     let output = run_python_streaming(
         &controller,
         &interpreter,
@@ -6463,7 +6469,7 @@ fn run_upscale_blocking(
         status: "succeeded".into(),
         scale: geometry.scale(),
         geometry,
-        duration_ms: started.elapsed().as_millis(),
+        duration_ms: duration_ms_from_run(&run_evidence),
         reproducibility_status: batch
             .model_session
             .reproducibility_status
@@ -8758,6 +8764,24 @@ mod tests {
     use std::time::{SystemTime, UNIX_EPOCH};
 
     #[test]
+    fn legacy_run_without_timing_is_explicitly_unrecorded() {
+        for payload in [
+            serde_json::json!({"run_id": "legacy"}),
+            serde_json::json!({"run_id": "legacy", "timings": {}}),
+            serde_json::json!({"run_id": "legacy", "timings": {"total_seconds": 0.0}}),
+        ] {
+            let run: RunEvidence = serde_json::from_value(payload).unwrap();
+            assert_eq!(duration_ms_from_run(&run), 0);
+        }
+        let run: RunEvidence = serde_json::from_value(serde_json::json!({
+            "run_id": "recorded",
+            "timings": {"total_seconds": 148.63}
+        }))
+        .unwrap();
+        assert_eq!(duration_ms_from_run(&run), 148_630);
+    }
+
+    #[test]
     fn created_file_facts_follow_complete_delivery_proof() {
         let hash = "a".repeat(64);
         let verified = serde_json::json!({
@@ -8778,7 +8802,10 @@ mod tests {
         let facts = created_file_facts(&serde_json::from_value(verified).unwrap()).unwrap();
         assert_eq!(facts.color, "same");
         assert_eq!(facts.orientation, "reading-order");
-        assert_eq!(facts.output_icc_profile_sha256.as_deref(), Some(hash.as_str()));
+        assert_eq!(
+            facts.output_icc_profile_sha256.as_deref(),
+            Some(hash.as_str())
+        );
 
         let absent = serde_json::json!({
             "path": "/tmp/out.png",
@@ -10606,6 +10633,7 @@ mod tests {
             canonical_output_root.display().to_string()
         );
         assert!(inspected.result.duration_ms > 0);
+        assert_eq!(response.duration_ms, inspected.result.duration_ms);
 
         let registry_root = canonical_output_root.join("app-local-data");
         write_latest_upscale_run_pointer(&registry_root, Path::new(&response.run_directory))

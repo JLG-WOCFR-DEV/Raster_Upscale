@@ -331,12 +331,10 @@ export function BatchQueueSidebar({
                 <dt {...stylex.props(styles.factLabel)}>Tentative</dt>
                 <dd {...stylex.props(styles.factValue)}>{result.attempts}</dd>
               </div>
-              {result.durationMs ? (
-                <div {...stylex.props(styles.factRow)}>
-                  <dt {...stylex.props(styles.factLabel)}>Durée</dt>
-                  <dd {...stylex.props(styles.factValue)}>{formatDuration(result.durationMs)}</dd>
-                </div>
-              ) : null}
+              <div {...stylex.props(styles.factRow)}>
+                <dt {...stylex.props(styles.factLabel)}>Durée de la tentative</dt>
+                <dd {...stylex.props(styles.factValue)}>{formatDuration(result.durationMs)}</dd>
+              </div>
             </dl>
           </div>
           <div {...stylex.props(styles.settingsFooter)}>

@@ -51,6 +51,7 @@ export function formatFrenchCount(count: number, singular: string, plural: strin
 }
 
 export function formatDuration(milliseconds: number): string {
+  if (!Number.isFinite(milliseconds) || milliseconds <= 0) return "non enregistrée";
   if (milliseconds < 1_000) return `${milliseconds} ms`;
   return `${(milliseconds / 1_000).toFixed(milliseconds < 10_000 ? 1 : 0)} s`;
 }

@@ -1,0 +1,241 @@
+{
+  "lot": "R16-02a",
+  "date": "2026-10-16",
+  "status": "partial",
+  "base_commit": "cd431dd7fe3f9e1d9bd0cd1a3c76dcc0a4d6fd22",
+  "effective_model_and_effort": "non attestés par l’interface ; tâche Codex",
+  "sources_sha256": {
+    "app/src-tauri/src/upscale.rs": "b9a54882cfae90a24317e1ab6296cb11c441850ef07649b3988a39915b857b9d",
+    "app/src/upscale/BatchQueueSidebar.tsx": "041cb1857bc3887614cc3aee21afa735a071bb27d58dd993e1e58c9a9583a608",
+    "app/src/upscale/UpscaleSettings.tsx": "d489688015ba4845a848294c6165950b935d37b9aa8240a4b78397cabc958eba",
+    "app/src/upscale/VariantComparisonPane.tsx": "6f3f81f1d4274d7652c93aa1349a473f79d949ca9f00d048ee5fd31ccd4028b1",
+    "app/src/upscale/format.ts": "85a1a7226c950baebb29b700c5de3639af6bef536f5802dd235f1270b19274b1",
+    "app/tests/e2e/queue-restore.spec.ts": "6148be8feec173a938b4ca54436389c29a11b900ed6ef2cb8c61f951731cb433",
+    "app/tests/e2e/upscale.spec.ts": "1acdadc9eb8d77489364a5f4a2f63c502ad2c9978ae8b12c97f6751eb2a9d379",
+    "app/tests/upscale-format.test.ts": "cf945bdc6b542eadf1771694d90e4e2b9335dc182eaed452b372dfa795caa31a"
+  },
+  "sources_unchanged_during_checks": true,
+  "checks": [
+    {
+      "name": "frontend",
+      "command": [
+        "npm",
+        "--prefix",
+        "app",
+        "run",
+        "test",
+        "--",
+        "tests/upscale-format.test.ts"
+      ],
+      "exit_code": 1,
+      "elapsed_seconds": 2.35,
+      "log": "output/r16-02a/red-frontend.log",
+      "log_sha256": "2ba4db2f84acb4395e1eca6cece6a34b51ac7722769bc433a95dd355475789fe"
+    },
+    {
+      "name": "rust",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "--manifest-path",
+        "app/src-tauri/Cargo.toml",
+        "--lib",
+        "executes_the_real_local_lanczos_lane_when_the_project_runtime_exists"
+      ],
+      "exit_code": 101,
+      "elapsed_seconds": 57.01,
+      "log": "output/r16-02a/red-rust.log",
+      "log_sha256": "6a7c49513bf3f944f1629d4443b912c58a32769342de87594f753fdd17857bbf"
+    },
+    {
+      "label": "rust-format",
+      "argv": [
+        "cargo",
+        "fmt",
+        "--manifest-path",
+        "app/src-tauri/Cargo.toml",
+        "--",
+        "--check"
+      ],
+      "cwd": ".",
+      "exit_code": 0,
+      "seconds": 3.76,
+      "log": "output/r16-02a/green-rust-format.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "frontend",
+      "argv": [
+        "npm",
+        "--prefix",
+        "app",
+        "run",
+        "check"
+      ],
+      "cwd": ".",
+      "exit_code": 0,
+      "seconds": 175.79,
+      "log": "output/r16-02a/green-frontend.log",
+      "log_sha256": "f69cd91164bd5a404b57ab24e18f690bde1f42e4ffed235d1e93d9fb2af25446"
+    },
+    {
+      "label": "rust",
+      "argv": [
+        "cargo",
+        "test",
+        "--locked",
+        "--manifest-path",
+        "app/src-tauri/Cargo.toml"
+      ],
+      "cwd": ".",
+      "exit_code": 101,
+      "seconds": 340.89,
+      "log": "output/r16-02a/green-rust.log",
+      "log_sha256": "0b5e4329f42bb9cf85ac1e568d61cd96700c43c158d66dc85b8b46474173186c"
+    },
+    {
+      "label": "controller-isolated",
+      "argv": [
+        "cargo",
+        "test",
+        "--locked",
+        "--manifest-path",
+        "app/src-tauri/Cargo.toml",
+        "--lib",
+        "runtime_controller_starts_without_repair",
+        "--",
+        "--nocapture"
+      ],
+      "cwd": ".",
+      "exit_code": 101,
+      "seconds": 13.12,
+      "log": "output/r16-02a/green-controller-isolated.log",
+      "log_sha256": "51b8014274d85cfa85221b9bde7865f59fe11281d2c4373e26bd72fc91679a47"
+    },
+    {
+      "label": "rust-serial",
+      "argv": [
+        "cargo",
+        "test",
+        "--locked",
+        "--manifest-path",
+        "app/src-tauri/Cargo.toml",
+        "--",
+        "--test-threads=1"
+      ],
+      "cwd": ".",
+      "exit_code": 101,
+      "seconds": 411.78,
+      "log": "output/r16-02a/green-rust-serial.log",
+      "log_sha256": "6b649b3b805d9005d0c1ff97a48a46f9149b1ed2c41104fef5c1cd8b52d31fdb"
+    },
+    {
+      "label": "ui",
+      "argv": [
+        "npm",
+        "run",
+        "test:e2e",
+        "--",
+        "tests/e2e/upscale.spec.ts",
+        "tests/e2e/queue-restore.spec.ts",
+        "--workers",
+        "1",
+        "--grep",
+        "discovers and reopens|keeps two local versions|missing last batch|legacy queue"
+      ],
+      "cwd": "app",
+      "exit_code": 1,
+      "seconds": 35.6,
+      "log": "output/r16-02a/green-ui.log",
+      "log_sha256": "ffd287e31ee5d5532f94a0c51b6da26463cc939fce274a24392a53f1961c5892"
+    },
+    {
+      "label": "doctor-changed",
+      "argv": [
+        "npx",
+        "--yes",
+        "react-doctor@latest",
+        "--verbose",
+        "--scope",
+        "changed"
+      ],
+      "cwd": "app",
+      "exit_code": 0,
+      "seconds": 58.79,
+      "log": "output/r16-02a/green-doctor-changed.log",
+      "log_sha256": "a8eaec04199bd602fea358f4fb2a009b4560423c38170fafb9eb55290b02d04b"
+    }
+  ],
+  "ui_baseline_without_fix": {
+    "source_commit": "cd431dd7fe3f9e1d9bd0cd1a3c76dcc0a4d6fd22",
+    "sources": "git archive du commit ; aucune modification R16-02a",
+    "argv": [
+      "npm",
+      "run",
+      "test:e2e",
+      "--",
+      "tests/e2e/upscale.spec.ts",
+      "--workers",
+      "1",
+      "--grep",
+      "keeps two local versions"
+    ],
+    "exit_code": 1,
+    "seconds": 28.2,
+    "log": "output/r16-02a/baseline-ui.log",
+    "log_sha256": "e6b5c8897462e0600b638a93e728b0d51b698c53e0dda9f559cc73bbc8c65223"
+  },
+  "react_doctor_full_comparison": [
+    {
+      "state": "base",
+      "exit_code": 0,
+      "score": 74,
+      "log": "output/r16-02a/doctor-base-full.log"
+    },
+    {
+      "state": "current",
+      "exit_code": 0,
+      "score": 74,
+      "log": "output/r16-02a/doctor-current-full.log"
+    }
+  ],
+  "regression_evidence": {
+    "before_fix_created_ms": 23394,
+    "before_fix_reopened_ms": 1046,
+    "after_fix_real_bridge": "passed in full serial Rust suite",
+    "legacy_run_timing": "passed in full serial Rust suite",
+    "frontend_tests_passed": 276,
+    "rust_default": {
+      "passed": 82,
+      "failed": 17
+    },
+    "rust_serial": {
+      "passed": 97,
+      "failed": 2
+    },
+    "ui": {
+      "passed": 4,
+      "failed": 1,
+      "comparison_duration_assertion_reached": false
+    },
+    "ui_current_failure": "Existing scroll assertion: expected 6, received 775",
+    "ui_baseline_failure": "Existing transient loading assertion: Préparation des aperçus locaux… not visible",
+    "rust_serial_failures": [
+      "exports_a_portable_eight_case_commercial_challenge: Python check exceeded 20 s",
+      "previews_renders_and_restores_custom_geometry_on_the_real_macos_bridge: output-plan preview exceeded 20 s"
+    ],
+    "isolated_controller_failure_seconds": 5.177025125,
+    "controller_passed_in_serial_suite": true,
+    "observed_system_load_averages_1min": [
+      53.94,
+      69.39
+    ]
+  },
+  "limits": [
+    "Raw logs/traces remain local; hashes identify them.",
+    "No existing threshold, timeout, skip or assertion relaxed.",
+    "No new native package or full green gate claimed.",
+    "Existing comparison test also fails on cd431dd; exact symptoms differ, common cause not proven."
+  ]
+}

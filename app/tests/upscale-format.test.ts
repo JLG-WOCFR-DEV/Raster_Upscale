@@ -25,9 +25,16 @@ describe("upscale presentation helpers", () => {
     expect(formatBytes(1_572_864)).toBe("1.5 Mo");
     expect(formatBytes(2 * 1_024 ** 3)).toBe("2.0 Go");
     expect(formatDuration(1_240)).toBe("1.2 s");
+    expect(formatDuration(148_630)).toBe("149 s");
     expect(formatFrenchCount(1, "image", "images")).toBe("1 image");
     expect(formatFrenchCount(5, "image", "images")).toBe("5 images");
     expect(fileName("/tmp/run/artifacts/output.png")).toBe("output.png");
+  });
+
+  it("does not present an absent recorded duration as a zero-second measurement", () => {
+    for (const duration of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(formatDuration(duration)).toBe("non enregistrée");
+    }
   });
 
   it("derives a predictable delivery name and geometry", () => {

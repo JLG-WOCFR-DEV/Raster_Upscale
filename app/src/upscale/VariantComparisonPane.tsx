@@ -183,7 +183,7 @@ export function VariantComparisonPane({
           px
           {isFaithfulIntermediateVariant(variant)
             ? " · non relancé"
-            : ` · ${formatDuration(result.durationMs)}`}
+            : ` · traitement : ${formatDuration(result.durationMs)}`}
           {cropCaption ? ` · ${cropCaption}` : ""}
         </span>
         <span {...stylex.props(styles.variantRuntime)}>{technicalLabel(variant)}</span>

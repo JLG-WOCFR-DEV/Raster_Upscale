@@ -167,6 +167,8 @@ test("explains a missing last batch and restores a mixed queue without launching
 
   await page.getByRole("button", { name: "Relocaliser…" }).click();
   await expect(page.getByText("formats mixtes")).toBeVisible();
+  const durationTerm = page.getByText("Durée de la tentative", { exact: true });
+  await expect(durationTerm.locator("xpath=following-sibling::dd[1]")).toHaveText("800 ms");
   await expect(page.getByText("affiche.png")).toBeVisible();
   await expect(page.getByText("photo.png")).toBeVisible();
   await expect(page.getByText(/320 × 240 · PNG/)).toBeVisible();
@@ -207,4 +209,15 @@ test("forgets only the last-batch shortcut without launching", async ({ page }) 
   expect(commands).not.toContain("run_upscale_batch");
   expect(commands).not.toContain("run_upscale");
   expect(commands).toContain("inspect_upscale_batch");
+});
+
+test("labels an unrecorded attempt duration when restoring a legacy queue", async ({ page }) => {
+  await installRestoreMock(page, { ...mixedBatch, durationMs: 0 });
+  await openQueue(page);
+  await page.getByRole("button", { name: "Relocaliser…" }).click();
+  await page.getByRole("button", { name: "Relocaliser…" }).click();
+  const durationTerm = page.getByText("Durée de la tentative", { exact: true });
+  await expect(durationTerm.locator("xpath=following-sibling::dd[1]")).toHaveText(
+    "non enregistrée",
+  );
 });

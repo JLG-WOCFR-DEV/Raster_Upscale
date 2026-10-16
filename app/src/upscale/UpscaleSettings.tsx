@@ -165,7 +165,12 @@ function UpscaleResultBlock({
           {result.outputBitDepth ? ` · ${result.outputBitDepth} bits` : ""} ·{" "}
           {formatBytes(result.outputSizeBytes)}
         </dd>
-        <dt {...stylex.props(styles.resultTerm)}>Durée</dt>
+        <dt
+          {...stylex.props(styles.resultTerm)}
+          title="Temps enregistré pour cette image, hors démarrage du moteur et livraison du fichier."
+        >
+          Durée du traitement
+        </dt>
         <dd {...stylex.props(styles.resultValue)}>{formatDuration(result.durationMs)}</dd>
         <dt {...stylex.props(styles.resultTerm)}>Profil</dt>
         <dd {...stylex.props(styles.resultValue)}>

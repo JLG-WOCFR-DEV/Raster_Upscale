@@ -22,11 +22,16 @@ qualité mesurée → choix du moteur → portage matériel → garde-fous → i
   ([décision](docs/cd/CD-08-finish-decision.md)) ; A05 conclu « preuves insuffisantes »
   ([décision](docs/a05-conservative-decision.md)) ; HY-14 S6 ouvert, HY-25 préenregistré
   non exécuté.
-- **Dépôt** : R16-01 terminé, dix commits locaux depuis `574b2a0` (17 septembre),
-  sans push. Les 688 empreintes de septembre correspondent aux sources committées ;
+- **Dépôt** : les dix commits R16-01 depuis `574b2a0` (17 septembre) ont été poussés
+  sur `origin/codex/macos-local-workflow`, jusqu’à `cd431dd`. Les 688 empreintes
+  de septembre correspondent aux sources historiques committées ;
   tag local `local-mac-2026-09-26`. [Remise et exclusions conservées](docs/r16/R16-01b.md).
 - **R16-01a terminé** : 233 chemins classés, généré Vitest exclu, plan de commits
   vérifié ; 688/688 empreintes de septembre identiques. [Inventaire et remise](docs/r16/R16-01a.md).
+- **R16-02a partiel** : durée persistée utilisée à la création et à la réouverture ;
+  régression du vrai pont verte, 276 tests frontend verts. Suite Rust 97/99 en série
+  et Playwright 4/5 ; test du comparateur également rouge sur la base sans correctif.
+  [Remise et réserves](docs/r16/R16-02a.md).
 
 ## Affectation IA et effort
 
@@ -53,7 +58,8 @@ Pas de revue Astra systématique pour les documents, ni de `max`/`ultra` par dé
 
 ## Prochains lots, dans l'ordre
 
-**Prochaine action : R16-02a, Sol `medium`.** Les suffixes sont les unités de remise.
+**Prochaine action : accord pour diagnostiquer le test préexistant du comparateur,
+puis terminer la validation R16-02a, Sol `medium`.** Les suffixes sont les unités de remise.
 Une dépendance sans suffixe désigne tous les sous-lots du lot. L'ordre R16-01 à
 R16-08 fixe la priorité ; une attente humaine ou matérielle permet de prendre le
 prochain sous-lot prêt, sans lancer plusieurs agents ou inférences lourdes à la fois.
@@ -69,7 +75,7 @@ remises sont plus petites. L'effort de raisonnement est distinct de cette charge
 | --- | --- | --- | --- | --- | --- |
 | R16-01a | **Terminé** — inventaire depuis `574b2a0` et plan de commits M18 / CD / HY / docs-preuves / livraison | Grok `low` demandé + revue parent | S | [233 chemins classés, dépendances vérifiées, généré exclu et preuves conservées](docs/r16/R16-01a.md) ; modèle effectif `grok-4.7-build` | — |
 | R16-01b | **Terminé** — versionnement par thème et rattachement des preuves | Sol `high` prévu ; tâche Codex | M | [Sources, tests et preuves committés, gate complet vert, 688/688 empreintes identiques et exclusions conservées](docs/r16/R16-01b.md) | R16-01a |
-| R16-02a | Durée cohérente en résultat et après réouverture | Sol `medium` | S | Même périmètre nommé et même valeur persistée/relue ; ancien run sans cette donnée traité explicitement ; régression couverte | R16-01 |
+| R16-02a | **Partiel** — durée persistée cohérente ; contrôles globaux à terminer | Sol `medium` prévu ; tâche Codex | S | [Correctif et régressions de durée vérifiés ; deux délais Rust et un test UI préexistant empêchent la clôture](docs/r16/R16-02a.md) | R16-01 |
 | R16-02b | Découpage du bundle frontend principal | Grok `medium` | S | Mesure avant/après ; chunk d'entrée < 500 kB selon le même build, sans relever le seuil ; navigation et chargements différés vérifiés | R16-02a |
 | R16-03a | Contrat d'installation SeedVR2 : runtime isolé, poids et compatibilité | Astra `high` | S | Étapes, versions, licences/hashes séparés, espace requis, erreurs, annulation/reprise et retrait définis ; poids présents ≠ runtime prêt | R16-01 |
 | R16-03b | Installation et vérification du runtime + assets | Sol `high` | M | Réutilisation du téléchargement géré HTTPS/licence/SHA-256 ; environnement isolé ; tests d'interruption, hash invalide et hôte incompatible ; aucun repli silencieux | R16-03a |

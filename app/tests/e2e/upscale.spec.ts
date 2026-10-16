@@ -540,253 +540,266 @@ test("prepares a portable external challenge with complete local states", async 
     });
 });
 
-test("discovers and reopens the last verified macOS result without selecting a root", async ({
-  page,
-}) => {
-  const fixtureUrl =
-    "/fixtures/evidence-root/benchmarks/macos-fixture/runs/macos-text-01/artifacts/output-preview.png";
-  await page.addInitScript((assetUrl) => {
-    window.localStorage.setItem("raster-upscale:first-run-guide:v1", "completed");
-    let discoveryAttempt = 0;
-    Object.defineProperty(window, "__TAURI_INTERNALS__", {
-      configurable: true,
-      value: {
-        metadata: {
-          currentWindow: { label: "main" },
-          currentWebview: { label: "main" },
-        },
-        convertFileSrc: () => assetUrl,
-        transformCallback: () => 1,
-        unregisterCallback: () => {},
-        invoke: async (command: string) => {
-          if (command === "probe_upscale_runtime") {
-            return {
-              available: true,
-              version: "0.5.0-test",
-              interpreter: "/mock/python",
-              source: "fixture Playwright",
-              totalMemoryBytes: 24 * 1024 ** 3,
-              detail: "Runtime local simulé.",
-              engines: [
-                {
-                  engineId: "lanczos",
-                  label: "Lanczos local",
+for (const duration of [
+  { caseName: "recorded duration", milliseconds: 148_630, expected: "149 s" },
+  { caseName: "missing duration", milliseconds: 0, expected: "non enregistrée" },
+]) {
+  test(`discovers and reopens the last verified macOS result without selecting a root (${duration.caseName})`, async ({
+    page,
+  }) => {
+    const fixtureUrl =
+      "/fixtures/evidence-root/benchmarks/macos-fixture/runs/macos-text-01/artifacts/output-preview.png";
+    await page.addInitScript(
+      ({ assetUrl, recordedDurationMs }) => {
+        window.localStorage.setItem("raster-upscale:first-run-guide:v1", "completed");
+        let discoveryAttempt = 0;
+        Object.defineProperty(window, "__TAURI_INTERNALS__", {
+          configurable: true,
+          value: {
+            metadata: {
+              currentWindow: { label: "main" },
+              currentWebview: { label: "main" },
+            },
+            convertFileSrc: () => assetUrl,
+            transformCallback: () => 1,
+            unregisterCallback: () => {},
+            invoke: async (command: string) => {
+              if (command === "probe_upscale_runtime") {
+                return {
                   available: true,
-                  experimental: false,
-                  runtimeId: "pillow-lanczos",
-                  provider: "pillow-cpu",
-                  device: "cpu",
-                  dtype: "uint8",
-                  detail: "Disponible",
-                },
-              ],
-            };
-          }
-          if (command === "discover_latest_upscale_run") {
-            discoveryAttempt += 1;
-            await new Promise((resolve) => window.setTimeout(resolve, 500));
-            // React Strict Mode remounts effects once in development.
-            if (discoveryAttempt <= 2) {
-              throw new Error(
-                "Dernier résultat non restauré : la sortie locale ne correspond plus à son empreinte de preuve",
-              );
-            }
-            return {
-              source: {
-                path: "/mock/source/poster.png",
-                fileName: "poster.png",
-                extension: "png",
-                sizeBytes: 12_345,
-                width: 160,
-                height: 120,
-              },
-              outputRoot: "/mock/output",
-              result: {
-                runId: "latest-verified",
-                runDirectory: "/mock/output/.raster-upscale-evidence/latest-verified",
-                outputPath: "/mock/output/poster-upscaled-4x.png",
-                jobJournal: "/mock/output/.raster-upscale-evidence/latest-verified/job.json",
-                status: "succeeded",
-                scale: 4,
-                durationMs: 1_250,
-                reproducibilityStatus: "verified",
-                qualityMetrics: {},
-                runtime: {
-                  status: "ready",
-                  runtimeId: "pillow-lanczos",
-                  framework: "Pillow",
-                  provider: "pillow-cpu",
-                  device: "cpu",
-                  dtype: "uint8",
-                },
-                outputFormat: "png",
-                outputWidth: 640,
-                outputHeight: 480,
-                outputSizeBytes: 49_380,
-                conflictAction: "use",
-                deliveryVerificationStatus: "verified",
-                engineId: "lanczos",
-                intent: "faithful",
-                domain: "illustration-screen",
-                createdFileFacts: {
-                  color: "same",
-                  sourceIccProfileSha256: "ab".repeat(32),
-                  outputIccProfileSha256: "ab".repeat(32),
-                  orientation: "reading-order",
-                  sourceOrientation: 1,
-                },
-                auditionLab: {
-                  planSha256: "f".repeat(64),
-                  sourceSha256: "a".repeat(64),
-                  scale: 4,
-                  roi: { x: 8, y: 12, width: 32, height: 32 },
-                  crop: { x: 0, y: 0, width: 48, height: 48 },
-                  outputRoi: { x: 32, y: 48, width: 128, height: 128 },
-                  contextPixels: 16,
-                  cropCacheHit: true,
-                  cropSha256: "1".repeat(64),
-                  sourceRoiSha256: "2".repeat(64),
-                  candidates: [
+                  version: "0.5.0-test",
+                  interpreter: "/mock/python",
+                  source: "fixture Playwright",
+                  totalMemoryBytes: 24 * 1024 ** 3,
+                  detail: "Runtime local simulé.",
+                  engines: [
                     {
-                      candidateId: "candidate-1",
-                      label: "Fidèle",
-                      modelId: "lanczos",
-                      recipeSha256: "b".repeat(64),
-                      treatmentSha256: "c".repeat(64),
-                      status: "succeeded",
-                      cacheHit: true,
+                      engineId: "lanczos",
+                      label: "Lanczos local",
+                      available: true,
+                      experimental: false,
                       runtimeId: "pillow-lanczos",
+                      provider: "pillow-cpu",
+                      device: "cpu",
+                      dtype: "uint8",
+                      detail: "Disponible",
+                    },
+                  ],
+                };
+              }
+              if (command === "discover_latest_upscale_run") {
+                discoveryAttempt += 1;
+                await new Promise((resolve) => window.setTimeout(resolve, 500));
+                // React Strict Mode remounts effects once in development.
+                if (discoveryAttempt <= 2) {
+                  throw new Error(
+                    "Dernier résultat non restauré : la sortie locale ne correspond plus à son empreinte de preuve",
+                  );
+                }
+                return {
+                  source: {
+                    path: "/mock/source/poster.png",
+                    fileName: "poster.png",
+                    extension: "png",
+                    sizeBytes: 12_345,
+                    width: 160,
+                    height: 120,
+                  },
+                  outputRoot: "/mock/output",
+                  result: {
+                    runId: "latest-verified",
+                    runDirectory: "/mock/output/.raster-upscale-evidence/latest-verified",
+                    outputPath: "/mock/output/poster-upscaled-4x.png",
+                    jobJournal: "/mock/output/.raster-upscale-evidence/latest-verified/job.json",
+                    status: "succeeded",
+                    scale: 4,
+                    durationMs: recordedDurationMs,
+                    reproducibilityStatus: "verified",
+                    qualityMetrics: {},
+                    runtime: {
+                      status: "ready",
+                      runtimeId: "pillow-lanczos",
+                      framework: "Pillow",
+                      provider: "pillow-cpu",
                       device: "cpu",
                       dtype: "uint8",
                     },
-                    {
-                      candidateId: "candidate-2",
-                      label: "Net",
-                      modelId: "lanczos",
-                      recipeSha256: "d".repeat(64),
-                      treatmentSha256: "e".repeat(64),
-                      status: "succeeded",
-                      cacheHit: false,
-                      runtimeId: "pillow-lanczos",
-                      device: "cpu",
-                      dtype: "uint8",
+                    outputFormat: "png",
+                    outputWidth: 640,
+                    outputHeight: 480,
+                    outputSizeBytes: 49_380,
+                    conflictAction: "use",
+                    deliveryVerificationStatus: "verified",
+                    engineId: "lanczos",
+                    intent: "faithful",
+                    domain: "illustration-screen",
+                    createdFileFacts: {
+                      color: "same",
+                      sourceIccProfileSha256: "ab".repeat(32),
+                      outputIccProfileSha256: "ab".repeat(32),
+                      orientation: "reading-order",
+                      sourceOrientation: 1,
                     },
-                  ],
-                },
-                difficultyMap: {
-                  signals: [
-                    {
-                      signalId: "clipping_total_delta_from_input",
-                      category: "clipping",
-                      label: "Clipping fraction delta from input",
-                      valueLabel: "0.02",
-                      unit: "fraction",
-                      protocol: "encoded-rgb-clipping-reference-free-v1",
-                      calibration: "uncalibrated",
-                      availability: "observed",
-                      limitation: "Les extrema RGB encodés peuvent être intentionnels.",
+                    auditionLab: {
+                      planSha256: "f".repeat(64),
+                      sourceSha256: "a".repeat(64),
+                      scale: 4,
+                      roi: { x: 8, y: 12, width: 32, height: 32 },
+                      crop: { x: 0, y: 0, width: 48, height: 48 },
+                      outputRoi: { x: 32, y: 48, width: 128, height: 128 },
+                      contextPixels: 16,
+                      cropCacheHit: true,
+                      cropSha256: "1".repeat(64),
+                      sourceRoiSha256: "2".repeat(64),
+                      candidates: [
+                        {
+                          candidateId: "candidate-1",
+                          label: "Fidèle",
+                          modelId: "lanczos",
+                          recipeSha256: "b".repeat(64),
+                          treatmentSha256: "c".repeat(64),
+                          status: "succeeded",
+                          cacheHit: true,
+                          runtimeId: "pillow-lanczos",
+                          device: "cpu",
+                          dtype: "uint8",
+                        },
+                        {
+                          candidateId: "candidate-2",
+                          label: "Net",
+                          modelId: "lanczos",
+                          recipeSha256: "d".repeat(64),
+                          treatmentSha256: "e".repeat(64),
+                          status: "succeeded",
+                          cacheHit: false,
+                          runtimeId: "pillow-lanczos",
+                          device: "cpu",
+                          dtype: "uint8",
+                        },
+                      ],
                     },
-                    {
-                      signalId: "face_art_residual_hf",
-                      category: "face_art",
-                      label: "Haute fréquence / artefact portrait",
-                      valueLabel: "0.42",
-                      unit: "code-value",
-                      protocol: "portrait-artifact-v1",
-                      calibration: "uncalibrated",
-                      availability: "observed",
-                      limitation: "Proxy structurel de ROI, pas un verdict.",
+                    difficultyMap: {
+                      signals: [
+                        {
+                          signalId: "clipping_total_delta_from_input",
+                          category: "clipping",
+                          label: "Clipping fraction delta from input",
+                          valueLabel: "0.02",
+                          unit: "fraction",
+                          protocol: "encoded-rgb-clipping-reference-free-v1",
+                          calibration: "uncalibrated",
+                          availability: "observed",
+                          limitation: "Les extrema RGB encodés peuvent être intentionnels.",
+                        },
+                        {
+                          signalId: "face_art_residual_hf",
+                          category: "face_art",
+                          label: "Haute fréquence / artefact portrait",
+                          valueLabel: "0.42",
+                          unit: "code-value",
+                          protocol: "portrait-artifact-v1",
+                          calibration: "uncalibrated",
+                          availability: "observed",
+                          limitation: "Proxy structurel de ROI, pas un verdict.",
+                        },
+                      ],
+                      rois: [
+                        {
+                          roiId: "lashes",
+                          label: "Cils",
+                          x: 48,
+                          y: 12,
+                          width: 64,
+                          height: 48,
+                          readings: [{ signalId: "face_art_residual_hf", valueLabel: "0.51" }],
+                        },
+                      ],
                     },
-                  ],
-                  rois: [
-                    {
-                      roiId: "lashes",
-                      label: "Cils",
-                      x: 48,
-                      y: 12,
-                      width: 64,
-                      height: 48,
-                      readings: [{ signalId: "face_art_residual_hf", valueLabel: "0.51" }],
+                    tileSeams: {
+                      verticalPx: [160, 320],
+                      horizontalPx: [240],
+                      tileCount: 6,
+                      protocol: "recorded-tile-boundaries-v1",
+                      limitation:
+                        "Frontières enregistrées par l’adapteur. Pas un verdict de couture calibré.",
                     },
-                  ],
-                },
-                tileSeams: {
-                  verticalPx: [160, 320],
-                  horizontalPx: [240],
-                  tileCount: 6,
-                  protocol: "recorded-tile-boundaries-v1",
-                  limitation:
-                    "Frontières enregistrées par l’adapteur. Pas un verdict de couture calibré.",
-                },
-              },
-            };
-          }
-          if (command === "plugin:event|listen") return 1;
-          if (command === "plugin:event|unlisten") return null;
-          throw new Error(`Commande Tauri inattendue : ${command}`);
-        },
+                  },
+                };
+              }
+              if (command === "plugin:event|listen") return 1;
+              if (command === "plugin:event|unlisten") return null;
+              throw new Error(`Commande Tauri inattendue : ${command}`);
+            },
+          },
+        });
+        Object.defineProperty(window, "__TAURI_EVENT_PLUGIN_INTERNALS__", {
+          configurable: true,
+          value: { unregisterListener: () => {} },
+        });
       },
-    });
-    Object.defineProperty(window, "__TAURI_EVENT_PLUGIN_INTERNALS__", {
-      configurable: true,
-      value: { unregisterListener: () => {} },
-    });
-  }, fixtureUrl);
+      { assetUrl: fixtureUrl, recordedDurationMs: duration.milliseconds },
+    );
 
-  await page.goto("/");
-  const unavailable = page.getByRole("heading", { name: "Dernier résultat indisponible" });
-  await expect(page.locator("[data-activity-spinner='true']").last()).toBeVisible();
-  await expect(unavailable).toBeVisible();
-  await expect(page.getByText(/ne correspond plus à son empreinte de preuve/)).toBeVisible();
+    await page.goto("/");
+    const unavailable = page.getByRole("heading", { name: "Dernier résultat indisponible" });
+    await expect(page.locator("[data-activity-spinner='true']").last()).toBeVisible();
+    await expect(unavailable).toBeVisible();
+    await expect(page.getByText(/ne correspond plus à son empreinte de preuve/)).toBeVisible();
 
-  await page.getByRole("button", { name: "Réessayer" }).click();
-  await expect(page.getByRole("heading", { name: "Dernier résultat vérifié" })).toBeVisible();
-  await expect(
-    page.getByText(/poster-upscaled-4x\.png · 4× · 640 × 480 px · empreintes SHA-256 conformes/),
-  ).toBeVisible();
+    await page.getByRole("button", { name: "Réessayer" }).click();
+    await expect(page.getByRole("heading", { name: "Dernier résultat vérifié" })).toBeVisible();
+    await expect(
+      page.getByText(/poster-upscaled-4x\.png · 4× · 640 × 480 px · empreintes SHA-256 conformes/),
+    ).toBeVisible();
 
-  await page.getByRole("button", { name: "Rouvrir le résultat" }).click();
-  await expect(page.getByRole("heading", { name: "Upscale terminé" })).toBeVisible();
-  await expect(page.getByText("poster-upscaled-4x.png").first()).toBeVisible();
-  await expect(page.getByText("Fichier vérifié")).toBeVisible();
-  await expect(
-    page.getByText(
-      "Empreinte locale du fichier. Ce n’est pas une fidélité ni une qualité certifiée.",
-    ),
-  ).toBeVisible();
-  await expect(
-    page.getByText("Profil couleur conservé. Empreinte abababab, identique à la source."),
-  ).toBeVisible();
-  await expect(
-    page.getByText(
-      "Pixels dans le sens de lecture. Le fichier créé n’a pas de balise d’orientation.",
-    ),
-  ).toBeVisible();
-  await expect(page.getByText("verified · verified")).toHaveCount(0);
-  await expect(page.getByText("Lecture haute fréquence")).toHaveCount(0);
-  await expect(page.getByText("Frontières de tuiles", { exact: true })).toHaveCount(0);
+    await page.getByRole("button", { name: "Rouvrir le résultat" }).click();
+    await expect(page.getByRole("heading", { name: "Upscale terminé" })).toBeVisible();
+    await expect(page.getByText("poster-upscaled-4x.png").first()).toBeVisible();
+    await expect(page.getByText("Fichier vérifié")).toBeVisible();
+    const durationTerm = page.getByText("Durée du traitement", { exact: true });
+    await expect(durationTerm).toBeVisible();
+    await expect(durationTerm.locator("xpath=following-sibling::dd[1]")).toHaveText(
+      duration.expected,
+    );
+    await expect(
+      page.getByText(
+        "Empreinte locale du fichier. Ce n’est pas une fidélité ni une qualité certifiée.",
+      ),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Profil couleur conservé. Empreinte abababab, identique à la source."),
+    ).toBeVisible();
+    await expect(
+      page.getByText(
+        "Pixels dans le sens de lecture. Le fichier créé n’a pas de balise d’orientation.",
+      ),
+    ).toBeVisible();
+    await expect(page.getByText("verified · verified")).toHaveCount(0);
+    await expect(page.getByText("Lecture haute fréquence")).toHaveCount(0);
+    await expect(page.getByText("Frontières de tuiles", { exact: true })).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Lab", exact: true }).click();
-  await expect(page.getByText("verified · verified")).toBeVisible();
-  await expect(page.getByText("8, 12 · 32 × 32 px source")).toBeVisible();
-  await expect(page.getByText(/crop cache/)).toBeVisible();
-  await expect(page.getByText(/Fidèle · cache · pillow-lanczos · cpu · uint8/)).toBeVisible();
-  await expect(
-    page.getByText(/Netteté douce · recalculé · pillow-lanczos · cpu · uint8/),
-  ).toBeVisible();
-  await page.getByText("Lecture haute fréquence").click();
-  await expect(
-    page.getByText(/lecture seule, non calibrée, pas un masque de mixage/i),
-  ).toBeVisible();
-  await expect(page.getByText("Clipping fraction delta from input")).toBeVisible();
-  await expect(page.getByText("Cils · 48, 12 · 64 × 48 px sortie")).toBeVisible();
-  await page.getByText("Frontières de tuiles", { exact: true }).click();
-  await expect(page.getByText(/pas un verdict de couture/i)).toBeVisible();
-  await expect(
-    page.getByText(/2 verticales · 1 horizontale · 6 tuiles enregistrées/),
-  ).toBeVisible();
-  await expect(page.getByRole("button", { name: /lancer|recommander|advisor/i })).toHaveCount(0);
-});
+    await page.getByRole("button", { name: "Lab", exact: true }).click();
+    await expect(page.getByText("verified · verified")).toBeVisible();
+    await expect(page.getByText("8, 12 · 32 × 32 px source")).toBeVisible();
+    await expect(page.getByText(/crop cache/)).toBeVisible();
+    await expect(page.getByText(/Fidèle · cache · pillow-lanczos · cpu · uint8/)).toBeVisible();
+    await expect(
+      page.getByText(/Netteté douce · recalculé · pillow-lanczos · cpu · uint8/),
+    ).toBeVisible();
+    await page.getByText("Lecture haute fréquence").click();
+    await expect(
+      page.getByText(/lecture seule, non calibrée, pas un masque de mixage/i),
+    ).toBeVisible();
+    await expect(page.getByText("Clipping fraction delta from input")).toBeVisible();
+    await expect(page.getByText("Cils · 48, 12 · 64 × 48 px sortie")).toBeVisible();
+    await page.getByText("Frontières de tuiles", { exact: true }).click();
+    await expect(page.getByText(/pas un verdict de couture/i)).toBeVisible();
+    await expect(
+      page.getByText(/2 verticales · 1 horizontale · 6 tuiles enregistrées/),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: /lancer|recommander|advisor/i })).toHaveCount(0);
+  });
+}
 
 test("keeps two local versions and compares the same relative zone", async ({ page }) => {
   const fixtureUrl =
@@ -1381,6 +1394,7 @@ test("keeps two local versions and compares the same relative zone", async ({ pa
   await expect(
     dialog.getByRole("button", { name: "Afficher la zone Texte fin, zoom 200 %" }),
   ).toBeVisible();
+  await expect(dialog.getByText(/traitement : [12]\.0 s/)).toHaveCount(2);
   await expect(dialog.getByText("Axes bruts enregistrés · 2")).toHaveCount(2);
   await dialog.getByText("Axes bruts enregistrés · 2").first().click();
   await expect(dialog.getByText("reference_psnr_db").first()).toBeVisible();
