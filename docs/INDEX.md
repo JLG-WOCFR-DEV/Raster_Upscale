@@ -33,7 +33,7 @@ accessibles ; elles ne déterminent plus le prochain lot.
 | [R16-03b — runtime SeedVR2 qualifié](r16/R16-03b.md) | Licences acceptées, installation réelle, sélection Tauri release et Metal vérifiés sans poids ; preuves et prompt UI Grok |
 | [R16-03c — installation guidée](r16/R16-03c.md) | Runtime, hôte et poids distincts ; licences, reprise, retrait et 37 UI verts ; qualification native restante |
 | [R16-04a — protocole de performance](r16/R16-04a.md) | Baseline 1K/2K/4K préenregistrée ; frontières de mesure, budgets et règle du p95 |
-| [R16-04b — instrumentation](r16/R16-04b.md) | 33 tests ciblés verts, journal durable et RSS de l’arbre ; campagne encore non exécutée |
+| [R16-04b — instrumentation](r16/R16-04b.md) | 34 tests ciblés verts, journal durable et RSS de l’arbre ; campagne encore non exécutée |
 | [R16-06a — frontières Rust](r16/R16-06a.md) | Contrat d’extraction image/crop, enveloppes et exécution ; IPC et tests réels conservés |
 | [R16-06b — extraction image/crop](r16/R16-06b.md) | Déplacement borné, corps et IPC conservés ; 110 Rust et 276 frontend verts |
 | [R16-06c — extraction des enveloppes et records](r16/R16-06c.md) | Déplacement borné, corps et IPC conservés ; 110 Rust et 276 frontend verts |

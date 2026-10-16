@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import io
 import json
 from pathlib import Path
 
@@ -54,6 +55,67 @@ def test_r16_refuses_a_manifest_different_from_the_owners_approval(tmp_path: Pat
     path.write_text("{}")
     with pytest.raises(ValueError, match="différent de celui approuvé"):
         r16_campaign.run(path, "a" * 64)
+
+
+def test_preparation_produces_a_reviewable_manifest_without_starting_measurements(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    protocol = tmp_path / "docs/r16/R16-04a-protocole-perf.md"
+    protocol.parent.mkdir(parents=True)
+    protocol.write_text("frozen protocol")
+    monkeypatch.setattr(
+        r16_campaign, "_git", lambda root, *args: "" if args[0] == "status" else "f" * 40
+    )
+    monkeypatch.setattr(r16_campaign.platform, "system", lambda: "Darwin")
+    monkeypatch.setattr(r16_campaign.platform, "machine", lambda: "arm64")
+    monkeypatch.setattr(r16_campaign, "_foreign_inference_pids", lambda: [])
+    monkeypatch.setattr(
+        r16_campaign,
+        "_runtime",
+        lambda root: {
+            "python": "/managed/python",
+            "active": {"license_set_sha256": r16_campaign.RUNTIME_ACCEPTED},
+        },
+    )
+    monkeypatch.setattr(r16_campaign, "_weights", lambda root: [])
+    monkeypatch.setattr(r16_campaign, "macos_pressure_level", lambda: 1)
+
+    def corpus(directory: Path) -> Path:
+        directory.mkdir()
+        path = directory / "corpus.json"
+        path.write_text("{}")
+        return path
+
+    monkeypatch.setattr(r16_campaign, "build_corpus", corpus)
+
+    def command(*args: str) -> str:
+        if "doctor" in args:
+            return "{}"
+        if "hw.memsize" in args:
+            return str(24 * 1024**3)
+        return "AC Power"
+
+    monkeypatch.setattr(r16_campaign, "_command", command)
+
+    def licence(url: str, **kwargs: object) -> io.BytesIO:
+        assert url == r16_campaign.LICENSE_URL
+        assert kwargs["context"] is not None
+        return io.BytesIO(b"Apache License\nVersion 2.0\nTest notice")
+
+    monkeypatch.setattr(r16_campaign.urllib.request, "urlopen", licence)
+
+    def no_inference(**kwargs: object) -> dict:
+        raise AssertionError("prepare must never launch an inference")
+
+    monkeypatch.setattr(r16_campaign, "run_timed_process", no_inference)
+    path = r16_campaign.prepare(tmp_path, tmp_path / "prepared")
+    manifest = json.loads(path.read_text())
+    assert manifest["source_commit"] == "f" * 40
+    assert manifest["maximum_inferences"] == 30
+    assert manifest["environment_overrides"]["HF_HUB_OFFLINE"] == "1"
+    assert manifest["rss_limit_bytes"] == 24 * 1024**3 * 80 // 100
+    assert (path.parent / "ACCORD_A_RELIRE.md").is_file()
+    assert not (path.parent / "campaign-results.json").exists()
 
 
 def test_r16_never_launches_a_larger_seedvr2_case_after_failure(

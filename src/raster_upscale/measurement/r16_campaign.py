@@ -31,6 +31,7 @@ from raster_upscale.corpus.repository import load_corpus, save_corpus, validate_
 from raster_upscale.corpus.schema import CorpusCase, CorpusManifest
 from raster_upscale.image.io import sha256_file
 from raster_upscale.measurement.campaign import macos_pressure_level, run_timed_process
+from raster_upscale.network import https_context
 from raster_upscale.runtimes.seedvr2 import status as managed_status
 from raster_upscale.storage import write_json_atomic
 
@@ -275,7 +276,7 @@ def prepare(repository: Path, directory: Path) -> Path:
     corpus = build_corpus(directory / "corpus")
     doctor = json.loads(_command(sys.executable, "-m", "raster_upscale", "doctor", "--json"))
     write_json_atomic(directory / "doctor.json", doctor)
-    with urllib.request.urlopen(LICENSE_URL, timeout=30) as response:
+    with urllib.request.urlopen(LICENSE_URL, timeout=30, context=https_context()) as response:
         license_text = response.read(1024 * 1024)
     if b"Apache License" not in license_text or b"Version 2.0" not in license_text:
         raise ValueError("notice des poids différente d’Apache-2.0 ; revue requise")
