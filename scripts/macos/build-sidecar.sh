@@ -50,7 +50,10 @@ RUNTIME_DIRECTORY="$OUTPUT_DIRECTORY/Raster Runtime.app"
 OUTPUT="$BUILD_ROOT/dist/Raster Runtime.app/Contents/MacOS/raster-upscale-sidecar"
 mkdir -p "$OUTPUT_DIRECTORY"
 
+"$PYTHON" "$ROOT/scripts/mflux/build-runtime-payload.py" --output "$BUILD_ROOT/runtime-payload"
+
 RASTER_BUILD_TARGET_ARCH="$TARGET_ARCH" RASTER_BUILD_CORE_VERSION="$CORE_VERSION" \
+RASTER_BUILD_RUNTIME_PAYLOAD="$BUILD_ROOT/runtime-payload" \
 PYINSTALLER_CONFIG_DIR="$BUILD_ROOT/config" "$PYTHON" -m PyInstaller \
   --clean \
   --noconfirm \
@@ -80,6 +83,30 @@ write_tiff16(Path(sys.argv[1]).with_name("source16.tif"), Native16Image(pixels, 
 PY
 
 "$OUTPUT" -m raster_upscale version --json >"$SMOKE_ROOT/version.json"
+"$PYTHON" - "$OUTPUT" "$SMOKE_ROOT" <<'PY'
+import json
+import os
+from pathlib import Path
+import platform
+import subprocess
+import sys
+
+helper, root = Path(sys.argv[1]), Path(sys.argv[2])
+environment = dict(os.environ, SSL_CERT_FILE=str(root / "absent-certs.pem"), SSL_CERT_DIR=str(root / "absent-certificates"))
+result = subprocess.run([str(helper), "-m", "raster_upscale", "runtime", "seedvr2", "plan", "--root", str(root / "empty-runtime"), "--json"], cwd=root, env=environment, capture_output=True, text=True, check=False)
+payload = json.loads(result.stdout)
+supported = platform.machine() == "arm64" and int(platform.mac_ver()[0].split(".")[0]) >= 14
+if supported:
+    assert result.returncode == 0, (payload, result.stderr)
+    assert payload["status"] == "succeeded"
+    assert payload["result"]["runtime_id"] == "seedvr2-mflux-0.18.0-py312-macos-arm64"
+    assert payload["result"]["prepared"] is False
+    assert payload["result"]["download_bytes"] == 289745060
+else:
+    assert result.returncode == 2 and payload["error"]["code"] == "runtime.seedvr2-unavailable"
+(root / "seedvr2-plan-smoke.json").write_text(json.dumps(payload, indent=2))
+print("Packaged SeedVR2 plan and bundled HTTPS certificates verified; no runtime installed.")
+PY
 "$OUTPUT" -m raster_upscale batch run \
   "$SMOKE_ROOT/source.png" \
   --model lanczos \

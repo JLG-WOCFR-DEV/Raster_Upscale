@@ -321,6 +321,13 @@ _run_request = run_engine_request
 
 
 def main() -> None:
+    from raster_upscale.runtimes.seedvr2_lease import managed_worker_lease
+
+    with managed_worker_lease():
+        _main_with_lease()
+
+
+def _main_with_lease() -> None:
     run_persistent_worker(
         PersistentWorkerCallbacks(
             load=MFluxSeedVR2Engine,

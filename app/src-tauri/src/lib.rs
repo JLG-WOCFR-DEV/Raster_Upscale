@@ -29,6 +29,10 @@ pub fn run() {
                 upscale::configure_bundled_runtime(bundled_sidecar)
                     .map_err(std::io::Error::other)?;
             }
+            upscale::seedvr2::configure_root(
+                app.path().app_local_data_dir()?.join("runtimes/seedvr2-v1"),
+            )
+            .map_err(std::io::Error::other)?;
             let state_root = app
                 .path()
                 .app_local_data_dir()?
@@ -64,6 +68,11 @@ pub fn run() {
             upscale::export_upscale_recipe,
             upscale::export_support_diagnostic,
             upscale::list_model_catalog,
+            upscale::seedvr2::seedvr2_runtime_plan,
+            upscale::seedvr2::seedvr2_runtime_status,
+            upscale::seedvr2::prepare_seedvr2_runtime,
+            upscale::seedvr2::install_seedvr2_runtime,
+            upscale::seedvr2::remove_seedvr2_runtime,
             upscale::verify_model_assets,
             upscale::download_model_asset,
             upscale::install_local_model_asset,

@@ -178,9 +178,14 @@ DESKTOP_CONTROLLER_COMMAND_ADAPTER: TypeAdapter[DesktopControllerCommand] = Type
 class DesktopExecutionRequest(StrictModel):
     schema_version: Literal[1] = DESKTOP_CONTROLLER_SCHEMA_VERSION
     operation_id: DesktopOperationId
-    command: Literal["audition.run", "batch.run", "models.fetch-asset", "export.deliveries"] = (
-        "batch.run"
-    )
+    command: Literal[
+        "audition.run",
+        "batch.run",
+        "models.fetch-asset",
+        "export.deliveries",
+        "runtime.seedvr2.prepare",
+        "runtime.seedvr2.install",
+    ] = "batch.run"
     arguments: list[
         Annotated[str, Field(min_length=1, max_length=MAX_DESKTOP_EXECUTION_ARGUMENT_BYTES)]
     ] = Field(min_length=3, max_length=MAX_DESKTOP_EXECUTION_ARGUMENTS)
@@ -188,6 +193,8 @@ class DesktopExecutionRequest(StrictModel):
 
     @model_validator(mode="after")
     def validate_execution_contract(self) -> DesktopExecutionRequest:
+        if self.command in {"runtime.seedvr2.prepare", "runtime.seedvr2.install"}:
+            return self._validate_runtime_contract()
         if self.command == "export.deliveries":
             return self._validate_delivery_contract()
         if self.command == "models.fetch-asset":
@@ -327,6 +334,26 @@ class DesktopExecutionRequest(StrictModel):
         self._validate_item_contract(values)
 
         self._validate_environment_contract()
+        return self
+
+    def _validate_runtime_contract(self) -> DesktopExecutionRequest:
+        action = self.command.rsplit(".", 1)[1]
+        args = self.arguments
+        expected_length = 8 if action == "prepare" else 10
+        if (
+            len(args) != expected_length
+            or args[:4] != ["runtime", "seedvr2", action, "--root"]
+            or args[-3:] != ["--json", "--progress", "jsonl"]
+        ):
+            raise ValueError("desktop runtime arguments are not allowlisted")
+        if not Path(args[4]).is_absolute():
+            raise ValueError("desktop runtime root must be absolute")
+        if action == "install" and (
+            args[5] != "--accept-license-set" or re.fullmatch(r"[0-9a-f]{64}", args[6]) is None
+        ):
+            raise ValueError("desktop runtime requires the exact approved licence-set SHA-256")
+        if self.environment:
+            raise ValueError("desktop runtime cannot configure an inference environment")
         return self
 
     def _validate_item_parameter_overlays(

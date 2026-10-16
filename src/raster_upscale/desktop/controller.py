@@ -94,6 +94,7 @@ class _ExecutionManager:
         self._lock = threading.Lock()
         self._process: subprocess.Popen[bytes] | None = None
         self._operation_id: str | None = None
+        self._pause_allowed = True
         self._thread: threading.Thread | None = None
 
     def execute(self, command: DesktopControllerExecuteCommand) -> None:
@@ -117,9 +118,7 @@ class _ExecutionManager:
                 request = self._load_request(command)
             except (OSError, UnicodeError, ValidationError, ValueError):
                 assert self._state_root is not None
-                (self._state_root / f"{command.request_id}.request.json").unlink(
-                    missing_ok=True
-                )
+                (self._state_root / f"{command.request_id}.request.json").unlink(missing_ok=True)
                 self._emit_error(
                     request_id=command.request_id,
                     operation_id=command.operation_id,
@@ -138,6 +137,7 @@ class _ExecutionManager:
 
             self._process = process
             self._operation_id = command.operation_id
+            self._pause_allowed = not request.command.startswith("runtime.seedvr2.")
             self._thread = threading.Thread(
                 target=self._collect,
                 args=(command.request_id, request, process),
@@ -157,7 +157,11 @@ class _ExecutionManager:
     def signal(self, command: DesktopControllerSignalCommand) -> None:
         with self._lock:
             process = self._process
-            if process is None or self._operation_id != command.operation_id:
+            if (
+                process is None
+                or self._operation_id != command.operation_id
+                or (command.command == "pause" and not self._pause_allowed)
+            ):
                 self._emit_error(
                     request_id=command.request_id,
                     operation_id=command.operation_id,
@@ -202,9 +206,7 @@ class _ExecutionManager:
                 process.kill()
                 process.wait(timeout=2)
 
-    def _load_request(
-        self, command: DesktopControllerExecuteCommand
-    ) -> DesktopExecutionRequest:
+    def _load_request(self, command: DesktopControllerExecuteCommand) -> DesktopExecutionRequest:
         assert self._state_root is not None
         request_path = self._state_root / f"{command.request_id}.request.json"
         payload = _read_bounded_file(request_path, MAX_DESKTOP_EXECUTION_REQUEST_BYTES)

@@ -135,6 +135,15 @@ def test_judge_help_matches_public_snapshot() -> None:
     assert canonicalize_help(result.stdout) == expected
 
 
+def test_runtime_help_matches_public_snapshot() -> None:
+    result = _render_help("runtime")
+    expected = (
+        Path(__file__).with_name("golden").joinpath("runtime-help.txt").read_text(encoding="utf-8")
+    )
+    assert result.exit_code == 0
+    assert canonicalize_help(result.stdout) == expected
+
+
 def test_help_canonicalization_is_independent_of_box_style_and_width() -> None:
     rounded = (
         "╭─ Options ────────────────────────────────────────────────────────────────────╮\n"

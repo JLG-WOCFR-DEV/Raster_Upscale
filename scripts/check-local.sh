@@ -18,12 +18,14 @@ echo "Local validation: $("$PYTHON" -c 'import platform, sys; print(platform.pla
 "$PYTHON" -m ruff check \
   src tests scripts/metrics scripts/release \
   scripts/export_json_schemas.py scripts/generate_cli_reference.py \
-  scripts/generate_cli_help_snapshots.py scripts/generate_roadmap_state.py
+  scripts/generate_cli_help_snapshots.py scripts/generate_roadmap_state.py \
+  scripts/mflux/build-runtime-payload.py
 "$PYTHON" -m ruff check scripts/evaluate_native_precision.py
 "$PYTHON" -m mypy \
   src/raster_upscale/backends \
   src/raster_upscale/contracts \
   src/raster_upscale/desktop \
+  src/raster_upscale/runtimes \
   src/raster_upscale/image/png16.py \
   src/raster_upscale/image/native.py \
   src/raster_upscale/image/tiff16.py \

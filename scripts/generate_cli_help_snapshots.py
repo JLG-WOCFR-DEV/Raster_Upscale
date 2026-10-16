@@ -36,6 +36,7 @@ COMMANDS = (
     "benchmark",
     "campaign",
     "judge",
+    "runtime",
 )
 ANSI_STYLE = re.compile(r"\x1b\[[0-9;]*m")
 # Windows Rich substitutes ROUNDED panels with SQUARE and may shrink width by 1.

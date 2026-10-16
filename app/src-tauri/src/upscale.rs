@@ -3,6 +3,8 @@ use crate::controller::{
 };
 #[path = "deliveries.rs"]
 pub mod deliveries;
+#[path = "seedvr2.rs"]
+pub mod seedvr2;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -107,6 +109,7 @@ struct ActiveUpscale {
     cancel_requested: bool,
     pause_requested: bool,
     control_ready: bool,
+    pause_allowed: bool,
 }
 
 #[derive(Clone, Default)]
@@ -152,6 +155,18 @@ impl UpscaleTasks {
     }
 
     fn reserve(&self, operation_id: &str) -> Result<UpscaleTaskGuard, String> {
+        self.reserve_kind(operation_id, true)
+    }
+
+    fn reserve_nonpausable(&self, operation_id: &str) -> Result<UpscaleTaskGuard, String> {
+        self.reserve_kind(operation_id, false)
+    }
+
+    fn reserve_kind(
+        &self,
+        operation_id: &str,
+        pause_allowed: bool,
+    ) -> Result<UpscaleTaskGuard, String> {
         if operation_id.trim().is_empty() {
             return Err("identifiant d’opération manquant".into());
         }
@@ -162,7 +177,13 @@ impl UpscaleTasks {
         if active.contains_key(operation_id) {
             return Err("un traitement porte déjà cet identifiant".into());
         }
-        active.insert(operation_id.to_string(), ActiveUpscale::default());
+        active.insert(
+            operation_id.to_string(),
+            ActiveUpscale {
+                pause_allowed,
+                ..Default::default()
+            },
+        );
         Ok(UpscaleTaskGuard {
             operation_id: operation_id.to_string(),
             tasks: self.clone(),
@@ -207,6 +228,9 @@ impl UpscaleTasks {
         };
         if task.cancel_requested {
             return Ok(PauseRequest::Missing);
+        }
+        if !task.pause_allowed {
+            return Err("cette opération runtime permet l’annulation, pas la pause".into());
         }
         task.pause_requested = true;
         Ok(match (task.pid, task.control_ready) {
@@ -916,6 +940,8 @@ pub struct ModelRemovalSnapshot {
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UpscaleEngineProbe {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    source: Option<String>,
     engine_id: String,
     label: String,
     available: bool,
@@ -1635,7 +1661,10 @@ pub fn bundled_runtime_for_executable(executable: &Path) -> Result<Option<PathBu
 }
 
 fn interpreter_working_directory(interpreter: &Interpreter) -> PathBuf {
-    if interpreter.source == "sidecar intégré" {
+    if matches!(
+        interpreter.source.as_str(),
+        "sidecar intégré" | "environment" | "managed" | "development"
+    ) {
         Path::new(&interpreter.program)
             .parent()
             .map(Path::to_path_buf)
@@ -1979,33 +2008,7 @@ fn exit_status_from_code(exit_code: i32) -> std::process::ExitStatus {
 }
 
 fn mflux_interpreter_candidate() -> Result<Interpreter, String> {
-    if let Some(configured) = env::var_os("RASTER_UPSCALE_MFLUX_PYTHON") {
-        let path = PathBuf::from(configured);
-        if !path.is_absolute() {
-            return Err("RASTER_UPSCALE_MFLUX_PYTHON doit être un chemin absolu".into());
-        }
-        if !path.is_file() {
-            return Err(format!(
-                "runtime MLX configuré introuvable : {}",
-                path.display()
-            ));
-        }
-        return Ok(Interpreter {
-            program: path.as_os_str().to_owned(),
-            label: path.display().to_string(),
-            source: "RASTER_UPSCALE_MFLUX_PYTHON".into(),
-        });
-    }
-
-    let project_python = repo_root().join(".venvs/mflux-seedvr2/bin/python");
-    if !project_python.is_file() {
-        return Err("runtime MLX absent ; exécute ./scripts/mflux/setup.sh".into());
-    }
-    Ok(Interpreter {
-        program: project_python.as_os_str().to_owned(),
-        label: project_python.display().to_string(),
-        source: "environnement MLX du projet".into(),
-    })
+    seedvr2::resolve_interpreter()
 }
 
 fn mflux_parent_environment(interpreter: &Interpreter) -> Vec<(OsString, OsString)> {
@@ -2080,10 +2083,9 @@ fn probe_mflux_runtime(core: &Interpreter) -> Result<MfluxRuntime, String> {
         model_root.as_os_str().to_owned(),
     ));
 
-    let probe_path = repo_root().join("scripts/mflux/probe.py");
     let mut probe_command = Command::new(&interpreter.program);
     probe_command
-        .arg(&probe_path)
+        .args(["-I", "-m", "raster_upscale.runtimes.seedvr2_probe"])
         .current_dir(interpreter_working_directory(&interpreter))
         .env("PYTHONUTF8", "1")
         .envs(environment.iter().cloned());
@@ -3080,7 +3082,11 @@ fn list_model_catalog_blocking(
     controller: &DesktopController,
 ) -> Result<ModelCatalogSnapshot, String> {
     let (interpreter, _) = resolve_runtime()?;
-    let output = run_python(&interpreter, &["models", "list", "--json"])?;
+    let environment = mflux_interpreter_candidate()
+        .map(|selected| mflux_parent_environment(&selected))
+        .unwrap_or_default();
+    let output =
+        run_python_with_environment(&interpreter, &["models", "list", "--json"], &environment)?;
     let envelope: MachineEnvelope<ModelCatalogSnapshot> = parse_machine_envelope(&output)?;
     if envelope.status != "succeeded" || !output.status.success() {
         if let Some(error) = envelope.error {
@@ -4248,6 +4254,7 @@ fn build_runtime_probe_with_action(controller: &DesktopController, repair: bool)
     match resolved {
         Ok((interpreter, version, controller, mflux)) => {
             let mut engines = vec![UpscaleEngineProbe {
+                source: None,
                 engine_id: LANCZOS_ENGINE_ID.into(),
                 label: "Fidèle · Lanczos".into(),
                 available: true,
@@ -4258,17 +4265,19 @@ fn build_runtime_probe_with_action(controller: &DesktopController, repair: bool)
                 dtype: "uint8".into(),
                 detail: "CPU local, déterministe et compatible avec tous les Mac".into(),
             }];
-            let (mflux_available, mflux_detail) = match mflux {
+            let (mflux_available, mflux_detail, mflux_source) = match mflux {
                 Ok(runtime) => (
                     true,
                     format!(
                         "MFLUX {} · poids SeedVR2 3B vérifiés · exécution hors ligne",
                         runtime.version
                     ),
+                    Some(runtime.interpreter.source),
                 ),
-                Err(error) => (false, error),
+                Err(error) => (false, error, None),
             };
             engines.push(UpscaleEngineProbe {
+                source: mflux_source,
                 engine_id: MFLUX_ENGINE_ID.into(),
                 label: "Détails IA · MLX".into(),
                 available: mflux_available,
@@ -9810,6 +9819,7 @@ mod tests {
             controller: DesktopControllerProbe::unavailable(),
             engines: vec![
                 UpscaleEngineProbe {
+                    source: None,
                     engine_id: LANCZOS_ENGINE_ID.into(),
                     label: "Fidèle · Lanczos".into(),
                     available: true,
@@ -9821,6 +9831,7 @@ mod tests {
                     detail: "CPU via /Users/alice/private".into(),
                 },
                 UpscaleEngineProbe {
+                    source: None,
                     engine_id: MFLUX_ENGINE_ID.into(),
                     label: "Détails IA · MLX".into(),
                     available: false,

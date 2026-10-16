@@ -9,7 +9,7 @@ import pytest
 from raster_upscale import __version__
 
 
-@pytest.mark.parametrize("group", ["models", "batch", "recipe", "export"])
+@pytest.mark.parametrize("group", ["models", "batch", "recipe", "export", "runtime"])
 def test_desktop_cli_groups_do_not_import_unrelated_root_commands(group: str) -> None:
     script = """
 import importlib.abc, runpy, sys

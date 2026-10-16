@@ -2106,6 +2106,7 @@ name = "raster-upscale"
 version = "0.5.0"
 source = { editable = "." }
 dependencies = [
+    { name = "certifi" },
     { name = "jinja2" },
     { name = "numpy" },
     { name = "pillow" },
@@ -2152,6 +2153,7 @@ spandrel = [
 [package.metadata]
 requires-dist = [
     { name = "build", marker = "extra == 'release'", specifier = "==1.6.0" },
+    { name = "certifi", specifier = "==2026.7.22" },
     { name = "dists-pytorch", marker = "extra == 'metrics'", specifier = ">=0.1,<0.2" },
     { name = "facenet-pytorch", marker = "extra == 'face'", specifier = ">=2.5.3,<2.6" },
     { name = "jinja2", specifier = ">=3.1.6,<4" },

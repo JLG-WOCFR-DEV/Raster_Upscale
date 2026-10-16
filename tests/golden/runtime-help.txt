@@ -1,0 +1,10 @@
+
+ Usage: raster-upscale runtime [OPTIONS] COMMAND [ARGS]...
+
+┌─ Options ─┐
+│ --help          Show this message and exit. │
+└─┘
+┌─ Commands ─┐
+│ seedvr2 │
+└─┘
+

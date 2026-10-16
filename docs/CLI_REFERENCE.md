@@ -75,6 +75,13 @@ This file is generated from the Typer command tree. Do not edit it manually; run
 | `raster-upscale export commercial-challenge` | Export corpus inputs for Topaz/Adobe/Upscayl; re-import with import-session. |
 | `raster-upscale export nvidia` | Build a portable NVIDIA RTX pack (RUN_ME.ps1 + START.html button). |
 | `raster-upscale export rtx-transfer` | Build the Mac-bound RTX evidence pack. No answer key, no winner. |
+| `raster-upscale runtime` | — |
+| `raster-upscale runtime seedvr2` | — |
+| `raster-upscale runtime seedvr2 plan` | Présenter tailles et notices sans installer ni accepter les licences. |
+| `raster-upscale runtime seedvr2 prepare` | Télécharger et vérifier les archives, sans exécuter le nouveau Python. |
+| `raster-upscale runtime seedvr2 install` | Installer hors ligne après l’acceptation explicite des notices présentées. |
+| `raster-upscale runtime seedvr2 status` | Vérifier le reçu du runtime géré indépendamment des poids. |
+| `raster-upscale runtime seedvr2 remove` | Retirer uniquement les instances gérées ; conserver les poids séparés. |
 
 ## `raster-upscale version`
 
@@ -1039,3 +1046,81 @@ Usage: `raster-upscale export rtx-transfer [OPTIONS]`
 | `--machine-summary` | file | optional | — |
 | `--case` | str, repeatable | optional | Common case ids for a later cross-device output-quality comparison. Timings remain per host. Default: technical-seams. |
 | `--verify-bundles, --skip-verify` | boolean | default: `true` | Verify evidence ZIPs before copy. Default: verify. |
+
+## `raster-upscale runtime`
+
+No description.
+
+Usage: `raster-upscale runtime COMMAND`
+
+Subcommands: `seedvr2`
+
+## `raster-upscale runtime seedvr2`
+
+No description.
+
+Usage: `raster-upscale runtime seedvr2 COMMAND`
+
+Subcommands: `plan`, `prepare`, `install`, `status`, `remove`
+
+## `raster-upscale runtime seedvr2 plan`
+
+Présenter tailles et notices sans installer ni accepter les licences.
+
+Usage: `raster-upscale runtime seedvr2 plan [OPTIONS]`
+
+| Parameter | Type | Requirement | Description |
+| --- | --- | --- | --- |
+| `--root` | path | required | — |
+| `--payload` | path | optional | Dossier de roue embarquée pour le développement local. |
+| `--json` | boolean | default: `false` | — |
+
+## `raster-upscale runtime seedvr2 prepare`
+
+Télécharger et vérifier les archives, sans exécuter le nouveau Python.
+
+Usage: `raster-upscale runtime seedvr2 prepare [OPTIONS]`
+
+| Parameter | Type | Requirement | Description |
+| --- | --- | --- | --- |
+| `--root` | path | required | — |
+| `--payload` | path | optional | — |
+| `--json` | boolean | default: `false` | — |
+| `--progress` | choice: auto \| plain \| jsonl \| off | default: `auto` | — |
+
+## `raster-upscale runtime seedvr2 install`
+
+Installer hors ligne après l’acceptation explicite des notices présentées.
+
+Usage: `raster-upscale runtime seedvr2 install [OPTIONS]`
+
+| Parameter | Type | Requirement | Description |
+| --- | --- | --- | --- |
+| `--root` | path | required | — |
+| `--accept-license-set` | str | required | — |
+| `--payload` | path | optional | — |
+| `--json` | boolean | default: `false` | — |
+| `--progress` | choice: auto \| plain \| jsonl \| off | default: `auto` | — |
+
+## `raster-upscale runtime seedvr2 status`
+
+Vérifier le reçu du runtime géré indépendamment des poids.
+
+Usage: `raster-upscale runtime seedvr2 status [OPTIONS]`
+
+| Parameter | Type | Requirement | Description |
+| --- | --- | --- | --- |
+| `--root` | path | required | — |
+| `--json` | boolean | default: `false` | — |
+
+## `raster-upscale runtime seedvr2 remove`
+
+Retirer uniquement les instances gérées ; conserver les poids séparés.
+
+Usage: `raster-upscale runtime seedvr2 remove [OPTIONS]`
+
+| Parameter | Type | Requirement | Description |
+| --- | --- | --- | --- |
+| `--root` | path | required | — |
+| `--remove-downloads` | boolean | default: `false` | — |
+| `--json` | boolean | default: `false` | — |

@@ -329,7 +329,12 @@ impl DesktopController {
     ) -> Result<DesktopControllerOutput, String> {
         if !matches!(
             command,
-            "audition.run" | "batch.run" | "models.fetch-asset" | "export.deliveries"
+            "audition.run"
+                | "batch.run"
+                | "models.fetch-asset"
+                | "export.deliveries"
+                | "runtime.seedvr2.prepare"
+                | "runtime.seedvr2.install"
         ) {
             return Err("commande d’exécution locale non autorisée".into());
         }

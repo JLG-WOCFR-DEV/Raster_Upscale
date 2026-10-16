@@ -25,6 +25,7 @@ from raster_upscale.models.security import (
     assess_model_artifact,
     scan_safetensors_file,
 )
+from raster_upscale.network import https_context
 from raster_upscale.storage import write_json_atomic
 from raster_upscale.workers.isolation import network_isolation_backend
 
@@ -520,7 +521,7 @@ class ModelAssetStore:
                 headers=headers,
             )
             try:
-                with urllib.request.urlopen(request, timeout=60) as response:  # noqa: S310
+                with urllib.request.urlopen(request, timeout=60, context=https_context()) as response:  # noqa: S310
                     geturl = getattr(response, "geturl", None)
                     final_url = geturl() if callable(geturl) else source_url
                     if urllib.parse.urlparse(final_url).scheme != "https":

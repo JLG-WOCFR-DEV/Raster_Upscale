@@ -12,6 +12,7 @@ license = "Apache-2.0"
 license-files = ["LICENSE"]
 authors = [{ name = "Raster_Upscale contributors" }]
 dependencies = [
+  "certifi==2026.7.22",
   "Jinja2>=3.1.6,<4",
   "numpy>=2.0.1,<3",
   "Pillow>=12.1.1,<13",
@@ -77,6 +78,7 @@ where = ["src"]
 "raster_upscale.metrics.builtin" = ["*.yaml"]
 "raster_upscale.corpus.builtin" = ["*.yaml"]
 "raster_upscale.backends" = ["*.yaml"]
+"raster_upscale.runtime_assets" = ["*.json"]
 
 [tool.pytest.ini_options]
 addopts = "-q"

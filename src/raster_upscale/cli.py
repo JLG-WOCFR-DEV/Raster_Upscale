@@ -20,6 +20,7 @@ from raster_upscale.cli_commands.exports import export_app
 from raster_upscale.cli_commands.judges import judge_app
 from raster_upscale.cli_commands.models import models_app
 from raster_upscale.cli_commands.recipes import recipe_app
+from raster_upscale.cli_commands.runtimes import runtime_app
 from raster_upscale.cli_commands.sessions import session_app
 from raster_upscale.cli_support import (
     emit_machine_result as _emit_machine_result,
@@ -67,6 +68,7 @@ app.add_typer(session_app, name="session")
 app.add_typer(campaign_app, name="campaign")
 app.add_typer(judge_app, name="judge")
 app.add_typer(export_app, name="export")
+app.add_typer(runtime_app, name="runtime")
 
 
 @app.command()

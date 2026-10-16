@@ -105,6 +105,7 @@ runtime:
     mode: persistent
     command:
       - "{env:RASTER_UPSCALE_MFLUX_PYTHON}"
+      - -I
       - -m
       - raster_upscale.workers.mflux_seedvr2_persistent
     environment: env-mflux-seedvr2

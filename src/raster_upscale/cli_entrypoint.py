@@ -10,6 +10,7 @@ from importlib import import_module
 from raster_upscale import __version__
 
 _DESKTOP_GROUPS = {
+    "runtime": ("raster_upscale.cli_commands.runtimes", "runtime_app"),
     "models": ("raster_upscale.cli_commands.models", "models_app"),
     "batch": ("raster_upscale.cli_commands.batches", "batch_app"),
     "recipe": ("raster_upscale.cli_commands.recipes", "recipe_app"),

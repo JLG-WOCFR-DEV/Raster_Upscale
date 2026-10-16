@@ -20,7 +20,9 @@
         "audition.run",
         "batch.run",
         "models.fetch-asset",
-        "export.deliveries"
+        "export.deliveries",
+        "runtime.seedvr2.prepare",
+        "runtime.seedvr2.install"
       ],
       "title": "Command",
       "type": "string"

@@ -90,6 +90,7 @@ export type UpscaleDomain =
   | "archive";
 
 export interface UpscaleEngineProbe {
+  source?: "environment" | "managed" | "development";
   engineId: UpscaleEngineId;
   label: string;
   available: boolean;

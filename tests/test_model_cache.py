@@ -1,6 +1,7 @@
 import hashlib
 import io
 import json
+import ssl
 import time
 import urllib.request
 from pathlib import Path
@@ -266,8 +267,10 @@ def test_fetch_resumes_matching_partial_download_with_range_and_if_range(
         ]
     )
 
-    def fake_urlopen(request: urllib.request.Request, *, timeout: int):
+    def fake_urlopen(request: urllib.request.Request, *, timeout: int, context):
         assert timeout == 60
+        assert context.check_hostname is True
+        assert context.verify_mode == ssl.CERT_REQUIRED
         requests.append(request)
         return next(responses)
 
@@ -346,8 +349,10 @@ def test_fetch_asset_resumes_and_publishes_verified_multi_asset(
         ]
     )
 
-    def fake_urlopen(request: urllib.request.Request, *, timeout: int):
+    def fake_urlopen(request: urllib.request.Request, *, timeout: int, context):
         assert timeout == 60
+        assert context.check_hostname is True
+        assert context.verify_mode == ssl.CERT_REQUIRED
         requests.append(request)
         return next(responses)
 
@@ -372,9 +377,7 @@ def test_fetch_asset_resumes_and_publishes_verified_multi_asset(
     assert requests[1].get_header("If-range") == '"asset"'
     assert progress[0] == (5, len(payload))
     receipt = json.loads(
-        installed.with_suffix(installed.suffix + ".receipt.json").read_text(
-            encoding="utf-8"
-        )
+        installed.with_suffix(installed.suffix + ".receipt.json").read_text(encoding="utf-8")
     )
     assert receipt["asset_id"] == asset.id
     assert receipt["acquisition"] == "download"
