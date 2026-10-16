@@ -4,7 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
-from raster_upscale.hallucination.chart import write_glyph_chart
+from raster_upscale.campaign.hy14_s6 import HY14_SEEDS, hy14_chart_writers
 from raster_upscale.hallucination.evaluate import (
     evaluate_glyph_hallucination,
     summarize_glyph_seed_study,
@@ -28,7 +28,13 @@ def main() -> None:
     parser.add_argument(
         "--seeds",
         default="0",
-        help="Comma-separated seeds. Multiple seeds write a seed-study summary.",
+        help="Comma-separated seeds, or hy14 for the 11 declared HY-14 seeds. Not best-of-n.",
+    )
+    parser.add_argument(
+        "--chart",
+        default="s6-latin-v1",
+        choices=["s6-latin-v1", "s6-counters-806", "s6-fr-digits"],
+        help="s6-latin-v1 is the unchanged v1 mire. HY-14 adds counters 8/0/6 and French 1/7.",
     )
     parser.add_argument("--model-path", type=Path, default=None)
     parser.add_argument("--param", action="append", default=[], metavar="KEY=VALUE")
@@ -41,7 +47,7 @@ def main() -> None:
     if args.scale < 1:
         raise SystemExit("scale must be a positive integer")
     destination.mkdir(parents=True, exist_ok=True)
-    chart = write_glyph_chart(destination / "chart")
+    chart = hy14_chart_writers()[args.chart](destination / "chart")
     parameters = _parse_params(args.param)
     seeds = _parse_seeds(args.seeds)
     orchestrator = RunOrchestrator()
@@ -106,6 +112,8 @@ def main() -> None:
 
 
 def _parse_seeds(raw: str) -> list[int]:
+    if raw.strip().lower() == "hy14":
+        return list(HY14_SEEDS)
     seeds: list[int] = []
     for part in raw.split(","):
         item = part.strip()

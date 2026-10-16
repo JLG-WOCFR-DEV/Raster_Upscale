@@ -33,5 +33,10 @@ L'ajout voisin de Lanczos est surtout le noyau de resample. Le champ lointain et
 remplissage des trous sont les signaux d'invention : sur cette mire, les 5 seeds SeedVR2
 sont à 0. n=5 ne prouve pas l'absence d'hallucination. `best-of-n` reste interdit.
 
+HY-14 ajoute des mires **sans fermer S6** :
+[hy14-s6-glyph-hardening.md](hy14-s6-glyph-hardening.md)
+(`8`/`0`/`6` agrandis, 1 et 7 français, 11 seeds déclarées). La mire latin v1
+reste bit-identique. SeedVR2 n’y a pas été relancé.
+
 Les traits (rupture vs encre hors corridor) sont un protocole séparé :
 [line-hallucination.md](line-hallucination.md).

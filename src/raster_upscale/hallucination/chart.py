@@ -28,6 +28,7 @@ _DIGIT_BITMAPS: dict[str, tuple[str, ...]] = {
 CELL_PX = 8
 GLYPH_GAP = 16
 CHART_MARGIN = 24
+DIGIT_BITMAPS = _DIGIT_BITMAPS
 GLYPHS = tuple("0123456789")
 
 
@@ -52,30 +53,51 @@ class GlyphChart:
     mask: NDArray[np.bool_]
 
 
-def write_glyph_chart(directory: Path) -> GlyphChart:
+def write_glyph_chart_layout(
+    directory: Path,
+    *,
+    glyphs: tuple[tuple[str, str, tuple[str, ...]], ...],
+    cell_px: int = CELL_PX,
+    gap: int = GLYPH_GAP,
+    margin: int = CHART_MARGIN,
+) -> GlyphChart:
+    """Render a font-free bitmap chart. Layout changes are a new chart id, not v1."""
+
+    if not glyphs:
+        raise ValueError("glyph chart layout requires at least one glyph")
+    if cell_px < 1:
+        raise ValueError("glyph chart cell_px must be a positive integer")
     directory.mkdir(parents=True, exist_ok=True)
-    glyph_w = 5 * CELL_PX
-    glyph_h = 7 * CELL_PX
-    width = CHART_MARGIN * 2 + len(GLYPHS) * glyph_w + (len(GLYPHS) - 1) * GLYPH_GAP
-    height = CHART_MARGIN * 2 + glyph_h
+    rows = len(glyphs[0][2])
+    columns = len(glyphs[0][2][0])
+    for glyph_id, character, bitmap in glyphs:
+        if len(character) != 1:
+            raise ValueError(f"glyph {glyph_id} character must be a single symbol")
+        if len(bitmap) != rows or any(len(pattern) != columns for pattern in bitmap):
+            raise ValueError(f"glyph {glyph_id} bitmap is not {columns}×{rows}")
+        if any(bit not in {"0", "1"} for pattern in bitmap for bit in pattern):
+            raise ValueError(f"glyph {glyph_id} bitmap must be 0/1")
+    glyph_w = columns * cell_px
+    glyph_h = rows * cell_px
+    width = margin * 2 + len(glyphs) * glyph_w + (len(glyphs) - 1) * gap
+    height = margin * 2 + glyph_h
     pixels = np.zeros((height, width, 3), dtype=np.uint8)
     mask = np.zeros((height, width), dtype=bool)
     boxes: list[GlyphBox] = []
-    for index, character in enumerate(GLYPHS):
-        x = CHART_MARGIN + index * (glyph_w + GLYPH_GAP)
-        y = CHART_MARGIN
-        bitmap = _DIGIT_BITMAPS[character]
+    for index, (glyph_id, character, bitmap) in enumerate(glyphs):
+        x = margin + index * (glyph_w + gap)
+        y = margin
         for row, pattern in enumerate(bitmap):
             for column, bit in enumerate(pattern):
                 if bit != "1":
                     continue
-                y0 = y + row * CELL_PX
-                x0 = x + column * CELL_PX
-                pixels[y0 : y0 + CELL_PX, x0 : x0 + CELL_PX] = 255
-                mask[y0 : y0 + CELL_PX, x0 : x0 + CELL_PX] = True
+                y0 = y + row * cell_px
+                x0 = x + column * cell_px
+                pixels[y0 : y0 + cell_px, x0 : x0 + cell_px] = 255
+                mask[y0 : y0 + cell_px, x0 : x0 + cell_px] = True
         boxes.append(
             GlyphBox(
-                glyph_id=f"digit-{character}",
+                glyph_id=glyph_id,
                 character=character,
                 x=x,
                 y=y,
@@ -98,7 +120,7 @@ def write_glyph_chart(directory: Path) -> GlyphChart:
             "document_type": "glyph-chart",
             "width": width,
             "height": height,
-            "cell_px": CELL_PX,
+            "cell_px": cell_px,
             "glyphs": [
                 {
                     "glyph_id": box.glyph_id,
@@ -120,6 +142,15 @@ def write_glyph_chart(directory: Path) -> GlyphChart:
         height=height,
         glyphs=tuple(boxes),
         mask=mask,
+    )
+
+
+def write_glyph_chart(directory: Path) -> GlyphChart:
+    return write_glyph_chart_layout(
+        directory,
+        glyphs=tuple(
+            (f"digit-{character}", character, _DIGIT_BITMAPS[character]) for character in GLYPHS
+        ),
     )
 
 

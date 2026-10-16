@@ -41,6 +41,11 @@ the matching evaluation schema (`glyph-hallucination-evaluation-vN` or
 addition > 0, and the observed maximum. That is not a calibrated probability.
 Picking the best seed is forbidden.
 
+HY-14 (`hallucination-charts-hy14-v1`) adds two extra charts (counters 8/0/6
+at 12 px, French 1/7) and eleven declared seeds. It does **not** replace this
+v1 latin chart and does not close S6. See
+[hy14-s6-glyph-hardening.md](../hy14-s6-glyph-hardening.md).
+
 ## Output contracts
 
 - `schemas/glyph-hallucination-evaluation-v2.schema.json`
