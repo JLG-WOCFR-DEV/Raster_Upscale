@@ -1,0 +1,259 @@
+schema_version: 2
+id: sd-latent-x2
+display_name: Stable Diffusion latent x2 — research
+status: experimental
+model:
+  family: diffusion-latent-upscaler
+  task: image-super-resolution
+  domains:
+  - photo
+  - portrait
+  native_scales:
+  - 2
+  arbitrary_target_size: false
+  channels:
+    input:
+    - rgb
+    output:
+    - rgb
+    alpha: unsupported
+  deterministic_seed: true
+  tiling:
+    pixel: false
+    latent: false
+    vae: false
+  controls:
+    steps:
+      type: integer
+      default: 20
+      minimum: 1
+      maximum: 75
+  implementation:
+    repository: https://github.com/huggingface/diffusers
+    revision: v0.35.1
+    code_license: Apache-2.0
+    python: '3.12'
+  assets:
+  - id: readme-md
+    role: other
+    source: https://huggingface.co/stabilityai/sd-x2-latent-upscaler
+    revision: 416b1f2c11d0abe15a73e2f30c697c408dfdb2a9
+    filename: README.md
+    sha256: 94f0e71b342aec574d511b498d155e21f1be34768d75b152ebb498fe24397d8f
+    size_bytes: 7697
+    serialization: other
+    license: CreativeML-Open-RAIL++-M
+    license_url: https://huggingface.co/stabilityai/sd-x2-latent-upscaler/blob/416b1f2c11d0abe15a73e2f30c697c408dfdb2a9/README.md
+    redistributable: false
+    commercial_use: null
+  - id: model-index-json
+    role: other
+    source: https://huggingface.co/stabilityai/sd-x2-latent-upscaler
+    revision: 416b1f2c11d0abe15a73e2f30c697c408dfdb2a9
+    filename: model_index.json
+    sha256: 3679e8fce3dc96dec4edadb97e78f4932de2da9fa606f9eb7a1a4962f7321380
+    size_bytes: 408
+    serialization: other
+    license: CreativeML-Open-RAIL++-M
+    license_url: https://huggingface.co/stabilityai/sd-x2-latent-upscaler/blob/416b1f2c11d0abe15a73e2f30c697c408dfdb2a9/README.md
+    redistributable: false
+    commercial_use: null
+  - id: scheduler-scheduler-config-json
+    role: other
+    source: https://huggingface.co/stabilityai/sd-x2-latent-upscaler
+    revision: 416b1f2c11d0abe15a73e2f30c697c408dfdb2a9
+    filename: scheduler/scheduler_config.json
+    sha256: c2426e7c76a513c227a76fd51fd2e01c29e0ba1ea3fb03e7e6fd3b2aa2772bc3
+    size_bytes: 301
+    serialization: other
+    license: CreativeML-Open-RAIL++-M
+    license_url: https://huggingface.co/stabilityai/sd-x2-latent-upscaler/blob/416b1f2c11d0abe15a73e2f30c697c408dfdb2a9/README.md
+    redistributable: false
+    commercial_use: null
+  - id: text-encoder-config-json
+    role: base-model
+    source: https://huggingface.co/stabilityai/sd-x2-latent-upscaler
+    revision: 416b1f2c11d0abe15a73e2f30c697c408dfdb2a9
+    filename: text_encoder/config.json
+    sha256: dcd34181313a4171b8f7e27cc444bbb0466c8e93a272c9e2ceb5992a6c13faa3
+    size_bytes: 645
+    serialization: other
+    license: CreativeML-Open-RAIL++-M
+    license_url: https://huggingface.co/stabilityai/sd-x2-latent-upscaler/blob/416b1f2c11d0abe15a73e2f30c697c408dfdb2a9/README.md
+    redistributable: false
+    commercial_use: null
+  - id: text-encoder-model-safetensors
+    role: base-model
+    source: https://huggingface.co/stabilityai/sd-x2-latent-upscaler
+    revision: 416b1f2c11d0abe15a73e2f30c697c408dfdb2a9
+    filename: text_encoder/model.safetensors
+    sha256: 7b3a12df205cb3c74dd4eae4354d93f606ae6b3bc29d5d06fd97921cb9ad8a81
+    size_bytes: 492265879
+    serialization: safetensors
+    license: CreativeML-Open-RAIL++-M
+    license_url: https://huggingface.co/stabilityai/sd-x2-latent-upscaler/blob/416b1f2c11d0abe15a73e2f30c697c408dfdb2a9/README.md
+    redistributable: false
+    commercial_use: null
+  - id: tokenizer-merges-txt
+    role: tokenizer
+    source: https://huggingface.co/stabilityai/sd-x2-latent-upscaler
+    revision: 416b1f2c11d0abe15a73e2f30c697c408dfdb2a9
+    filename: tokenizer/merges.txt
+    sha256: 9fd691f7c8039210e0fced15865466c65820d09b63988b0174bfe25de299051a
+    size_bytes: 524619
+    serialization: other
+    license: CreativeML-Open-RAIL++-M
+    license_url: https://huggingface.co/stabilityai/sd-x2-latent-upscaler/blob/416b1f2c11d0abe15a73e2f30c697c408dfdb2a9/README.md
+    redistributable: false
+    commercial_use: null
+  - id: tokenizer-special-tokens-map-json
+    role: tokenizer
+    source: https://huggingface.co/stabilityai/sd-x2-latent-upscaler
+    revision: 416b1f2c11d0abe15a73e2f30c697c408dfdb2a9
+    filename: tokenizer/special_tokens_map.json
+    sha256: c4864a9376a8401918425bed71fc14fc0e81f9b59ec45c1cf96cccb2df508eac
+    size_bytes: 472
+    serialization: other
+    license: CreativeML-Open-RAIL++-M
+    license_url: https://huggingface.co/stabilityai/sd-x2-latent-upscaler/blob/416b1f2c11d0abe15a73e2f30c697c408dfdb2a9/README.md
+    redistributable: false
+    commercial_use: null
+  - id: tokenizer-tokenizer-config-json
+    role: tokenizer
+    source: https://huggingface.co/stabilityai/sd-x2-latent-upscaler
+    revision: 416b1f2c11d0abe15a73e2f30c697c408dfdb2a9
+    filename: tokenizer/tokenizer_config.json
+    sha256: b563a0588e79659f9f631057a52f4237c2dbb595e76ad9410490bdd21947acbc
+    size_bytes: 831
+    serialization: other
+    license: CreativeML-Open-RAIL++-M
+    license_url: https://huggingface.co/stabilityai/sd-x2-latent-upscaler/blob/416b1f2c11d0abe15a73e2f30c697c408dfdb2a9/README.md
+    redistributable: false
+    commercial_use: null
+  - id: tokenizer-vocab-json
+    role: tokenizer
+    source: https://huggingface.co/stabilityai/sd-x2-latent-upscaler
+    revision: 416b1f2c11d0abe15a73e2f30c697c408dfdb2a9
+    filename: tokenizer/vocab.json
+    sha256: e089ad92ba36837a0d31433e555c8f45fe601ab5c221d4f607ded32d9f7a4349
+    size_bytes: 1059962
+    serialization: other
+    license: CreativeML-Open-RAIL++-M
+    license_url: https://huggingface.co/stabilityai/sd-x2-latent-upscaler/blob/416b1f2c11d0abe15a73e2f30c697c408dfdb2a9/README.md
+    redistributable: false
+    commercial_use: null
+  - id: unet-config-json
+    role: checkpoint
+    source: https://huggingface.co/stabilityai/sd-x2-latent-upscaler
+    revision: 416b1f2c11d0abe15a73e2f30c697c408dfdb2a9
+    filename: unet/config.json
+    sha256: 70a176bc64d3e7d25db5f4559b19d098b755911b919441df56ae467f2252f86c
+    size_bytes: 1230
+    serialization: other
+    license: CreativeML-Open-RAIL++-M
+    license_url: https://huggingface.co/stabilityai/sd-x2-latent-upscaler/blob/416b1f2c11d0abe15a73e2f30c697c408dfdb2a9/README.md
+    redistributable: false
+    commercial_use: null
+  - id: unet-diffusion-pytorch-model-safetensors
+    role: checkpoint
+    source: https://huggingface.co/stabilityai/sd-x2-latent-upscaler
+    revision: 416b1f2c11d0abe15a73e2f30c697c408dfdb2a9
+    filename: unet/diffusion_pytorch_model.safetensors
+    sha256: 373ac96d863d7c2acd2cbeca16b21c980235f2e5d4d9bfbaafa8c0d7f627e28f
+    size_bytes: 1490315270
+    serialization: safetensors
+    license: CreativeML-Open-RAIL++-M
+    license_url: https://huggingface.co/stabilityai/sd-x2-latent-upscaler/blob/416b1f2c11d0abe15a73e2f30c697c408dfdb2a9/README.md
+    redistributable: false
+    commercial_use: null
+  - id: vae-config-json
+    role: vae
+    source: https://huggingface.co/stabilityai/sd-x2-latent-upscaler
+    revision: 416b1f2c11d0abe15a73e2f30c697c408dfdb2a9
+    filename: vae/config.json
+    sha256: 5d9dad3343240b2a6c21289a26bebf17f102543a5ed340fcece6a10325b95c52
+    size_bytes: 653
+    serialization: other
+    license: CreativeML-Open-RAIL++-M
+    license_url: https://huggingface.co/stabilityai/sd-x2-latent-upscaler/blob/416b1f2c11d0abe15a73e2f30c697c408dfdb2a9/README.md
+    redistributable: false
+    commercial_use: null
+  - id: vae-diffusion-pytorch-model-safetensors
+    role: vae
+    source: https://huggingface.co/stabilityai/sd-x2-latent-upscaler
+    revision: 416b1f2c11d0abe15a73e2f30c697c408dfdb2a9
+    filename: vae/diffusion_pytorch_model.safetensors
+    sha256: a1d993488569e928462932c8c38a0760b874d166399b14414135bd9c42df5815
+    size_bytes: 334643276
+    serialization: safetensors
+    license: CreativeML-Open-RAIL++-M
+    license_url: https://huggingface.co/stabilityai/sd-x2-latent-upscaler/blob/416b1f2c11d0abe15a73e2f30c697c408dfdb2a9/README.md
+    redistributable: false
+    commercial_use: null
+  checkpoint:
+    source: https://huggingface.co/stabilityai/sd-x2-latent-upscaler
+    revision: 416b1f2c11d0abe15a73e2f30c697c408dfdb2a9
+    filename: diffusion_pytorch_model.safetensors
+    sha256: 373ac96d863d7c2acd2cbeca16b21c980235f2e5d4d9bfbaafa8c0d7f627e28f
+    size_bytes: 1490315270
+    serialization: safetensors
+    license: CreativeML-Open-RAIL++-M
+    license_url: https://huggingface.co/stabilityai/sd-x2-latent-upscaler/blob/416b1f2c11d0abe15a73e2f30c697c408dfdb2a9/README.md
+    redistributable: false
+    commercial_use: null
+runtime:
+  id: sd-latent-x2-pytorch
+  framework: pytorch-diffusers
+  adapter: external
+  execution: external-persistent
+  providers:
+  - id: torch-mps
+    device: mps
+    dtypes:
+    - fp32
+  - id: torch-cuda
+    device: cuda
+    dtypes:
+    - fp32
+    - fp16
+  conversion:
+    mode: load-time
+    format: torch-module
+    cacheable: true
+  cache:
+    mode: memory
+    scope: session
+    key_fields:
+    - weights
+    - runtime
+    - provider
+    - device
+    - driver
+    - dtype
+    - shapes
+  external_worker:
+    protocol_version: 2
+    mode: persistent
+    network_access: allow
+    command:
+    - '{env:RASTER_UPSCALE_LATENT_X2_PYTHON}'
+    - -m
+    - raster_upscale.workers.sd_latent_x2_persistent
+    environment: env-sd-latent-x2
+    environment_variables:
+      HF_HUB_OFFLINE: '1'
+      TRANSFORMERS_OFFLINE: '1'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    timeout_seconds: 1800
+    startup_timeout_seconds: 300
+    shutdown_timeout_seconds: 30
+  contract_status: declared
+notes:
+- External Lab manifest only; not registered in the application catalogue.
+- Mac Apple Silicon/MPS fp32 and Windows NVIDIA/CUDA are separate qualification targets.
+- Inference is local_files_only with pinned safetensors. Library offline mode is not
+  OS network isolation.
+- Input dimensions must be multiples of 8; exact 2x only; no resizing, prompting,
+  color correction or retry selection.
+- Code Apache-2.0; checkpoint/VAE/text-encoder/tokenizer under model-card Open RAIL++
+  terms. Redistribution remains disabled pending asset licence review.
