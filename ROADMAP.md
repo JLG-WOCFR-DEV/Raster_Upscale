@@ -35,7 +35,19 @@ qualité mesurée → choix du moteur → portage matériel → garde-fous → i
   trop court. [Remise et preuves](docs/r16/R16-02a.md).
 - **R16-03a terminé** : le propriétaire a choisi l’installation SeedVR2 depuis
   l’app avec Python autonome (mode B). [Contrat et remise](docs/r16/R16-03a.md) ;
-  implémentation et installation restent à faire en R16-03b.
+  l’implémentation et la qualification sont suivies en R16-03b.
+- **R16-03b en validation** : backend intégré, 9 tests Rust de résolution et
+  27 tests Python du runtime verts ; archives et notices préparées. Gate final
+  en cours ; Python autonome non exécuté, licences non acceptées.
+  [Remise technique](docs/r16/R16-03b.md).
+- **R16-04a terminé** : [protocole de baseline](docs/r16/R16-04a.md) fixé avant
+  mesures, avec limites de temps/mémoire, échecs inclus et p95 non estimé à n=3.
+- **R16-06a terminé** : [frontières Rust](docs/r16/R16-06a.md) définies pour
+  image/crop, contrats et exécution, avec IPC et tests réels conservés ; aucune
+  extraction exécutée pendant la validation courante.
+- **R16-08a terminé** : [contrats glyphes/deux passes rapprochés](docs/r16/R16-08a.md).
+  Ancien n=5 vérifié, panel HY-14 n=11 et sessions HY-25 non retrouvés localement ;
+  S6 reste ouvert, son protocole excluant explicitement une clôture produit.
 
 ## Affectation IA et effort
 
@@ -62,8 +74,8 @@ Pas de revue Astra systématique pour les documents, ni de `max`/`ultra` par dé
 
 ## Prochains lots, dans l'ordre
 
-**Prochaine action : implémenter R16-03b selon le mode B choisi, Sol `high`, puis
-terminer le gate complet sur les sources finales pour clore aussi R16-02a.**
+**Prochaine action : terminer le gate complet commun R16-02a/R16-03b, puis
+remettre les licences du runtime autonome au propriétaire avant installation.**
 Les suffixes sont les unités de remise.
 Une dépendance sans suffixe désigne tous les sous-lots du lot. L'ordre R16-01 à
 R16-08 fixe la priorité ; une attente humaine ou matérielle permet de prendre le
@@ -83,15 +95,15 @@ remises sont plus petites. L'effort de raisonnement est distinct de cette charge
 | R16-02a | **Partiel** — durée et contrôles stabilisés ; gate complet à terminer | Sol `medium` prévu ; tâche Codex | S | [99 Rust, 276 frontend, 55 Python ciblés, 27 UI et helper verts ; suite Python complète encore incomplète](docs/r16/R16-02a.md) | R16-01 |
 | R16-02b | Découpage du bundle frontend principal | Grok `medium` | S | Mesure avant/après ; chunk d'entrée < 500 kB selon le même build, sans relever le seuil ; navigation et chargements différés vérifiés | R16-02a |
 | R16-03a | **Terminé** — contrat d’installation SeedVR2, mode B choisi par le propriétaire | Astra `high` prévu ; tâche Codex | S | [Runtime isolé, poids, compatibilité, versions/provenance, espace, erreurs et cycle d’installation définis](docs/r16/R16-03a.md) ; implémentation et qualification restent ouvertes | R16-01 |
-| R16-03b | Installation et vérification du runtime + assets | Sol `high` | M | Réutilisation du téléchargement géré HTTPS/licence/SHA-256 ; environnement isolé ; tests d'interruption, hash invalide et hôte incompatible ; aucun repli silencieux | R16-03a |
+| R16-03b | **Partiel** — backend intégré, validation globale en cours | Sol `high` prévu ; tâche Codex | M | [Tests ciblés et précontrôle helper verts ; gate final, acceptation des licences et qualification autonome encore ouverts](docs/r16/R16-03b.md) | R16-03a |
 | R16-03c | Parcours guidé depuis Modèles et notice | Grok `medium` | M | Actions explicites, progression, annulation, reprise et refus lisibles ; tests UI ; premier run depuis l'app sans terminal à qualifier en R16-05b | R16-03b |
-| R16-04a | Protocole de baseline Lanczos / SeedVR2 1K–2K–4K | Astra `high` | S | Géométries d'entrée/sortie, froid/chaud/cache, répétitions, budget de calcul, mémoire et échecs définis avant mesures ; règle de publication du p95 fixée | R16-01 |
+| R16-04a | **Terminé** — protocole de baseline Lanczos / SeedVR2 1K–2K–4K | Astra `high` prévu ; tâche Codex | S | [Géométries, identité, répétitions, budgets, mémoire, échecs et règle du p95 préenregistrés ; aucune mesure exécutée](docs/r16/R16-04a.md) | R16-01 |
 | R16-04b | Instrumentation et mesures sur hôte déclaré | Grok `medium` | M | Logs bruts, révision, runtime, paramètres, échecs et effectifs archivés ; une inférence lourde à la fois ; aucune fusion Mac/RTX | R16-04a |
 | R16-04c | Tableau et conclusions de performance | Astra `high` | S | p50/p95 seulement si justifiés par le protocole et les effectifs ; sinon « non estimé » ; plafonds mémoire/taille proposés sur mesures | R16-04b |
 | R16-05a | Candidate locale qui embarque R16-02/03 | Sol `medium` | M | Gate vert sur la révision construite ; reçu commit/hashes après signature ad hoc ; helper 8/16 bits vérifié hors dépôt ; matrice native préparée | R16-02, R16-03, R16-04 |
 | R16-05b | Qualification VoiceOver, clavier et compte macOS vierge | Grok `low` + humain | M | Cas passé/échoué/non testé avec preuve du paquet R16-05a ; installation SeedVR2 puis premier résultat sans runtime préalable ; réserves explicites | R16-05a |
 | R16-05c | Test formatif du parcours import → sortie → réouverture | Grok `low` + humain | M | 4 réussites sans aide sur 5 personnes ; 3 premières sessions possibles comme étape partielle ; erreurs et temps conservés, sans conclusion statistique | R16-05b |
-| R16-06a | Frontières d'extraction de `upscale.rs` (12 143 lignes), M18-09 | Astra `high` | S | Découpage image/crop, enveloppes, exécution et contrats publics figés ; tests de comportement et risques identifiés | R16-01 |
+| R16-06a | **Terminé** — frontières d’extraction Rust, M18-09 | Astra `high` prévu ; tâche Codex | S | [Image/crop, enveloppes, exécution, contrats publics, tests et risques figés ; aucun déplacement encore exécuté](docs/r16/R16-06a.md) | R16-01 |
 | R16-06b | Extraction image/crop | Sol `high` | M | Diff limité au déplacement et aux imports ; contrats géométriques et tests réels verts, sans optimisation mêlée | R16-06a |
 | R16-06c | Extraction des enveloppes | Sol `high` | M | Commandes, sérialisation et compatibilité inchangées ; tests du pont verts | R16-06b |
 | R16-06d | Extraction de l'exécution et validation intégrée | Sol `high` | M | Annulation, reprise et erreurs conservées ; gate complet et smoke du pont ; nouvelle preuve native pour tout paquet reconstruit | R16-06c |
@@ -99,7 +111,7 @@ remises sont plus petites. L'effort de raisonnement est distinct de cette charge
 | R16-07b | Adapter le candidat dans le Lab si nécessaire | Sol `high` | M | Réutilisation de l'existant ou worker isolé minimal ; capacités/refus et smoke technique prouvés ; aucune admission produit anticipée | R16-07a |
 | R16-07c | Campagne et lecture aveugle | Grok `medium` + humain | XL | Sessions auditées, corpus commun, coût par hôte et votes conservés ; échecs inclus ; pas de recherche de la meilleure seed | R16-07b, matériel et lecteurs |
 | R16-07d | Décision par domaine | Astra `high` | S | Admission bornée, rejet étayé ou preuves insuffisantes ; aucune promesse globale ; une intégration admise exige un nouveau lot explicite ici | R16-07c |
-| R16-08a | Reprise des contrats existants HY-14 S6 et HY-25, M18-11 | Astra `high` | S | Préenregistrements, données disponibles et manquants rapprochés ; deux études distinctes, sans réécriture après résultats | R16-01 |
+| R16-08a | **Terminé** — contrats HY-14 S6 et HY-25 rapprochés, M18-11 | Astra `high` prévu ; tâche Codex | S | [Préenregistrements inchangés, données/manquants inventoriés ; deux études distinctes ; fermeture S6 exclue par le contrat actuel](docs/r16/R16-08a.md) | R16-01 |
 | R16-08b | Qualification glyphes HY-14 S6 | Grok `medium` + humain | XL | Critères S6 exécutés avec preuves ; fermeture uniquement selon son protocole ; blocage ou effectif incomplet explicite | R16-08a, matériel et lecteurs |
 | R16-08c | SeedVR2 ×2→×2 contre ×4 direct, HY-25 | Grok `medium` + humain | XL | Géométrie commune, seeds figées, temps et axes séparés ; revue nommée ; aucun best-of-n | R16-08a, matériel et lecteurs |
 | R16-08d | Décisions glyphes et deux passes, séparément | Astra `high` | S | État S6 selon son protocole ; HY-25 « sans écart utile / pire / à revoir avec humain », ou preuves insuffisantes ; aucune admission produit HY-25 | R16-08b ou R16-08c, pour l'étude concernée |

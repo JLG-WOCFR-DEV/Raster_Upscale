@@ -27,8 +27,12 @@ accessibles ; elles ne déterminent plus le prochain lot.
 | [Handoff Codex R16](HANDOFF_CODEX_R16_2026-10-16.md) | Faits techniques, fichiers, commandes, points d'arrêt et prompt pour les sous-lots R16 Sol/Astra |
 | [R16-01a — inventaire et commits](r16/R16-01a.md) | 233 chemins classés, exclusion Vitest, dépendances et plan de versionnement ; reçu IA et contrôles |
 | [R16-01b — versionnement et livraison](r16/R16-01b.md) | Commits locaux par thème, gate complet vert, 688 empreintes rattachées et captures privées conservées hors Git |
-| [R16-02a — durée persistée](r16/R16-02a.md) | Correctif et régressions ; validation partielle, contrôles rouges documentés |
+| [R16-02a — durée persistée](r16/R16-02a.md) | Durée et contrôles stabilisés ; validation globale à terminer |
 | [R16-03a — contrat SeedVR2](r16/R16-03a.md) | Mode B choisi : installation depuis l’app avec Python autonome ; contrat fixé, runtime non installé |
+| [R16-03b — backend SeedVR2](r16/R16-03b.md) | Installation transactionnelle, roue embarquée, certificats, reprise et retrait ; validation en cours, licences à accepter avant exécution du Python autonome |
+| [R16-04a — protocole de performance](r16/R16-04a.md) | Baseline 1K/2K/4K préenregistrée ; frontières de mesure, budgets et règle du p95 |
+| [R16-06a — frontières Rust](r16/R16-06a.md) | Contrat d’extraction image/crop, enveloppes et exécution ; IPC et tests réels conservés |
+| [R16-08a — glyphes et deux passes](r16/R16-08a.md) | Deux contrats inchangés, données présentes/manquantes rapprochées ; S6 ouvert et HY-25 sans sessions |
 | [Exécution détails créatifs](cd/EXECUTION.md) | Worker MPS, poids vérifiés, campagne pilote, lecteur Grok ; preuves et dépendances réelles |
 | [Corpus public cils/peau](cd/CD-02-public-corpus.md) | 12 portraits, droits, quatre pilotes/huit réservés, crops/ROI et vérification locale ; aucun gain de qualité encore mesuré |
 | [Worker SDXL/Sesqui](cd/CD-05-worker.md) | Chaîne complète MPS jusqu’à 1024², bras C/D/E, annulation et limites techniques |
