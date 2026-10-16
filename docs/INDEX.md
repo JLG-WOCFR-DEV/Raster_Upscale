@@ -26,6 +26,7 @@ accessibles ; elles ne déterminent plus le prochain lot.
 | [ROADMAP.md](../ROADMAP.md) | **Seule roadmap active** : état, sous-lots R16, IA/effort, critères de sortie, dépendances, clos et backlog Lab |
 | [Handoff Codex R16](HANDOFF_CODEX_R16_2026-10-16.md) | Faits techniques, fichiers, commandes, points d'arrêt et prompt pour les sous-lots R16 Sol/Astra |
 | [R16-01a — inventaire et commits](r16/R16-01a.md) | 233 chemins classés, exclusion Vitest, dépendances et plan de versionnement ; reçu IA et contrôles |
+| [R16-01b — versionnement et livraison](r16/R16-01b.md) | Commits locaux par thème, gate complet vert, 688 empreintes rattachées et captures privées conservées hors Git |
 | [Exécution détails créatifs](cd/EXECUTION.md) | Worker MPS, poids vérifiés, campagne pilote, lecteur Grok ; preuves et dépendances réelles |
 | [Corpus public cils/peau](cd/CD-02-public-corpus.md) | 12 portraits, droits, quatre pilotes/huit réservés, crops/ROI et vérification locale ; aucun gain de qualité encore mesuré |
 | [Worker SDXL/Sesqui](cd/CD-05-worker.md) | Chaîne complète MPS jusqu’à 1024², bras C/D/E, annulation et limites techniques |

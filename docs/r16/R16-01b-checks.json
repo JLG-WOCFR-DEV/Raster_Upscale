@@ -1,0 +1,685 @@
+{
+  "lot": "R16-01b",
+  "base_commit": "574b2a05c4601eb1d9cb8b0e0dcb57a27f280203",
+  "validated_source_commit": "64c4093e195579b9006cc22c2e3e4d7ff8057639",
+  "commits": [
+    {
+      "commit": "fc82fe16e4ee209f3915ea04229053c771b04912",
+      "subject": "chore(git): garder les caches et captures privées hors versionnement",
+      "paths": [
+        ".gitignore"
+      ]
+    },
+    {
+      "commit": "845a870495c3e6bbba528904974df5d049b33b94",
+      "subject": "feat(macos): versionner la stabilisation M18 des parcours et comparateurs",
+      "paths": [
+        "app/src-tauri/src/upscale.rs",
+        "app/src/FirstRunGuide.tsx",
+        "app/src/evidence/EvidenceLibraryScreen.tsx",
+        "app/src/evidence/libraryView.ts",
+        "app/src/models/ModelManagerScreen.tsx",
+        "app/src/models/catalog.ts",
+        "app/src/upscale/AuditionDialog.tsx",
+        "app/src/upscale/BatchQueuePane.tsx",
+        "app/src/upscale/BatchQueueSidebar.tsx",
+        "app/src/upscale/ComparisonViewer.tsx",
+        "app/src/upscale/ImageInspectorViewport.tsx",
+        "app/src/upscale/UpscalePresetPicker.tsx",
+        "app/src/upscale/UpscaleScreen.tsx",
+        "app/src/upscale/UpscaleSettings.tsx",
+        "app/src/upscale/VariantComparisonDialog.tsx",
+        "app/src/upscale/auditionProgress.ts",
+        "app/src/upscale/batchQueueView.ts",
+        "app/src/upscale/createdFileFacts.ts",
+        "app/src/upscale/failureAction.ts",
+        "app/src/upscale/format.ts",
+        "app/src/upscale/imageInspector.ts",
+        "app/src/upscale/launchBrief.ts",
+        "app/src/upscale/masterCrop.ts",
+        "app/src/upscale/masterCropSession.ts",
+        "app/src/upscale/presets.ts",
+        "app/src/upscale/sourceFrames.ts",
+        "app/src/upscale/types.ts",
+        "app/src/upscale/upscaleStyles.ts",
+        "app/src/upscale/useAudition.ts",
+        "app/src/upscale/useMasterCrops.ts",
+        "app/src/upscale/useNamedComparisonRois.ts",
+        "app/src/upscale/useVariantComparison.ts",
+        "app/tests/audition-progress.test.ts",
+        "app/tests/batch-queue.test.ts",
+        "app/tests/created-file-facts.test.ts",
+        "app/tests/e2e/library.spec.ts",
+        "app/tests/e2e/models.spec.ts",
+        "app/tests/e2e/queue.spec.ts",
+        "app/tests/e2e/upscale.spec.ts",
+        "app/tests/evidence-library-view.test.ts",
+        "app/tests/failure-action.test.ts",
+        "app/tests/image-inspector.test.ts",
+        "app/tests/launch-brief.test.ts",
+        "app/tests/master-crop-session.test.ts",
+        "app/tests/master-crop.test.ts",
+        "app/tests/model-catalog.test.ts",
+        "app/tests/source-frames.test.ts",
+        "app/tests/upscale-presets.test.ts",
+        "docs/CLI_REFERENCE.md",
+        "src/raster_upscale/planning/preflight.py"
+      ]
+    },
+    {
+      "commit": "5ef192cd05cbca1ab563fb1a5fb696ae6e1ef008",
+      "subject": "feat(lab): versionner le protocole de durcissement des glyphes HY-14",
+      "paths": [
+        "docs/benchmarks/hallucination-charts-v1.md",
+        "docs/glyph-hallucination.md",
+        "docs/hy14-s6-glyph-hardening.md",
+        "docs/preregistrations/2026-09-16-hy14-s6-glyph-hardening.md",
+        "scripts/evaluate_glyph_hallucination.py",
+        "src/raster_upscale/campaign/hy14_s6.py",
+        "src/raster_upscale/hallucination/chart.py",
+        "tests/test_hy14_s6.py"
+      ]
+    },
+    {
+      "commit": "46190cec64c788676769a4a575df68c720ec7096",
+      "subject": "feat(lab): figer le protocole SeedVR2 deux passes HY-25",
+      "paths": [
+        "campaigns/hy25-seedvr2-2x2-vs-4x-v1.yaml",
+        "docs/STATE_OF_THE_ART_2026.md",
+        "docs/competitive-landscape.md",
+        "docs/hy25-seedvr2-2x2-vs-4x.md",
+        "docs/preregistrations/2026-09-16-hy25-seedvr2-2x2-vs-4x.md",
+        "src/raster_upscale/campaign/hy25_seedvr2.py",
+        "src/raster_upscale/campaign/runner.py",
+        "tests/test_hy25_seedvr2.py"
+      ]
+    },
+    {
+      "commit": "dbce24cb63121929569b46d0cb64d355e6fe4626",
+      "subject": "feat(lab): versionner le prototype latent x2 et ses preuves",
+      "paths": [
+        "docs/benchmarks/2026-09-20-latent-x2.md",
+        "docs/latent-x2-lab.md",
+        "docs/preregistrations/2026-09-20-latent-x2.md",
+        "scripts/latent_x2/manifest.yaml",
+        "scripts/latent_x2/prepare.py",
+        "scripts/latent_x2/requirements.txt",
+        "scripts/latent_x2/run.py",
+        "src/raster_upscale/workers/sd_latent_x2_persistent.py",
+        "tests/test_sd_latent_x2_worker.py"
+      ]
+    },
+    {
+      "commit": "414d21c0957c538a9c6ad811f4ec1132eaa697f6",
+      "subject": "feat(lab): archiver les prototypes et décisions détails créatifs",
+      "paths": [
+        "campaigns/creative-detail-pilot-v1.json",
+        "docs/ROADMAP_CREATIVE_DETAIL_2026-09-25.md",
+        "docs/cd/CD-02-inventory.md",
+        "docs/cd/CD-02-public-corpus.md",
+        "docs/cd/CD-03-sdxl-sesqui-contract.md",
+        "docs/cd/CD-04-assets.md",
+        "docs/cd/CD-05-worker.md",
+        "docs/cd/CD-06-campaign.md",
+        "docs/cd/CD-07-pilots.md",
+        "docs/cd/CD-08-finish-brief.md",
+        "docs/cd/CD-08-finish-decision.md",
+        "docs/cd/CD-08-finish-results.md",
+        "docs/cd/CD-08-partial-pilot.md",
+        "docs/cd/EXECUTION.md",
+        "docs/cd/evidence/CD-02-corpus-validation.json",
+        "docs/cd/evidence/CD-02-grok-execution.json",
+        "docs/cd/evidence/CD-02-local-metadata.json",
+        "docs/cd/evidence/CD-02-public-grok-execution.json",
+        "docs/cd/evidence/CD-02-source-validation.json",
+        "docs/cd/evidence/CD-03-diffusers-latent-boundary.json",
+        "docs/cd/evidence/CD-03-sdxl-config-lock.json",
+        "docs/cd/evidence/CD-03-sesqui-mps-r1.json",
+        "docs/cd/evidence/CD-03-sesqui-mps-r2.json",
+        "docs/cd/evidence/CD-03-smoke-guards.json",
+        "docs/cd/evidence/CD-04-assets-local.json",
+        "docs/cd/evidence/CD-04-grok-execution.json",
+        "docs/cd/evidence/CD-04-manifest-validation.json",
+        "docs/cd/evidence/CD-04-sdxl-asset-metadata.json",
+        "docs/cd/evidence/CD-05-mps-smokes.json",
+        "docs/cd/evidence/CD-06-grok-execution.json",
+        "docs/cd/evidence/CD-06-reader-grok-execution.json",
+        "docs/cd/evidence/CD-06-reader-validation.json",
+        "docs/cd/evidence/CD-07-pilots.json",
+        "docs/cd/evidence/CD-07-reader-build.json",
+        "docs/cd/evidence/CD-08-finish-grok.json",
+        "docs/cd/evidence/CD-08-finish-human-decision.json",
+        "docs/cd/evidence/CD-08-finish-pilots.json",
+        "docs/cd/evidence/CD-08-finish-reader.json",
+        "docs/cd/evidence/CD-08-finish-smoke.json",
+        "docs/cd/evidence/CD-08-finish-source-gate.json",
+        "docs/cd/evidence/CD-08-partial-pilot.json",
+        "docs/cd/evidence/CD-source-gate-r2.json",
+        "docs/cd/evidence/CD-source-gate.json",
+        "docs/cd/prompts/CD-02-grok-finish.md",
+        "docs/cd/prompts/CD-02-grok.md",
+        "docs/cd/prompts/CD-02-public-corpus-grok.md",
+        "docs/cd/prompts/CD-04-grok-finish.md",
+        "docs/cd/prompts/CD-04-grok.md",
+        "docs/cd/prompts/CD-06-grok.md",
+        "docs/cd/prompts/CD-06-reader-grok.md",
+        "docs/preregistrations/2026-09-25-creative-detail.md",
+        "docs/preregistrations/2026-09-25-seedvr2-finish.md",
+        "scripts/creative_detail/build_reader.py",
+        "scripts/creative_detail/import_votes.py",
+        "scripts/creative_detail/manifest.yaml",
+        "scripts/creative_detail/plan_campaign.py",
+        "scripts/creative_detail/prepare_assets.py",
+        "scripts/creative_detail/prepare_public_corpus.py",
+        "scripts/creative_detail/public-corpus-lock.json",
+        "scripts/creative_detail/reader.html.j2",
+        "scripts/creative_detail/requirements.txt",
+        "scripts/creative_detail/run_pilots.py",
+        "scripts/creative_detail/seedvr2_finish/README.md",
+        "scripts/creative_detail/seedvr2_finish/build_reader.py",
+        "scripts/creative_detail/seedvr2_finish/manifest.yaml",
+        "scripts/creative_detail/seedvr2_finish/run.py",
+        "scripts/creative_detail/sesqui-smoke-lock.json",
+        "scripts/creative_detail/smoke_lifecycle.py",
+        "scripts/creative_detail/smoke_pipeline.py",
+        "scripts/creative_detail/smoke_sesqui.py",
+        "src/raster_upscale/workers/sdxl_finish_persistent.py",
+        "src/raster_upscale/workers/sdxl_sesqui_persistent.py",
+        "tests/test_creative_detail_campaign.py",
+        "tests/test_creative_detail_reader.py",
+        "tests/test_creative_detail_worker.py",
+        "tests/test_sdxl_finish_worker.py",
+        "tests/test_seedvr2_finish_campaign.py"
+      ]
+    },
+    {
+      "commit": "05e8093a3d54ad4cabcfd9cb98886460a29e61cc",
+      "subject": "fix(packaging): conserver les empreintes après la signature finale",
+      "paths": [
+        "scripts/macos/build-app.sh"
+      ]
+    },
+    {
+      "commit": "4e650033b6140391c662a714f425a89d16fd6a4d",
+      "subject": "docs(release): rattacher les preuves M18 et la livraison du 26 septembre",
+      "paths": [
+        "docs/BILAN_APP_2026-09-18.md",
+        "docs/HANDOFF_GROK_M18_2026-09-18.md",
+        "docs/ROADMAP_APP_2026-09-18.md",
+        "docs/audits/2026-09-17/VALIDATION.md",
+        "docs/audits/2026-09-17/logs/bundle-comparison-stderr.log",
+        "docs/audits/2026-09-17/logs/bundle-comparison.json",
+        "docs/audits/2026-09-17/logs/cli-repro.log",
+        "docs/audits/2026-09-17/logs/frontend-build.log",
+        "docs/audits/2026-09-17/logs/frontend-check.log",
+        "docs/audits/2026-09-17/logs/frontend-format.log",
+        "docs/audits/2026-09-17/logs/frontend-tests.log",
+        "docs/audits/2026-09-17/logs/python-targeted.log",
+        "docs/audits/2026-09-17/logs/rust-tests.log",
+        "docs/audits/2026-09-17/logs/source-gate.log",
+        "docs/audits/2026-09-17/screenshots/01-accueil-paquet.png",
+        "docs/audits/2026-09-17/screenshots/02-resultat-paquet.png",
+        "docs/audits/2026-09-17/screenshots/03-file-paquet.png",
+        "docs/audits/2026-09-17/screenshots/04-bibliotheque-paquet.png",
+        "docs/audits/2026-09-17/screenshots/05-modeles-paquet.png",
+        "docs/m18/M18-01.md",
+        "docs/m18/M18-01a.md",
+        "docs/m18/M18-02-final-receipt.json",
+        "docs/m18/M18-02.md",
+        "docs/m18/M18-03.md",
+        "docs/m18/M18-04.md",
+        "docs/m18/M18-05.md",
+        "docs/m18/M18-06.md",
+        "docs/m18/M18-07a.md",
+        "docs/m18/M18-07b.md",
+        "docs/m18/M18-08-final-receipt.json",
+        "docs/m18/M18-08-native.md",
+        "docs/m18/M18-08.md",
+        "docs/m18/logs/m18-01-check-local-rerun.log",
+        "docs/m18/logs/m18-01-check-local.log",
+        "docs/m18/logs/m18-01-npm-check.log",
+        "docs/m18/logs/m18-02-build.log",
+        "docs/m18/logs/m18-02-helper/16.json",
+        "docs/m18/logs/m18-02-helper/8.json",
+        "docs/m18/logs/m18-02-helper/jpeg16.json",
+        "docs/m18/logs/m18-02-helper/seedvr16-creative.json",
+        "docs/m18/logs/m18-02-source-inventory.txt",
+        "docs/m18/logs/m18-05-07-npm-check.log",
+        "docs/m18/logs/m18-08-build.log",
+        "docs/m18/logs/m18-08-format-matrix.json",
+        "docs/m18/logs/m18-08-format-matrix.log",
+        "docs/m18/run_helper_format_matrix.py",
+        "docs/releases/2026-09-26/CLOTURE-GROK.md",
+        "docs/releases/2026-09-26/NOTICE.md",
+        "docs/releases/2026-09-26/RELEASE.md",
+        "docs/releases/2026-09-26/archive-receipt.json",
+        "docs/releases/2026-09-26/build-receipt.json",
+        "docs/releases/2026-09-26/completion-audit.json",
+        "docs/releases/2026-09-26/grok-closure-receipt.json",
+        "docs/releases/2026-09-26/grok-receipt.json",
+        "docs/releases/2026-09-26/native-qa.json",
+        "docs/releases/2026-09-26/source-gate.json",
+        "docs/releases/2026-09-26/source-snapshot.json"
+      ]
+    },
+    {
+      "commit": "64c4093e195579b9006cc22c2e3e4d7ff8057639",
+      "subject": "docs(roadmap): unifier R16 et consigner le découpage IA effort",
+      "paths": [
+        ".grok/skills/upscale-lab-protocol/SKILL.md",
+        "AGENTS.md",
+        "HANDOFF_GROK.md",
+        "README.md",
+        "ROADMAP.md",
+        "STATUS.md",
+        "docs/HANDOFF_CODEX_R16_2026-10-16.md",
+        "docs/INDEX.md",
+        "docs/NEXT_GOAL_LUNA_SOL.md",
+        "docs/ROADMAP_AI_EFFORT_MACOS_LINUX.md",
+        "docs/ROADMAP_ASTRA_GROK_2026-09-08.md",
+        "docs/ROADMAP_EXECUTION_2026H2.md",
+        "docs/ROADMAP_HYBRID_DETAIL_2026-09-15.md",
+        "docs/ROADMAP_TERRA_LUNA.md",
+        "docs/archive/ROADMAP_M0-M5.md",
+        "docs/r16/R16-01a-checks.json",
+        "docs/r16/R16-01a-grok-receipt.json",
+        "docs/r16/R16-01a-inventaire.md",
+        "docs/r16/R16-01a-inventory.json",
+        "docs/r16/R16-01a.md",
+        "docs/r16/R16-01b-evidence-review.json"
+      ]
+    }
+  ],
+  "group_checks": [
+    {
+      "group": "C02-M18",
+      "source_scope": "isolated HEAD export plus cumulative validated groups only; dependency environments reused, application sources isolated",
+      "commands": [
+        {
+          "argv": [
+            "npm",
+            "--prefix",
+            "app",
+            "run",
+            "check"
+          ],
+          "exit_code": 0,
+          "elapsed_seconds": 25.18,
+          "log": "output/r16-01b/C02-M18-1.log",
+          "log_sha256": "9c46041e2dd96f968ba9276767d36d4eedb3bb2c8fb5d60095bb2682bdae048f",
+          "test_summaries": [
+            "48 passed",
+            "Tests  275 passed"
+          ]
+        },
+        {
+          "argv": [
+            "/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/bin/python",
+            "-m",
+            "pytest",
+            "tests/test_preflight.py"
+          ],
+          "exit_code": 0,
+          "elapsed_seconds": 9.24,
+          "log": "output/r16-01b/C02-M18-2.log",
+          "log_sha256": "0b321dbd5cc6be4c7e8e47b5df9251209945eefc80b993b4f36e65c1a89288e1",
+          "test_summaries": [
+            "9 passed"
+          ]
+        }
+      ]
+    },
+    {
+      "group": "C03-HY14",
+      "source_scope": "isolated HEAD export plus cumulative validated groups only; dependency environments reused, application sources isolated",
+      "commands": [
+        {
+          "argv": [
+            "npm",
+            "--prefix",
+            "app",
+            "run",
+            "check"
+          ],
+          "exit_code": 0,
+          "elapsed_seconds": 39.67,
+          "log": "output/r16-01b/C03-HY14-1.log",
+          "log_sha256": "077e8aa4ee6a29e5a687d25d2541e0cb7a1dd010539b6c91aadb8bf28470f074",
+          "test_summaries": [
+            "48 passed",
+            "Tests  275 passed"
+          ]
+        },
+        {
+          "argv": [
+            "/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/bin/python",
+            "-m",
+            "pytest",
+            "tests/test_hy14_s6.py",
+            "tests/test_glyph_hallucination.py"
+          ],
+          "exit_code": 0,
+          "elapsed_seconds": 17.56,
+          "log": "output/r16-01b/C03-HY14-2.log",
+          "log_sha256": "c81e4ec04abb7a1d2fc08ae3256b7490fafa0082f22656fc1c239e16bd170843",
+          "test_summaries": [
+            "12 passed"
+          ]
+        }
+      ]
+    },
+    {
+      "group": "C04-HY25",
+      "source_scope": "isolated HEAD export plus cumulative validated groups only; dependency environments reused, application sources isolated",
+      "commands": [
+        {
+          "argv": [
+            "npm",
+            "--prefix",
+            "app",
+            "run",
+            "check"
+          ],
+          "exit_code": 0,
+          "elapsed_seconds": 26.81,
+          "log": "output/r16-01b/C04-HY25-1.log",
+          "log_sha256": "69580472e67fa29b0f6383c8ec85548ae3d69dfaf81d1f658c812cf39e54a17b",
+          "test_summaries": [
+            "48 passed",
+            "Tests  275 passed"
+          ]
+        },
+        {
+          "argv": [
+            "/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/bin/python",
+            "-m",
+            "pytest",
+            "tests/test_hy25_seedvr2.py",
+            "tests/test_campaign_runner.py"
+          ],
+          "exit_code": 0,
+          "elapsed_seconds": 6.79,
+          "log": "output/r16-01b/C04-HY25-2.log",
+          "log_sha256": "1473b728ac24a576f5b88853b3d7b69bef331b76eb48d73294ce1a0eae646c50",
+          "test_summaries": [
+            "18 passed"
+          ]
+        }
+      ]
+    },
+    {
+      "group": "C05-LATENT",
+      "source_scope": "isolated HEAD export plus cumulative validated groups only; dependency environments reused, application sources isolated",
+      "commands": [
+        {
+          "argv": [
+            "npm",
+            "--prefix",
+            "app",
+            "run",
+            "check"
+          ],
+          "exit_code": 0,
+          "elapsed_seconds": 19.39,
+          "log": "output/r16-01b/C05-LATENT-1.log",
+          "log_sha256": "d4a6def91a4daba97ca433d799949d3fcf13ecf48001b737c25a67a4845c3a34",
+          "test_summaries": [
+            "48 passed",
+            "Tests  275 passed"
+          ]
+        },
+        {
+          "argv": [
+            "/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/bin/python",
+            "-m",
+            "pytest",
+            "tests/test_sd_latent_x2_worker.py"
+          ],
+          "exit_code": 0,
+          "elapsed_seconds": 30.28,
+          "log": "output/r16-01b/C05-LATENT-2.log",
+          "log_sha256": "97eaa4e252b77886a99e72fc703963e0b64eb5f3825795a9ab1173ab80203b65",
+          "test_summaries": [
+            "12 passed"
+          ]
+        }
+      ]
+    },
+    {
+      "group": "C06-CD",
+      "source_scope": "isolated HEAD export plus cumulative validated groups only; dependency environments reused, application sources isolated",
+      "commands": [
+        {
+          "argv": [
+            "npm",
+            "--prefix",
+            "app",
+            "run",
+            "check"
+          ],
+          "exit_code": 0,
+          "elapsed_seconds": 17.3,
+          "log": "output/r16-01b/C06-CD-1.log",
+          "log_sha256": "bf31b6b117d242fdfd081c1dc614cc6b7de7abc12c36e419c40a5acccd108c43",
+          "test_summaries": [
+            "48 passed",
+            "Tests  275 passed"
+          ]
+        },
+        {
+          "argv": [
+            "/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/bin/python",
+            "-m",
+            "pytest",
+            "tests/test_creative_detail_campaign.py",
+            "tests/test_creative_detail_reader.py",
+            "tests/test_creative_detail_worker.py",
+            "tests/test_sdxl_finish_worker.py",
+            "tests/test_seedvr2_finish_campaign.py"
+          ],
+          "exit_code": 0,
+          "elapsed_seconds": 4.69,
+          "log": "output/r16-01b/C06-CD-2.log",
+          "log_sha256": "0ff3895d963a0a7722d32594fb35ca45c51189680121f540e869948fa28d45c7",
+          "test_summaries": [
+            "49 passed"
+          ]
+        }
+      ]
+    },
+    {
+      "group": "C07-PACKAGING",
+      "source_scope": "isolated HEAD export plus cumulative validated groups only; dependency environments reused, application sources isolated",
+      "commands": [
+        {
+          "argv": [
+            "npm",
+            "--prefix",
+            "app",
+            "run",
+            "check"
+          ],
+          "exit_code": 0,
+          "elapsed_seconds": 14.77,
+          "log": "output/r16-01b/C07-PACKAGING-1.log",
+          "log_sha256": "978488211031ee81df86089b4c1b495820a007c1e6b31e44353b8c68a5ba7a89",
+          "test_summaries": [
+            "48 passed",
+            "Tests  275 passed"
+          ]
+        },
+        {
+          "argv": [
+            "bash",
+            "-n",
+            "scripts/macos/build-app.sh"
+          ],
+          "exit_code": 0,
+          "elapsed_seconds": 0.01,
+          "log": "output/r16-01b/C07-PACKAGING-2.log",
+          "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "test_summaries": []
+        }
+      ]
+    }
+  ],
+  "react_doctor": [
+    {
+      "state": "base",
+      "exit_code": 0,
+      "score": 73,
+      "log": "output/r16-01b/react-doctor-base-full.log"
+    },
+    {
+      "state": "current",
+      "exit_code": 0,
+      "score": 74,
+      "log": "output/r16-01b/react-doctor-current-full.log"
+    }
+  ],
+  "documentation_check": {
+    "portly_job": "tmp_4e6e624f",
+    "exit_code": 0,
+    "generator_check": "scripts/generate_roadmap_state.py --check",
+    "test_modules": [
+      "tests/test_user_guide.py",
+      "tests/test_g25_install_pack.py"
+    ],
+    "tests_passed": 5,
+    "local_links_checked": 108
+  },
+  "historical_logs_whitespace": {
+    "exit_code": 2,
+    "warnings": 9,
+    "files": 8,
+    "reason": "Octets historiques conservés ; diff --check hors logs réussi ; aucun seuil de contrôle modifié."
+  },
+  "source_gate": {
+    "lot": "R16-01b",
+    "command": "bash scripts/check-local.sh",
+    "source_commit": "64c4093e195579b9006cc22c2e3e4d7ff8057639",
+    "started_at": "2026-10-16T13:09:57.649472+00:00",
+    "source_files_checked": 739,
+    "log": "output/r16-01b/source-gate-r2.log",
+    "status": "passed",
+    "exit_code": 0,
+    "elapsed_seconds": 1869.85,
+    "finished_at": "2026-10-16T13:41:07.470282+00:00",
+    "source_changes_during_gate": [],
+    "log_sha256": "4038efa4334db1684f6e85277e00dfc22a7be3005aa15aad5587486803009b21",
+    "python_passed": 1181,
+    "python_skipped": 2,
+    "python_warnings": 182,
+    "pytest_seconds": 1693.36,
+    "coverage_percent": 82.89,
+    "frontend_passed": 275,
+    "rust_passed": 98,
+    "portly_job": "tmp_e382f1ed"
+  },
+  "previous_gate_attempts": [
+    {
+      "lot": "R16-01b",
+      "command": "bash scripts/check-local.sh",
+      "source_commit": "64c4093e195579b9006cc22c2e3e4d7ff8057639",
+      "started_at": "2026-10-16T12:29:54.602128+00:00",
+      "source_files_checked": 739,
+      "log": "output/r16-01b/source-gate.log",
+      "status": "interrupted",
+      "exit_code": 143,
+      "finished_at": "2026-10-16T13:09:49.140241+00:00",
+      "portly_job": "tmp_a58498a3",
+      "reason": "Arrêt volontaire avant la limite Portly de 45 minutes, insuffisante sur hôte fortement chargé ; aucun échec observé, gate incomplet. Relance intégrale avec délai de deux heures.",
+      "log_sha256": "219690a18735ee530bd1f3557bceba2fee9e203147baba051f4783f7d9e3edcd",
+      "elapsed_seconds": 2394.54
+    }
+  ],
+  "plan_audit": {
+    "sub_lots": 25,
+    "families": 8,
+    "columns": 6,
+    "dependency_dag": "valid",
+    "historical_closed_and_scope_constraints": "present",
+    "index_and_protocol_point_to_active_roadmap": true
+  },
+  "tag": {
+    "name": "local-mac-2026-09-26",
+    "object": "2681a2ded9bf0f0dab2ac65381a4dc9710a330f4",
+    "commit": "64c4093e195579b9006cc22c2e3e4d7ff8057639",
+    "local_only": true
+  },
+  "preservation_at_source_commit": {
+    "initial_paths": 233,
+    "versioned_paths": 223,
+    "missing": [],
+    "changed_since_inventory": [
+      {
+        "path": "ROADMAP.md",
+        "original_sha256": "bddb217f15675660d73a42908260358c0f2e74cca11f1daa50a06fbcf8da9cc6",
+        "current_sha256": "62e4acdbfc15c86457f17f31d899e90e6d0f9564791b5f3e30903eb18c47ea28"
+      },
+      {
+        "path": "docs/INDEX.md",
+        "original_sha256": "fe2493a33762d964d1d28d005f37fbffab7b124fa63a29c2cb28fc291163f880",
+        "current_sha256": "ea916bd6fcfabb078f51c11126bf66d1af4b8ff5c1b33184b6a2dbf7f2f4a8f0"
+      },
+      {
+        "path": "docs/m18/M18-08-native.md",
+        "original_sha256": "a2974d53cb0d06d999c993b9d5ed71ffee82c9144397787deed961a21fc164df",
+        "current_sha256": "eade45881f3828a126a466fa7663b3512ab6d189c96384816ed88eb2c2e36a6e"
+      }
+    ],
+    "retained_local": [
+      "docs/m18/logs/native/01-open.png",
+      "docs/m18/logs/native/02-after-click.png",
+      "docs/m18/logs/native/03-after-quartz.png",
+      "docs/m18/logs/native/04-click-at.png",
+      "docs/m18/logs/native/05-after-goto.png",
+      "docs/m18/logs/native/06-loaded.png",
+      "docs/m18/logs/native/07-result-8bit.png",
+      "docs/m18/logs/native/08-result-16bit.png",
+      "docs/m18/logs/native/09-relaunch.png",
+      "node_modules/.vite/vitest/da39a3ee5e6b4b0d3255bfef95601890afd80709/results.json"
+    ],
+    "concurrent_additions": [
+      {
+        "path": "AGENTS.md",
+        "status": "??",
+        "bytes": 997,
+        "sha256": "e2a4c74f20948cec9344a31e9f4beae23479a0598f9391516e8aadcdf44f7496",
+        "group": "C09-DOCS",
+        "disposition": "candidate-for-versioning",
+        "origin": "added by user during R16-01a; preserved"
+      },
+      {
+        "path": "docs/HANDOFF_CODEX_R16_2026-10-16.md",
+        "status": "??",
+        "bytes": 14742,
+        "sha256": "4992f72cefed8bf0a96057a4cec42dc7923e69b22a7c24fd55f2076c95ef4e68",
+        "group": "C09-DOCS",
+        "disposition": "candidate-for-versioning",
+        "origin": "added by user during R16-01a; preserved"
+      }
+    ],
+    "observed_at_commit": "64c4093e195579b9006cc22c2e3e4d7ff8057639"
+  },
+  "documentation_closure_check": {
+    "portly_job": "tmp_2456dc90",
+    "exit_code": 0,
+    "commands": [
+      ".venv/bin/python output/r16-01b/verify_final_docs.py",
+      ".venv/bin/python scripts/generate_roadmap_state.py --check",
+      ".venv/bin/python -m pytest -q tests/test_user_guide.py tests/test_g25_install_pack.py"
+    ],
+    "tests_passed": 5,
+    "audit": {
+      "local_links_checked": 117,
+      "missing_links": [],
+      "source_diff_from_validated_commit": [],
+      "unchanged_owner_documents": 2,
+      "local_exclusions_preserved_and_ignored": 10,
+      "release_snapshot_matches": 688,
+      "receipt_json": "valid"
+    },
+    "scope": "Clôture documentaire après le gate sur 64c4093 ; aucun changement des sources testées."
+  }
+}

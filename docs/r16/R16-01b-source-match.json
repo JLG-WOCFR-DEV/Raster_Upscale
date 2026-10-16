@@ -1,0 +1,14 @@
+{
+  "lot": "R16-01b",
+  "date": "2026-10-16",
+  "commit": "64c4093e195579b9006cc22c2e3e4d7ff8057639",
+  "reference": "docs/releases/2026-09-26/source-snapshot.json",
+  "reference_sha256": "95f5f60e8418788c6ae66982b201fa4a736e089db4b5b4922b356bee5ce68064",
+  "method": "SHA-256 des octets issus de git archive du commit, pour chaque chemin du snapshot de livraison",
+  "files_expected": 688,
+  "files_matching": 688,
+  "missing_in_commit": [],
+  "differences_in_commit": [],
+  "differences_in_worktree": [],
+  "scope_limit": "Correspondance des 688 fichiers recensés ; ni rebuild du paquet ni nouvelle qualification native."
+}
