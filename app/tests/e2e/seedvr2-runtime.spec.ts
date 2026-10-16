@@ -315,6 +315,27 @@ test("invalidates acceptance when the displayed license fingerprint changes", as
   ).toBe(false);
 });
 
+test("refreshes the processing probe after reading the model inventory", async ({ page }) => {
+  await openRuntime(page, { installed: true, weights: true, metal: true });
+  expect(
+    await page.evaluate(
+      () =>
+        window.__seedvr2Test.calls.filter(({ command }) => command === "probe_upscale_runtime")
+          .length,
+    ),
+  ).toBe(1);
+  await page.getByRole("button", { name: "Upscale", exact: true }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          window.__seedvr2Test.calls.filter(({ command }) => command === "probe_upscale_runtime")
+            .length,
+      ),
+    )
+    .toBe(2);
+});
+
 test("cancels preparation and resumes verified partial archives on explicit action", async ({
   page,
 }) => {

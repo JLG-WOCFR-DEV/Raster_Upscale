@@ -2,6 +2,7 @@ import { Channel, invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 
 import { withOperationDeadline } from "../operationDeadline";
+import { invalidateRuntimeProbe } from "../upscale/io";
 import type {
   ModelAssetInstallationSnapshot,
   ModelCatalogSnapshot,
@@ -11,6 +12,9 @@ import type {
 import type { UpscaleProgressEvent } from "../upscale/types";
 
 export async function listModelCatalog(): Promise<ModelCatalogSnapshot> {
+  // Asset mutations refresh this inventory. Never reuse the processing probe
+  // from before their runtime/weights changed, even when the inventory read fails.
+  invalidateRuntimeProbe();
   return withOperationDeadline(
     invoke<ModelCatalogSnapshot>("list_model_catalog"),
     65_000,

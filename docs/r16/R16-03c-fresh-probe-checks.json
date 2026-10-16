@@ -1,0 +1,40 @@
+{
+  "lot": "R16-03c-complement-sonde",
+  "date": "2026-10-17",
+  "base_commit": "e3657c9",
+  "actual_model_effort": "non attestés par l’interface ; tâche Codex",
+  "cause": "The fulfilled processing probe promise survived a model inventory refresh, so returning to Upscale reused stale availability.",
+  "fix": "Invalidate the processing probe before inventory reads, including reads after asset mutation and failed reads.",
+  "regression_before": {
+    "expected_native_probe_calls": 2,
+    "observed": 1,
+    "test_failed": true
+  },
+  "checks_after": {
+    "frontend_tests": 295,
+    "ui_tests": 38,
+    "react_doctor_score": 74,
+    "react_doctor_warnings": 46
+  },
+  "portly_jobs": {
+    "red": "tmp_96ae270d",
+    "green": "tmp_65b5ef87"
+  },
+  "source_sha256": {
+    "app/src/models/io.ts": "5fcebe4232418c21421e677e884c63fe3bf6f56e627013225779824c936b6648",
+    "app/src/models/Seedvr2RuntimePanel.tsx": "a9826f6c01533e70994a400cc62a3769cd2ed29b278136121c070bde4802701f",
+    "app/tests/e2e/seedvr2-runtime.spec.ts": "0664e91514105241c5b7e795744b1cd793a74f551b131ac5515924778417d0e4"
+  },
+  "raw_log_sha256": {
+    "fresh-probe-red.log": "f7e6ed7f9dabbfa180d52a5ed20a0e510ccb76c7a2505bf3b8feed91057f70d4",
+    "fresh-probe-check.log": "6c3a126c2f35842f8301c0c69fc67faeb634a45d4fdf8eaf61697f3e4ea1cdd8",
+    "fresh-probe-ui.log": "1f9105f25c1191ebf9ff38d61f78eb5070f31b223250038385923a2e9cdcd93b",
+    "fresh-probe-doctor.log": "917ea87c26f29459bb330b80dab31dfb374ed23d8c34db5e63416a2fd5c246c3"
+  },
+  "entry": {
+    "file": "index-CSCAxN0A.js",
+    "bytes": 490650,
+    "sha256": "0643eef5e1310e64fefa8151af6d6769b4a90a7167e34d733090ca9bcfe75a71"
+  },
+  "no_runtime_reinstall_or_model_load": true
+}

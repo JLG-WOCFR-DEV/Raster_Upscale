@@ -102,8 +102,8 @@ function RuntimeLicenses({
             <summary {...stylex.props(styles.disclosure)}>
               {notice.artifact} · {notice.documents.length} notices
             </summary>
-            {notice.documents.map((document, index) => (
-              <details key={`${document.path}:${index}`}>
+            {notice.documents.map((document) => (
+              <details key={document.path}>
                 <summary {...stylex.props(styles.disclosure)}>{document.path}</summary>
                 <textarea
                   {...stylex.props(styles.license)}
