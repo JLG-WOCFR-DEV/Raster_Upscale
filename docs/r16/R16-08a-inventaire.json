@@ -1,0 +1,81 @@
+{
+  "recorded_at": "2026-10-16T17:16:49.292949+00:00",
+  "scope": "Lecture de contrats et métadonnées locaux uniquement ; aucune nouvelle inférence, génération de mire ou lecture humaine.",
+  "contracts_sha256": {
+    "docs/preregistrations/2026-09-16-hy14-s6-glyph-hardening.md": "fbcd9258229daaae6448d25e69672028b8604489879393bd013d242d7d91d6ca",
+    "docs/preregistrations/2026-09-16-hy25-seedvr2-2x2-vs-4x.md": "affd3fd05ef832d76ff69ae7f2c107e9b7bd102055e08b4e859a3ef64f6cca08",
+    "campaigns/hy25-seedvr2-2x2-vs-4x-v1.yaml": "92351306fe54be07326b70b4a322ebef86bf1bf61b2a96229c20be6f8f15f727",
+    "src/raster_upscale/corpus/builtin/a05-hybrid-rois-v1.yaml": "805e183243495e53762efab76f8fb23512dbf5b98eb9fb4add9dd65b369a8c15",
+    "src/raster_upscale/campaign/hy14_s6.py": "3d3d04c6618b06fb3e9cc4c676bd940ef33c965a5be5e6415a0e0b1ceb633841"
+  },
+  "exploratory_study": {
+    "path": "evaluations/glyph-hallucination-seedvr2-q8-seeds/glyph-hallucination-seed-study.json",
+    "sha256": "46386cf718c5f9016f0ae14d45f232dcc84457861d589564e0065c57368a2679",
+    "created_at": "2026-08-13T11:56:48.381905Z",
+    "protocol": "glyph-seed-study-v1",
+    "qualification_status": "exploratory",
+    "calibration": "uncalibrated",
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "scale": 2,
+    "reports": [
+      {
+        "seed": 0,
+        "path": "evaluations/glyph-hallucination-seedvr2-q8-seeds/glyph-hallucination-seed-0.json",
+        "expected_sha256": "6527682514b30f1f9c89de42732d1dd1eb8f248c6a9de1daeb5bc097fa352c65",
+        "actual_sha256": "6527682514b30f1f9c89de42732d1dd1eb8f248c6a9de1daeb5bc097fa352c65",
+        "matches": true
+      },
+      {
+        "seed": 1,
+        "path": "evaluations/glyph-hallucination-seedvr2-q8-seeds/glyph-hallucination-seed-1.json",
+        "expected_sha256": "6e1c2ff3ed34ed750a372a2810a697c9e07e756f2e3cb33e628253728d81fa68",
+        "actual_sha256": "6e1c2ff3ed34ed750a372a2810a697c9e07e756f2e3cb33e628253728d81fa68",
+        "matches": true
+      },
+      {
+        "seed": 2,
+        "path": "evaluations/glyph-hallucination-seedvr2-q8-seeds/glyph-hallucination-seed-2.json",
+        "expected_sha256": "66ded79d2b43071aa1add22ddd72fa362aa03f47d8e9d824a1684edcd893cb6a",
+        "actual_sha256": "66ded79d2b43071aa1add22ddd72fa362aa03f47d8e9d824a1684edcd893cb6a",
+        "matches": true
+      },
+      {
+        "seed": 3,
+        "path": "evaluations/glyph-hallucination-seedvr2-q8-seeds/glyph-hallucination-seed-3.json",
+        "expected_sha256": "10982442431344258890a4fe117d88c5d6a38c82292af350ebade7518b7f5d41",
+        "actual_sha256": "10982442431344258890a4fe117d88c5d6a38c82292af350ebade7518b7f5d41",
+        "matches": true
+      },
+      {
+        "seed": 4,
+        "path": "evaluations/glyph-hallucination-seedvr2-q8-seeds/glyph-hallucination-seed-4.json",
+        "expected_sha256": "d83b52200629912b9afe020570be3c1dfa3c1e51a6c7ea34f5a46f9351f1be5c",
+        "actual_sha256": "d83b52200629912b9afe020570be3c1dfa3c1e51a6c7ea34f5a46f9351f1be5c",
+        "matches": true
+      }
+    ]
+  },
+  "declared_paths_present": {
+    "evaluations/hy14-counters-lanczos": false,
+    "evaluations/hy14-fr-seedvr2": false,
+    "corpus/a05-hybrid-smoke-v1/corpus.json": false,
+    "benchmarks/hy25-seedvr2-2x2-vs-4x/x4-direct": false,
+    "benchmarks/hy25-seedvr2-2x2-vs-4x/x2-then-x2": false,
+    "corpus/scanned-forms-v1/corpus.json": true
+  },
+  "searches": {
+    "hy14_or_hy25_json_names_in_evaluations_benchmarks": "none",
+    "declared_seeds_in_json_evaluations_benchmarks": "none",
+    "additional_hy14_chart_ids_in_json_evaluations": "none"
+  },
+  "conclusions": {
+    "HY14": "S6 reste ouvert ; ancien n=5 différent du panel préenregistré n=11 ; pas de fermeture autorisée par ce protocole.",
+    "HY25": "Sans sessions déclarées trouvées, preuves insuffisantes ; aucune admission produit possible."
+  }
+}
