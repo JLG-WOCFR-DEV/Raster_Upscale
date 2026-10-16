@@ -43,7 +43,9 @@ qualité mesurée → choix du moteur → portage matériel → garde-fous → i
   verts. Sélection `managed` via la commande Tauri en release hors dépôt et sonde
   Metal vérifiées, sans poids ; double contrôle de statut corrigé dans `0cd3f30`,
   sans augmenter le délai. [Remise et preuves](docs/r16/R16-03b.md).
-  Le parcours Modèles reste R16-03c, repris par Codex le 17 octobre ; aucun nouveau paquet livré.
+  Le parcours Modèles R16-03c est implémenté et testé le 17 octobre ;
+  [295 tests frontend et 37 UI verts](docs/r16/R16-03c.md), qualification native R16-05b restante.
+  Aucun nouveau paquet livré.
 - **R16-04a terminé** : [protocole de baseline](docs/r16/R16-04a.md) fixé avant
   mesures, avec limites de temps/mémoire, échecs inclus et p95 non estimé à n=3.
 - **R16-06a à d terminés** : [frontières](docs/r16/R16-06a.md),
@@ -87,9 +89,9 @@ modèle et effort effectifs non attestés par l’interface. Les gestes humains 
 réservés au propriétaire.
 
 **R16-02b terminé le 17 octobre : entrée 519,13 → 490,62 kB, 283 tests frontend
-et 29 UI verts ; [remise et preuves](docs/r16/R16-02b.md).** Prochaine action :
-R16-03c, parcours Modèles repris par Codex, avec le
-[backend qualifié et son contrat](docs/r16/R16-03c-prompt-grok.md).
+et 29 UI verts ; [remise et preuves](docs/r16/R16-02b.md).** R16-03c est également
+[terminé côté interface](docs/r16/R16-03c.md). Prochaine action : R16-04b,
+instrumentation puis mesures selon le préenregistrement, repris par Codex.
 Les trois extractions Codex R16-06 sont terminées. Les prochains lots Sol/Astra
 attendent les mesures ou études prévues ; leurs dépendances restent applicables.
 Les suffixes sont les unités de remise.
@@ -112,7 +114,7 @@ remises sont plus petites. L'effort de raisonnement est distinct de cette charge
 | R16-02b | **Terminé** — découpage du bundle frontend principal | Codex — reprise Grok, `medium` prévu | S | [Entrée 490,62 kB, seuil conservé ; 283 tests frontend, 29 UI et React Doctor sans régression](docs/r16/R16-02b.md) | R16-02a |
 | R16-03a | **Terminé** — contrat d’installation SeedVR2, mode B choisi par le propriétaire | Astra `high` prévu ; tâche Codex | S | [Runtime isolé, poids, compatibilité, versions/provenance, espace, erreurs et cycle d’installation définis](docs/r16/R16-03a.md) ; implémentation et qualification remises en R16-03b | R16-01 |
 | R16-03b | **Terminé** — backend et runtime autonome installés et qualifiés | Sol `high` prévu ; tâche Codex | M | [Accord sur les licences exactes, installation réelle, intégrité, Python/MLX/Metal et sélection Tauri release hors dépôt verts ; gate complet avec 110 Rust, sans poids ni paquet utilisateur](docs/r16/R16-03b.md) | R16-03a |
-| R16-03c | Parcours guidé depuis Modèles et notice | Codex — reprise Grok, `medium` prévu | M | Actions explicites, progression, annulation, reprise et refus lisibles ; tests UI ; premier run depuis l'app sans terminal à qualifier en R16-05b | R16-03b |
+| R16-03c | **Terminé** — parcours guidé depuis Modèles et guide | Codex — reprise Grok, `medium` prévu | M | [Licences exactes, progression, annulation/reprise, refus, retrait et 37 UI verts ; premier run natif sans terminal restant R16-05b](docs/r16/R16-03c.md) | R16-03b |
 | R16-04a | **Terminé** — protocole de baseline Lanczos / SeedVR2 1K–2K–4K | Astra `high` prévu ; tâche Codex | S | [Géométries, identité, répétitions, budgets, mémoire, échecs et règle du p95 préenregistrés ; aucune mesure exécutée](docs/r16/R16-04a.md) | R16-01 |
 | R16-04b | Instrumentation et mesures sur hôte déclaré | Codex — reprise Grok, `medium` prévu | M | Logs bruts, révision, runtime, paramètres, échecs et effectifs archivés ; une inférence lourde à la fois ; aucune fusion Mac/RTX | R16-04a |
 | R16-04c | Tableau et conclusions de performance | Astra `high` | S | p50/p95 seulement si justifiés par le protocole et les effectifs ; sinon « non estimé » ; plafonds mémoire/taille proposés sur mesures | R16-04b |

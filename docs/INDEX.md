@@ -24,13 +24,14 @@ accessibles ; elles ne déterminent plus le prochain lot.
 | Document | Contenu |
 | --- | --- |
 | [ROADMAP.md](../ROADMAP.md) | **Seule roadmap active** : état, sous-lots R16, IA/effort, critères de sortie, dépendances, clos et backlog Lab |
-| [Handoff Codex R16](HANDOFF_CODEX_R16_2026-10-16.md) | Faits techniques, fichiers, commandes, points d'arrêt et prompt pour les sous-lots R16 Sol/Astra |
+| [Handoff Codex R16](HANDOFF_CODEX_R16_2026-10-16.md) | Procédures R16 ; reprise des sous-lots Grok par Codex autorisée le 17 octobre |
 | [R16-01a — inventaire et commits](r16/R16-01a.md) | 233 chemins classés, exclusion Vitest, dépendances et plan de versionnement ; reçu IA et contrôles |
 | [R16-01b — versionnement et livraison](r16/R16-01b.md) | Commits locaux par thème, gate complet vert, 688 empreintes rattachées et captures privées conservées hors Git |
 | [R16-02a — durée persistée](r16/R16-02a.md) | Terminé : durée persistée, gate complet, helper et 27 UI verts ; remise finale et historique des diagnostics |
 | [R16-02b — bundle différé](r16/R16-02b.md) | Entrée sous 500 kB, dialogues différés et reprise après échec ; 283 tests frontend et 29 UI verts |
 | [R16-03a — contrat SeedVR2](r16/R16-03a.md) | Mode B choisi : installation depuis l’app avec Python autonome ; réalisation et preuves remises en R16-03b |
 | [R16-03b — runtime SeedVR2 qualifié](r16/R16-03b.md) | Licences acceptées, installation réelle, sélection Tauri release et Metal vérifiés sans poids ; preuves et prompt UI Grok |
+| [R16-03c — installation guidée](r16/R16-03c.md) | Runtime, hôte et poids distincts ; licences, reprise, retrait et 37 UI verts ; qualification native restante |
 | [R16-04a — protocole de performance](r16/R16-04a.md) | Baseline 1K/2K/4K préenregistrée ; frontières de mesure, budgets et règle du p95 |
 | [R16-06a — frontières Rust](r16/R16-06a.md) | Contrat d’extraction image/crop, enveloppes et exécution ; IPC et tests réels conservés |
 | [R16-06b — extraction image/crop](r16/R16-06b.md) | Déplacement borné, corps et IPC conservés ; 110 Rust et 276 frontend verts |

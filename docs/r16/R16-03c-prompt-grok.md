@@ -1,7 +1,8 @@
 # R16-03c — Remise du backend au parcours Modèles
 
-Sous-lot toujours affecté à Grok `medium` ; ce fichier ne le réaffecte pas à
-Codex. Lire [ROADMAP.md](../../ROADMAP.md), le
+**Historique depuis le 17 octobre :** sous-lot réaffecté et réalisé par Codex,
+[remise et limites natives](R16-03c.md). Le contrat initial reste ci-dessous.
+Lire [ROADMAP.md](../../ROADMAP.md), le
 [contrat mode B](R16-03a-contrat-seedvr2.md) et la
 [remise R16-03b](R16-03b.md). Les [preuves finales](R16-03b-installation-checks.json)
 qualifient maintenant l’installation réelle et la sélection Tauri release, sans

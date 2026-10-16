@@ -32,6 +32,8 @@ import { modelStyles as styles } from "./modelStyles";
 import { ModelAssetInstallDialog, type ModelAssetInstallTarget } from "./ModelAssetInstallDialog";
 import { ModelRemovalDialog, type ModelRemovalTarget } from "./ModelRemovalDialog";
 import { ModelVerificationControl } from "./ModelVerificationControl";
+import { Seedvr2RuntimePanel } from "./Seedvr2RuntimePanel";
+import { useSeedvr2Runtime, type Seedvr2RuntimeControl } from "./useSeedvr2Runtime";
 import type {
   ModelAssetSummary,
   ModelCatalogItem,
@@ -312,6 +314,8 @@ function LicenseList({ groups }: { groups: ModelLicenseGroups }) {
 }
 
 function ModelInspector({
+  runtimeControl,
+  runtimeExternalBusy,
   catalogBusy,
   installBusy,
   modelActionsBusy,
@@ -322,6 +326,8 @@ function ModelInspector({
   onRequestRemove,
   onVerify,
 }: {
+  runtimeControl: Seedvr2RuntimeControl;
+  runtimeExternalBusy: boolean;
   catalogBusy: boolean;
   installBusy: boolean;
   modelActionsBusy: boolean;
@@ -381,6 +387,14 @@ function ModelInspector({
             : "Catalogue Lab uniquement. Ce modèle n’est pas sélectionnable dans l’écran de traitement."}
         </span>
       </p>
+
+      {model.id === "mflux-seedvr2-3b" ? (
+        <Seedvr2RuntimePanel
+          control={runtimeControl}
+          model={model}
+          externalBusy={runtimeExternalBusy}
+        />
+      ) : null}
 
       <ModelVerificationControl
         catalogBusy={catalogBusy || installBusy}
@@ -522,6 +536,7 @@ function UnavailableState() {
 export function ModelManagerScreen() {
   const tauri = isTauriRuntime();
   const { refresh, state } = useModelCatalog(tauri);
+  const runtimeControl = useSeedvr2Runtime(tauri, refresh);
   const verification = useModelVerification(refresh);
   const installation = useModelAssetInstall(refresh);
   const download = useModelAssetDownload(refresh);
@@ -537,8 +552,10 @@ export function ModelManagerScreen() {
   const installBusy = installation.state.status === "working";
   const downloadBusy = download.state.status === "downloading";
   const removalBusy = removal.state.status === "removing";
-  const modelActionsBusy =
+  const runtimeExternalBusy =
     verification.state.status === "verifying" || installBusy || downloadBusy || removalBusy;
+  const runtimeBusy = runtimeControl.working !== null || runtimeControl.reading;
+  const modelActionsBusy = runtimeExternalBusy || runtimeBusy;
   const models = useMemo(
     () => visibleModels(catalog?.models ?? [], scope, search),
     [catalog?.models, scope, search],
@@ -581,7 +598,7 @@ export function ModelManagerScreen() {
             Inventaire du cache et des manifestes sur ce Mac.
           </span>
           <span {...stylex.props(styles.localMeta)}>
-            Traitement d’image local · réseau uniquement sur demande pour les poids
+            Traitement d’image local · réseau uniquement sur demande pour les poids ou le runtime
           </span>
         </div>
 
@@ -612,8 +629,10 @@ export function ModelManagerScreen() {
             <ModelList models={models} onSelect={setSelectedId} selected={selected} />
           </div>
           <ModelInspector
+            runtimeControl={runtimeControl}
+            runtimeExternalBusy={runtimeExternalBusy || busy}
             catalogBusy={busy}
-            installBusy={installBusy || downloadBusy}
+            installBusy={installBusy || downloadBusy || runtimeBusy}
             model={selected}
             modelActionsBusy={modelActionsBusy}
             onRequestInstall={(model, asset, trigger) =>

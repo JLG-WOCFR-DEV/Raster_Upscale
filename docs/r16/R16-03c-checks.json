@@ -1,0 +1,57 @@
+{
+  "lot": "R16-03c",
+  "date": "2026-10-17",
+  "base_commit": "5138794",
+  "tested_tree": "frontend working tree identified by hashes; native qualification remains R16-05",
+  "actual_model_effort": "non attestés par l’interface ; tâche Codex",
+  "checks": {
+    "frontend_tests": 295,
+    "ui_tests": 37,
+    "new_runtime_ui_cases": 8,
+    "docs_tests": 5,
+    "react_doctor_score_before_after": 74,
+    "react_doctor_warnings_before_after": 46,
+    "new_skips": 0
+  },
+  "entry": {
+    "file": "index-Cs9qwmAF.js",
+    "bytes": 490650,
+    "sha256": "89b80cffee32131d0ec4e6b366b191cac1b543a92ea13ec2e89d3dd16bf3d21a"
+  },
+  "ipc": [
+    "seedvr2_runtime_status",
+    "seedvr2_runtime_plan",
+    "prepare_seedvr2_runtime",
+    "install_seedvr2_runtime",
+    "remove_seedvr2_runtime",
+    "cancel_upscale"
+  ],
+  "source_sha256": {
+    "app/src/models/ModelManagerScreen.tsx": "276a3a470505bd04ddeb0064028f417d34d298d46a679147cd808bb09d38d47e",
+    "app/src/models/Seedvr2RuntimePanel.tsx": "a60efda0f8cb2148af850fdf48cf00a6787f719c318bf96429e39e68902f0546",
+    "app/src/models/seedvr2Runtime.ts": "edbdc53056d36e8bf51001a605bd6bb41e635b09db856b03d7bfda9cac00bbf1",
+    "app/src/models/seedvr2Io.ts": "9fd64f1783c0a021041352758eb84b6a672b6833aa11e348bd5074bf82fed8e9",
+    "app/src/models/useSeedvr2Runtime.ts": "0c152819d81a9490cdb277e9f3896e23f65c52c37c416f4e8832c8a437eaff86",
+    "app/tests/e2e/seedvr2-runtime.spec.ts": "3f2725d5ae5c0ae662cbaf5bb0764af1584632c87d51388f39863a21e46a7f89",
+    "app/tests/seedvr2-runtime.test.ts": "566641093d0fe3b9c996030cdd2afa7ced5e5fbbb9ffa3366399c8134e1014d1",
+    "docs/GUIDE_UTILISATEUR.md": "97714ffc86f25833642b6a207d8f649f81c8f20b1cf46ddd1e91543ecf0341d0"
+  },
+  "raw_log_and_screenshot_sha256": {
+    "final-check.log": "dec6245052949c7b9c5017fbd2560f7f41ae13f71f20230e77751035d28f00ac",
+    "final-ui.log": "ecc22d18e01da332f3661851c439fde200ed4505ca7771235f96da40cc86c6bf",
+    "final-doctor.log": "3133d3647fcd91033f0632f8e65e43a9a2cd615d2ebdce456a5e70b6a834749c",
+    "docs-tests.log": "68f3994084532fa02d5b57ca312c7ff26e5a1c548eca20c76626041803fe40d3",
+    "runtime-desktop.png": "1b02696b92b7aabbb2671a1a4520afacb2f63dfc2a9792a2d9a85d5ee47c49af",
+    "runtime-narrow.png": "044ab7e82e887f5e2966222e0e8b79fd23517316b97be2f85811929f02913001"
+  },
+  "portly_job": "tmp_65cf704c",
+  "runtime_already_installed_not_mutated": true,
+  "no_real_license_acceptance_download_removal_or_model_load_in_ui_tests": true,
+  "status_integrity_requests": "one coalesced native request in flight; no polling",
+  "limits": [
+    "Tests Chromium with mocked IPC are not a native first run",
+    "No newly built or distributed app package",
+    "Actual installed R16-03b runtime, its helper and accepted license cohort preserved",
+    "Full integrated gate will be recorded on the last code revision; these are frontend and documentation checks"
+  ]
+}

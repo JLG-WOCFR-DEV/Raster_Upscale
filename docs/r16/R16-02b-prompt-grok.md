@@ -1,7 +1,8 @@
 # R16-02b — Prompt préparé pour Grok
 
-Lot non exécuté par Codex ; affectation Grok `medium` conservée. L’ordre et les
-conditions de sortie restent dans [ROADMAP.md](../../ROADMAP.md).
+**Historique depuis le 17 octobre :** lot réaffecté et terminé par Codex.
+[Remise](R16-02b.md). Le prompt initial est conservé ci-dessous ; l’ordre actif
+reste [ROADMAP.md](../../ROADMAP.md).
 
 ```text
 Lis AGENTS.md, ROADMAP.md et le handoff Codex R16, section R16-02b.

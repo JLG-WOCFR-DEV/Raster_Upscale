@@ -150,8 +150,29 @@ action explicite.
 3. **Retirer les assets locaux…** demande une confirmation distincte. Sources, résultats et
    preuves ne sont pas touchés. L’action n’est pas annulable.
 
-Lanczos n’a pas besoin de poids. SeedVR2 reste un worker expérimental séparé, hors du
-sidecar Lanczos du paquet.
+Pour **SeedVR2**, le parcours R16 dans les sources distingue l’hôte, le runtime et
+les poids. Il sera à qualifier dans la prochaine candidate ; le paquet livré le
+26 septembre n’est pas remplacé par cette documentation.
+
+1. Sélectionner **SeedVR2 3B** dans **Modèles**. La préparation du runtime demande
+   macOS 14 ou plus récent sur Apple Silicon natif ; Intel et Rosetta sont refusés.
+2. **Préparer ou reprendre les archives** télécharge et vérifie les fichiers, sans
+   accepter de licence ni exécuter le nouveau Python. La taille annoncée est un
+   majorant avant reprise ; la progression indique le fichier ou l’étape courante.
+3. Lire **toutes les notices du runtime**, puis cocher l’acceptation et choisir
+   **Installer le runtime accepté**. Une modification du dossier des licences
+   annule l’acceptation précédente. Les poids gardent leurs propres actions et licence.
+4. Après une annulation ou une réponse perdue, **Relire l’état du runtime**. Une
+   tentative interrompue peut laisser une installation précédente utilisable.
+   Les archives partielles se reprennent après contrôle. L’activation attend la
+   réponse finale et le statut vérifié, même si une étape annonce 100 %.
+5. **Retirer le runtime géré…** exige sa propre confirmation ; retirer aussi les
+   archives est une option distincte. Les poids, résultats et interpréteurs externes
+   sont conservés. Le retrait est refusé pendant une inférence.
+
+Lanczos n’a pas besoin de poids. SeedVR2 reste expérimental, dans un runtime séparé.
+Installer ce runtime ne suffit pas à activer Créatif IA : la sonde Metal et les
+poids vérifiés restent nécessaires. Aucune image n’est traitée par l’installation.
 
 ## FAQ liée aux erreurs réelles
 
