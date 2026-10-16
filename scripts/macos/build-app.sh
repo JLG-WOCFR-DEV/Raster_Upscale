@@ -82,11 +82,62 @@ PY
 codesign --force --sign - "$BUNDLE"
 codesign --verify --deep --strict "$BUNDLE"
 
+# Hashes inside the bundle were measured before this last sign. Recalculate
+# after verification and write an external receipt; do not mutate the .app.
+FINAL_APP_SHA="$(shasum -a 256 "$APP_BIN" | awk '{print $1}')"
+FINAL_HELPER_SHA="$(shasum -a 256 "$HELPER_BIN" | awk '{print $1}')"
+RECEIPT="$(dirname "$BUNDLE")/Raster Upscale.final-receipt.json"
+"$PYTHON" - "$RECEIPT" "$BUNDLE" "$RUNTIME_IDENTITY" \
+  "$APP_SHA" "$HELPER_SHA" "$FINAL_APP_SHA" "$FINAL_HELPER_SHA" \
+  "$GIT_HEAD" "$GIT_DIRTY" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+receipt_path = Path(sys.argv[1])
+bundle = Path(sys.argv[2])
+runtime = json.loads(Path(sys.argv[3]).read_text(encoding="utf-8"))
+identity_path = bundle / "Contents" / "Resources" / "raster-bundle-identity.json"
+bundle_identity = json.loads(identity_path.read_text(encoding="utf-8")) if identity_path.is_file() else None
+payload = {
+    "schema_version": 1,
+    "kind": "raster-final-receipt",
+    "bundle_path": str(bundle),
+    "git_head": sys.argv[8],
+    "git_dirty": sys.argv[9] == "true",
+    "signature": "adhoc",
+    "notarization": False,
+    "frontend": {
+        "path": "Contents/MacOS/raster-upscale-evidence-app",
+        "sha256_before_last_app_sign": sys.argv[4],
+        "sha256": sys.argv[6],
+    },
+    "helper": {
+        "path": "Contents/Helpers/Raster Runtime.app/Contents/MacOS/raster-upscale-sidecar",
+        "sha256_before_last_app_sign": sys.argv[5],
+        "sha256": sys.argv[7],
+        "core_version": runtime.get("core_version"),
+        "git_head": runtime.get("git_head"),
+        "capabilities": runtime.get("capabilities"),
+        "helper_sha256_before_app_sign": runtime.get("helper_sha256_before_app_sign"),
+    },
+    "internal_identities": {
+        "raster-bundle-identity": bundle_identity,
+        "raster-runtime-identity": runtime,
+    },
+    "codesign_verify_deep_strict": True,
+}
+receipt_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+PY
+
 # Exercise the exact Rust owner against the final relocated and signed runtime,
 # not just the source Python or the pre-bundle executable warmed by build smoke.
 RASTER_TEST_SIDECAR="$HELPER_BIN" \
   cargo test --locked --manifest-path "$ROOT/app/src-tauri/Cargo.toml" \
   --lib runtime_controller_starts_without_repair -- --nocapture
 echo "Portable macOS app built and verified: $BUNDLE"
-echo "frontend-sha256=$APP_SHA"
-echo "helper-sha256=$HELPER_SHA"
+echo "frontend-sha256-before-last-app-sign=$APP_SHA"
+echo "helper-sha256-before-last-app-sign=$HELPER_SHA"
+echo "frontend-sha256=$FINAL_APP_SHA"
+echo "helper-sha256=$FINAL_HELPER_SHA"
+echo "final-receipt=$RECEIPT"
