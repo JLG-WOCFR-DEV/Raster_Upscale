@@ -43,6 +43,9 @@ accessibles ; elles ne déterminent plus le prochain lot.
 | [R16-06c — extraction des enveloppes et records](r16/R16-06c.md) | Déplacement borné, corps et IPC conservés ; 110 Rust et 276 frontend verts |
 | [R16-06d — exécution et validation intégrée](r16/R16-06d.md) | Registre unique et processus extraits ; gate complet, 27 UI, helper 8/16 bits et sélection release/Metal verts |
 | [R16-07a — candidat unique préenregistré](r16/R16-07a.md) | Nomos existant, manifeste Lab épinglé, corpus cils/logo/mots et mires figés ; smoke technique distinct de l’admission A05 |
+| [R16-07b — smoke MPS](r16/R16-07b.md) | Trois sessions auditées et ZIP vérifiés, ×4/×2 et refus ; aucune admission qualité |
+| [R16-07c — campagne en attente](r16/R16-07c.md) | Matériel et runbook prêts ; contrôle, transcriptions des cellules et revue humaine manquants |
+| [R16-07d — décision non close](r16/R16-07d.md) | Preuves insuffisantes actuellement ; A05 et R4 inchangés, aucun nouveau slot produit |
 | [R16-08a — glyphes et deux passes](r16/R16-08a.md) | Deux contrats inchangés, données présentes/manquantes rapprochées ; S6 ouvert et HY-25 sans sessions |
 | [Exécution détails créatifs](cd/EXECUTION.md) | Worker MPS, poids vérifiés, campagne pilote, lecteur Grok ; preuves et dépendances réelles |
 | [Corpus public cils/peau](cd/CD-02-public-corpus.md) | 12 portraits, droits, quatre pilotes/huit réservés, crops/ROI et vérification locale ; aucun gain de qualité encore mesuré |

@@ -1,0 +1,1461 @@
+{
+  "scope": "three preregistered technical smokes, not quality/admission A05",
+  "execution": {
+    "started_at_utc": "2026-10-17T11:04:30.574837+00:00",
+    "contract_sha256": "b89da33ff3ffdcccccf8b32a6b5bc2db764d487012bbd261d88ea2412f3b4981",
+    "git_head": "0d14fcc1012a0435a5b23911ec8deb4ec8f57f07",
+    "git_clean": true,
+    "worker_sha256": "b652edc4f97fce99c7f7d496f9cac6d1eb98f1eb5f0259af167097bd5c114fcb",
+    "driver_sha256": "71baa14def4c5391b493bf1e339ce62b08f2c9a74d70a16b88fce1e7cc84acad",
+    "cases": [
+      {
+        "id": "lanczos-x4",
+        "network_isolation": "macos-sandbox-exec",
+        "process": {
+          "schema_version": 1,
+          "argv": [
+            "sandbox-exec",
+            "-p",
+            "(version 1)(allow default)(deny network*)",
+            "<depot>/.venv/bin/python",
+            "output/r16-07/smoke_worker.py",
+            "lanczos-x4"
+          ],
+          "budget_seconds": 30,
+          "rss_limit_bytes": 20615843020,
+          "started_at_utc": "2026-10-17T11:04:31.129364+00:00",
+          "status": "succeeded",
+          "stop_reason": null,
+          "pressure_samples": [
+            {
+              "elapsed_seconds": 0.04252524999901652,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 1.0454812920070253,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 2.0498446249985136,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 3.0530561250052415,
+              "dispatch_mask": 1
+            }
+          ],
+          "memory": {
+            "interval_seconds": 0.1,
+            "sample_count": 35,
+            "incomplete_samples": 1,
+            "peak_rss_sum_bytes": 135282688,
+            "latest": {
+              "at_utc": "2026-10-17T11:04:34.670162+00:00",
+              "monotonic_seconds": 352562.445674041,
+              "root_pid": 46134,
+              "processes": [],
+              "rss_sum_bytes": 0,
+              "complete": false,
+              "errors": [
+                {
+                  "pid": 46134,
+                  "error": "ZombieProcess"
+                }
+              ]
+            },
+            "observer_error": null,
+            "rss_limit_bytes": 20615843020,
+            "rss_over_limit_consecutive": 0,
+            "rss_limit_reached": false,
+            "observed_processes": [
+              {
+                "pid": 46134,
+                "ppid": 45701,
+                "created_at": 1792235071.130211,
+                "rss_bytes": 135282688
+              },
+              {
+                "pid": 46189,
+                "ppid": 46134,
+                "created_at": 1792235072.931477,
+                "rss_bytes": 4882432
+              }
+            ],
+            "definition": "Sampled sum of root and descendant RSS; shared pages may be counted multiple times; separate from MLX metrics."
+          },
+          "memory_error": null,
+          "exit_code": 0,
+          "wall_seconds_including_cleanup": 3.54490562499268,
+          "completed_at_utc": "2026-10-17T11:04:34.674769+00:00"
+        }
+      },
+      {
+        "id": "nomos-x4",
+        "network_isolation": "macos-sandbox-exec",
+        "process": {
+          "schema_version": 1,
+          "argv": [
+            "sandbox-exec",
+            "-p",
+            "(version 1)(allow default)(deny network*)",
+            "<depot>/.venv/bin/python",
+            "output/r16-07/smoke_worker.py",
+            "nomos-x4"
+          ],
+          "budget_seconds": 180,
+          "rss_limit_bytes": 20615843020,
+          "started_at_utc": "2026-10-17T11:04:34.796981+00:00",
+          "status": "succeeded",
+          "stop_reason": null,
+          "pressure_samples": [
+            {
+              "elapsed_seconds": 0.029631166951730847,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 1.036317957972642,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 2.062030249973759,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 3.0634760829852894,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 4.092438082967419,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 5.10432162496727,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 6.121915875002742,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 7.158088166965172,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 8.183068624988664,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 9.204359541996382,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 10.208517999970354,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 11.228498749958817,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 12.25284199998714,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 13.259344958001748,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 14.281161457998678,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 15.289144999987911,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 16.300476000003982,
+              "dispatch_mask": 1
+            }
+          ],
+          "memory": {
+            "interval_seconds": 0.1,
+            "sample_count": 167,
+            "incomplete_samples": 0,
+            "peak_rss_sum_bytes": 492437504,
+            "latest": {
+              "at_utc": "2026-10-17T11:04:51.590281+00:00",
+              "monotonic_seconds": 352579.36582125,
+              "root_pid": 46205,
+              "processes": [
+                {
+                  "pid": 46205,
+                  "ppid": 45701,
+                  "created_at": 1792235074.799842,
+                  "rss_bytes": 454115328
+                }
+              ],
+              "rss_sum_bytes": 454115328,
+              "complete": true,
+              "errors": []
+            },
+            "observer_error": null,
+            "rss_limit_bytes": 20615843020,
+            "rss_over_limit_consecutive": 0,
+            "rss_limit_reached": false,
+            "observed_processes": [
+              {
+                "pid": 46205,
+                "ppid": 45701,
+                "created_at": 1792235074.799842,
+                "rss_bytes": 454115328
+              },
+              {
+                "pid": 46292,
+                "ppid": 46205,
+                "created_at": 1792235085.827294,
+                "rss_bytes": 147456
+              }
+            ],
+            "definition": "Sampled sum of root and descendant RSS; shared pages may be counted multiple times; separate from MLX metrics."
+          },
+          "memory_error": null,
+          "exit_code": 0,
+          "wall_seconds_including_cleanup": 16.84753287496278,
+          "completed_at_utc": "2026-10-17T11:04:51.646754+00:00"
+        }
+      },
+      {
+        "id": "nomos-x2",
+        "network_isolation": "macos-sandbox-exec",
+        "process": {
+          "schema_version": 1,
+          "argv": [
+            "sandbox-exec",
+            "-p",
+            "(version 1)(allow default)(deny network*)",
+            "<depot>/.venv/bin/python",
+            "output/r16-07/smoke_worker.py",
+            "nomos-x2"
+          ],
+          "budget_seconds": 180,
+          "rss_limit_bytes": 20615843020,
+          "started_at_utc": "2026-10-17T11:04:51.728502+00:00",
+          "status": "succeeded",
+          "stop_reason": null,
+          "pressure_samples": [
+            {
+              "elapsed_seconds": 0.03684474999317899,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 1.0528845840017311,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 2.076335458958056,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 3.1032255419995636,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 4.120362583955284,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 5.136933000001591,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 6.140180958958808,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 7.143594708992168,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 8.147092124971095,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 9.162616166984662,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 10.18933870899491,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 11.203946999972686,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 12.227844124950934,
+              "dispatch_mask": 2
+            },
+            {
+              "elapsed_seconds": 13.244108499959111,
+              "dispatch_mask": 2
+            },
+            {
+              "elapsed_seconds": 14.265060041972902,
+              "dispatch_mask": 2
+            },
+            {
+              "elapsed_seconds": 15.278092749998905,
+              "dispatch_mask": 2
+            },
+            {
+              "elapsed_seconds": 16.29144116694806,
+              "dispatch_mask": 2
+            },
+            {
+              "elapsed_seconds": 17.326063499960583,
+              "dispatch_mask": 2
+            },
+            {
+              "elapsed_seconds": 18.333365083963145,
+              "dispatch_mask": 2
+            }
+          ],
+          "memory": {
+            "interval_seconds": 0.1,
+            "sample_count": 182,
+            "incomplete_samples": 0,
+            "peak_rss_sum_bytes": 471416832,
+            "latest": {
+              "at_utc": "2026-10-17T11:05:11.007906+00:00",
+              "monotonic_seconds": 352598.783489166,
+              "root_pid": 46351,
+              "processes": [
+                {
+                  "pid": 46351,
+                  "ppid": 45701,
+                  "created_at": 1792235091.732186,
+                  "rss_bytes": 441581568
+                }
+              ],
+              "rss_sum_bytes": 441581568,
+              "complete": true,
+              "errors": []
+            },
+            "observer_error": null,
+            "rss_limit_bytes": 20615843020,
+            "rss_over_limit_consecutive": 0,
+            "rss_limit_reached": false,
+            "observed_processes": [
+              {
+                "pid": 46351,
+                "ppid": 45701,
+                "created_at": 1792235091.732186,
+                "rss_bytes": 441581568
+              },
+              {
+                "pid": 46408,
+                "ppid": 46351,
+                "created_at": 1792235102.656211,
+                "rss_bytes": 1146880
+              },
+              {
+                "pid": 46411,
+                "ppid": 46351,
+                "created_at": 1792235102.767687,
+                "rss_bytes": 5324800
+              }
+            ],
+            "definition": "Sampled sum of root and descendant RSS; shared pages may be counted multiple times; separate from MLX metrics."
+          },
+          "memory_error": null,
+          "exit_code": 0,
+          "wall_seconds_including_cleanup": 19.318805291957688,
+          "completed_at_utc": "2026-10-17T11:05:11.049639+00:00"
+        }
+      }
+    ],
+    "refusals": [
+      {
+        "device": "mps",
+        "dtype": "fp16",
+        "can_execute": false,
+        "checks": [
+          {
+            "code": "runtime.dtype",
+            "status": "failed",
+            "detail": "Dtype 'fp16' is not declared by realplksr-nomos-webphoto-4x for device 'mps'",
+            "data": {}
+          }
+        ]
+      },
+      {
+        "device": "mps",
+        "dtype": "bf16",
+        "can_execute": false,
+        "checks": [
+          {
+            "code": "runtime.dtype",
+            "status": "failed",
+            "detail": "Dtype 'bf16' is not declared by realplksr-nomos-webphoto-4x for device 'mps'",
+            "data": {}
+          }
+        ]
+      }
+    ],
+    "completed_at_utc": "2026-10-17T11:05:11.056229+00:00",
+    "sources_unchanged": true,
+    "checkpoint_unchanged": true,
+    "final_pressure_mask": 2,
+    "status": "complete"
+  },
+  "portly_job": "tmp_b5d0c75e",
+  "cases": [
+    {
+      "id": "lanczos-x4",
+      "result": {
+        "session_directory": "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349",
+        "audit": {
+          "session_id": "20261017T110432Z_lanczos_bd433349",
+          "successful_runs": 1,
+          "failed_runs": 0,
+          "checked_artifacts": 34,
+          "errors": [],
+          "warnings": []
+        },
+        "bundle_path": "benchmarks/r16-07b-20261017/lanczos-x4/evidence.zip",
+        "bundle_id": "20261017T110434Z_evidence_84c4b051",
+        "bundle_files": 40,
+        "purpose": "technical smoke only; no quality ranking or A05 admission; raw reference metrics not used as admission evidence"
+      },
+      "run_json": "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/runs/20261017T110433Z_lanczos_portrait-01_b59621b0/run.json",
+      "run_sha256": "6fe99d5716e4940e1925228d5cf703dcf510710dcf87acd35b7daf4ba79f7db7",
+      "output": {
+        "path": "<depot>/benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/runs/20261017T110433Z_lanczos_portrait-01_b59621b0/artifacts/output.png",
+        "sha256": "46858a2b5dbb97b9de748be5496f5737c3cd01a8f03c8f086cdc08f4bb40eb9f",
+        "format": "PNG",
+        "width": 640,
+        "height": 480,
+        "display_width": 640,
+        "display_height": 480,
+        "mode": "RGB",
+        "bit_depth": 8,
+        "bands": [
+          "R",
+          "G",
+          "B"
+        ],
+        "has_alpha": false,
+        "icc_profile_sha256": "81d313ce695fe3d921806c24018e87561b90127a69057797cfe20f9b508359b8",
+        "icc_profile_bytes": 588,
+        "exif_present": false,
+        "exif_orientation": null,
+        "gps_present": false,
+        "thumbnail_present": false,
+        "orientation_applied": false
+      },
+      "timings": {
+        "prepare_seconds": 0.05378737498540431,
+        "load_seconds": 0.0,
+        "infer_seconds": 0.029053208010736853,
+        "unload_seconds": 0.0,
+        "report_seconds": 0.36443891702219844,
+        "total_seconds": 1.113420750014484
+      },
+      "runtime": {
+        "status": "verified",
+        "requested": {
+          "provider": "auto",
+          "device": "cpu",
+          "dtype": "uint8"
+        },
+        "resolved": {
+          "runtime_id": "pillow-lanczos",
+          "framework": "pillow",
+          "execution": "in-process",
+          "provider": "pillow-cpu",
+          "device": "cpu",
+          "dtype": "uint8",
+          "conversion": {
+            "mode": "none",
+            "format": null,
+            "cacheable": false
+          },
+          "cache": {
+            "mode": "none",
+            "scope": "request",
+            "key_fields": []
+          }
+        },
+        "reasons": [],
+        "fallbacks": []
+      },
+      "adapter_metrics": {
+        "model_session_reused": true,
+        "model_session_use_index": 1,
+        "technical_alpha_preserved": true,
+        "technical_icc_preserved": true,
+        "postprocess_diagnostics_sha256": "c2fbd24dc36b04541b5a8c9e692b1f7ae35493c40811a81094cfdff630577450"
+      },
+      "model_assets": {
+        "reasons": [],
+        "assets": [
+          {
+            "id": "implementation-code",
+            "role": "code",
+            "source": "raster-upscale-package",
+            "revision": "raster-upscale-0.5.0",
+            "resolved_path": "<depot>/src/raster_upscale",
+            "digest_kind": "tree",
+            "sha256": "2e1dace4c9edcafc0b81e243ca3d2bb1076db74c38cd0708ec45978e5a0f7bb7",
+            "declared_sha256": null,
+            "size_bytes": 2336589,
+            "immutable": true,
+            "verified": true
+          }
+        ],
+        "environment": {
+          "sha256": "399e21f75e7cbceb1e74c4eeed2304bd86dba84b211581127b377576a3c35f9e",
+          "details": {
+            "os": "Darwin",
+            "os_release": "27.0.0",
+            "machine": "arm64",
+            "processor": "arm",
+            "python": "3.12.13",
+            "executable": "<depot>/.venv/bin/python",
+            "packages": {
+              "raster-upscale": "0.5.0",
+              "Pillow": "12.3.0",
+              "numpy": "2.5.1",
+              "pydantic": "2.13.4",
+              "torch": "2.13.0",
+              "spandrel": "0.4.2",
+              "mflux": null,
+              "mlx": null
+            }
+          }
+        },
+        "worker_environment": null
+      },
+      "bundle_sha256": "d9ff8dc71b64b2e63fad4e81fa46e0b47b9e1940d4149e8d252ec5500411c4ac",
+      "bundle_bytes": 599624
+    },
+    {
+      "id": "nomos-x4",
+      "result": {
+        "session_directory": "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41",
+        "audit": {
+          "session_id": "20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41",
+          "successful_runs": 1,
+          "failed_runs": 0,
+          "checked_artifacts": 34,
+          "errors": [],
+          "warnings": []
+        },
+        "bundle_path": "benchmarks/r16-07b-20261017/nomos-x4/evidence.zip",
+        "bundle_id": "20261017T110449Z_evidence_661d37b6",
+        "bundle_files": 40,
+        "purpose": "technical smoke only; no quality ranking or A05 admission; raw reference metrics not used as admission evidence"
+      },
+      "run_json": "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/runs/20261017T110446Z_realplksr-nomos-webphoto-4x_portrait-01_fb23cb03/run.json",
+      "run_sha256": "b353e257c12107f61469e161523cc913174c553a607a574823cd4f85dd52acbb",
+      "output": {
+        "path": "<depot>/benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/runs/20261017T110446Z_realplksr-nomos-webphoto-4x_portrait-01_fb23cb03/artifacts/output.png",
+        "sha256": "28befbc019cd8961b1f154225d4f342bf1524db75e751c0131fa19250ac40c74",
+        "format": "PNG",
+        "width": 640,
+        "height": 480,
+        "display_width": 640,
+        "display_height": 480,
+        "mode": "RGB",
+        "bit_depth": 8,
+        "bands": [
+          "R",
+          "G",
+          "B"
+        ],
+        "has_alpha": false,
+        "icc_profile_sha256": "81d313ce695fe3d921806c24018e87561b90127a69057797cfe20f9b508359b8",
+        "icc_profile_bytes": 588,
+        "exif_present": false,
+        "exif_orientation": null,
+        "gps_present": false,
+        "thumbnail_present": false,
+        "orientation_applied": false
+      },
+      "timings": {
+        "prepare_seconds": 0.05430474999593571,
+        "load_seconds": 0.0,
+        "infer_seconds": 2.07792937499471,
+        "unload_seconds": 0.0,
+        "report_seconds": 0.42720516701228917,
+        "total_seconds": 3.170250291994307
+      },
+      "runtime": {
+        "status": "verified",
+        "requested": {
+          "provider": "auto",
+          "device": "mps",
+          "dtype": "fp32"
+        },
+        "resolved": {
+          "runtime_id": "spandrel-pytorch",
+          "framework": "pytorch-spandrel",
+          "execution": "in-process",
+          "provider": "torch-mps",
+          "device": "mps",
+          "dtype": "fp32",
+          "conversion": {
+            "mode": "load-time",
+            "format": "torch-module",
+            "cacheable": true
+          },
+          "cache": {
+            "mode": "memory",
+            "scope": "session",
+            "key_fields": [
+              "weights",
+              "runtime",
+              "provider",
+              "device",
+              "driver",
+              "dtype",
+              "quantization",
+              "tiling",
+              "shapes"
+            ]
+          }
+        },
+        "reasons": [],
+        "fallbacks": []
+      },
+      "adapter_metrics": {
+        "model_session_reused": true,
+        "model_session_use_index": 1,
+        "native_output_width": 640,
+        "native_output_height": 480,
+        "native_scale": 4,
+        "exact_target_resample": false,
+        "device": "mps",
+        "dtype": "torch.float32",
+        "architecture_id": "PLKSR",
+        "architecture_name": "PLKSR",
+        "purpose": "SR",
+        "tags": [
+          "64dim",
+          "28nb",
+          "17ks",
+          "Real"
+        ],
+        "parameter_count": 7389680,
+        "supports_half": false,
+        "supports_bfloat16": true,
+        "tiling_recommendation": "SUPPORTED",
+        "tile_count": 1,
+        "tile_size": 0,
+        "tile_overlap": 0,
+        "technical_alpha_preserved": true,
+        "technical_icc_preserved": true,
+        "postprocess_diagnostics_sha256": "54feb8e95c5e2a6a03623a260e7efef6ddaa426b1ef490e5e43c48631a4cfaa6"
+      },
+      "model_assets": {
+        "reasons": [],
+        "assets": [
+          {
+            "id": "implementation-code",
+            "role": "code",
+            "source": "https://github.com/chaiNNer-org/spandrel",
+            "revision": "0.4.2",
+            "resolved_path": "<depot>/.venv/lib/python3.12/site-packages/spandrel",
+            "digest_kind": "tree",
+            "sha256": "30d256b0643bebb7385548096ce30544b783cc289b0e6036adccc9bbd9bea17f",
+            "declared_sha256": null,
+            "size_bytes": 1230034,
+            "immutable": true,
+            "verified": true
+          },
+          {
+            "id": "checkpoint",
+            "role": "checkpoint",
+            "source": "https://huggingface.co/Phips/4xNomosWebPhoto_RealPLKSR/resolve/49d5da19489e645e870eb076ea84815471f27ef4/4xNomosWebPhoto_RealPLKSR.safetensors",
+            "revision": "49d5da19489e645e870eb076ea84815471f27ef4",
+            "resolved_path": "<utilisateur>/Library/Caches/Raster_Upscale/models/realplksr-nomos-webphoto-4x/4xNomosWebPhoto_RealPLKSR.safetensors",
+            "digest_kind": "file",
+            "sha256": "9be0228f98156a100d6636d99b373ed2785b999723f9adc4cca504329ab157f2",
+            "declared_sha256": "9be0228f98156a100d6636d99b373ed2785b999723f9adc4cca504329ab157f2",
+            "size_bytes": 29590440,
+            "immutable": true,
+            "verified": true
+          }
+        ],
+        "environment": {
+          "sha256": "399e21f75e7cbceb1e74c4eeed2304bd86dba84b211581127b377576a3c35f9e",
+          "details": {
+            "os": "Darwin",
+            "os_release": "27.0.0",
+            "machine": "arm64",
+            "processor": "arm",
+            "python": "3.12.13",
+            "executable": "<depot>/.venv/bin/python",
+            "packages": {
+              "raster-upscale": "0.5.0",
+              "Pillow": "12.3.0",
+              "numpy": "2.5.1",
+              "pydantic": "2.13.4",
+              "torch": "2.13.0",
+              "spandrel": "0.4.2",
+              "mflux": null,
+              "mlx": null
+            }
+          }
+        },
+        "worker_environment": null
+      },
+      "bundle_sha256": "f55c0b27a8363ea072daa34c55765dd849f8902a1eeef028373ae0aabcb2cbac",
+      "bundle_bytes": 1450969
+    },
+    {
+      "id": "nomos-x2",
+      "result": {
+        "session_directory": "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f",
+        "audit": {
+          "session_id": "20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f",
+          "successful_runs": 1,
+          "failed_runs": 0,
+          "checked_artifacts": 34,
+          "errors": [],
+          "warnings": []
+        },
+        "bundle_path": "benchmarks/r16-07b-20261017/nomos-x2/evidence.zip",
+        "bundle_id": "20261017T110506Z_evidence_518a4c56",
+        "bundle_files": 40,
+        "purpose": "technical smoke only; no quality ranking or A05 admission; raw reference metrics not used as admission evidence"
+      },
+      "run_json": "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/runs/20261017T110502Z_realplksr-nomos-webphoto-4x_portrait-01-s2_91e5fd68/run.json",
+      "run_sha256": "1b0065eb427fa75193ed39732f5f185cc5e65298e9110e1a092a0f615d721f5f",
+      "output": {
+        "path": "<depot>/benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/runs/20261017T110502Z_realplksr-nomos-webphoto-4x_portrait-01-s2_91e5fd68/artifacts/output.png",
+        "sha256": "32ae3f7f5ec7ff510fdf1cdc2bd9385b616e3f0caac33ce5382e6135ef751e45",
+        "format": "PNG",
+        "width": 640,
+        "height": 480,
+        "display_width": 640,
+        "display_height": 480,
+        "mode": "RGB",
+        "bit_depth": 8,
+        "bands": [
+          "R",
+          "G",
+          "B"
+        ],
+        "has_alpha": false,
+        "icc_profile_sha256": "81d313ce695fe3d921806c24018e87561b90127a69057797cfe20f9b508359b8",
+        "icc_profile_bytes": 588,
+        "exif_present": false,
+        "exif_orientation": null,
+        "gps_present": false,
+        "thumbnail_present": false,
+        "orientation_applied": false
+      },
+      "timings": {
+        "prepare_seconds": 0.03133962501306087,
+        "load_seconds": 0.0,
+        "infer_seconds": 1.5270847920328379,
+        "unload_seconds": 0.0,
+        "report_seconds": 0.9159503759583458,
+        "total_seconds": 3.3749217929434963
+      },
+      "runtime": {
+        "status": "verified",
+        "requested": {
+          "provider": "auto",
+          "device": "mps",
+          "dtype": "fp32"
+        },
+        "resolved": {
+          "runtime_id": "spandrel-pytorch",
+          "framework": "pytorch-spandrel",
+          "execution": "in-process",
+          "provider": "torch-mps",
+          "device": "mps",
+          "dtype": "fp32",
+          "conversion": {
+            "mode": "load-time",
+            "format": "torch-module",
+            "cacheable": true
+          },
+          "cache": {
+            "mode": "memory",
+            "scope": "session",
+            "key_fields": [
+              "weights",
+              "runtime",
+              "provider",
+              "device",
+              "driver",
+              "dtype",
+              "quantization",
+              "tiling",
+              "shapes"
+            ]
+          }
+        },
+        "reasons": [],
+        "fallbacks": []
+      },
+      "adapter_metrics": {
+        "model_session_reused": true,
+        "model_session_use_index": 1,
+        "native_output_width": 1280,
+        "native_output_height": 960,
+        "native_scale": 4,
+        "exact_target_resample": true,
+        "device": "mps",
+        "dtype": "torch.float32",
+        "architecture_id": "PLKSR",
+        "architecture_name": "PLKSR",
+        "purpose": "SR",
+        "tags": [
+          "64dim",
+          "28nb",
+          "17ks",
+          "Real"
+        ],
+        "parameter_count": 7389680,
+        "supports_half": false,
+        "supports_bfloat16": true,
+        "tiling_recommendation": "SUPPORTED",
+        "tile_count": 1,
+        "tile_size": 0,
+        "tile_overlap": 0,
+        "technical_alpha_preserved": true,
+        "technical_icc_preserved": true,
+        "postprocess_diagnostics_sha256": "2a8d70846e4f15d305504b4786db5c6bde1b265228cbeca738ca873bb9cf8aaf"
+      },
+      "model_assets": {
+        "reasons": [],
+        "assets": [
+          {
+            "id": "implementation-code",
+            "role": "code",
+            "source": "https://github.com/chaiNNer-org/spandrel",
+            "revision": "0.4.2",
+            "resolved_path": "<depot>/.venv/lib/python3.12/site-packages/spandrel",
+            "digest_kind": "tree",
+            "sha256": "30d256b0643bebb7385548096ce30544b783cc289b0e6036adccc9bbd9bea17f",
+            "declared_sha256": null,
+            "size_bytes": 1230034,
+            "immutable": true,
+            "verified": true
+          },
+          {
+            "id": "checkpoint",
+            "role": "checkpoint",
+            "source": "https://huggingface.co/Phips/4xNomosWebPhoto_RealPLKSR/resolve/49d5da19489e645e870eb076ea84815471f27ef4/4xNomosWebPhoto_RealPLKSR.safetensors",
+            "revision": "49d5da19489e645e870eb076ea84815471f27ef4",
+            "resolved_path": "<utilisateur>/Library/Caches/Raster_Upscale/models/realplksr-nomos-webphoto-4x/4xNomosWebPhoto_RealPLKSR.safetensors",
+            "digest_kind": "file",
+            "sha256": "9be0228f98156a100d6636d99b373ed2785b999723f9adc4cca504329ab157f2",
+            "declared_sha256": "9be0228f98156a100d6636d99b373ed2785b999723f9adc4cca504329ab157f2",
+            "size_bytes": 29590440,
+            "immutable": true,
+            "verified": true
+          }
+        ],
+        "environment": {
+          "sha256": "399e21f75e7cbceb1e74c4eeed2304bd86dba84b211581127b377576a3c35f9e",
+          "details": {
+            "os": "Darwin",
+            "os_release": "27.0.0",
+            "machine": "arm64",
+            "processor": "arm",
+            "python": "3.12.13",
+            "executable": "<depot>/.venv/bin/python",
+            "packages": {
+              "raster-upscale": "0.5.0",
+              "Pillow": "12.3.0",
+              "numpy": "2.5.1",
+              "pydantic": "2.13.4",
+              "torch": "2.13.0",
+              "spandrel": "0.4.2",
+              "mflux": null,
+              "mlx": null
+            }
+          }
+        },
+        "worker_environment": null
+      },
+      "bundle_sha256": "1001bb487adb8ed3a503673a6245592c2649b43bc986a5358235718566952122",
+      "bundle_bytes": 1519926
+    }
+  ],
+  "raw_inventory": {
+    "benchmarks/r16-07b-20261017/execution.json": {
+      "bytes": 12066,
+      "sha256": "b9e01a34d4ec0e4c9f7bfbd03027f99080510ebb273cd4f8b5be093cb960babb"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/audit.json": {
+      "bytes": 161,
+      "sha256": "ae62a3a58d84deb9d698ea3175206da113d65ff1682c055f3d343ce07d21ce87"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/evidence.zip": {
+      "bytes": 599624,
+      "sha256": "d9ff8dc71b64b2e63fad4e81fa46e0b47b9e1940d4149e8d252ec5500411c4ac"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/process/process.json": {
+      "bytes": 1940,
+      "sha256": "ff57c03e5b185688bdd3bf75ec8cea09ba7db7d227ec4d8a8f3589b55fe208df"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/process/rss.jsonl": {
+      "bytes": 9360,
+      "sha256": "1b3fb0ed271f48ec1fbedc71adad1ca242183b0fca3c799b736d3ae64b9bdf7d"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/process/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/process/stdout.log": {
+      "bytes": 531,
+      "sha256": "4c67de4f285c1bb6ad55f602a50b73fa1bb0a7794fae76bce831c8e839e552e9"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/result.json": {
+      "bytes": 573,
+      "sha256": "84c4f0ec59c990350385122287084e3c84d4053c249322d51d9b0850985c1a8b"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/report.html": {
+      "bytes": 33066,
+      "sha256": "d6d2528e9afce21e9e4007fe8abd413a8d1cbabdae46937841ac702b31d33b3b"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/results.csv": {
+      "bytes": 586,
+      "sha256": "e5e1d41baa79590efde2bb9d1778382ecb51f9e1157158a2145e3291d7d4d10a"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/runs/20261017T110433Z_lanczos_portrait-01_b59621b0/artifacts/difference-preview.png": {
+      "bytes": 75574,
+      "sha256": "f4ac75683054ec758f899c353d3acd03683a87c4642e466074428bcf460f4700"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/runs/20261017T110433Z_lanczos_portrait-01_b59621b0/artifacts/input-normalized.png": {
+      "bytes": 15387,
+      "sha256": "8853e2b653d6b2c70638871b740ea884ba436a652e2226072a52fd4323806473"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/runs/20261017T110433Z_lanczos_portrait-01_b59621b0/artifacts/input-preview.png": {
+      "bytes": 15387,
+      "sha256": "8853e2b653d6b2c70638871b740ea884ba436a652e2226072a52fd4323806473"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/runs/20261017T110433Z_lanczos_portrait-01_b59621b0/artifacts/output-preview.png": {
+      "bytes": 104220,
+      "sha256": "46858a2b5dbb97b9de748be5496f5737c3cd01a8f03c8f086cdc08f4bb40eb9f"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/runs/20261017T110433Z_lanczos_portrait-01_b59621b0/artifacts/output.png": {
+      "bytes": 104220,
+      "sha256": "46858a2b5dbb97b9de748be5496f5737c3cd01a8f03c8f086cdc08f4bb40eb9f"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/runs/20261017T110433Z_lanczos_portrait-01_b59621b0/artifacts/postprocess.json": {
+      "bytes": 5730,
+      "sha256": "c2fbd24dc36b04541b5a8c9e692b1f7ae35493c40811a81094cfdff630577450"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/runs/20261017T110433Z_lanczos_portrait-01_b59621b0/artifacts/reference-difference-preview.png": {
+      "bytes": 99001,
+      "sha256": "6d561f95f65710107dacb1d9826ce9030be26543f630e2ae34e58fc215d678bb"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/runs/20261017T110433Z_lanczos_portrait-01_b59621b0/artifacts/reference-normalized.png": {
+      "bytes": 5490,
+      "sha256": "ea997170fb3a197d4d6196eaf9b642a2120c473f635a6b41948c00312e6e2e67"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/runs/20261017T110433Z_lanczos_portrait-01_b59621b0/artifacts/reference-preview.png": {
+      "bytes": 5490,
+      "sha256": "ea997170fb3a197d4d6196eaf9b642a2120c473f635a6b41948c00312e6e2e67"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/runs/20261017T110433Z_lanczos_portrait-01_b59621b0/artifacts/rois/detail-a-difference.png": {
+      "bytes": 11470,
+      "sha256": "437e5e6b8b558fc4ec47cb0c7b09b9de2133aa52a18aa1284a8b86aa7dbfdd57"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/runs/20261017T110433Z_lanczos_portrait-01_b59621b0/artifacts/rois/detail-a-input.png": {
+      "bytes": 3149,
+      "sha256": "c049e30654cbbae5b57f31bb025792255d82fbaa588ac8f2d913d446b9401d79"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/runs/20261017T110433Z_lanczos_portrait-01_b59621b0/artifacts/rois/detail-a-output.png": {
+      "bytes": 11801,
+      "sha256": "972e080a78462e3bbfd2ce9a37ac02f446b6e0b11e04f561b3a6b17a0e2ed588"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/runs/20261017T110433Z_lanczos_portrait-01_b59621b0/artifacts/rois/detail-a-reference.png": {
+      "bytes": 1191,
+      "sha256": "0d4ef242e5022508facd2aef4a3ac478097aa963df2aaeba4640a77c880df219"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/runs/20261017T110433Z_lanczos_portrait-01_b59621b0/artifacts/rois/detail-b-difference.png": {
+      "bytes": 24636,
+      "sha256": "0cbac77fceda1da5812462f0da1012adae1dce1cb5552c9b3744dd6d555c395e"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/runs/20261017T110433Z_lanczos_portrait-01_b59621b0/artifacts/rois/detail-b-input.png": {
+      "bytes": 5775,
+      "sha256": "d40fdc052e00ef153da1bc9a9d062486d07580e62860222a7fb4c7122c8b683d"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/runs/20261017T110433Z_lanczos_portrait-01_b59621b0/artifacts/rois/detail-b-output.png": {
+      "bytes": 26543,
+      "sha256": "720bfb7d899c5e874943bf64ad2f58943cebf5f65da381d294bfdb0897392314"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/runs/20261017T110433Z_lanczos_portrait-01_b59621b0/artifacts/rois/detail-b-reference.png": {
+      "bytes": 1661,
+      "sha256": "213049f35de2cd44591c6f06b5ca9cf209a51602d377d683a33cb420c017f728"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/runs/20261017T110433Z_lanczos_portrait-01_b59621b0/artifacts/rois/detail-c-difference.png": {
+      "bytes": 7392,
+      "sha256": "2d1c863d645deeaa69b1cae6d95d5794feb09b0a8ece8484c08e91bc3cfe69b7"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/runs/20261017T110433Z_lanczos_portrait-01_b59621b0/artifacts/rois/detail-c-input.png": {
+      "bytes": 2822,
+      "sha256": "2caf9fc36e10064c8e484134fab44ecacd327250eef27ffc8fdfb9c0f46a5cd9"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/runs/20261017T110433Z_lanczos_portrait-01_b59621b0/artifacts/rois/detail-c-output.png": {
+      "bytes": 8838,
+      "sha256": "d808179a9eb168bb47284cb6e45012d0df2a81246ed089887c7ed0761eaea88a"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/runs/20261017T110433Z_lanczos_portrait-01_b59621b0/artifacts/rois/detail-c-reference.png": {
+      "bytes": 1098,
+      "sha256": "3c2785cb961a5375a96f2563ce4efda451983a10562cf2b788cfab5abb0953a0"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/runs/20261017T110433Z_lanczos_portrait-01_b59621b0/artifacts/rois/hair-part-difference.png": {
+      "bytes": 1668,
+      "sha256": "add450c375040bbcfc3afdcea0cdd6813377aa50d8a5075f8c3c7e82c420f9a7"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/runs/20261017T110433Z_lanczos_portrait-01_b59621b0/artifacts/rois/hair-part-input.png": {
+      "bytes": 1085,
+      "sha256": "2a8f8954d1abd7825788947a09151094016a7f5d06e829b8f05f152ac42edb5c"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/runs/20261017T110433Z_lanczos_portrait-01_b59621b0/artifacts/rois/hair-part-output.png": {
+      "bytes": 2256,
+      "sha256": "eb47283a2943caa204c17831d20af1f4bb00f5c6db1b1cfef21813ad7c768aa1"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/runs/20261017T110433Z_lanczos_portrait-01_b59621b0/artifacts/rois/hair-part-reference.png": {
+      "bytes": 651,
+      "sha256": "2a03a9548082526a3f37892d0236787190af15850de70d91a674c716bfef810e"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/runs/20261017T110433Z_lanczos_portrait-01_b59621b0/artifacts/rois/lashes-difference.png": {
+      "bytes": 4407,
+      "sha256": "606c1d68fbf94d4f1ef8c9cbf94316cdc1e797c8d60e7ac453ae2a0fe022775c"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/runs/20261017T110433Z_lanczos_portrait-01_b59621b0/artifacts/rois/lashes-input.png": {
+      "bytes": 1544,
+      "sha256": "bfdb71ecd05b256b172a81adaf6977f3de2a14f259878e53357bbd49194affa4"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/runs/20261017T110433Z_lanczos_portrait-01_b59621b0/artifacts/rois/lashes-output.png": {
+      "bytes": 5603,
+      "sha256": "3078fd56d87fd8aa95c0ee026e8df2707a5ed4fa0afc6b80f64b5999bad3f6c0"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/runs/20261017T110433Z_lanczos_portrait-01_b59621b0/artifacts/rois/lashes-reference.png": {
+      "bytes": 817,
+      "sha256": "c1c3513f8676c598f22ac74fae300f1d7b05a46e47a505c32b5de17b38d4c247"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/runs/20261017T110433Z_lanczos_portrait-01_b59621b0/artifacts/rois/skin-control-difference.png": {
+      "bytes": 2427,
+      "sha256": "cbfea08772c11f50b3900d6b6db4f41d2f91d5d1e5abf5437ac4565320c2b777"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/runs/20261017T110433Z_lanczos_portrait-01_b59621b0/artifacts/rois/skin-control-input.png": {
+      "bytes": 981,
+      "sha256": "b888985328e8201e1ca9d7cb2218fc9d5a6df3f1b7e0bc7e52154dfa7fcd0eaf"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/runs/20261017T110433Z_lanczos_portrait-01_b59621b0/artifacts/rois/skin-control-output.png": {
+      "bytes": 2983,
+      "sha256": "74d35ca428be9fa7ec1bbb14541fc2a76897435a851b28baf3f4d8fb100cceca"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/runs/20261017T110433Z_lanczos_portrait-01_b59621b0/artifacts/rois/skin-control-reference.png": {
+      "bytes": 663,
+      "sha256": "df9d7fbea869e9e56c4c783d0a91f33d52248835e3d40701d7f0b2d38fa5ef42"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/runs/20261017T110433Z_lanczos_portrait-01_b59621b0/model-manifest.yaml": {
+      "bytes": 1524,
+      "sha256": "bef40a77c3e214e04538144af4aeacba622cfe61b92fc032c77ce13ffea0ed9c"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/runs/20261017T110433Z_lanczos_portrait-01_b59621b0/report.html": {
+      "bytes": 44604,
+      "sha256": "6ff1fc45fc45b36f8bcd3ec476c1d1216caca3f9bd5a6a3b2014f19039d45940"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/runs/20261017T110433Z_lanczos_portrait-01_b59621b0/run.json": {
+      "bytes": 23016,
+      "sha256": "6fe99d5716e4940e1925228d5cf703dcf510710dcf87acd35b7daf4ba79f7db7"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/session.json": {
+      "bytes": 17397,
+      "sha256": "8a3745f4975618bdbc4e506acb89e1a2b4fee4b3aeeb8741f65b8843fb5fe14a"
+    },
+    "benchmarks/r16-07b-20261017/lanczos-x4/sessions/20261017T110432Z_lanczos_bd433349/summary.json": {
+      "bytes": 55170,
+      "sha256": "da60b029a91bc0e4b7375df23228e0c240ce26c87f17394b05088b00a6a9a719"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/audit.json": {
+      "bytes": 181,
+      "sha256": "f1c77024c966a5f4c5bab130e8802f045c79de849055f83ab7b8f1d88717d7a6"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/evidence.zip": {
+      "bytes": 1519926,
+      "sha256": "1001bb487adb8ed3a503673a6245592c2649b43bc986a5358235718566952122"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/process/process.json": {
+      "bytes": 3383,
+      "sha256": "3d47c5ca0e7b9c595b3fb9e44735358b6a6a4e0ba400607868fef40fad697ba7"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/process/rss.jsonl": {
+      "bytes": 48851,
+      "sha256": "d90f8df14880613cd25eb14d7929ed18b22296151d782a6070cd6babf3ed6284"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/process/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/process/stdout.log": {
+      "bytes": 567,
+      "sha256": "27387cad7a2ee9fccb2a603b3df8c197e88d433c94170e6b03c199eccf3e37f4"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/result.json": {
+      "bytes": 609,
+      "sha256": "a67fdc24194cf61460cab58786edd36f5313ce4c8601c2217ccdcf18a79b5ac9"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/report.html": {
+      "bytes": 43599,
+      "sha256": "955212bc939fff3fb90590f2f4fe458f93654469a608ca3578caba29cdc51144"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/results.csv": {
+      "bytes": 637,
+      "sha256": "12923b7684cc02c8c65df1f8bc1e89eac1c6e65c9ce0109083ea14aab31fa4d1"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/runs/20261017T110502Z_realplksr-nomos-webphoto-4x_portrait-01-s2_91e5fd68/artifacts/difference-preview.png": {
+      "bytes": 287739,
+      "sha256": "67a79fd04db64a30ad01e9dac7e68027b00a543c685054d3ad495e5a120b545b"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/runs/20261017T110502Z_realplksr-nomos-webphoto-4x_portrait-01-s2_91e5fd68/artifacts/input-normalized.png": {
+      "bytes": 45750,
+      "sha256": "38f111281e2426b9df622da735a161c2729937731e09258a60eb39bba8856810"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/runs/20261017T110502Z_realplksr-nomos-webphoto-4x_portrait-01-s2_91e5fd68/artifacts/input-preview.png": {
+      "bytes": 45750,
+      "sha256": "38f111281e2426b9df622da735a161c2729937731e09258a60eb39bba8856810"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/runs/20261017T110502Z_realplksr-nomos-webphoto-4x_portrait-01-s2_91e5fd68/artifacts/output-preview.png": {
+      "bytes": 277472,
+      "sha256": "32ae3f7f5ec7ff510fdf1cdc2bd9385b616e3f0caac33ce5382e6135ef751e45"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/runs/20261017T110502Z_realplksr-nomos-webphoto-4x_portrait-01-s2_91e5fd68/artifacts/output.png": {
+      "bytes": 277472,
+      "sha256": "32ae3f7f5ec7ff510fdf1cdc2bd9385b616e3f0caac33ce5382e6135ef751e45"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/runs/20261017T110502Z_realplksr-nomos-webphoto-4x_portrait-01-s2_91e5fd68/artifacts/postprocess.json": {
+      "bytes": 5751,
+      "sha256": "2a8d70846e4f15d305504b4786db5c6bde1b265228cbeca738ca873bb9cf8aaf"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/runs/20261017T110502Z_realplksr-nomos-webphoto-4x_portrait-01-s2_91e5fd68/artifacts/reference-difference-preview.png": {
+      "bytes": 279746,
+      "sha256": "b1bb77f61ad4abe9e18da433cc247dcfc5d1739e42368de87b00bae98a333813"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/runs/20261017T110502Z_realplksr-nomos-webphoto-4x_portrait-01-s2_91e5fd68/artifacts/reference-normalized.png": {
+      "bytes": 5490,
+      "sha256": "ea997170fb3a197d4d6196eaf9b642a2120c473f635a6b41948c00312e6e2e67"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/runs/20261017T110502Z_realplksr-nomos-webphoto-4x_portrait-01-s2_91e5fd68/artifacts/reference-preview.png": {
+      "bytes": 5490,
+      "sha256": "ea997170fb3a197d4d6196eaf9b642a2120c473f635a6b41948c00312e6e2e67"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/runs/20261017T110502Z_realplksr-nomos-webphoto-4x_portrait-01-s2_91e5fd68/artifacts/rois/detail-a-difference.png": {
+      "bytes": 16498,
+      "sha256": "1fc1975bdb77078d4fc507ed52179415d9f4de8d5f16d0fe6837082847b87716"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/runs/20261017T110502Z_realplksr-nomos-webphoto-4x_portrait-01-s2_91e5fd68/artifacts/rois/detail-a-input.png": {
+      "bytes": 6563,
+      "sha256": "db1ff2419bb1ce87f9906a51afbb4d4b5a96c901a089bfbe6912de4d7504db71"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/runs/20261017T110502Z_realplksr-nomos-webphoto-4x_portrait-01-s2_91e5fd68/artifacts/rois/detail-a-output.png": {
+      "bytes": 23186,
+      "sha256": "12369f829581b1164b959f2fe89a2d6c2b3f2cb1b9aa03865f5d93b73624f5c0"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/runs/20261017T110502Z_realplksr-nomos-webphoto-4x_portrait-01-s2_91e5fd68/artifacts/rois/detail-a-reference.png": {
+      "bytes": 1191,
+      "sha256": "0d4ef242e5022508facd2aef4a3ac478097aa963df2aaeba4640a77c880df219"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/runs/20261017T110502Z_realplksr-nomos-webphoto-4x_portrait-01-s2_91e5fd68/artifacts/rois/detail-b-difference.png": {
+      "bytes": 39578,
+      "sha256": "5e131f5530e1aef0c5e58d98cb1a2908ae430fd18089a34191915da17ec27338"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/runs/20261017T110502Z_realplksr-nomos-webphoto-4x_portrait-01-s2_91e5fd68/artifacts/rois/detail-b-input.png": {
+      "bytes": 11164,
+      "sha256": "63fff6b3fa78433387874ea4849923d28f121f0b692141cb6ae374a8577390f4"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/runs/20261017T110502Z_realplksr-nomos-webphoto-4x_portrait-01-s2_91e5fd68/artifacts/rois/detail-b-output.png": {
+      "bytes": 48997,
+      "sha256": "fe843b55baf81331f9548f07ba68c232417ef9a4dae37847bacb8f99de8fc542"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/runs/20261017T110502Z_realplksr-nomos-webphoto-4x_portrait-01-s2_91e5fd68/artifacts/rois/detail-b-reference.png": {
+      "bytes": 1661,
+      "sha256": "213049f35de2cd44591c6f06b5ca9cf209a51602d377d683a33cb420c017f728"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/runs/20261017T110502Z_realplksr-nomos-webphoto-4x_portrait-01-s2_91e5fd68/artifacts/rois/detail-c-difference.png": {
+      "bytes": 25332,
+      "sha256": "e960d41c3026b29da86a90b1bbe30a2b50fa9b1eab842d3a485c2e972086f2ae"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/runs/20261017T110502Z_realplksr-nomos-webphoto-4x_portrait-01-s2_91e5fd68/artifacts/rois/detail-c-input.png": {
+      "bytes": 5779,
+      "sha256": "4413c29866a2eb171ca483318048316fed715168b30b73d72fd03dffd220a032"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/runs/20261017T110502Z_realplksr-nomos-webphoto-4x_portrait-01-s2_91e5fd68/artifacts/rois/detail-c-output.png": {
+      "bytes": 24476,
+      "sha256": "2d4a95a6877db6c03aa474980bd54faf264048d21cdf8c2daeee3e2c69698b41"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/runs/20261017T110502Z_realplksr-nomos-webphoto-4x_portrait-01-s2_91e5fd68/artifacts/rois/detail-c-reference.png": {
+      "bytes": 1098,
+      "sha256": "3c2785cb961a5375a96f2563ce4efda451983a10562cf2b788cfab5abb0953a0"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/runs/20261017T110502Z_realplksr-nomos-webphoto-4x_portrait-01-s2_91e5fd68/artifacts/rois/hair-part-difference.png": {
+      "bytes": 3929,
+      "sha256": "bdb34853f02e6e21ef0582128e987ef5f01511e9359483f14bab1cd96d88a372"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/runs/20261017T110502Z_realplksr-nomos-webphoto-4x_portrait-01-s2_91e5fd68/artifacts/rois/hair-part-input.png": {
+      "bytes": 1397,
+      "sha256": "04d46ac19ea0accd49308845e0d3fe14cf2c5ca2d98a352c4a0a9e4adb0132e9"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/runs/20261017T110502Z_realplksr-nomos-webphoto-4x_portrait-01-s2_91e5fd68/artifacts/rois/hair-part-output.png": {
+      "bytes": 5182,
+      "sha256": "50031cb8a517cc5dc597f61ddcfc66b021903a2d1d4171d0d774b7c34b01e8e2"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/runs/20261017T110502Z_realplksr-nomos-webphoto-4x_portrait-01-s2_91e5fd68/artifacts/rois/hair-part-reference.png": {
+      "bytes": 651,
+      "sha256": "2a03a9548082526a3f37892d0236787190af15850de70d91a674c716bfef810e"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/runs/20261017T110502Z_realplksr-nomos-webphoto-4x_portrait-01-s2_91e5fd68/artifacts/rois/lashes-difference.png": {
+      "bytes": 4951,
+      "sha256": "9d5c9f2f08844b0394285bf0a5a63b4301a9ff7ef76bf093bc7a3aa471d4f562"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/runs/20261017T110502Z_realplksr-nomos-webphoto-4x_portrait-01-s2_91e5fd68/artifacts/rois/lashes-input.png": {
+      "bytes": 2905,
+      "sha256": "05ed1a0c530c2b8f1c9da0445bc4c875f6ef9cbcae5c38acdd8ced8e6d370f52"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/runs/20261017T110502Z_realplksr-nomos-webphoto-4x_portrait-01-s2_91e5fd68/artifacts/rois/lashes-output.png": {
+      "bytes": 6518,
+      "sha256": "b45a12b3ee1b322ef6d08b7574cd2aaaa5d32f702da76f4ef00bf867d652832d"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/runs/20261017T110502Z_realplksr-nomos-webphoto-4x_portrait-01-s2_91e5fd68/artifacts/rois/lashes-reference.png": {
+      "bytes": 817,
+      "sha256": "c1c3513f8676c598f22ac74fae300f1d7b05a46e47a505c32b5de17b38d4c247"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/runs/20261017T110502Z_realplksr-nomos-webphoto-4x_portrait-01-s2_91e5fd68/artifacts/rois/skin-control-difference.png": {
+      "bytes": 3928,
+      "sha256": "e695add85c94459d2b4122d14846745e6da1b6e352a9f37964e6e240a13ff6ea"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/runs/20261017T110502Z_realplksr-nomos-webphoto-4x_portrait-01-s2_91e5fd68/artifacts/rois/skin-control-input.png": {
+      "bytes": 1522,
+      "sha256": "90853324d15e89b40999389e7b5360057d53b096fee61f5ba1984d7d8b344d59"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/runs/20261017T110502Z_realplksr-nomos-webphoto-4x_portrait-01-s2_91e5fd68/artifacts/rois/skin-control-output.png": {
+      "bytes": 5057,
+      "sha256": "43fea5c0ec62a09cfb5c158ecadeb316a8cfb68c07af7b84e7fa82522189a0e6"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/runs/20261017T110502Z_realplksr-nomos-webphoto-4x_portrait-01-s2_91e5fd68/artifacts/rois/skin-control-reference.png": {
+      "bytes": 663,
+      "sha256": "df9d7fbea869e9e56c4c783d0a91f33d52248835e3d40701d7f0b2d38fa5ef42"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/runs/20261017T110502Z_realplksr-nomos-webphoto-4x_portrait-01-s2_91e5fd68/model-manifest.yaml": {
+      "bytes": 2866,
+      "sha256": "3993ec6585bbb2223f927613fc36f8e980104c2474038047d15a6ca9120d6356"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/runs/20261017T110502Z_realplksr-nomos-webphoto-4x_portrait-01-s2_91e5fd68/report.html": {
+      "bytes": 52522,
+      "sha256": "808de8433865f8971cb872b83d1847053e87302da9e730ec2a790113d7c66890"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/runs/20261017T110502Z_realplksr-nomos-webphoto-4x_portrait-01-s2_91e5fd68/run.json": {
+      "bytes": 28817,
+      "sha256": "1b0065eb427fa75193ed39732f5f185cc5e65298e9110e1a092a0f615d721f5f"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/session.json": {
+      "bytes": 24649,
+      "sha256": "afd46ba7c757dae3d98d59c722190664c355105811dc187ecaff878408c784a8"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x2/sessions/20261017T110453Z_realplksr-nomos-webphoto-4x_1d1e514f/summary.json": {
+      "bytes": 59834,
+      "sha256": "12b065369d3409a21644d2081c9c796a3b63ecea72dc85f41305c3299397f15c"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/audit.json": {
+      "bytes": 181,
+      "sha256": "44746d4ef3611e9366f14757e3c6ace84b25a647a9eebd429d57fee57a1d750f"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/evidence.zip": {
+      "bytes": 1450969,
+      "sha256": "f55c0b27a8363ea072daa34c55765dd849f8902a1eeef028373ae0aabcb2cbac"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/process/process.json": {
+      "bytes": 3082,
+      "sha256": "0f710c0d5a4fede5e767820bc3ac82600b9485eb00299c268fc3499fa2bdc9f3"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/process/rss.jsonl": {
+      "bytes": 44761,
+      "sha256": "5fea88eaa0ab120d59c33a0c2b174f2d63abfa221a83b494f03fa69b0e152206"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/process/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/process/stdout.log": {
+      "bytes": 567,
+      "sha256": "06297b6d9004b40e4ef3ee1cfb681cdfe7374a978c5f5a7a125626b2b728e263"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/result.json": {
+      "bytes": 609,
+      "sha256": "6e0fcea253ec05c563652e8eaeff6d9d5bf0506a4a6572c1f72c2291f2ce3859"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/report.html": {
+      "bytes": 43520,
+      "sha256": "7f53d672dc9b5beb821557ba7b4aa81fa5fef8b51a123096cc51b64680913064"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/results.csv": {
+      "bytes": 627,
+      "sha256": "27fe577a864b73daefa7bd51b922d1e8b8030f85438a9bc6dbcd0d79206ada26"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/runs/20261017T110446Z_realplksr-nomos-webphoto-4x_portrait-01_fb23cb03/artifacts/difference-preview.png": {
+      "bytes": 248849,
+      "sha256": "f95c22e4e834bff3b701c3f8be86a85790d9dd8e1eb47673308ba486ac708b58"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/runs/20261017T110446Z_realplksr-nomos-webphoto-4x_portrait-01_fb23cb03/artifacts/input-normalized.png": {
+      "bytes": 15387,
+      "sha256": "8853e2b653d6b2c70638871b740ea884ba436a652e2226072a52fd4323806473"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/runs/20261017T110446Z_realplksr-nomos-webphoto-4x_portrait-01_fb23cb03/artifacts/input-preview.png": {
+      "bytes": 15387,
+      "sha256": "8853e2b653d6b2c70638871b740ea884ba436a652e2226072a52fd4323806473"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/runs/20261017T110446Z_realplksr-nomos-webphoto-4x_portrait-01_fb23cb03/artifacts/output-preview.png": {
+      "bytes": 310470,
+      "sha256": "28befbc019cd8961b1f154225d4f342bf1524db75e751c0131fa19250ac40c74"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/runs/20261017T110446Z_realplksr-nomos-webphoto-4x_portrait-01_fb23cb03/artifacts/output.png": {
+      "bytes": 310470,
+      "sha256": "28befbc019cd8961b1f154225d4f342bf1524db75e751c0131fa19250ac40c74"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/runs/20261017T110446Z_realplksr-nomos-webphoto-4x_portrait-01_fb23cb03/artifacts/postprocess.json": {
+      "bytes": 5751,
+      "sha256": "54feb8e95c5e2a6a03623a260e7efef6ddaa426b1ef490e5e43c48631a4cfaa6"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/runs/20261017T110446Z_realplksr-nomos-webphoto-4x_portrait-01_fb23cb03/artifacts/reference-difference-preview.png": {
+      "bytes": 240378,
+      "sha256": "5f53063543ea1b54fdc62fcfed018e18c4643e018dcd58ba75e8e5a41d869b90"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/runs/20261017T110446Z_realplksr-nomos-webphoto-4x_portrait-01_fb23cb03/artifacts/reference-normalized.png": {
+      "bytes": 5490,
+      "sha256": "ea997170fb3a197d4d6196eaf9b642a2120c473f635a6b41948c00312e6e2e67"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/runs/20261017T110446Z_realplksr-nomos-webphoto-4x_portrait-01_fb23cb03/artifacts/reference-preview.png": {
+      "bytes": 5490,
+      "sha256": "ea997170fb3a197d4d6196eaf9b642a2120c473f635a6b41948c00312e6e2e67"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/runs/20261017T110446Z_realplksr-nomos-webphoto-4x_portrait-01_fb23cb03/artifacts/rois/detail-a-difference.png": {
+      "bytes": 20977,
+      "sha256": "e339db0418e0b61597c5fdd6cb93ee1e9990cd2d753246e4eedd095bfd2d87fc"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/runs/20261017T110446Z_realplksr-nomos-webphoto-4x_portrait-01_fb23cb03/artifacts/rois/detail-a-input.png": {
+      "bytes": 3149,
+      "sha256": "c049e30654cbbae5b57f31bb025792255d82fbaa588ac8f2d913d446b9401d79"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/runs/20261017T110446Z_realplksr-nomos-webphoto-4x_portrait-01_fb23cb03/artifacts/rois/detail-a-output.png": {
+      "bytes": 26892,
+      "sha256": "b6f923303e7abd31a6528154271965289f1848ff5021f28a17bb8e4102513a18"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/runs/20261017T110446Z_realplksr-nomos-webphoto-4x_portrait-01_fb23cb03/artifacts/rois/detail-a-reference.png": {
+      "bytes": 1191,
+      "sha256": "0d4ef242e5022508facd2aef4a3ac478097aa963df2aaeba4640a77c880df219"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/runs/20261017T110446Z_realplksr-nomos-webphoto-4x_portrait-01_fb23cb03/artifacts/rois/detail-b-difference.png": {
+      "bytes": 39907,
+      "sha256": "f6295e83860e17a8bbb3d93d4edd90fc022b451a261695f697d305fa41ae6de3"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/runs/20261017T110446Z_realplksr-nomos-webphoto-4x_portrait-01_fb23cb03/artifacts/rois/detail-b-input.png": {
+      "bytes": 5775,
+      "sha256": "d40fdc052e00ef153da1bc9a9d062486d07580e62860222a7fb4c7122c8b683d"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/runs/20261017T110446Z_realplksr-nomos-webphoto-4x_portrait-01_fb23cb03/artifacts/rois/detail-b-output.png": {
+      "bytes": 55809,
+      "sha256": "6cb17fd36c51128cda5510f0a28f7cadf3dafaffc7807aa3c57185e42fd9d532"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/runs/20261017T110446Z_realplksr-nomos-webphoto-4x_portrait-01_fb23cb03/artifacts/rois/detail-b-reference.png": {
+      "bytes": 1661,
+      "sha256": "213049f35de2cd44591c6f06b5ca9cf209a51602d377d683a33cb420c017f728"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/runs/20261017T110446Z_realplksr-nomos-webphoto-4x_portrait-01_fb23cb03/artifacts/rois/detail-c-difference.png": {
+      "bytes": 21977,
+      "sha256": "716a034eecdde93e681e328921bf88dece1b2e7baf74ad0fbc2c4449744af0de"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/runs/20261017T110446Z_realplksr-nomos-webphoto-4x_portrait-01_fb23cb03/artifacts/rois/detail-c-input.png": {
+      "bytes": 2822,
+      "sha256": "2caf9fc36e10064c8e484134fab44ecacd327250eef27ffc8fdfb9c0f46a5cd9"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/runs/20261017T110446Z_realplksr-nomos-webphoto-4x_portrait-01_fb23cb03/artifacts/rois/detail-c-output.png": {
+      "bytes": 28531,
+      "sha256": "f3840491398da0bd8664c2ba75378122b24e00787f6970d5dad9e31d1309835b"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/runs/20261017T110446Z_realplksr-nomos-webphoto-4x_portrait-01_fb23cb03/artifacts/rois/detail-c-reference.png": {
+      "bytes": 1098,
+      "sha256": "3c2785cb961a5375a96f2563ce4efda451983a10562cf2b788cfab5abb0953a0"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/runs/20261017T110446Z_realplksr-nomos-webphoto-4x_portrait-01_fb23cb03/artifacts/rois/hair-part-difference.png": {
+      "bytes": 3699,
+      "sha256": "c3f13c83eaef4f93007b72fd6caba9e263761e0b69a4b3fef3ff6ca093d63c06"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/runs/20261017T110446Z_realplksr-nomos-webphoto-4x_portrait-01_fb23cb03/artifacts/rois/hair-part-input.png": {
+      "bytes": 1085,
+      "sha256": "2a8f8954d1abd7825788947a09151094016a7f5d06e829b8f05f152ac42edb5c"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/runs/20261017T110446Z_realplksr-nomos-webphoto-4x_portrait-01_fb23cb03/artifacts/rois/hair-part-output.png": {
+      "bytes": 6327,
+      "sha256": "04cf14661c10263fd44b17ea2f7c9e78f627505d124d7b1ff5a2bf630034679f"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/runs/20261017T110446Z_realplksr-nomos-webphoto-4x_portrait-01_fb23cb03/artifacts/rois/hair-part-reference.png": {
+      "bytes": 651,
+      "sha256": "2a03a9548082526a3f37892d0236787190af15850de70d91a674c716bfef810e"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/runs/20261017T110446Z_realplksr-nomos-webphoto-4x_portrait-01_fb23cb03/artifacts/rois/lashes-difference.png": {
+      "bytes": 4922,
+      "sha256": "d28c984b0fbf85e7825fd0e25ae4fc8cd26f9caa260f05f2ed52dd106b4ab720"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/runs/20261017T110446Z_realplksr-nomos-webphoto-4x_portrait-01_fb23cb03/artifacts/rois/lashes-input.png": {
+      "bytes": 1544,
+      "sha256": "bfdb71ecd05b256b172a81adaf6977f3de2a14f259878e53357bbd49194affa4"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/runs/20261017T110446Z_realplksr-nomos-webphoto-4x_portrait-01_fb23cb03/artifacts/rois/lashes-output.png": {
+      "bytes": 7487,
+      "sha256": "7b7f816e59fd38a6cd8806b633ecde2a5b24fb3aea298a08ae4ceb5ef13bef3e"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/runs/20261017T110446Z_realplksr-nomos-webphoto-4x_portrait-01_fb23cb03/artifacts/rois/lashes-reference.png": {
+      "bytes": 817,
+      "sha256": "c1c3513f8676c598f22ac74fae300f1d7b05a46e47a505c32b5de17b38d4c247"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/runs/20261017T110446Z_realplksr-nomos-webphoto-4x_portrait-01_fb23cb03/artifacts/rois/skin-control-difference.png": {
+      "bytes": 4215,
+      "sha256": "c076bc9c48c798b608356aacfca3e51ca86d27c96e26e2c5bff7d3a9557ee8dd"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/runs/20261017T110446Z_realplksr-nomos-webphoto-4x_portrait-01_fb23cb03/artifacts/rois/skin-control-input.png": {
+      "bytes": 981,
+      "sha256": "b888985328e8201e1ca9d7cb2218fc9d5a6df3f1b7e0bc7e52154dfa7fcd0eaf"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/runs/20261017T110446Z_realplksr-nomos-webphoto-4x_portrait-01_fb23cb03/artifacts/rois/skin-control-output.png": {
+      "bytes": 5595,
+      "sha256": "f5b60884b3103a052261b6384973ffc1ab53ce92af30f417194cde821705b153"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/runs/20261017T110446Z_realplksr-nomos-webphoto-4x_portrait-01_fb23cb03/artifacts/rois/skin-control-reference.png": {
+      "bytes": 663,
+      "sha256": "df9d7fbea869e9e56c4c783d0a91f33d52248835e3d40701d7f0b2d38fa5ef42"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/runs/20261017T110446Z_realplksr-nomos-webphoto-4x_portrait-01_fb23cb03/model-manifest.yaml": {
+      "bytes": 2866,
+      "sha256": "3993ec6585bbb2223f927613fc36f8e980104c2474038047d15a6ca9120d6356"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/runs/20261017T110446Z_realplksr-nomos-webphoto-4x_portrait-01_fb23cb03/report.html": {
+      "bytes": 52573,
+      "sha256": "fde60136684d7d836377b9d2a1c53b71fb3aceb3e8c35d54e792c17bad9af9b4"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/runs/20261017T110446Z_realplksr-nomos-webphoto-4x_portrait-01_fb23cb03/run.json": {
+      "bytes": 28851,
+      "sha256": "b353e257c12107f61469e161523cc913174c553a607a574823cd4f85dd52acbb"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/session.json": {
+      "bytes": 24642,
+      "sha256": "0772368e5b46a9075d22f9d21c53d040724681eb0b13f641d06d11cd6e5fe885"
+    },
+    "benchmarks/r16-07b-20261017/nomos-x4/sessions/20261017T110436Z_realplksr-nomos-webphoto-4x_11645c41/summary.json": {
+      "bytes": 59826,
+      "sha256": "e325d27fd791fbf710291bdebf73738af2952e8493b0725d07b2b2b902ede7d6"
+    }
+  }
+}
