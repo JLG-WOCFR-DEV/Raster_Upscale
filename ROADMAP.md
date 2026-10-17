@@ -109,7 +109,9 @@ contrôle Real-ESRGAN et revue humaine encore manquants.
 R16-07b est [terminé techniquement](docs/r16/R16-07b.md) : trois sessions
 auditées et ZIP vérifiés, Nomos MPS fp32 ×4/×2 et refus de dtype ; aucune admission.
 R16-07c/d attendent contrôle et revue. Prochaine action IA prête : préparer
-R16-08b/c sous leurs contrats et gardes matériels propres.
+R16-08b/c sous leurs [contrats et gardes matériels propres](docs/r16/R16-08bc-annexe-execution.md),
+figés avant nouvelles inférences ; pression globale 2 à la préparation,
+lecture fraîche normale exigée avant la première inférence neurale.
 Les trois extractions R16-06 sont terminées ; les autres dépendances restent applicables.
 Les suffixes sont les unités de remise.
 Une dépendance sans suffixe désigne tous les sous-lots du lot. L'ordre R16-01 à

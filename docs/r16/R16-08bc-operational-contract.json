@@ -1,0 +1,712 @@
+{
+  "id": "r16-hy14-hy25-operational-v1",
+  "frozen_at_utc": "2026-10-17T11:11:07.295489+00:00",
+  "authorization": "Reprise explicite par Codex des lots IA Grok et poursuite R16 demandées par le propriétaire ; les préenregistrements historiques ne fournissaient pas eux-mêmes cette autorisation. Aucune nouvelle licence ou acquisition.",
+  "source_base_commit": "3fdb01eef3e61dcbac5a5c4994c417ee53fd0b0d",
+  "production_src_tree": "c1ee55f8a7efa4559f5bef686e2c6299aefa8704",
+  "historical_contracts_sha256": {
+    "docs/preregistrations/2026-09-16-hy14-s6-glyph-hardening.md": "fbcd9258229daaae6448d25e69672028b8604489879393bd013d242d7d91d6ca",
+    "docs/preregistrations/2026-09-16-hy25-seedvr2-2x2-vs-4x.md": "affd3fd05ef832d76ff69ae7f2c107e9b7bd102055e08b4e859a3ef64f6cca08",
+    "campaigns/hy25-seedvr2-2x2-vs-4x-v1.yaml": "92351306fe54be07326b70b4a322ebef86bf1bf61b2a96229c20be6f8f15f727",
+    "src/raster_upscale/corpus/builtin/a05-hybrid-rois-v1.yaml": "805e183243495e53762efab76f8fb23512dbf5b98eb9fb4add9dd65b369a8c15",
+    "src/raster_upscale/campaign/hy14_s6.py": "3d3d04c6618b06fb3e9cc4c676bd940ef33c965a5be5e6415a0e0b1ceb633841"
+  },
+  "runtime": {
+    "root": "<runtime-root>",
+    "python": "<runtime-root>/instances/seedvr2-cbeffede93bf4e83b4b635e5ca8b9f02/python/bin/python3.12",
+    "active": {
+      "schema_version": 1,
+      "runtime_id": "seedvr2-mflux-0.18.0-py312-macos-arm64",
+      "instance_id": "seedvr2-cbeffede93bf4e83b4b635e5ca8b9f02",
+      "state": "verified",
+      "recipe_sha256": "f92b96aa301d22b4d3633fb1b7635f7b248c922b1407bcac441c86349a4b42ab",
+      "license_set_sha256": "b9a785c2574a839d2f4c982878b0a34b2126389cdfad2a378e3bea98d6b3c6a9",
+      "python_relative": "python/bin/python3.12",
+      "python_sha256": "71a0ce1d0a3462999c82e4c4975c2acec8c214c7c2522f4e5fc289d4cfc8025e",
+      "integrity_sha256": "c5547a60a0f9dcad3bb08590a81fdfcfdab9e418172ead424fca9f9672e41fc2",
+      "receipt_sha256": "a75927230285022c7d9e54c569d467cbed1b368a7c8146f5dff8feeda982e766"
+    },
+    "active_sha256": "eeffb012ca311e96e6a6d3799f827b2c3c26592c11feeb2c2227ca7879fa4a9f",
+    "probe_without_weights": {
+      "schema_version": 1,
+      "python": "3.12.13",
+      "executable": "<runtime-root>/instances/seedvr2-cbeffede93bf4e83b4b635e5ca8b9f02/python/bin/python3.12",
+      "platform": "Darwin",
+      "machine": "arm64",
+      "packages": {
+        "mflux": "0.18.0",
+        "mlx": "0.31.2",
+        "mlx-metal": "0.31.2",
+        "Pillow": "12.3.0",
+        "pydantic": "2.13.4",
+        "raster-upscale": "0.5.0"
+      },
+      "imports": {
+        "mlx.core": true,
+        "mflux_seedvr2": true
+      },
+      "mlx_memory_api": {
+        "get_active_memory": true,
+        "get_peak_memory": true,
+        "get_cache_memory": true,
+        "reset_peak_memory": true,
+        "set_cache_limit": true,
+        "clear_cache": true
+      },
+      "metal_available": true,
+      "expected_mflux_version": "0.18.0",
+      "ready_without_model_load": true
+    }
+  },
+  "weights": [
+    {
+      "path": "<seedvr2-weights>/seedvr2_ema_3b_fp16.safetensors",
+      "bytes": 6783018808,
+      "sha256": "2fd0e03a3dad24e07086750360727ca437de4ecd456f769856e960ae93e2b304",
+      "receipt_sha256": "4cc613d0538685ffba8ae5710bbe0c895cf72326eed92ac06f1d69617bc1d041",
+      "license": "Apache-2.0",
+      "hf_revision": "09ced71023636e9bc8cdf9cdecfb2625d1e691e8"
+    },
+    {
+      "path": "<seedvr2-weights>/ema_vae_fp16.safetensors",
+      "bytes": 501324814,
+      "sha256": "20678548f420d98d26f11442d3528f8b8c94e57ee046ef93dbb7633da8612ca1",
+      "receipt_sha256": "c36d0f2cea4415b5c53e6810fe29f4fff11f7c136465449e976977ab4ae51e24",
+      "license": "Apache-2.0",
+      "hf_revision": "09ced71023636e9bc8cdf9cdecfb2625d1e691e8"
+    }
+  ],
+  "host": {
+    "architecture": "arm64",
+    "model": "Mac16,10",
+    "ram_bytes": 25769803776,
+    "os_build": "26A434",
+    "ac_power": "Now drawing from 'AC Power'",
+    "pressure_at_preparation": 2
+  },
+  "corpora": {
+    "corpus/r16-hy14-v1/corpus.json": "0afa466e23df1d2ff1dd8cf7531a4593541c9dcbea1680eabaed03fe512071ea",
+    "corpus/r16-hy25-v1/corpus.json": "70f8dfaedffbd84fada64d67699d5cae48e463d081024c89d9366d6835360b85"
+  },
+  "parameters": {
+    "softness": 0.0,
+    "quantize_bits": 8,
+    "mlx_cache_limit_gb": 0
+  },
+  "retries": 0,
+  "best_of_n": false,
+  "network": "deny through macos-sandbox-exec",
+  "guards": {
+    "require_normal_before_first_neural": true,
+    "critical_dispatch_mask": 4,
+    "pressure_poll_seconds": 1,
+    "rss_limit_bytes": 20615843020,
+    "rss_consecutive_samples": 3,
+    "rss_sample_period_seconds": 0.1,
+    "on_neural_stop": "retain failed/partial case and skip all later neural cases in HY14 and HY25 in this execution; no automatic retry"
+  },
+  "hy14": {
+    "corpus": "corpus/r16-hy14-v1/corpus.json",
+    "scales": [
+      2,
+      4
+    ],
+    "charts": [
+      "s6-latin-v1",
+      "s6-counters-806",
+      "s6-fr-digits"
+    ],
+    "seeds": [
+      2026091410,
+      2026091411,
+      2026091412,
+      2026091413,
+      2026091414,
+      2026091415,
+      2026091416,
+      2026091417,
+      2026091418,
+      2026091419,
+      2026091420
+    ],
+    "ordered_cases": [
+      {
+        "chart": "s6-latin-v1",
+        "scale": 2,
+        "seed": 2026091410,
+        "case": "s6-latin-v1-x2"
+      },
+      {
+        "chart": "s6-latin-v1",
+        "scale": 2,
+        "seed": 2026091411,
+        "case": "s6-latin-v1-x2"
+      },
+      {
+        "chart": "s6-latin-v1",
+        "scale": 2,
+        "seed": 2026091412,
+        "case": "s6-latin-v1-x2"
+      },
+      {
+        "chart": "s6-latin-v1",
+        "scale": 2,
+        "seed": 2026091413,
+        "case": "s6-latin-v1-x2"
+      },
+      {
+        "chart": "s6-latin-v1",
+        "scale": 2,
+        "seed": 2026091414,
+        "case": "s6-latin-v1-x2"
+      },
+      {
+        "chart": "s6-latin-v1",
+        "scale": 2,
+        "seed": 2026091415,
+        "case": "s6-latin-v1-x2"
+      },
+      {
+        "chart": "s6-latin-v1",
+        "scale": 2,
+        "seed": 2026091416,
+        "case": "s6-latin-v1-x2"
+      },
+      {
+        "chart": "s6-latin-v1",
+        "scale": 2,
+        "seed": 2026091417,
+        "case": "s6-latin-v1-x2"
+      },
+      {
+        "chart": "s6-latin-v1",
+        "scale": 2,
+        "seed": 2026091418,
+        "case": "s6-latin-v1-x2"
+      },
+      {
+        "chart": "s6-latin-v1",
+        "scale": 2,
+        "seed": 2026091419,
+        "case": "s6-latin-v1-x2"
+      },
+      {
+        "chart": "s6-latin-v1",
+        "scale": 2,
+        "seed": 2026091420,
+        "case": "s6-latin-v1-x2"
+      },
+      {
+        "chart": "s6-counters-806",
+        "scale": 2,
+        "seed": 2026091410,
+        "case": "s6-counters-806-x2"
+      },
+      {
+        "chart": "s6-counters-806",
+        "scale": 2,
+        "seed": 2026091411,
+        "case": "s6-counters-806-x2"
+      },
+      {
+        "chart": "s6-counters-806",
+        "scale": 2,
+        "seed": 2026091412,
+        "case": "s6-counters-806-x2"
+      },
+      {
+        "chart": "s6-counters-806",
+        "scale": 2,
+        "seed": 2026091413,
+        "case": "s6-counters-806-x2"
+      },
+      {
+        "chart": "s6-counters-806",
+        "scale": 2,
+        "seed": 2026091414,
+        "case": "s6-counters-806-x2"
+      },
+      {
+        "chart": "s6-counters-806",
+        "scale": 2,
+        "seed": 2026091415,
+        "case": "s6-counters-806-x2"
+      },
+      {
+        "chart": "s6-counters-806",
+        "scale": 2,
+        "seed": 2026091416,
+        "case": "s6-counters-806-x2"
+      },
+      {
+        "chart": "s6-counters-806",
+        "scale": 2,
+        "seed": 2026091417,
+        "case": "s6-counters-806-x2"
+      },
+      {
+        "chart": "s6-counters-806",
+        "scale": 2,
+        "seed": 2026091418,
+        "case": "s6-counters-806-x2"
+      },
+      {
+        "chart": "s6-counters-806",
+        "scale": 2,
+        "seed": 2026091419,
+        "case": "s6-counters-806-x2"
+      },
+      {
+        "chart": "s6-counters-806",
+        "scale": 2,
+        "seed": 2026091420,
+        "case": "s6-counters-806-x2"
+      },
+      {
+        "chart": "s6-fr-digits",
+        "scale": 2,
+        "seed": 2026091410,
+        "case": "s6-fr-digits-x2"
+      },
+      {
+        "chart": "s6-fr-digits",
+        "scale": 2,
+        "seed": 2026091411,
+        "case": "s6-fr-digits-x2"
+      },
+      {
+        "chart": "s6-fr-digits",
+        "scale": 2,
+        "seed": 2026091412,
+        "case": "s6-fr-digits-x2"
+      },
+      {
+        "chart": "s6-fr-digits",
+        "scale": 2,
+        "seed": 2026091413,
+        "case": "s6-fr-digits-x2"
+      },
+      {
+        "chart": "s6-fr-digits",
+        "scale": 2,
+        "seed": 2026091414,
+        "case": "s6-fr-digits-x2"
+      },
+      {
+        "chart": "s6-fr-digits",
+        "scale": 2,
+        "seed": 2026091415,
+        "case": "s6-fr-digits-x2"
+      },
+      {
+        "chart": "s6-fr-digits",
+        "scale": 2,
+        "seed": 2026091416,
+        "case": "s6-fr-digits-x2"
+      },
+      {
+        "chart": "s6-fr-digits",
+        "scale": 2,
+        "seed": 2026091417,
+        "case": "s6-fr-digits-x2"
+      },
+      {
+        "chart": "s6-fr-digits",
+        "scale": 2,
+        "seed": 2026091418,
+        "case": "s6-fr-digits-x2"
+      },
+      {
+        "chart": "s6-fr-digits",
+        "scale": 2,
+        "seed": 2026091419,
+        "case": "s6-fr-digits-x2"
+      },
+      {
+        "chart": "s6-fr-digits",
+        "scale": 2,
+        "seed": 2026091420,
+        "case": "s6-fr-digits-x2"
+      },
+      {
+        "chart": "s6-latin-v1",
+        "scale": 4,
+        "seed": 2026091410,
+        "case": "s6-latin-v1-x4"
+      },
+      {
+        "chart": "s6-latin-v1",
+        "scale": 4,
+        "seed": 2026091411,
+        "case": "s6-latin-v1-x4"
+      },
+      {
+        "chart": "s6-latin-v1",
+        "scale": 4,
+        "seed": 2026091412,
+        "case": "s6-latin-v1-x4"
+      },
+      {
+        "chart": "s6-latin-v1",
+        "scale": 4,
+        "seed": 2026091413,
+        "case": "s6-latin-v1-x4"
+      },
+      {
+        "chart": "s6-latin-v1",
+        "scale": 4,
+        "seed": 2026091414,
+        "case": "s6-latin-v1-x4"
+      },
+      {
+        "chart": "s6-latin-v1",
+        "scale": 4,
+        "seed": 2026091415,
+        "case": "s6-latin-v1-x4"
+      },
+      {
+        "chart": "s6-latin-v1",
+        "scale": 4,
+        "seed": 2026091416,
+        "case": "s6-latin-v1-x4"
+      },
+      {
+        "chart": "s6-latin-v1",
+        "scale": 4,
+        "seed": 2026091417,
+        "case": "s6-latin-v1-x4"
+      },
+      {
+        "chart": "s6-latin-v1",
+        "scale": 4,
+        "seed": 2026091418,
+        "case": "s6-latin-v1-x4"
+      },
+      {
+        "chart": "s6-latin-v1",
+        "scale": 4,
+        "seed": 2026091419,
+        "case": "s6-latin-v1-x4"
+      },
+      {
+        "chart": "s6-latin-v1",
+        "scale": 4,
+        "seed": 2026091420,
+        "case": "s6-latin-v1-x4"
+      },
+      {
+        "chart": "s6-counters-806",
+        "scale": 4,
+        "seed": 2026091410,
+        "case": "s6-counters-806-x4"
+      },
+      {
+        "chart": "s6-counters-806",
+        "scale": 4,
+        "seed": 2026091411,
+        "case": "s6-counters-806-x4"
+      },
+      {
+        "chart": "s6-counters-806",
+        "scale": 4,
+        "seed": 2026091412,
+        "case": "s6-counters-806-x4"
+      },
+      {
+        "chart": "s6-counters-806",
+        "scale": 4,
+        "seed": 2026091413,
+        "case": "s6-counters-806-x4"
+      },
+      {
+        "chart": "s6-counters-806",
+        "scale": 4,
+        "seed": 2026091414,
+        "case": "s6-counters-806-x4"
+      },
+      {
+        "chart": "s6-counters-806",
+        "scale": 4,
+        "seed": 2026091415,
+        "case": "s6-counters-806-x4"
+      },
+      {
+        "chart": "s6-counters-806",
+        "scale": 4,
+        "seed": 2026091416,
+        "case": "s6-counters-806-x4"
+      },
+      {
+        "chart": "s6-counters-806",
+        "scale": 4,
+        "seed": 2026091417,
+        "case": "s6-counters-806-x4"
+      },
+      {
+        "chart": "s6-counters-806",
+        "scale": 4,
+        "seed": 2026091418,
+        "case": "s6-counters-806-x4"
+      },
+      {
+        "chart": "s6-counters-806",
+        "scale": 4,
+        "seed": 2026091419,
+        "case": "s6-counters-806-x4"
+      },
+      {
+        "chart": "s6-counters-806",
+        "scale": 4,
+        "seed": 2026091420,
+        "case": "s6-counters-806-x4"
+      },
+      {
+        "chart": "s6-fr-digits",
+        "scale": 4,
+        "seed": 2026091410,
+        "case": "s6-fr-digits-x4"
+      },
+      {
+        "chart": "s6-fr-digits",
+        "scale": 4,
+        "seed": 2026091411,
+        "case": "s6-fr-digits-x4"
+      },
+      {
+        "chart": "s6-fr-digits",
+        "scale": 4,
+        "seed": 2026091412,
+        "case": "s6-fr-digits-x4"
+      },
+      {
+        "chart": "s6-fr-digits",
+        "scale": 4,
+        "seed": 2026091413,
+        "case": "s6-fr-digits-x4"
+      },
+      {
+        "chart": "s6-fr-digits",
+        "scale": 4,
+        "seed": 2026091414,
+        "case": "s6-fr-digits-x4"
+      },
+      {
+        "chart": "s6-fr-digits",
+        "scale": 4,
+        "seed": 2026091415,
+        "case": "s6-fr-digits-x4"
+      },
+      {
+        "chart": "s6-fr-digits",
+        "scale": 4,
+        "seed": 2026091416,
+        "case": "s6-fr-digits-x4"
+      },
+      {
+        "chart": "s6-fr-digits",
+        "scale": 4,
+        "seed": 2026091417,
+        "case": "s6-fr-digits-x4"
+      },
+      {
+        "chart": "s6-fr-digits",
+        "scale": 4,
+        "seed": 2026091418,
+        "case": "s6-fr-digits-x4"
+      },
+      {
+        "chart": "s6-fr-digits",
+        "scale": 4,
+        "seed": 2026091419,
+        "case": "s6-fr-digits-x4"
+      },
+      {
+        "chart": "s6-fr-digits",
+        "scale": 4,
+        "seed": 2026091420,
+        "case": "s6-fr-digits-x4"
+      }
+    ],
+    "anchor_seed": 42,
+    "anchor_budget_seconds": 30,
+    "neural_case_budget_seconds": 180,
+    "total_neural_budget_seconds": 3600,
+    "calibration": "uncalibrated",
+    "product_pass_fail": false,
+    "s6_closed": false
+  },
+  "hy25": {
+    "corpus": "corpus/r16-hy25-v1/corpus.json",
+    "case_ids": [
+      "portrait-01",
+      "portrait-02",
+      "glyph-s6",
+      "word-funsd"
+    ],
+    "direct_seed": 2026091605,
+    "chain_seed": 2026091606,
+    "stage2_reuses_chain_seed": true,
+    "ordered_stages": [
+      "direct-x4",
+      "chain-stage1-x2",
+      "chain-stage2-x2"
+    ],
+    "case_budget_seconds": 180,
+    "total_neural_budget_seconds": 1200,
+    "chain_source": "exact published stage1 PNG hash is reinjected into stage2 as source; separate run records",
+    "word_crop": {
+      "source_case": "funsd-0000971160-s4-j50",
+      "source_reference_sha256": "fb559a9c0e4124807ac84c1488c17a9f8042c7b24a17f0755793cbc6a25afe14",
+      "box": [
+        260,
+        56,
+        148,
+        148
+      ],
+      "roi": {
+        "id": "word-funsd",
+        "label": "Premier mot alphanumérique (annotation locale)",
+        "x": 292,
+        "y": 91,
+        "width": 84,
+        "height": 84
+      },
+      "seed": 2026091604,
+      "recipe": "crop annotation word with >=32px context as possible, min128, dimensions multiple4, then Lanczos4 and JPEG50; fixed before model outputs"
+    },
+    "ocr_x2": "chain stage1 versus declared half-reference, separate table; no direct-x2 arm exists",
+    "ocr_x4": "direct and final chained outputs versus same full reference",
+    "human_review": "not performed; required before any useful-gap conclusion",
+    "product_admission": false
+  },
+  "materials": {
+    "corpus/r16-hy14-v1/corpus.json": {
+      "bytes": 7109,
+      "sha256": "0afa466e23df1d2ff1dd8cf7531a4593541c9dcbea1680eabaed03fe512071ea"
+    },
+    "corpus/r16-hy14-v1/inputs/s6-counters-806.png": {
+      "bytes": 776,
+      "sha256": "99a90a33ab3d236ca4240459c015a4e869e1f4251dcbd8833c18a43554e58c0e"
+    },
+    "corpus/r16-hy14-v1/inputs/s6-fr-digits.png": {
+      "bytes": 690,
+      "sha256": "8a912b3d6d9315afa3c462899d94838246bf548db207b32ed9c1c41d51183de4"
+    },
+    "corpus/r16-hy14-v1/inputs/s6-latin-v1.png": {
+      "bytes": 973,
+      "sha256": "f8066d64ff65a7afcc0d91c2f3ee48ae35baf53d218ada796a40a4fedc01dadc"
+    },
+    "corpus/r16-hy14-v1/references/s6-counters-806-x2.png": {
+      "bytes": 1270,
+      "sha256": "c217d22597d1aa06d6b09d83097966f9c11ef891014e5de4dd33282cbb76ab5a"
+    },
+    "corpus/r16-hy14-v1/references/s6-counters-806-x4.png": {
+      "bytes": 2857,
+      "sha256": "c4cb91db573ea918e5299e40d46c2b29fc633ebc5bfa0e2424443a21e8611835"
+    },
+    "corpus/r16-hy14-v1/references/s6-fr-digits-x2.png": {
+      "bytes": 937,
+      "sha256": "1640f39795c253e82d367e446d815a27c11c82bebdf3612ae7659ae5e03b9ed3"
+    },
+    "corpus/r16-hy14-v1/references/s6-fr-digits-x4.png": {
+      "bytes": 1742,
+      "sha256": "8dc75608763d97e980daeb6736706e1ce715af40a0c411d28cedef76423d5ca1"
+    },
+    "corpus/r16-hy14-v1/references/s6-latin-v1-x2.png": {
+      "bytes": 1708,
+      "sha256": "bd5a3561da223e9156e6868c3977f019dc9c2c770c152bc9bfabb40feb1cb0ad"
+    },
+    "corpus/r16-hy14-v1/references/s6-latin-v1-x4.png": {
+      "bytes": 4180,
+      "sha256": "82f9c1087fcb865e8ef8f48509628ae3aa490681f65d0a5960b2528f3257229a"
+    },
+    "corpus/r16-hy25-v1/corpus.json": {
+      "bytes": 7907,
+      "sha256": "70f8dfaedffbd84fada64d67699d5cae48e463d081024c89d9366d6835360b85"
+    },
+    "corpus/r16-hy25-v1/inputs/glyph-s6.png": {
+      "bytes": 973,
+      "sha256": "f8066d64ff65a7afcc0d91c2f3ee48ae35baf53d218ada796a40a4fedc01dadc"
+    },
+    "corpus/r16-hy25-v1/inputs/portrait-01.png": {
+      "bytes": 15387,
+      "sha256": "8853e2b653d6b2c70638871b740ea884ba436a652e2226072a52fd4323806473"
+    },
+    "corpus/r16-hy25-v1/inputs/portrait-02.png": {
+      "bytes": 15782,
+      "sha256": "fc312758857837e2da16b5c17adb653cb093982a652ad3e31dbca49b3888922a"
+    },
+    "corpus/r16-hy25-v1/inputs/word-funsd.png": {
+      "bytes": 1703,
+      "sha256": "6163ac397be0bb46e1bce18cb8ea21a5ca29d8e8613ac6318424353a0b50760b"
+    },
+    "corpus/r16-hy25-v1/references/glyph-s6-stage1-x2.png": {
+      "bytes": 4818,
+      "sha256": "dcbbcda91d32b0095db1a19e99a471e088691b6cf8a8082ed12492f7d941676b"
+    },
+    "corpus/r16-hy25-v1/references/glyph-s6.png": {
+      "bytes": 4180,
+      "sha256": "82f9c1087fcb865e8ef8f48509628ae3aa490681f65d0a5960b2528f3257229a"
+    },
+    "corpus/r16-hy25-v1/references/portrait-01-stage1-x2.png": {
+      "bytes": 9584,
+      "sha256": "92efb6075bc7edbbc38c27fda1b29ecd6f72bec7e327cbb8e6a58bf5dc5173d4"
+    },
+    "corpus/r16-hy25-v1/references/portrait-01.png": {
+      "bytes": 5490,
+      "sha256": "ea997170fb3a197d4d6196eaf9b642a2120c473f635a6b41948c00312e6e2e67"
+    },
+    "corpus/r16-hy25-v1/references/portrait-02-stage1-x2.png": {
+      "bytes": 9452,
+      "sha256": "4b569045d99ba7f6753edd45cc89ccff77da0c5ca1edc91284824d104d63db83"
+    },
+    "corpus/r16-hy25-v1/references/portrait-02.png": {
+      "bytes": 5436,
+      "sha256": "c76625fbd61dbce02004d409a6e38f6b285d0a81b3e136f2b98a17cd9a9584d5"
+    },
+    "corpus/r16-hy25-v1/references/word-funsd-stage1-x2.png": {
+      "bytes": 3832,
+      "sha256": "b3ee9ee7ae6f35f5d1f09667c415fbe536f5967a3b43e7f209241ae14deca70c"
+    },
+    "corpus/r16-hy25-v1/references/word-funsd.png": {
+      "bytes": 7167,
+      "sha256": "1245cb988586a9c9e7acfbca754c26cab2a795e424439b4128f00beb54f53707"
+    },
+    "output/r16-08/materials/charts/s6-counters-806/glyph-chart.json": {
+      "bytes": 537,
+      "sha256": "6a34dd0ad35718fa7ef8cf89f921196a3c4bd9399e2a21a96c7449c5c2683508"
+    },
+    "output/r16-08/materials/charts/s6-counters-806/glyph-chart.png": {
+      "bytes": 776,
+      "sha256": "99a90a33ab3d236ca4240459c015a4e869e1f4251dcbd8833c18a43554e58c0e"
+    },
+    "output/r16-08/materials/charts/s6-counters-806/glyph-mask.png": {
+      "bytes": 411,
+      "sha256": "3f787efdea25069137909b36de6a2496d348ca007d41493bf6d0652da899621e"
+    },
+    "output/r16-08/materials/charts/s6-fr-digits/glyph-chart.json": {
+      "bytes": 388,
+      "sha256": "7280433c2acda7ad7284d1fa69e41a778ad3cbc6390cd9e4009faae8661db807"
+    },
+    "output/r16-08/materials/charts/s6-fr-digits/glyph-chart.png": {
+      "bytes": 690,
+      "sha256": "8a912b3d6d9315afa3c462899d94838246bf548db207b32ed9c1c41d51183de4"
+    },
+    "output/r16-08/materials/charts/s6-fr-digits/glyph-mask.png": {
+      "bytes": 244,
+      "sha256": "e2ba146c526b87d8d1eaff271d877bb6b152ddb3f6142d37c895a6317cf07c7f"
+    },
+    "output/r16-08/materials/charts/s6-latin-v1/glyph-chart.json": {
+      "bytes": 1474,
+      "sha256": "136cd5eabdc85a1e6536374a362c8ff29777f75c4cc976925c7eb2f8822d6892"
+    },
+    "output/r16-08/materials/charts/s6-latin-v1/glyph-chart.png": {
+      "bytes": 973,
+      "sha256": "f8066d64ff65a7afcc0d91c2f3ee48ae35baf53d218ada796a40a4fedc01dadc"
+    },
+    "output/r16-08/materials/charts/s6-latin-v1/glyph-mask.png": {
+      "bytes": 419,
+      "sha256": "c285af95023570c977ecce7d36d30de84e08fa4d6a7223382f11d99e941acd87"
+    }
+  }
+}

@@ -47,6 +47,7 @@ accessibles ; elles ne déterminent plus le prochain lot.
 | [R16-07c — campagne en attente](r16/R16-07c.md) | Matériel et runbook prêts ; contrôle, transcriptions des cellules et revue humaine manquants |
 | [R16-07d — décision non close](r16/R16-07d.md) | Preuves insuffisantes actuellement ; A05 et R4 inchangés, aucun nouveau slot produit |
 | [R16-08a — glyphes et deux passes](r16/R16-08a.md) | Deux contrats inchangés, données présentes/manquantes rapprochées ; S6 ouvert et HY-25 sans sessions |
+| [R16-08b/c — annexe d’exécution](r16/R16-08bc-annexe-execution.md) | Corpus et géométries communs, 66 cas glyphes sur onze seeds, deux bras HY-25, budgets et gardes figés avant inférence ; aucune lecture humaine |
 | [Exécution détails créatifs](cd/EXECUTION.md) | Worker MPS, poids vérifiés, campagne pilote, lecteur Grok ; preuves et dépendances réelles |
 | [Corpus public cils/peau](cd/CD-02-public-corpus.md) | 12 portraits, droits, quatre pilotes/huit réservés, crops/ROI et vérification locale ; aucun gain de qualité encore mesuré |
 | [Worker SDXL/Sesqui](cd/CD-05-worker.md) | Chaîne complète MPS jusqu’à 1024², bras C/D/E, annulation et limites techniques |
