@@ -14,12 +14,12 @@ qualité mesurée → choix du moteur → portage matériel → garde-fous → i
 - **App livrée localement le 26 septembre** : paquet Mac arm64 signé ad hoc, Lanczos
   inclus, SeedVR2 créatif expérimental installé séparément.
   [Reçu et limites](docs/releases/2026-09-26/RELEASE.md).
-- **Validation courante** : gate complet vert sur `60450da` : 1 220 Python,
-  deux skips préexistants autorisés, 276 frontend, 110 Rust et 27 UI ; couverture
-  82,71 %. Helper 8/16 bits hors dépôt, sélection Tauri release et Metal vérifiés,
-  sans poids. [Preuve après extractions](docs/r16/R16-06d-integrated-checks.json).
-  Le runtime reste celui de l’[installation autorisée](docs/r16/R16-03b.md) ;
-  helper et entrées Python inchangés depuis leur freeze sur `0f6bdd6`.
+- **Validation courante du 17 octobre** : gate complet vert sur `86b1193` :
+  1 246 Python, deux skips préexistants, 295 frontend, 110 Rust ; couverture
+  82,64 %. Les 38 UI passent séparément.
+  [Preuve de reprise des lots Grok](docs/r16/R16-04b-integrated-checks.json).
+  Les sources suivies, le helper approuvé et le pointeur du runtime installé
+  restent identiques pendant le gate. Aucun nouveau paquet livré.
 - **M18** : lots 01 à 07 livrés côté sources ; M18-08 partiel (VoiceOver, compte
   vierge, Intel et notarisation non validés). [Détail par lot](docs/m18/).
 - **Recherche** : finition SDXL arrêtée après 4/4 préférences pour SeedVR2 seul
@@ -48,6 +48,9 @@ qualité mesurée → choix du moteur → portage matériel → garde-fous → i
   Aucun nouveau paquet livré.
 - **R16-04a terminé** : [protocole de baseline](docs/r16/R16-04a.md) fixé avant
   mesures, avec limites de temps/mémoire, échecs inclus et p95 non estimé à n=3.
+- **R16-04b/c terminés le 17 octobre** : [campagne et tableau](docs/r16/R16-04c.md)
+  avec trois cas Lanczos complets ; arrêt global de pression mémoire avant retour
+  SeedVR2 1K, tailles supérieures non exécutées. Aucune nouvelle limite produit.
 - **R16-06a à d terminés** : [frontières](docs/r16/R16-06a.md),
   [image/crop](docs/r16/R16-06b.md), [enveloppes](docs/r16/R16-06c.md) et
   [exécution/validation intégrée](docs/r16/R16-06d.md) remises. Corps, constantes
@@ -90,12 +93,13 @@ réservés au propriétaire.
 
 **R16-02b terminé le 17 octobre : entrée 519,13 → 490,62 kB, 283 tests frontend
 et 29 UI verts ; [remise et preuves](docs/r16/R16-02b.md).** R16-03c est également
-[terminé côté interface](docs/r16/R16-03c.md). Prochaine action : R16-04b,
-instrumentation prête et testée, puis mesures selon le préenregistrement,
-repris par Codex. [R16-04b reste ouvert](docs/r16/R16-04b.md) : gate puis manifeste
-figé et campagne prévue avec les poids déjà présents, sans nouvelle acquisition.
-Les trois extractions Codex R16-06 sont terminées. Les prochains lots Sol/Astra
-attendent les mesures ou études prévues ; leurs dépendances restent applicables.
+[terminé côté interface](docs/r16/R16-03c.md). R16-04b et R16-04c sont
+[terminés pour la campagne initiale](docs/r16/R16-04c.md) : trois cas Lanczos
+complets, SeedVR2 1K interrompu par pression mémoire globale avant son premier
+retour, 2K/4K non exécutés après arrêt. La baseline SeedVR2 reste insuffisante ;
+aucun plafond produit n’est déduit et aucune relance n’est effectuée.
+Prochaine action : R16-05a, candidate locale sur la révision validée `86b1193`.
+Les trois extractions R16-06 sont terminées ; les autres dépendances restent applicables.
 Les suffixes sont les unités de remise.
 Une dépendance sans suffixe désigne tous les sous-lots du lot. L'ordre R16-01 à
 R16-08 fixe la priorité ; une attente humaine ou matérielle permet de prendre le
@@ -118,8 +122,8 @@ remises sont plus petites. L'effort de raisonnement est distinct de cette charge
 | R16-03b | **Terminé** — backend et runtime autonome installés et qualifiés | Sol `high` prévu ; tâche Codex | M | [Accord sur les licences exactes, installation réelle, intégrité, Python/MLX/Metal et sélection Tauri release hors dépôt verts ; gate complet avec 110 Rust, sans poids ni paquet utilisateur](docs/r16/R16-03b.md) | R16-03a |
 | R16-03c | **Terminé** — parcours guidé depuis Modèles et guide | Codex — reprise Grok, `medium` prévu | M | [Licences exactes, progression, annulation/reprise, refus, retrait et 38 UI verts ; premier run natif sans terminal restant R16-05b](docs/r16/R16-03c.md) | R16-03b |
 | R16-04a | **Terminé** — protocole de baseline Lanczos / SeedVR2 1K–2K–4K | Astra `high` prévu ; tâche Codex | S | [Géométries, identité, répétitions, budgets, mémoire, échecs et règle du p95 préenregistrés ; aucune mesure exécutée](docs/r16/R16-04a.md) | R16-01 |
-| R16-04b | **En cours** — instrumentation prête ; campagne après gate | Codex — reprise Grok, `medium` prévu | M | [35 tests ciblés verts ; journal durable, RSS de l’arbre et arrêts vérifiés](docs/r16/R16-04b.md) ; manifeste figé avant mesures avec assets existants, aucune fusion Mac/RTX | R16-04a |
-| R16-04c | Tableau et conclusions de performance | Astra `high` | S | p50/p95 seulement si justifiés par le protocole et les effectifs ; sinon « non estimé » ; plafonds mémoire/taille proposés sur mesures | R16-04b |
+| R16-04b | **Terminé** — campagne initiale et arrêts conservés | Codex — reprise Grok, `medium` prévu | M | [Trois cas Lanczos complets, SeedVR2 1K censuré par pression globale, tailles supérieures non exécutées ; identités et journaux conservés](docs/r16/R16-04b.md) | R16-04a |
+| R16-04c | **Terminé** — tableau et conclusions bornées | Astra `high` prévu ; tâche Codex | S | [p50 descriptifs Lanczos à n=3, p95 non estimé ; baseline SeedVR2 insuffisante et aucun plafond produit justifié](docs/r16/R16-04c.md) | R16-04b |
 | R16-05a | Candidate locale qui embarque R16-02/03 | Sol `medium` | M | Gate vert sur la révision construite ; reçu commit/hashes après signature ad hoc ; helper 8/16 bits vérifié hors dépôt ; matrice native préparée | R16-02, R16-03, R16-04 |
 | R16-05b | Qualification VoiceOver, clavier et compte macOS vierge | Codex — reprise Grok, `low` prévu + humain | M | Cas passé/échoué/non testé avec preuve du paquet R16-05a ; installation SeedVR2 puis premier résultat sans runtime préalable ; réserves explicites | R16-05a |
 | R16-05c | Test formatif du parcours import → sortie → réouverture | Codex — reprise Grok, `low` prévu + humain | M | 4 réussites sans aide sur 5 personnes ; 3 premières sessions possibles comme étape partielle ; erreurs et temps conservés, sans conclusion statistique | R16-05b |

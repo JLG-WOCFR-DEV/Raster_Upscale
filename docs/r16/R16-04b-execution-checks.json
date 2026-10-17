@@ -1,0 +1,854 @@
+{
+  "lot": "R16-04b/04c",
+  "recorded_at_utc": "2026-10-17T00:49:48.259549+00:00",
+  "actual_model_effort": "non attestés par l’interface ; tâche Codex",
+  "source_commit": "86b119348119e96d205288634afe675ef957c1cb",
+  "manifest_sha256": "fa9234d5e5d001509dd8e0a452fa8f448d00c55b33f1cda06c5bd939188aefc0",
+  "protocol_sha256": "c28ecdfd51bfdc1f0ddd0d815f85c8be514a09118db519e1becf04cd8c8e437d",
+  "corpus_sha256": "b7cb5c11a269c961768bcb9afa8102381294676610c7cfa33f8023a3d92b2292",
+  "host_at_preparation": {
+    "platform": "macOS-27.0.1-arm64-arm-64bit",
+    "os_build": "26A434",
+    "architecture": "arm64",
+    "model": "Mac16,10",
+    "cpu": "Apple M4",
+    "ram_bytes": 25769803776,
+    "power": "Now drawing from 'AC Power'",
+    "pressure_dispatch_mask": 1,
+    "free_disk_bytes": 942944079872,
+    "load_average": [
+      26.32666015625,
+      31.2392578125,
+      29.97705078125
+    ],
+    "isolation": "Hôte partagé, autres charges non contrôlées ; aucune garantie de latence ni attribution à un GPU RTX."
+  },
+  "runtime": {
+    "active_sha256": "eeffb012ca311e96e6a6d3799f827b2c3c26592c11feeb2c2227ca7879fa4a9f",
+    "active_receipt": {
+      "schema_version": 1,
+      "runtime_id": "seedvr2-mflux-0.18.0-py312-macos-arm64",
+      "instance_id": "seedvr2-cbeffede93bf4e83b4b635e5ca8b9f02",
+      "state": "verified",
+      "recipe_sha256": "f92b96aa301d22b4d3633fb1b7635f7b248c922b1407bcac441c86349a4b42ab",
+      "license_set_sha256": "b9a785c2574a839d2f4c982878b0a34b2126389cdfad2a378e3bea98d6b3c6a9",
+      "python_relative": "python/bin/python3.12",
+      "python_sha256": "71a0ce1d0a3462999c82e4c4975c2acec8c214c7c2522f4e5fc289d4cfc8025e",
+      "integrity_sha256": "c5547a60a0f9dcad3bb08590a81fdfcfdab9e418172ead424fca9f9672e41fc2",
+      "receipt_sha256": "a75927230285022c7d9e54c569d467cbed1b368a7c8146f5dff8feeda982e766"
+    },
+    "packages": {
+      "mflux": "0.18.0",
+      "mlx": "0.31.2",
+      "mlx-metal": "0.31.2",
+      "Pillow": "12.3.0",
+      "pydantic": "2.13.4",
+      "raster-upscale": "0.5.0"
+    },
+    "metal_available_before_weights": true
+  },
+  "weights": [
+    {
+      "bytes": 6783018808,
+      "sha256": "2fd0e03a3dad24e07086750360727ca437de4ecd456f769856e960ae93e2b304",
+      "receipt_sha256": "4cc613d0538685ffba8ae5710bbe0c895cf72326eed92ac06f1d69617bc1d041",
+      "license": "Apache-2.0",
+      "hf_revision": "09ced71023636e9bc8cdf9cdecfb2625d1e691e8",
+      "filename": "seedvr2_ema_3b_fp16.safetensors"
+    },
+    {
+      "bytes": 501324814,
+      "sha256": "20678548f420d98d26f11442d3528f8b8c94e57ee046ef93dbb7633da8612ca1",
+      "receipt_sha256": "c36d0f2cea4415b5c53e6810fe29f4fff11f7c136465449e976977ab4ae51e24",
+      "license": "Apache-2.0",
+      "hf_revision": "09ced71023636e9bc8cdf9cdecfb2625d1e691e8",
+      "filename": "ema_vae_fp16.safetensors"
+    }
+  ],
+  "environment_overrides_redacted": {
+    "RASTER_UPSCALE_MFLUX_PYTHON": "<user>/Library/Application Support/dev.wocfr.raster-upscale-evidence/runtimes/seedvr2-v1/instances/seedvr2-cbeffede93bf4e83b4b635e5ca8b9f02/python/bin/python3.12",
+    "RASTER_UPSCALE_MFLUX_MODEL_PATH": "<user>/Library/Caches/Raster_Upscale/models/mflux-seedvr2-3b",
+    "HF_HUB_OFFLINE": "1",
+    "TRANSFORMERS_OFFLINE": "1",
+    "HF_HUB_DISABLE_TELEMETRY": "1"
+  },
+  "argv_redacted": {
+    "output-1024-lanczos": [
+      "<repo>/.venv/bin/python",
+      "-m",
+      "raster_upscale",
+      "benchmark",
+      "measure",
+      "--corpus",
+      "<repo>/benchmarks/r16-04b/campaign-20261017-86b1193/corpus/corpus.json",
+      "--case",
+      "r16-output-1024",
+      "--model",
+      "lanczos",
+      "--device",
+      "cpu",
+      "--dtype",
+      "uint8",
+      "--seed",
+      "42",
+      "--warmup",
+      "1",
+      "--repeats",
+      "3",
+      "--output-root",
+      "<repo>/benchmarks/r16-04b/campaign-20261017-86b1193/measurements/output-1024-lanczos",
+      "--json"
+    ],
+    "output-1024-mflux-seedvr2-3b": [
+      "<repo>/.venv/bin/python",
+      "-m",
+      "raster_upscale",
+      "benchmark",
+      "measure",
+      "--corpus",
+      "<repo>/benchmarks/r16-04b/campaign-20261017-86b1193/corpus/corpus.json",
+      "--case",
+      "r16-output-1024",
+      "--model",
+      "mflux-seedvr2-3b",
+      "--device",
+      "mlx",
+      "--dtype",
+      "fp16",
+      "--seed",
+      "42",
+      "--warmup",
+      "1",
+      "--repeats",
+      "3",
+      "--output-root",
+      "<repo>/benchmarks/r16-04b/campaign-20261017-86b1193/measurements/output-1024-mflux-seedvr2-3b",
+      "--json",
+      "--param",
+      "quantize_bits=8",
+      "--param",
+      "softness=0.0",
+      "--param",
+      "mlx_cache_limit_gb=0"
+    ],
+    "output-2048-lanczos": [
+      "<repo>/.venv/bin/python",
+      "-m",
+      "raster_upscale",
+      "benchmark",
+      "measure",
+      "--corpus",
+      "<repo>/benchmarks/r16-04b/campaign-20261017-86b1193/corpus/corpus.json",
+      "--case",
+      "r16-output-2048",
+      "--model",
+      "lanczos",
+      "--device",
+      "cpu",
+      "--dtype",
+      "uint8",
+      "--seed",
+      "42",
+      "--warmup",
+      "1",
+      "--repeats",
+      "3",
+      "--output-root",
+      "<repo>/benchmarks/r16-04b/campaign-20261017-86b1193/measurements/output-2048-lanczos",
+      "--json"
+    ],
+    "output-2048-mflux-seedvr2-3b": [
+      "<repo>/.venv/bin/python",
+      "-m",
+      "raster_upscale",
+      "benchmark",
+      "measure",
+      "--corpus",
+      "<repo>/benchmarks/r16-04b/campaign-20261017-86b1193/corpus/corpus.json",
+      "--case",
+      "r16-output-2048",
+      "--model",
+      "mflux-seedvr2-3b",
+      "--device",
+      "mlx",
+      "--dtype",
+      "fp16",
+      "--seed",
+      "42",
+      "--warmup",
+      "1",
+      "--repeats",
+      "3",
+      "--output-root",
+      "<repo>/benchmarks/r16-04b/campaign-20261017-86b1193/measurements/output-2048-mflux-seedvr2-3b",
+      "--json",
+      "--param",
+      "quantize_bits=8",
+      "--param",
+      "softness=0.0",
+      "--param",
+      "mlx_cache_limit_gb=0"
+    ],
+    "output-4096-lanczos": [
+      "<repo>/.venv/bin/python",
+      "-m",
+      "raster_upscale",
+      "benchmark",
+      "measure",
+      "--corpus",
+      "<repo>/benchmarks/r16-04b/campaign-20261017-86b1193/corpus/corpus.json",
+      "--case",
+      "r16-output-4096",
+      "--model",
+      "lanczos",
+      "--device",
+      "cpu",
+      "--dtype",
+      "uint8",
+      "--seed",
+      "42",
+      "--warmup",
+      "1",
+      "--repeats",
+      "3",
+      "--output-root",
+      "<repo>/benchmarks/r16-04b/campaign-20261017-86b1193/measurements/output-4096-lanczos",
+      "--json"
+    ],
+    "output-4096-mflux-seedvr2-3b": [
+      "<repo>/.venv/bin/python",
+      "-m",
+      "raster_upscale",
+      "benchmark",
+      "measure",
+      "--corpus",
+      "<repo>/benchmarks/r16-04b/campaign-20261017-86b1193/corpus/corpus.json",
+      "--case",
+      "r16-output-4096",
+      "--model",
+      "mflux-seedvr2-3b",
+      "--device",
+      "mlx",
+      "--dtype",
+      "fp16",
+      "--seed",
+      "42",
+      "--warmup",
+      "1",
+      "--repeats",
+      "3",
+      "--output-root",
+      "<repo>/benchmarks/r16-04b/campaign-20261017-86b1193/measurements/output-4096-mflux-seedvr2-3b",
+      "--json",
+      "--param",
+      "quantize_bits=8",
+      "--param",
+      "softness=0.0",
+      "--param",
+      "mlx_cache_limit_gb=0"
+    ]
+  },
+  "jobs": {
+    "full_gate": "tmp_77f00cf6",
+    "preparation": "tmp_62c0a0b2",
+    "campaign": "tmp_fe7080c1",
+    "analysis": "tmp_2647310d",
+    "post_identity": "tmp_2bc954c7"
+  },
+  "campaign_status": "completed_with_all_attempts_preserved",
+  "campaign_wall_seconds": 48.32738679199247,
+  "portly_wall_seconds_including_preflight": 65,
+  "rss_limit_bytes": 20615843020,
+  "disposition": {
+    "combinations_launched": 4,
+    "complete": 3,
+    "host_pressure_interrupted": 1,
+    "not_executed_after_stop": 2,
+    "completed_inference_returns": 15,
+    "seedvr2_inference_returns": 0
+  },
+  "rows": [
+    {
+      "id": "output-1024-lanczos",
+      "model": "lanczos",
+      "source_size": 512,
+      "output_size": 1024,
+      "process_status": "succeeded",
+      "stop_reason": null,
+      "error": null,
+      "exit_code": 0,
+      "budget_seconds": 120,
+      "wall_seconds_including_cleanup": 2.2465718339663,
+      "load_seconds": 1.9160215742886066e-06,
+      "first_seconds": [
+        0.0848965419572778
+      ],
+      "warmup_excluded_seconds": [
+        0.15204312501009554
+      ],
+      "measured_seconds": [
+        0.07067779201315716,
+        0.08187691698549315,
+        0.13442741701146588
+      ],
+      "n_expected_measured": 3,
+      "n_observed_measured": 3,
+      "complete_for_descriptive_p50": true,
+      "p50_seconds": 0.08187691698549315,
+      "min_seconds": 0.07067779201315716,
+      "max_seconds": 0.13442741701146588,
+      "p95_seconds": null,
+      "p95_reason": "non estimé : protocole initial n=3",
+      "journal_status": "complete",
+      "journal_error": null,
+      "measurement_qualification": {
+        "profile_id": "s10-warm-v1",
+        "status": "qualified",
+        "reasons": [],
+        "warnings": [
+          "power mode was not observable"
+        ]
+      },
+      "measurement_warnings": [
+        "power mode was not observable"
+      ],
+      "measurement_source_identity_sha256": "fa169b19324ebb90d020c61c1494abbd5567bf88104029211dda738ac4d9fbc9",
+      "measurement_hardware_receipt_sha256": "37b912a2fb2b47343ad8cb8a901624505fc44adec64baeb9242c9629db0b445c",
+      "journal_identity": {
+        "session_id": "20261017T004246Z_lanczos_b7d072bf",
+        "model_session_id": "74211c3d04c3417a98150905d3f8897a",
+        "case_id": "r16-output-1024",
+        "measurement_identity_sha256": "278b7e1fe2d903bb37762c351aa96e4a42e73f22bdb1d6e65c0f26e4e72c518a",
+        "hardware_receipt_sha256": "37b912a2fb2b47343ad8cb8a901624505fc44adec64baeb9242c9629db0b445c",
+        "source_identity_sha256": "fa169b19324ebb90d020c61c1494abbd5567bf88104029211dda738ac4d9fbc9",
+        "corpus_sha256": "b7cb5c11a269c961768bcb9afa8102381294676610c7cfa33f8023a3d92b2292",
+        "model_id": "lanczos",
+        "device": "cpu",
+        "resolved_dtype": "uint8",
+        "seed": 42,
+        "parameters": {
+          "reducing_gap": 3.0,
+          "sharpening": 0.0
+        },
+        "input_sha256": "d42e742705500a697ac0dfcfce79c95b66138dc3db5c49d24183182a9c5a97ec",
+        "input_size": [
+          512,
+          512
+        ],
+        "output_size": [
+          1024,
+          1024
+        ],
+        "load_seconds": 1.9160215742886066e-06,
+        "protocol": {
+          "clock": "time.perf_counter",
+          "timing_scope": "adapter-infer",
+          "percentile_method": "linear-interpolation",
+          "cuda_synchronization": "not-applicable",
+          "first_inference_count": 1,
+          "warmup_count": 1,
+          "measured_count": 3
+        },
+        "expected_samples": 5
+      },
+      "sample_output_sha256": [
+        "88d058ab38b1dd1fb11a84356c9726923df2f4ae644a9d7a267b3ef3b0b94408",
+        "88d058ab38b1dd1fb11a84356c9726923df2f4ae644a9d7a267b3ef3b0b94408",
+        "88d058ab38b1dd1fb11a84356c9726923df2f4ae644a9d7a267b3ef3b0b94408",
+        "88d058ab38b1dd1fb11a84356c9726923df2f4ae644a9d7a267b3ef3b0b94408",
+        "88d058ab38b1dd1fb11a84356c9726923df2f4ae644a9d7a267b3ef3b0b94408"
+      ],
+      "mlx_metrics_mib_by_returned_sample": {
+        "mlx_active_memory_mb": [],
+        "mlx_peak_memory_mb": [],
+        "mlx_cache_memory_mb": []
+      },
+      "mlx_peak_mib_max_returned_sample": null,
+      "sampled_peak_rss_sum_bytes": 83771392,
+      "rss_sample_count": 23,
+      "rss_incomplete_sample_count": 1,
+      "rss_observer_error": null,
+      "rss_max_observed_gap_seconds": 0.2131848749704659,
+      "rss_max_observed_utc_minus_monotonic_delta_seconds": 3.691698871925719e-05,
+      "pressure_masks_observed": [
+        2
+      ],
+      "raw_sha256": {
+        "processes/output-1024-lanczos/process.json": "e979006531815798c5576d86313ad85cfdb9f739aa86b73657d9c76814ba5706",
+        "processes/output-1024-lanczos/rss.jsonl": "d655c571be227d1061e1bebf204f1ee927155e955f5be83d94e42583b89156d5",
+        "processes/output-1024-lanczos/stdout.log": "2b862283d0034fbacc68dc9e0b260ee191930b2c20688a667aab3b788ab38aff",
+        "processes/output-1024-lanczos/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "measurements/output-1024-lanczos/20261017T004246Z_lanczos_b7d072bf/model-session/sample-journals/r16-output-1024.json": "f1a2ac567e21b00d4348a86cb4cfb24cb4ee67cf564283cdccfc63bb753fb7ab",
+        "measurements/output-1024-lanczos/20261017T004246Z_lanczos_b7d072bf/measurements/r16-output-1024.json": "87d32fdbd607a3b71df2002177e651ada852593342ced3bfe01bb103c4b997ae"
+      },
+      "runtime_cache_status": "disabled"
+    },
+    {
+      "id": "output-1024-mflux-seedvr2-3b",
+      "model": "mflux-seedvr2-3b",
+      "source_size": 512,
+      "output_size": 1024,
+      "process_status": "stopped",
+      "stop_reason": "critical_macos_memory_pressure",
+      "error": null,
+      "exit_code": 130,
+      "budget_seconds": 900,
+      "wall_seconds_including_cleanup": 32.047164666000754,
+      "load_seconds": 21.84045504097594,
+      "first_seconds": [],
+      "warmup_excluded_seconds": [],
+      "measured_seconds": [],
+      "n_expected_measured": 3,
+      "n_observed_measured": 0,
+      "complete_for_descriptive_p50": false,
+      "p50_seconds": null,
+      "min_seconds": null,
+      "max_seconds": null,
+      "p95_seconds": null,
+      "p95_reason": "non estimé : protocole initial n=3",
+      "journal_status": "interrupted",
+      "journal_error": {
+        "type": "JobInterrupted",
+        "message": "SIGINT received"
+      },
+      "measurement_qualification": null,
+      "measurement_warnings": null,
+      "measurement_source_identity_sha256": null,
+      "measurement_hardware_receipt_sha256": null,
+      "journal_identity": {
+        "session_id": "20261017T004248Z_mflux-seedvr2-3b_ea14c8ec",
+        "model_session_id": "d506eb7a819742eb936881ee7a92cf12",
+        "case_id": "r16-output-1024",
+        "measurement_identity_sha256": "bbce633e1bda6774d8d875e496b8822fd5a3c20b993f2eacc6c8d054a59639bf",
+        "hardware_receipt_sha256": "c9c7d3a33f9c3f985a8e1432321190e5dcd38c075f41718a78ab74f6260ab3c3",
+        "source_identity_sha256": "760762062c6378644312c52929accc5a282224d46f9bd80593a2a7284a114837",
+        "corpus_sha256": "b7cb5c11a269c961768bcb9afa8102381294676610c7cfa33f8023a3d92b2292",
+        "model_id": "mflux-seedvr2-3b",
+        "device": "mlx",
+        "resolved_dtype": "fp16",
+        "seed": 42,
+        "parameters": {
+          "softness": 0.0,
+          "quantize_bits": 8,
+          "mlx_cache_limit_gb": 0.0
+        },
+        "input_sha256": "d42e742705500a697ac0dfcfce79c95b66138dc3db5c49d24183182a9c5a97ec",
+        "input_size": [
+          512,
+          512
+        ],
+        "output_size": [
+          1024,
+          1024
+        ],
+        "load_seconds": 21.84045504097594,
+        "protocol": {
+          "clock": "time.perf_counter",
+          "timing_scope": "adapter-infer",
+          "percentile_method": "linear-interpolation",
+          "cuda_synchronization": "not-applicable",
+          "first_inference_count": 1,
+          "warmup_count": 1,
+          "measured_count": 3
+        },
+        "expected_samples": 5
+      },
+      "sample_output_sha256": [],
+      "mlx_metrics_mib_by_returned_sample": {
+        "mlx_active_memory_mb": [],
+        "mlx_peak_memory_mb": [],
+        "mlx_cache_memory_mb": []
+      },
+      "mlx_peak_mib_max_returned_sample": null,
+      "sampled_peak_rss_sum_bytes": 252477440,
+      "rss_sample_count": 304,
+      "rss_incomplete_sample_count": 0,
+      "rss_observer_error": null,
+      "rss_max_observed_gap_seconds": 0.46802050003316253,
+      "rss_max_observed_utc_minus_monotonic_delta_seconds": 0.016549917030829947,
+      "pressure_masks_observed": [
+        2,
+        4
+      ],
+      "raw_sha256": {
+        "processes/output-1024-mflux-seedvr2-3b/process.json": "556c09b8abdb982c383cc31f087cae3910e9293f46c80f55eeb1838931c4364d",
+        "processes/output-1024-mflux-seedvr2-3b/rss.jsonl": "2733b4c1afc4d5d7ae302ab21c3be9876c90192b6275ec2ee57c812e49db99a3",
+        "processes/output-1024-mflux-seedvr2-3b/stdout.log": "bcb08bf8367ada51fd473b6f14e70c2210d45191f2ca240cdc4be597b27885cf",
+        "processes/output-1024-mflux-seedvr2-3b/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "measurements/output-1024-mflux-seedvr2-3b/20261017T004248Z_mflux-seedvr2-3b_ea14c8ec/model-session/sample-journals/r16-output-1024.json": "de885518439e3bb0f089380b00ab2176696d2201392d4ae3a032a90f4e155557"
+      },
+      "runtime_cache_status": null
+    },
+    {
+      "id": "output-2048-lanczos",
+      "model": "lanczos",
+      "source_size": 1024,
+      "output_size": 2048,
+      "process_status": "succeeded",
+      "stop_reason": null,
+      "error": null,
+      "exit_code": 0,
+      "budget_seconds": 120,
+      "wall_seconds_including_cleanup": 4.932531375030521,
+      "load_seconds": 3.3329706639051437e-06,
+      "first_seconds": [
+        0.24088100000517443
+      ],
+      "warmup_excluded_seconds": [
+        0.411023541004397
+      ],
+      "measured_seconds": [
+        0.6291595000075176,
+        0.5361266250256449,
+        0.399856208008714
+      ],
+      "n_expected_measured": 3,
+      "n_observed_measured": 3,
+      "complete_for_descriptive_p50": true,
+      "p50_seconds": 0.5361266250256449,
+      "min_seconds": 0.399856208008714,
+      "max_seconds": 0.6291595000075176,
+      "p95_seconds": null,
+      "p95_reason": "non estimé : protocole initial n=3",
+      "journal_status": "complete",
+      "journal_error": null,
+      "measurement_qualification": {
+        "profile_id": "s10-warm-v1",
+        "status": "qualified",
+        "reasons": [],
+        "warnings": [
+          "power mode was not observable"
+        ]
+      },
+      "measurement_warnings": [
+        "power mode was not observable"
+      ],
+      "measurement_source_identity_sha256": "fa169b19324ebb90d020c61c1494abbd5567bf88104029211dda738ac4d9fbc9",
+      "measurement_hardware_receipt_sha256": "9ff4df1a30adf174f2c9a2fa23ff357586d095559049fa7ed06d5dd67e500cc3",
+      "journal_identity": {
+        "session_id": "20261017T004321Z_lanczos_1fcb6948",
+        "model_session_id": "d079dabd9125415baaef7c2cff8fbcef",
+        "case_id": "r16-output-2048",
+        "measurement_identity_sha256": "6819120dd44fd9604a72563181de217fcfda25ecc77839be6c1c66a21a83e3d3",
+        "hardware_receipt_sha256": "9ff4df1a30adf174f2c9a2fa23ff357586d095559049fa7ed06d5dd67e500cc3",
+        "source_identity_sha256": "fa169b19324ebb90d020c61c1494abbd5567bf88104029211dda738ac4d9fbc9",
+        "corpus_sha256": "b7cb5c11a269c961768bcb9afa8102381294676610c7cfa33f8023a3d92b2292",
+        "model_id": "lanczos",
+        "device": "cpu",
+        "resolved_dtype": "uint8",
+        "seed": 42,
+        "parameters": {
+          "reducing_gap": 3.0,
+          "sharpening": 0.0
+        },
+        "input_sha256": "4579965189b7c7988215a69868745bfc2ca157c4d6c398ec78000778ff952d79",
+        "input_size": [
+          1024,
+          1024
+        ],
+        "output_size": [
+          2048,
+          2048
+        ],
+        "load_seconds": 3.3329706639051437e-06,
+        "protocol": {
+          "clock": "time.perf_counter",
+          "timing_scope": "adapter-infer",
+          "percentile_method": "linear-interpolation",
+          "cuda_synchronization": "not-applicable",
+          "first_inference_count": 1,
+          "warmup_count": 1,
+          "measured_count": 3
+        },
+        "expected_samples": 5
+      },
+      "sample_output_sha256": [
+        "c7200b4b9ace9908139977d280a4b7914aebb5dbedf76fd9eaa124dd5f7ec767",
+        "c7200b4b9ace9908139977d280a4b7914aebb5dbedf76fd9eaa124dd5f7ec767",
+        "c7200b4b9ace9908139977d280a4b7914aebb5dbedf76fd9eaa124dd5f7ec767",
+        "c7200b4b9ace9908139977d280a4b7914aebb5dbedf76fd9eaa124dd5f7ec767",
+        "c7200b4b9ace9908139977d280a4b7914aebb5dbedf76fd9eaa124dd5f7ec767"
+      ],
+      "mlx_metrics_mib_by_returned_sample": {
+        "mlx_active_memory_mb": [],
+        "mlx_peak_memory_mb": [],
+        "mlx_cache_memory_mb": []
+      },
+      "mlx_peak_mib_max_returned_sample": null,
+      "sampled_peak_rss_sum_bytes": 120340480,
+      "rss_sample_count": 49,
+      "rss_incomplete_sample_count": 0,
+      "rss_observer_error": null,
+      "rss_max_observed_gap_seconds": 0.2038084160303697,
+      "rss_max_observed_utc_minus_monotonic_delta_seconds": 0.001137999990027394,
+      "pressure_masks_observed": [
+        1,
+        2
+      ],
+      "raw_sha256": {
+        "processes/output-2048-lanczos/process.json": "952757ebf0a31dba8fc16c5e0a5105b238d1118ad86613ab162cb5ffee229128",
+        "processes/output-2048-lanczos/rss.jsonl": "1e5d75acf11b71261343885462a5c6155abd5efa59e6da0590429c9ce68c8ff2",
+        "processes/output-2048-lanczos/stdout.log": "892933f86fc6102892e74b5f1443e29916c02f8e9dd8e51ee3d8b642fd72132d",
+        "processes/output-2048-lanczos/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "measurements/output-2048-lanczos/20261017T004321Z_lanczos_1fcb6948/model-session/sample-journals/r16-output-2048.json": "bed59c78990516dc643da7084288e7e9b75a4f57c07bc0be22030f88c59acb6e",
+        "measurements/output-2048-lanczos/20261017T004321Z_lanczos_1fcb6948/measurements/r16-output-2048.json": "a58c24c22b303494661a09bb9b4515f650ddbe5327d974682aef7d83e691e78c"
+      },
+      "runtime_cache_status": "disabled"
+    },
+    {
+      "id": "output-2048-mflux-seedvr2-3b",
+      "model": "mflux-seedvr2-3b",
+      "source_size": 1024,
+      "output_size": 2048,
+      "process_status": "not_executed_after_seedvr2_stop",
+      "stop_reason": null,
+      "error": null,
+      "exit_code": null,
+      "budget_seconds": 1800,
+      "wall_seconds_including_cleanup": null,
+      "load_seconds": null,
+      "first_seconds": [],
+      "warmup_excluded_seconds": [],
+      "measured_seconds": [],
+      "n_expected_measured": 3,
+      "n_observed_measured": 0,
+      "complete_for_descriptive_p50": false,
+      "p50_seconds": null,
+      "min_seconds": null,
+      "max_seconds": null,
+      "p95_seconds": null,
+      "p95_reason": "non estimé : protocole initial n=3",
+      "journal_status": null,
+      "journal_error": null,
+      "measurement_qualification": null,
+      "measurement_warnings": null,
+      "measurement_source_identity_sha256": null,
+      "measurement_hardware_receipt_sha256": null,
+      "journal_identity": null,
+      "sample_output_sha256": [],
+      "mlx_metrics_mib_by_returned_sample": {
+        "mlx_active_memory_mb": [],
+        "mlx_peak_memory_mb": [],
+        "mlx_cache_memory_mb": []
+      },
+      "mlx_peak_mib_max_returned_sample": null,
+      "sampled_peak_rss_sum_bytes": null,
+      "rss_sample_count": null,
+      "rss_incomplete_sample_count": null,
+      "rss_observer_error": null,
+      "rss_max_observed_gap_seconds": null,
+      "rss_max_observed_utc_minus_monotonic_delta_seconds": null,
+      "pressure_masks_observed": [],
+      "raw_sha256": {},
+      "runtime_cache_status": null
+    },
+    {
+      "id": "output-4096-lanczos",
+      "model": "lanczos",
+      "source_size": 2048,
+      "output_size": 4096,
+      "process_status": "succeeded",
+      "stop_reason": null,
+      "error": null,
+      "exit_code": 0,
+      "budget_seconds": 120,
+      "wall_seconds_including_cleanup": 8.585307000030298,
+      "load_seconds": 1.4999532140791416e-06,
+      "first_seconds": [
+        1.3412095420062542
+      ],
+      "warmup_excluded_seconds": [
+        1.1726072499877773
+      ],
+      "measured_seconds": [
+        1.7363707500044256,
+        1.1758948339847848,
+        0.8378081669798121
+      ],
+      "n_expected_measured": 3,
+      "n_observed_measured": 3,
+      "complete_for_descriptive_p50": true,
+      "p50_seconds": 1.1758948339847848,
+      "min_seconds": 0.8378081669798121,
+      "max_seconds": 1.7363707500044256,
+      "p95_seconds": null,
+      "p95_reason": "non estimé : protocole initial n=3",
+      "journal_status": "complete",
+      "journal_error": null,
+      "measurement_qualification": {
+        "profile_id": "s10-warm-v1",
+        "status": "qualified",
+        "reasons": [],
+        "warnings": [
+          "power mode was not observable"
+        ]
+      },
+      "measurement_warnings": [
+        "power mode was not observable"
+      ],
+      "measurement_source_identity_sha256": "fa169b19324ebb90d020c61c1494abbd5567bf88104029211dda738ac4d9fbc9",
+      "measurement_hardware_receipt_sha256": "377b748c6d2d47875b15e643027ae6d7ce9bd146692f154805f21ec1aa33eb92",
+      "journal_identity": {
+        "session_id": "20261017T004325Z_lanczos_007ae1df",
+        "model_session_id": "e7beee8692614bbca10b8f0c6e238a64",
+        "case_id": "r16-output-4096",
+        "measurement_identity_sha256": "8accc0118e611b89353defaddb6518a67a523802ee67713d06c4318488490364",
+        "hardware_receipt_sha256": "377b748c6d2d47875b15e643027ae6d7ce9bd146692f154805f21ec1aa33eb92",
+        "source_identity_sha256": "fa169b19324ebb90d020c61c1494abbd5567bf88104029211dda738ac4d9fbc9",
+        "corpus_sha256": "b7cb5c11a269c961768bcb9afa8102381294676610c7cfa33f8023a3d92b2292",
+        "model_id": "lanczos",
+        "device": "cpu",
+        "resolved_dtype": "uint8",
+        "seed": 42,
+        "parameters": {
+          "reducing_gap": 3.0,
+          "sharpening": 0.0
+        },
+        "input_sha256": "69778606a6b2240b83272b99f2dc288a15c30e4d183297a2259f2baa5fbc5fa6",
+        "input_size": [
+          2048,
+          2048
+        ],
+        "output_size": [
+          4096,
+          4096
+        ],
+        "load_seconds": 1.4999532140791416e-06,
+        "protocol": {
+          "clock": "time.perf_counter",
+          "timing_scope": "adapter-infer",
+          "percentile_method": "linear-interpolation",
+          "cuda_synchronization": "not-applicable",
+          "first_inference_count": 1,
+          "warmup_count": 1,
+          "measured_count": 3
+        },
+        "expected_samples": 5
+      },
+      "sample_output_sha256": [
+        "6d13c8f207aa5473d1e8fdd0a5d5c6737fd43db78f05c2398e2ccf8ee1a9d17f",
+        "6d13c8f207aa5473d1e8fdd0a5d5c6737fd43db78f05c2398e2ccf8ee1a9d17f",
+        "6d13c8f207aa5473d1e8fdd0a5d5c6737fd43db78f05c2398e2ccf8ee1a9d17f",
+        "6d13c8f207aa5473d1e8fdd0a5d5c6737fd43db78f05c2398e2ccf8ee1a9d17f",
+        "6d13c8f207aa5473d1e8fdd0a5d5c6737fd43db78f05c2398e2ccf8ee1a9d17f"
+      ],
+      "mlx_metrics_mib_by_returned_sample": {
+        "mlx_active_memory_mb": [],
+        "mlx_peak_memory_mb": [],
+        "mlx_cache_memory_mb": []
+      },
+      "mlx_peak_mib_max_returned_sample": null,
+      "sampled_peak_rss_sum_bytes": 191119360,
+      "rss_sample_count": 85,
+      "rss_incomplete_sample_count": 1,
+      "rss_observer_error": null,
+      "rss_max_observed_gap_seconds": 0.29966745898127556,
+      "rss_max_observed_utc_minus_monotonic_delta_seconds": 0.00025770802132039916,
+      "pressure_masks_observed": [
+        1
+      ],
+      "raw_sha256": {
+        "processes/output-4096-lanczos/process.json": "d645c0d520a96df1b93833c4243654fd6367eb4b3e8b714818522dac25cfa2a5",
+        "processes/output-4096-lanczos/rss.jsonl": "4c24b10eb611acf78cfa0a1eefc20e63490bd244919eafe6c1e4e193a2a84a55",
+        "processes/output-4096-lanczos/stdout.log": "81b4feb4253f3a6d0003a17c17de908311d34f382a330ca67555fd39877ee0fe",
+        "processes/output-4096-lanczos/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "measurements/output-4096-lanczos/20261017T004325Z_lanczos_007ae1df/model-session/sample-journals/r16-output-4096.json": "76ba0f703e8240da614e5af09acce45bc7401727aca84fc9483d013cdb83026c",
+        "measurements/output-4096-lanczos/20261017T004325Z_lanczos_007ae1df/measurements/r16-output-4096.json": "c450a76364f11f7314ba5ccf6ea338dfbce2c122bff6cabb0d6369bbe3638e12"
+      },
+      "runtime_cache_status": "disabled"
+    },
+    {
+      "id": "output-4096-mflux-seedvr2-3b",
+      "model": "mflux-seedvr2-3b",
+      "source_size": 2048,
+      "output_size": 4096,
+      "process_status": "not_executed_after_seedvr2_stop",
+      "stop_reason": null,
+      "error": null,
+      "exit_code": null,
+      "budget_seconds": 3600,
+      "wall_seconds_including_cleanup": null,
+      "load_seconds": null,
+      "first_seconds": [],
+      "warmup_excluded_seconds": [],
+      "measured_seconds": [],
+      "n_expected_measured": 3,
+      "n_observed_measured": 0,
+      "complete_for_descriptive_p50": false,
+      "p50_seconds": null,
+      "min_seconds": null,
+      "max_seconds": null,
+      "p95_seconds": null,
+      "p95_reason": "non estimé : protocole initial n=3",
+      "journal_status": null,
+      "journal_error": null,
+      "measurement_qualification": null,
+      "measurement_warnings": null,
+      "measurement_source_identity_sha256": null,
+      "measurement_hardware_receipt_sha256": null,
+      "journal_identity": null,
+      "sample_output_sha256": [],
+      "mlx_metrics_mib_by_returned_sample": {
+        "mlx_active_memory_mb": [],
+        "mlx_peak_memory_mb": [],
+        "mlx_cache_memory_mb": []
+      },
+      "mlx_peak_mib_max_returned_sample": null,
+      "sampled_peak_rss_sum_bytes": null,
+      "rss_sample_count": null,
+      "rss_incomplete_sample_count": null,
+      "rss_observer_error": null,
+      "rss_max_observed_gap_seconds": null,
+      "rss_max_observed_utc_minus_monotonic_delta_seconds": null,
+      "pressure_masks_observed": [],
+      "raw_sha256": {},
+      "runtime_cache_status": null
+    }
+  ],
+  "mlx_readiness_before_first_inference_only": {
+    "mlx_ready_active_memory_mb": 0.0,
+    "mlx_ready_peak_memory_mb": 0.007,
+    "mlx_ready_cache_memory_mb": 0.007
+  },
+  "seedvr2_worker_source_identity": {
+    "schema_version": 1,
+    "document_type": "source-identity",
+    "project": "raster-upscale",
+    "status": "verified",
+    "source_mode": "installed-package",
+    "package_version": "0.5.0",
+    "package_tree_sha256": "9639580adc1d10c6d5dc5c6bd6be89c813c7cfc06dec5b6a5f7e7d8061f8cda9",
+    "git_revision": null,
+    "git_dirty": null,
+    "source_tree_sha256": null,
+    "source_identity_sha256": "760762062c6378644312c52929accc5a282224d46f9bd80593a2a7284a114837",
+    "reasons": [],
+    "warnings": []
+  },
+  "post_campaign_checks": {
+    "checked_at_utc": "2026-10-17T00:45:43.598687+00:00",
+    "source_commit": "86b119348119e96d205288634afe675ef957c1cb",
+    "tracked_files": 1169,
+    "tracked_files_unchanged_from_gate": true,
+    "working_tree_clean": true,
+    "runtime_seal_weights_corpus_protocol_host_reverified": true,
+    "approved_helper_unchanged": true,
+    "surviving_owned_processes": [],
+    "pressure_dispatch_mask_after_campaign": 1,
+    "manifest_sha256": "fa9234d5e5d001509dd8e0a452fa8f448d00c55b33f1cda06c5bd939188aefc0",
+    "campaign_results_sha256": "119556baf7ab4c8f8f9b38cbc20e81edab6d29243844d2acad21673554ef427d"
+  },
+  "raw_inventory": {
+    "path": "docs/r16/R16-04b-raw-inventory.json",
+    "sha256": "dfc973b805bf3d1d253fc495a0e3fad140b1ca00231d783fff00e77b5a085e44",
+    "files": 71
+  },
+  "limits": [
+    "Host memory pressure is global; no worker OOM was observed or attributed.",
+    "No SeedVR2 inference duration or inference MLX peak was returned.",
+    "RSS is sampled process residency and does not measure all Metal unified allocations.",
+    "p50 is descriptive on three complete qualified samples; p95 is not estimated.",
+    "One synthetic chart per size does not justify a product memory or size limit.",
+    "No new weights, runtime installation, license acceptance, automatic retry or RTX comparison."
+  ]
+}

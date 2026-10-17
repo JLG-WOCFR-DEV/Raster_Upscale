@@ -1,0 +1,57 @@
+{
+  "lot": "R16-02b/03c/04b-instrumentation",
+  "status": "passed",
+  "actual_model_effort": "non attestés par l’interface ; tâche Codex",
+  "validated_commit": "86b119348119e96d205288634afe675ef957c1cb",
+  "portly_job": "tmp_77f00cf6",
+  "command": "bash scripts/check-local.sh",
+  "started_at_utc": "2026-10-17T00:05:35.909183+00:00",
+  "finished_at_utc": "2026-10-17T00:41:43.766856+00:00",
+  "elapsed_seconds": 2167.8614014170016,
+  "counts": {
+    "python_passed": 1246,
+    "existing_skips": 2,
+    "rust_passed": 110,
+    "frontend_passed": 295,
+    "ui_passed_separate_job": 38,
+    "coverage_percent": 82.64
+  },
+  "ui_evidence": "docs/r16/R16-03c-fresh-probe-checks.json",
+  "source_snapshot": {
+    "tracked_files": 1169,
+    "before_after_identical": true,
+    "canonical_mapping_sha256": "dc3a60196b4080637c722a046ba78e6ed44dbe4ad6d4149330437d246ac70e41",
+    "raw_path": "output/r16-04b/gate-tracked-sources.json",
+    "raw_file_sha256": "c58d9b391fcd1fc290d84ce4cd2e3e03026597a0ce612c55fef73d0fa757aac9"
+  },
+  "source_sha256": {
+    "src/raster_upscale/measurement/__init__.py": "b7a273a024425a9c7e9a9cfe8dc43fc07c87b50a865cdc308020d515b512f8b5",
+    "src/raster_upscale/measurement/campaign.py": "ce6e57a94b0ed231639061e1eb5d27481dfec9a24031565f7a6969e6b438e2c1",
+    "src/raster_upscale/measurement/collectors.py": "1211dd3f021f6035ece61414059dbea970febcc83354e4de776c4ec919408597",
+    "src/raster_upscale/measurement/performance.py": "af2f5c0790dc494913d17ac5084062429a0f6e2ebecfa62671fe3819006545e4",
+    "src/raster_upscale/measurement/r16_campaign.py": "d8b4fe2f1158808f82ea3cacc957d0e785c122436e453dfe5a446d0ede01eb14",
+    "src/raster_upscale/measurement/runner.py": "b4e9dd881eaac353fe7b0c7043508bdf08ae032b4f32844cfe0e4cc1d0ec0fa7",
+    "src/raster_upscale/measurement/sample_journal.py": "2c7196a06db1dcc14a2732915e213d58b4c80d3dccc3569432dd8f8a6c153d9e",
+    "src/raster_upscale/measurement/schema.py": "ba40c6ba91411d22a76e9e124dfdd39641a31cb1efe384e2f139688b78428cdc",
+    "src/raster_upscale/measurement/session.py": "934cc8bcf2e81f5f61ca399be055cd9f2028ad6e4fa2ef7013442de9ec121728",
+    "src/raster_upscale/runs/process_tree_memory.py": "718a0a0fd071f438b6389c97b30c5610d3eb62aaffae94569cb5c683e9dca2bb",
+    "tests/test_measurement_campaign.py": "4ec9d39837333aa23724a0f57d95e4c4dc54861ce286a11890c1f14c8a4e767e",
+    "tests/test_measurement_contract.py": "d3343ab1407a13048b3442d2e6936583f60d505ec44c27601f0a670947c80df2",
+    "tests/test_measurement_sample_journal.py": "684f4a99539cfbcd32ba2dda7711d04799e50f9298d3fd20021d6d0dd16b6c8d",
+    "tests/test_process_tree_memory.py": "8feca72ac904ebb23d3177328ec955ee67d89fa9a0cdc832b3969f36c922fe5c",
+    "tests/test_r16_performance_campaign.py": "734cff7666109f3dc1bf3967e496fbb9ee8d078125f41909020c7b2945ef590d"
+  },
+  "helper_sha256": "b6bd6425047d0cccc1869c3a69b956c9846e6201b98ce9a67019440e0d0df967",
+  "runtime_active_sha256": "eeffb012ca311e96e6a6d3799f827b2c3c26592c11feeb2c2227ca7879fa4a9f",
+  "helper_and_runtime_active_unchanged": true,
+  "raw_sha256": {
+    "output/r16-04b/gate.log": "b670c85d51347eb7b3faded2384108522ef78752e2a527b0960e397d6669a5f5",
+    "output/r16-04b/gate-pytest.xml": "bf6ae1983f1d48ff76c3fd9f112e4bd3b307b9381446cac97fdcbcc1c765d2cd",
+    "output/r16-04b/gate-state.json": "bd486d020c6118b7a8c30e865055444d13557bb5fe807bd39e8917c3fe187473"
+  },
+  "limits": [
+    "Campaign measurements are separate and not yet executed by this gate.",
+    "UI tests use mocked IPC; native qualification remains R16-05.",
+    "No new runtime installation, model load, distributed app or hosted CI."
+  ]
+}
