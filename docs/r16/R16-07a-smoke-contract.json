@@ -1,0 +1,128 @@
+{
+  "id": "r16-07b-technical-smoke-v1",
+  "frozen_at_utc": "2026-10-17T11:00:37.971890+00:00",
+  "authorization": "réaffectation explicite des lots IA Grok et poursuite R16 par le propriétaire ; aucun téléchargement ou accord de licence nouveau",
+  "kind": "technical smoke only, not A05 quality/admission campaign",
+  "production_src_tree": "c1ee55f8a7efa4559f5bef686e2c6299aefa8704",
+  "manifest_path": "campaigns/r16-07/manifests/realplksr-nomos-webphoto-4x.yaml",
+  "manifest_sha256": "38bf46a42067c2b67b42b7511156a42fe8a1a1fc1e579f88a33258e1b720b480",
+  "original_builtin_manifest_sha256": "8fae127c6319c024ff6e1717209e5c5d03c08c625e127e4b5aaa0a886185f2de",
+  "weight": {
+    "sha256": "9be0228f98156a100d6636d99b373ed2785b999723f9adc4cca504329ab157f2",
+    "bytes": 29590440,
+    "revision": "49d5da19489e645e870eb076ea84815471f27ef4"
+  },
+  "corpora": {
+    "corpus/a05-hybrid-smoke-v1/corpus.json": "9c283f043f6321cb3cec75e919a36306d4363507bb0b6b3c8e4188af85d43ce2",
+    "corpus/r16-hybrid-s2-v1/corpus.json": "aff8037a51f776c103752bafedda480ace68649112210c7ac98f95e572aabd6a",
+    "corpus/r16-real-word-rois-v1/corpus.json": "a5e13a043097b2f35e657fff80a75a2184b28d94e7ad6961fc671695b66f0060"
+  },
+  "ordered_cases": [
+    {
+      "id": "lanczos-x4",
+      "model": "lanczos",
+      "corpus": "corpus/a05-hybrid-smoke-v1/corpus.json",
+      "case": "portrait-01",
+      "device": "cpu",
+      "dtype": "uint8",
+      "budget_seconds": 30,
+      "parameters": {}
+    },
+    {
+      "id": "nomos-x4",
+      "model": "realplksr-nomos-webphoto-4x",
+      "corpus": "corpus/a05-hybrid-smoke-v1/corpus.json",
+      "case": "portrait-01",
+      "device": "mps",
+      "dtype": "fp32",
+      "budget_seconds": 180,
+      "parameters": {
+        "tile_size": 0,
+        "tile_overlap": 32,
+        "allow_tf32": false
+      }
+    },
+    {
+      "id": "nomos-x2",
+      "model": "realplksr-nomos-webphoto-4x",
+      "corpus": "corpus/r16-hybrid-s2-v1/corpus.json",
+      "case": "portrait-01-s2",
+      "device": "mps",
+      "dtype": "fp32",
+      "budget_seconds": 180,
+      "parameters": {
+        "tile_size": 0,
+        "tile_overlap": 32,
+        "allow_tf32": false
+      }
+    }
+  ],
+  "seed": 42,
+  "retries": 0,
+  "best_of_n": false,
+  "rss_limit_bytes": 20615843020,
+  "macos_pressure": {
+    "normal": 1,
+    "warning": 2,
+    "critical": 4,
+    "preflight_requires_normal": true,
+    "stop_on_critical": true,
+    "poll_seconds": 1
+  },
+  "network": "sandbox-exec deny network*; offline environment; only existing local checkpoint",
+  "mps_fallback": false,
+  "postprocessing": "native ×4; Lanczos resample to exact target only when required; alpha passthrough if present",
+  "stop_policy": "first failed/guarded case stops following neural cases; preserve partial journals and absent cells; no retries",
+  "quality_claims": false,
+  "product_admission": false,
+  "materials": {
+    "output/r16-08/materials/charts/s6-counters-806/glyph-chart.json": {
+      "bytes": 537,
+      "sha256": "6a34dd0ad35718fa7ef8cf89f921196a3c4bd9399e2a21a96c7449c5c2683508"
+    },
+    "output/r16-08/materials/charts/s6-counters-806/glyph-chart.png": {
+      "bytes": 776,
+      "sha256": "99a90a33ab3d236ca4240459c015a4e869e1f4251dcbd8833c18a43554e58c0e"
+    },
+    "output/r16-08/materials/charts/s6-counters-806/glyph-mask.png": {
+      "bytes": 411,
+      "sha256": "3f787efdea25069137909b36de6a2496d348ca007d41493bf6d0652da899621e"
+    },
+    "output/r16-08/materials/charts/s6-fr-digits/glyph-chart.json": {
+      "bytes": 388,
+      "sha256": "7280433c2acda7ad7284d1fa69e41a778ad3cbc6390cd9e4009faae8661db807"
+    },
+    "output/r16-08/materials/charts/s6-fr-digits/glyph-chart.png": {
+      "bytes": 690,
+      "sha256": "8a912b3d6d9315afa3c462899d94838246bf548db207b32ed9c1c41d51183de4"
+    },
+    "output/r16-08/materials/charts/s6-fr-digits/glyph-mask.png": {
+      "bytes": 244,
+      "sha256": "e2ba146c526b87d8d1eaff271d877bb6b152ddb3f6142d37c895a6317cf07c7f"
+    },
+    "output/r16-08/materials/charts/s6-latin-v1/glyph-chart.json": {
+      "bytes": 1474,
+      "sha256": "136cd5eabdc85a1e6536374a362c8ff29777f75c4cc976925c7eb2f8822d6892"
+    },
+    "output/r16-08/materials/charts/s6-latin-v1/glyph-chart.png": {
+      "bytes": 973,
+      "sha256": "f8066d64ff65a7afcc0d91c2f3ee48ae35baf53d218ada796a40a4fedc01dadc"
+    },
+    "output/r16-08/materials/charts/s6-latin-v1/glyph-mask.png": {
+      "bytes": 419,
+      "sha256": "c285af95023570c977ecce7d36d30de84e08fa4d6a7223382f11d99e941acd87"
+    },
+    "output/r16-07/materials/line-s6/line-chart.json": {
+      "bytes": 499,
+      "sha256": "4c83ad63014d59322dcfdde9d7a66a35b8e08c9c72169179b25c56d24d0ce5e5"
+    },
+    "output/r16-07/materials/line-s6/line-chart.png": {
+      "bytes": 1361,
+      "sha256": "f958190d76089da0a3648c6ab9ce82ef778976fcaa4adaea90a8f6bbd15ebd8b"
+    },
+    "output/r16-07/materials/line-s6/line-mask.png": {
+      "bytes": 756,
+      "sha256": "e55bed27944386fd568976d5d8146b7525f03da10c8d6c75ab6c7c5851b6320e"
+    }
+  }
+}

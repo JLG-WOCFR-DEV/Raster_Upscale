@@ -103,7 +103,10 @@ aucun plafond produit n’est déduit et aucune relance n’est effectuée.
 R16-05a est [terminé](docs/r16/R16-05a.md) : candidate locale signée sur `86b1193`,
 helper portable et trois sorties CPU natifs vérifiés. R16-05b/c restent
 [partiels](docs/r16/R16-05-matrice.md), en attente des essais humains.
-Prochaine action IA prête : R16-07a, candidat unique et protocole par domaine.
+R16-07a est [terminé](docs/r16/R16-07a.md) : Nomos unique déjà existant,
+manifestes et corpus séparés figés ; MPS et sondes OCR hors ligne disponibles,
+contrôle Real-ESRGAN et revue humaine encore manquants.
+Prochaine action IA prête : R16-07b, smoke technique sous gardes, sans admission.
 Les trois extractions R16-06 sont terminées ; les autres dépendances restent applicables.
 Les suffixes sont les unités de remise.
 Une dépendance sans suffixe désigne tous les sous-lots du lot. L'ordre R16-01 à
@@ -136,7 +139,7 @@ remises sont plus petites. L'effort de raisonnement est distinct de cette charge
 | R16-06b | **Terminé** — extraction image/crop | Sol `high` prévu ; tâche Codex | M | [Corps et IPC conservés, 110 Rust et 276 frontend verts sur `7e5bb0f` ; validation intégrée en R16-06d](docs/r16/R16-06b.md) | R16-06a |
 | R16-06c | **Terminé** — extraction des enveloppes et records | Sol `high` prévu ; tâche Codex | M | [Corps et IPC conservés, 110 Rust et 276 frontend verts sur `a1ca5d6` ; validation intégrée en R16-06d](docs/r16/R16-06c.md) | R16-06b |
 | R16-06d | **Terminé** — extraction de l’exécution et validation intégrée | Sol `high` prévu ; tâche Codex | M | [Corps et IPC conservés, gate complet, 27 UI, helper 8/16 bits et sélection Tauri release/Metal verts sur `60450da` ; aucun paquet utilisateur](docs/r16/R16-06d.md) | R16-06c |
-| R16-07a | Un candidat fidèle/rapide contre Lanczos, M18-10 | Astra `xhigh` | M | Candidat unique motivé, corpus et critères par domaine préenregistrés, licences/hashes séparés ; A05 reste « preuves insuffisantes » | R16-04 |
+| R16-07a | **Terminé** — candidat unique et protocole par domaine, M18-10 | Astra `xhigh` prévu ; tâche Codex | M | [Nomos existant, manifeste Lab épinglé, corpus/ROI et trois cas techniques figés avant mesures ; licences distinctes et A05 inchangé](docs/r16/R16-07a.md) | R16-04 |
 | R16-07b | Adapter le candidat dans le Lab si nécessaire | Sol `high` | M | Réutilisation de l'existant ou worker isolé minimal ; capacités/refus et smoke technique prouvés ; aucune admission produit anticipée | R16-07a |
 | R16-07c | Campagne et lecture aveugle | Codex — reprise Grok, `medium` prévu + humain | XL | Sessions auditées, corpus commun, coût par hôte et votes conservés ; échecs inclus ; pas de recherche de la meilleure seed | R16-07b, matériel et lecteurs |
 | R16-07d | Décision par domaine | Astra `high` | S | Admission bornée, rejet étayé ou preuves insuffisantes ; aucune promesse globale ; une intégration admise exige un nouveau lot explicite ici | R16-07c |

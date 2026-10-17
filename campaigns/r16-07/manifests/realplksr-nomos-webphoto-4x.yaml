@@ -1,0 +1,104 @@
+schema_version: 2
+id: realplksr-nomos-webphoto-4x
+display_name: 4x NomosWebPhoto RealPLKSR
+status: experimental
+model:
+  family: convolutional-super-resolution
+  task: image-super-resolution
+  domains:
+  - photo
+  native_scales:
+  - 4
+  arbitrary_target_size: true
+  channels:
+    input:
+    - rgb
+    - rgba
+    output:
+    - rgb
+    - rgba
+    alpha: passthrough
+  deterministic_seed: true
+  tiling:
+    pixel: true
+    latent: false
+    vae: false
+  controls:
+    tile_size:
+      type: integer
+      default: 512
+      minimum: 0
+      maximum: 4096
+      description: Core tile edge in source pixels; 0 disables external tiling.
+    tile_overlap:
+      type: integer
+      default: 32
+      minimum: 0
+      maximum: 256
+      description: Source-pixel context added around each core tile.
+    allow_tf32:
+      type: boolean
+      default: false
+      description: Permit CUDA TF32 kernels; disabled by default for reproducibility.
+  implementation:
+    repository: https://github.com/chaiNNer-org/spandrel
+    revision: v0.4.2
+    code_license: MIT
+    python: '>=3.11'
+  checkpoint:
+    source: https://huggingface.co/Phips/4xNomosWebPhoto_RealPLKSR/resolve/49d5da19489e645e870eb076ea84815471f27ef4/4xNomosWebPhoto_RealPLKSR.safetensors
+    revision: 49d5da19489e645e870eb076ea84815471f27ef4
+    sha256: 9be0228f98156a100d6636d99b373ed2785b999723f9adc4cca504329ab157f2
+    filename: 4xNomosWebPhoto_RealPLKSR.safetensors
+    size_bytes: 29590440
+    license: CC-BY-4.0
+    license_url: https://creativecommons.org/licenses/by/4.0/
+    attribution: Phips — 4xNomosWebPhoto RealPLKSR model card and checkpoint
+    redistributable: true
+    commercial_use: true
+    required: true
+    serialization: safetensors
+runtime:
+  id: spandrel-pytorch
+  framework: pytorch-spandrel
+  adapter: spandrel
+  execution: in-process
+  providers:
+  - id: torch-cuda
+    device: cuda
+    dtypes:
+    - bf16
+    - fp32
+  - id: torch-mps
+    device: mps
+    dtypes:
+    - fp32
+  - id: torch-cpu
+    device: cpu
+    dtypes:
+    - fp32
+    - bf16
+  conversion:
+    mode: load-time
+    format: torch-module
+    cacheable: true
+  cache:
+    mode: memory
+    scope: session
+    key_fields:
+    - weights
+    - runtime
+    - provider
+    - device
+    - driver
+    - dtype
+    - quantization
+    - tiling
+    - shapes
+  contract_status: declared
+notes:
+- Managed checkpoint with a pinned SHA-256 and explicit checkpoint licence.
+- Spandrel 0.4.2 reports supports_half=false and supports_bfloat16=true for this PLKSR
+  checkpoint.
+- The application records attribution but does not bundle model weights.
+- Native 4x output is resized with Lanczos only for a different exact target size.

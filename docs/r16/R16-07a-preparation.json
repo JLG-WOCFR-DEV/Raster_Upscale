@@ -1,0 +1,1115 @@
+{
+  "scope": "préparation uniquement ; avant toute exécution Nomos R16",
+  "model_effort": "non attestés par l’interface ; tâche Codex",
+  "prepared_at_utc": "2026-10-17T10:58:56.943324+00:00",
+  "contract_sha256": "b89da33ff3ffdcccccf8b32a6b5bc2db764d487012bbd261d88ea2412f3b4981",
+  "provenance": {
+    "prepared_at_utc": "2026-10-17T00:13:32.637217+00:00",
+    "new_model_assets_acquired": false,
+    "new_licenses_accepted": false,
+    "sources": {
+      "model-info.json": {
+        "url": "https://huggingface.co/api/models/Phips/4xNomosWebPhoto_RealPLKSR/revision/49d5da19489e645e870eb076ea84815471f27ef4?blobs=true",
+        "bytes": 2214,
+        "sha256": "f974cbbbbe4da92889609ed6779d30f946095c11aa9c4e7e2cdf226a8f56468c"
+      },
+      "README.md": {
+        "url": "https://huggingface.co/Phips/4xNomosWebPhoto_RealPLKSR/raw/49d5da19489e645e870eb076ea84815471f27ef4/README.md",
+        "bytes": 3786,
+        "sha256": "75fdef20126c5feeb4519f7e849a07ee10ba16be397425bd99a394c1475ffccc"
+      }
+    },
+    "pinned_remote_asset": {
+      "revision": "49d5da19489e645e870eb076ea84815471f27ef4",
+      "sha256": "9be0228f98156a100d6636d99b373ed2785b999723f9adc4cca504329ab157f2",
+      "size_bytes": 29590440,
+      "license_metadata": "cc-by-4.0"
+    },
+    "installed_spandrel": {
+      "version": "0.4.2",
+      "license_metadata": "MIT",
+      "license_expression": null
+    }
+  },
+  "generation": {
+    "command": "generate_smoke_corpus(new path, seed=20260802, cases_per_family=4, include_technical=True); model_copy id/title; save_corpus; report",
+    "generator_default_id": "smoke-v0-2",
+    "generator_default_manifest_sha256": "3941df2c4ca508c371718c5f6b3d3dfdfff169f7d154dfd4bb45a46d7469aa31",
+    "assigned_id": "a05-hybrid-smoke-v1",
+    "manifest_sha256": "9c283f043f6321cb3cec75e919a36306d4363507bb0b6b3c8e4188af85d43ce2",
+    "cases": 36,
+    "manifest_path": "corpus/a05-hybrid-smoke-v1/corpus.json",
+    "recipe_changed": false
+  },
+  "r4_original_unchanged": true,
+  "candidate_checkpoint": {
+    "bytes": 29590440,
+    "sha256": "9be0228f98156a100d6636d99b373ed2785b999723f9adc4cca504329ab157f2"
+  },
+  "initial_pressure_mask": 1,
+  "core_packages": {
+    "Pillow": "12.3.0",
+    "numpy": "2.5.1",
+    "torch": "2.13.0",
+    "spandrel": "0.4.2",
+    "mlx": null,
+    "mflux": null,
+    "lpips": "0.1.4",
+    "facenet-pytorch": "2.5.3",
+    "paddleocr": null
+  },
+  "core_accelerators": {
+    "cuda_available": false,
+    "cuda_device_count": 0,
+    "cuda_devices": [],
+    "mps_available": true,
+    "mlx_available": false
+  },
+  "ocr_probes": [
+    {
+      "name": "paddle",
+      "network": "macos-sandbox-exec deny network*",
+      "image_transcription_tested": false,
+      "probe": {
+        "python": "3.12.13",
+        "executable": "<depot>/.venvs/paddle-ocr/bin/python",
+        "platform": "Darwin",
+        "machine": "arm64",
+        "packages": {
+          "paddlepaddle": "3.3.1",
+          "paddle": "3.3.1",
+          "paddleocr": "3.7.0",
+          "raster-upscale": "0.5.0"
+        },
+        "imports": {
+          "paddle": true,
+          "paddleocr": true
+        },
+        "ready": true,
+        "engine": {
+          "backend": "paddleocr",
+          "lang": "en",
+          "device": "cpu"
+        }
+      }
+    },
+    {
+      "name": "doctr",
+      "network": "macos-sandbox-exec deny network*",
+      "image_transcription_tested": false,
+      "probe": {
+        "python": "3.12.13",
+        "executable": "<depot>/.venvs/doctr-ocr/bin/python",
+        "platform": "Darwin",
+        "machine": "arm64",
+        "packages": {
+          "python-doctr": "1.0.1",
+          "torch": "2.13.0",
+          "raster-upscale": "0.5.0"
+        },
+        "imports": {
+          "doctr": true,
+          "doctr.models": true,
+          "torch": true
+        },
+        "models": {
+          "det_arch": "db_resnet50",
+          "reco_arch": "crnn_vgg16_bn"
+        },
+        "ready": true,
+        "engine": {
+          "backend": "doctr",
+          "lang": "en",
+          "device": "cpu",
+          "det_arch": "db_resnet50",
+          "reco_arch": "crnn_vgg16_bn"
+        },
+        "weights": [
+          {
+            "path": "<utilisateur>/.cache/doctr/models/db_resnet50-79bd7d70.pt",
+            "size_bytes": 102021912,
+            "sha256": "79bd7d702506703b89cf11afa42d12aebf5cf25c3618e6ffd5f85772240ca483"
+          },
+          {
+            "path": "<utilisateur>/.cache/doctr/models/crnn_vgg16_bn-0417f351.pt",
+            "size_bytes": 63303144,
+            "sha256": "0417f3511f5c75369bdcbe06539853b9c2d170aa3baceb2acc454c775ddac087"
+          }
+        ]
+      }
+    }
+  ],
+  "corpora": [
+    {
+      "id": "a05-hybrid-smoke-v1",
+      "path": "corpus/a05-hybrid-smoke-v1/corpus.json",
+      "sha256": "9c283f043f6321cb3cec75e919a36306d4363507bb0b6b3c8e4188af85d43ce2",
+      "selected_cases": [
+        {
+          "id": "portrait-01",
+          "family": "portrait",
+          "title": "Portrait identity and skin detail · 1",
+          "description": "Preserve facial geometry and identity-sensitive features.",
+          "seed": 20268874,
+          "reference_path": "references/portrait/portrait-01.png",
+          "input_path": "inputs/portrait/portrait-01.png",
+          "reference_sha256": "ea997170fb3a197d4d6196eaf9b642a2120c473f635a6b41948c00312e6e2e67",
+          "input_sha256": "8853e2b653d6b2c70638871b740ea884ba436a652e2226072a52fd4323806473",
+          "reference_width": 640,
+          "reference_height": 480,
+          "input_width": 160,
+          "input_height": 120,
+          "expected_scale": 4.0,
+          "recipe_id": "portrait-v1",
+          "degradation_steps": [
+            {
+              "operation": "gaussian_blur",
+              "parameters": {
+                "radius": 0.65
+              }
+            },
+            {
+              "operation": "downsample",
+              "parameters": {
+                "factor": 4,
+                "resample": "lanczos"
+              }
+            },
+            {
+              "operation": "gaussian_noise",
+              "parameters": {
+                "sigma": 2.0,
+                "monochrome": true
+              }
+            },
+            {
+              "operation": "jpeg_roundtrip",
+              "parameters": {
+                "quality": 79,
+                "subsampling": 1
+              }
+            }
+          ],
+          "rois": [
+            {
+              "id": "detail-a",
+              "label": "Upper-left",
+              "x": 48,
+              "y": 48,
+              "width": 192,
+              "height": 144
+            },
+            {
+              "id": "detail-b",
+              "label": "Centre",
+              "x": 224,
+              "y": 144,
+              "width": 192,
+              "height": 192
+            },
+            {
+              "id": "detail-c",
+              "label": "Lower-right",
+              "x": 400,
+              "y": 288,
+              "width": 192,
+              "height": 144
+            },
+            {
+              "id": "lashes",
+              "label": "Œil / cils",
+              "x": 246,
+              "y": 186,
+              "width": 64,
+              "height": 56
+            },
+            {
+              "id": "hair-part",
+              "label": "Raie / cheveux",
+              "x": 292,
+              "y": 62,
+              "width": 56,
+              "height": 80
+            },
+            {
+              "id": "skin-control",
+              "label": "Peau plane (contrôle)",
+              "x": 300,
+              "y": 300,
+              "width": 64,
+              "height": 48
+            }
+          ],
+          "tags": [
+            "face",
+            "identity",
+            "skin"
+          ],
+          "technical_checks": []
+        },
+        {
+          "id": "portrait-02",
+          "family": "portrait",
+          "title": "Portrait identity and skin detail · 2",
+          "description": "Preserve facial geometry and identity-sensitive features.",
+          "seed": 20269883,
+          "reference_path": "references/portrait/portrait-02.png",
+          "input_path": "inputs/portrait/portrait-02.png",
+          "reference_sha256": "c76625fbd61dbce02004d409a6e38f6b285d0a81b3e136f2b98a17cd9a9584d5",
+          "input_sha256": "fc312758857837e2da16b5c17adb653cb093982a652ad3e31dbca49b3888922a",
+          "reference_width": 640,
+          "reference_height": 480,
+          "input_width": 160,
+          "input_height": 120,
+          "expected_scale": 4.0,
+          "recipe_id": "portrait-v2",
+          "degradation_steps": [
+            {
+              "operation": "gaussian_blur",
+              "parameters": {
+                "radius": 0.75
+              }
+            },
+            {
+              "operation": "downsample",
+              "parameters": {
+                "factor": 4,
+                "resample": "lanczos"
+              }
+            },
+            {
+              "operation": "gaussian_noise",
+              "parameters": {
+                "sigma": 2.5,
+                "monochrome": true
+              }
+            },
+            {
+              "operation": "jpeg_roundtrip",
+              "parameters": {
+                "quality": 76,
+                "subsampling": 1
+              }
+            }
+          ],
+          "rois": [
+            {
+              "id": "detail-a",
+              "label": "Upper-left",
+              "x": 48,
+              "y": 48,
+              "width": 192,
+              "height": 144
+            },
+            {
+              "id": "detail-b",
+              "label": "Centre",
+              "x": 224,
+              "y": 144,
+              "width": 192,
+              "height": 192
+            },
+            {
+              "id": "detail-c",
+              "label": "Lower-right",
+              "x": 400,
+              "y": 288,
+              "width": 192,
+              "height": 144
+            },
+            {
+              "id": "lashes",
+              "label": "Œil / cils",
+              "x": 246,
+              "y": 186,
+              "width": 64,
+              "height": 56
+            },
+            {
+              "id": "hair-part",
+              "label": "Raie / cheveux",
+              "x": 292,
+              "y": 62,
+              "width": 56,
+              "height": 80
+            },
+            {
+              "id": "skin-control",
+              "label": "Peau plane (contrôle)",
+              "x": 300,
+              "y": 300,
+              "width": 64,
+              "height": 48
+            }
+          ],
+          "tags": [
+            "face",
+            "identity",
+            "skin"
+          ],
+          "technical_checks": []
+        },
+        {
+          "id": "illustration-01",
+          "family": "illustration",
+          "title": "Illustration and line-art edges · 1",
+          "description": "Preserve flat colour, line continuity and halftone.",
+          "seed": 20276946,
+          "reference_path": "references/illustration/illustration-01.png",
+          "input_path": "inputs/illustration/illustration-01.png",
+          "reference_sha256": "998610b00f1c23e4dba50cdb2e04c78aa43f72de965a0578cd62ba1beb8b17b8",
+          "input_sha256": "e961ada454c7c05924a912440c25a6947e4ff5042aba0bf82a8833ed5ecc9776",
+          "reference_width": 640,
+          "reference_height": 480,
+          "input_width": 160,
+          "input_height": 120,
+          "expected_scale": 4.0,
+          "recipe_id": "illustration-v1",
+          "degradation_steps": [
+            {
+              "operation": "downsample",
+              "parameters": {
+                "factor": 4,
+                "resample": "lanczos"
+              }
+            },
+            {
+              "operation": "posterize",
+              "parameters": {
+                "bits": 7
+              }
+            },
+            {
+              "operation": "jpeg_roundtrip",
+              "parameters": {
+                "quality": 90,
+                "subsampling": 1
+              }
+            }
+          ],
+          "rois": [
+            {
+              "id": "detail-a",
+              "label": "Upper-left",
+              "x": 48,
+              "y": 48,
+              "width": 192,
+              "height": 144
+            },
+            {
+              "id": "detail-b",
+              "label": "Centre",
+              "x": 224,
+              "y": 144,
+              "width": 192,
+              "height": 192
+            },
+            {
+              "id": "detail-c",
+              "label": "Lower-right",
+              "x": 400,
+              "y": 288,
+              "width": 192,
+              "height": 144
+            },
+            {
+              "id": "logo-flat",
+              "label": "Aplat logo",
+              "x": 118,
+              "y": 168,
+              "width": 64,
+              "height": 64
+            }
+          ],
+          "tags": [
+            "illustration",
+            "line-art",
+            "halftone"
+          ],
+          "technical_checks": []
+        }
+      ],
+      "total_cases": 36
+    },
+    {
+      "id": "r16-hybrid-s2-v1",
+      "path": "corpus/r16-hybrid-s2-v1/corpus.json",
+      "sha256": "aff8037a51f776c103752bafedda480ace68649112210c7ac98f95e572aabd6a",
+      "selected_cases": [
+        {
+          "id": "portrait-01-s2",
+          "family": "portrait",
+          "title": "Portrait identity and skin detail · 1",
+          "description": "Preserve facial geometry and identity-sensitive features.",
+          "seed": 20268874,
+          "reference_path": "references/portrait-01-s2.png",
+          "input_path": "inputs/portrait-01-s2.png",
+          "reference_sha256": "ea997170fb3a197d4d6196eaf9b642a2120c473f635a6b41948c00312e6e2e67",
+          "input_sha256": "38f111281e2426b9df622da735a161c2729937731e09258a60eb39bba8856810",
+          "reference_width": 640,
+          "reference_height": 480,
+          "input_width": 320,
+          "input_height": 240,
+          "expected_scale": 2.0,
+          "recipe_id": "portrait-v1-s2",
+          "degradation_steps": [
+            {
+              "operation": "gaussian_blur",
+              "parameters": {
+                "radius": 0.65
+              }
+            },
+            {
+              "operation": "downsample",
+              "parameters": {
+                "factor": 2,
+                "resample": "lanczos"
+              }
+            },
+            {
+              "operation": "gaussian_noise",
+              "parameters": {
+                "sigma": 2.0,
+                "monochrome": true
+              }
+            },
+            {
+              "operation": "jpeg_roundtrip",
+              "parameters": {
+                "quality": 79,
+                "subsampling": 1
+              }
+            }
+          ],
+          "rois": [
+            {
+              "id": "detail-a",
+              "label": "Upper-left",
+              "x": 48,
+              "y": 48,
+              "width": 192,
+              "height": 144
+            },
+            {
+              "id": "detail-b",
+              "label": "Centre",
+              "x": 224,
+              "y": 144,
+              "width": 192,
+              "height": 192
+            },
+            {
+              "id": "detail-c",
+              "label": "Lower-right",
+              "x": 400,
+              "y": 288,
+              "width": 192,
+              "height": 144
+            },
+            {
+              "id": "lashes",
+              "label": "Œil / cils",
+              "x": 246,
+              "y": 186,
+              "width": 64,
+              "height": 56
+            },
+            {
+              "id": "hair-part",
+              "label": "Raie / cheveux",
+              "x": 292,
+              "y": 62,
+              "width": 56,
+              "height": 80
+            },
+            {
+              "id": "skin-control",
+              "label": "Peau plane (contrôle)",
+              "x": 300,
+              "y": 300,
+              "width": 64,
+              "height": 48
+            }
+          ],
+          "tags": [
+            "face",
+            "identity",
+            "skin"
+          ],
+          "technical_checks": []
+        },
+        {
+          "id": "portrait-02-s2",
+          "family": "portrait",
+          "title": "Portrait identity and skin detail · 2",
+          "description": "Preserve facial geometry and identity-sensitive features.",
+          "seed": 20269883,
+          "reference_path": "references/portrait-02-s2.png",
+          "input_path": "inputs/portrait-02-s2.png",
+          "reference_sha256": "c76625fbd61dbce02004d409a6e38f6b285d0a81b3e136f2b98a17cd9a9584d5",
+          "input_sha256": "eb6299f74afbb937cf9e869b0fca2f134c3d1984d38eb7295201ea69d22c6c3d",
+          "reference_width": 640,
+          "reference_height": 480,
+          "input_width": 320,
+          "input_height": 240,
+          "expected_scale": 2.0,
+          "recipe_id": "portrait-v2-s2",
+          "degradation_steps": [
+            {
+              "operation": "gaussian_blur",
+              "parameters": {
+                "radius": 0.75
+              }
+            },
+            {
+              "operation": "downsample",
+              "parameters": {
+                "factor": 2,
+                "resample": "lanczos"
+              }
+            },
+            {
+              "operation": "gaussian_noise",
+              "parameters": {
+                "sigma": 2.5,
+                "monochrome": true
+              }
+            },
+            {
+              "operation": "jpeg_roundtrip",
+              "parameters": {
+                "quality": 76,
+                "subsampling": 1
+              }
+            }
+          ],
+          "rois": [
+            {
+              "id": "detail-a",
+              "label": "Upper-left",
+              "x": 48,
+              "y": 48,
+              "width": 192,
+              "height": 144
+            },
+            {
+              "id": "detail-b",
+              "label": "Centre",
+              "x": 224,
+              "y": 144,
+              "width": 192,
+              "height": 192
+            },
+            {
+              "id": "detail-c",
+              "label": "Lower-right",
+              "x": 400,
+              "y": 288,
+              "width": 192,
+              "height": 144
+            },
+            {
+              "id": "lashes",
+              "label": "Œil / cils",
+              "x": 246,
+              "y": 186,
+              "width": 64,
+              "height": 56
+            },
+            {
+              "id": "hair-part",
+              "label": "Raie / cheveux",
+              "x": 292,
+              "y": 62,
+              "width": 56,
+              "height": 80
+            },
+            {
+              "id": "skin-control",
+              "label": "Peau plane (contrôle)",
+              "x": 300,
+              "y": 300,
+              "width": 64,
+              "height": 48
+            }
+          ],
+          "tags": [
+            "face",
+            "identity",
+            "skin"
+          ],
+          "technical_checks": []
+        },
+        {
+          "id": "illustration-01-s2",
+          "family": "illustration",
+          "title": "Illustration and line-art edges · 1",
+          "description": "Preserve flat colour, line continuity and halftone.",
+          "seed": 20276946,
+          "reference_path": "references/illustration-01-s2.png",
+          "input_path": "inputs/illustration-01-s2.png",
+          "reference_sha256": "998610b00f1c23e4dba50cdb2e04c78aa43f72de965a0578cd62ba1beb8b17b8",
+          "input_sha256": "18f7a3b223161cb9fef81a4fe15b0c39c41e45a214c236d8a2a1baf0d56bf581",
+          "reference_width": 640,
+          "reference_height": 480,
+          "input_width": 320,
+          "input_height": 240,
+          "expected_scale": 2.0,
+          "recipe_id": "illustration-v1-s2",
+          "degradation_steps": [
+            {
+              "operation": "downsample",
+              "parameters": {
+                "factor": 2,
+                "resample": "lanczos"
+              }
+            },
+            {
+              "operation": "posterize",
+              "parameters": {
+                "bits": 7
+              }
+            },
+            {
+              "operation": "jpeg_roundtrip",
+              "parameters": {
+                "quality": 90,
+                "subsampling": 1
+              }
+            }
+          ],
+          "rois": [
+            {
+              "id": "detail-a",
+              "label": "Upper-left",
+              "x": 48,
+              "y": 48,
+              "width": 192,
+              "height": 144
+            },
+            {
+              "id": "detail-b",
+              "label": "Centre",
+              "x": 224,
+              "y": 144,
+              "width": 192,
+              "height": 192
+            },
+            {
+              "id": "detail-c",
+              "label": "Lower-right",
+              "x": 400,
+              "y": 288,
+              "width": 192,
+              "height": 144
+            },
+            {
+              "id": "logo-flat",
+              "label": "Aplat logo",
+              "x": 118,
+              "y": 168,
+              "width": 64,
+              "height": 64
+            }
+          ],
+          "tags": [
+            "illustration",
+            "line-art",
+            "halftone"
+          ],
+          "technical_checks": []
+        }
+      ],
+      "total_cases": 3
+    },
+    {
+      "id": "r16-real-word-rois-v1",
+      "path": "corpus/r16-real-word-rois-v1/corpus.json",
+      "sha256": "a5e13a043097b2f35e657fff80a75a2184b28d94e7ad6961fc671695b66f0060",
+      "selected_cases": [
+        {
+          "id": "funsd-0000971160-s2-j50",
+          "family": "scanned-form",
+          "title": "FUNSD 0000971160 · ×2 · JPEG50",
+          "description": "Real scanned form from FUNSD (noisy office scan). Lab degradation: Lanczos ×2 then JPEG q=50.",
+          "seed": 20260805,
+          "reference_path": "references/scanned-form/funsd-0000971160-s2-j50.png",
+          "input_path": "inputs/scanned-form/funsd-0000971160-s2-j50.png",
+          "reference_sha256": "fb559a9c0e4124807ac84c1488c17a9f8042c7b24a17f0755793cbc6a25afe14",
+          "input_sha256": "fd957e1520a453b62cc81eed57445dab338372a72f063fd51570890cd860c2d0",
+          "reference_width": 762,
+          "reference_height": 1000,
+          "input_width": 381,
+          "input_height": 500,
+          "expected_scale": 2.0,
+          "recipe_id": "funsd-s2-j50",
+          "degradation_steps": [
+            {
+              "operation": "downsample",
+              "parameters": {
+                "factor": 2,
+                "resample": "lanczos"
+              }
+            },
+            {
+              "operation": "jpeg_roundtrip",
+              "parameters": {
+                "quality": 50,
+                "subsampling": 2
+              }
+            }
+          ],
+          "rois": [
+            {
+              "id": "detail-a",
+              "label": "Upper-left",
+              "x": 57,
+              "y": 100,
+              "width": 229,
+              "height": 300
+            },
+            {
+              "id": "detail-b",
+              "label": "Centre",
+              "x": 267,
+              "y": 300,
+              "width": 229,
+              "height": 400
+            },
+            {
+              "id": "detail-c",
+              "label": "Lower-right",
+              "x": 476,
+              "y": 600,
+              "width": 229,
+              "height": 300
+            },
+            {
+              "id": "word-funsd",
+              "label": "Premier mot alphanumérique (annotation locale)",
+              "x": 292,
+              "y": 91,
+              "width": 84,
+              "height": 84
+            }
+          ],
+          "tags": [
+            "scanned",
+            "funsd",
+            "form",
+            "source:0000971160",
+            "scale:2",
+            "jpeg:50",
+            "non-commercial-research"
+          ],
+          "technical_checks": []
+        },
+        {
+          "id": "funsd-0000971160-s4-j50",
+          "family": "scanned-form",
+          "title": "FUNSD 0000971160 · ×4 · JPEG50",
+          "description": "Real scanned form from FUNSD (noisy office scan). Lab degradation: Lanczos ×4 then JPEG q=50.",
+          "seed": 20260906,
+          "reference_path": "references/scanned-form/funsd-0000971160-s4-j50.png",
+          "input_path": "inputs/scanned-form/funsd-0000971160-s4-j50.png",
+          "reference_sha256": "fb559a9c0e4124807ac84c1488c17a9f8042c7b24a17f0755793cbc6a25afe14",
+          "input_sha256": "49bc3274d6c07ec4e929a41499fee5c81f550d90debd7da8098e7aaae3371d7d",
+          "reference_width": 762,
+          "reference_height": 1000,
+          "input_width": 190,
+          "input_height": 250,
+          "expected_scale": 4.0,
+          "recipe_id": "funsd-s4-j50",
+          "degradation_steps": [
+            {
+              "operation": "downsample",
+              "parameters": {
+                "factor": 4,
+                "resample": "lanczos"
+              }
+            },
+            {
+              "operation": "jpeg_roundtrip",
+              "parameters": {
+                "quality": 50,
+                "subsampling": 2
+              }
+            }
+          ],
+          "rois": [
+            {
+              "id": "detail-a",
+              "label": "Upper-left",
+              "x": 57,
+              "y": 100,
+              "width": 229,
+              "height": 300
+            },
+            {
+              "id": "detail-b",
+              "label": "Centre",
+              "x": 267,
+              "y": 300,
+              "width": 229,
+              "height": 400
+            },
+            {
+              "id": "detail-c",
+              "label": "Lower-right",
+              "x": 476,
+              "y": 600,
+              "width": 229,
+              "height": 300
+            },
+            {
+              "id": "word-funsd",
+              "label": "Premier mot alphanumérique (annotation locale)",
+              "x": 292,
+              "y": 91,
+              "width": 84,
+              "height": 84
+            }
+          ],
+          "tags": [
+            "scanned",
+            "funsd",
+            "form",
+            "source:0000971160",
+            "scale:4",
+            "jpeg:50",
+            "non-commercial-research"
+          ],
+          "technical_checks": []
+        },
+        {
+          "id": "xfund-fr-fr-val-0-s2-j50",
+          "family": "scanned-form-fr",
+          "title": "XFUND-FR fr_val_0 · ×2 · JPEG50",
+          "description": "French scanned form from XFUND val split. Lab degradation: Lanczos ×2 then JPEG q=50.",
+          "seed": 20260805,
+          "reference_path": "references/scanned-form-fr/xfund-fr-fr-val-0-s2-j50.png",
+          "input_path": "inputs/scanned-form-fr/xfund-fr-fr-val-0-s2-j50.png",
+          "reference_sha256": "e0007a50ab34f558f3c980c2cd878e06297283e03933c19ace6fedc71a704302",
+          "input_sha256": "293512609a1bed8011f8d4d58c1f9d6e89eab0d35169929ad5d980872a508f5f",
+          "reference_width": 1131,
+          "reference_height": 1600,
+          "input_width": 566,
+          "input_height": 800,
+          "expected_scale": 2.0,
+          "recipe_id": "xfund-fr-s2-j50",
+          "degradation_steps": [
+            {
+              "operation": "downsample",
+              "parameters": {
+                "factor": 2,
+                "resample": "lanczos"
+              }
+            },
+            {
+              "operation": "jpeg_roundtrip",
+              "parameters": {
+                "quality": 50,
+                "subsampling": 2
+              }
+            }
+          ],
+          "rois": [
+            {
+              "id": "detail-a",
+              "label": "Upper-left",
+              "x": 85,
+              "y": 160,
+              "width": 339,
+              "height": 480
+            },
+            {
+              "id": "detail-b",
+              "label": "Centre",
+              "x": 396,
+              "y": 480,
+              "width": 339,
+              "height": 640
+            },
+            {
+              "id": "detail-c",
+              "label": "Lower-right",
+              "x": 707,
+              "y": 960,
+              "width": 339,
+              "height": 480
+            },
+            {
+              "id": "word-xfund",
+              "label": "Premier mot alphanumérique (annotation locale)",
+              "x": 219,
+              "y": 180,
+              "width": 74,
+              "height": 25
+            }
+          ],
+          "tags": [
+            "scanned",
+            "xfund",
+            "french",
+            "form",
+            "source:fr_val_0",
+            "scale:2",
+            "jpeg:50",
+            "research-benchmark"
+          ],
+          "technical_checks": []
+        },
+        {
+          "id": "xfund-fr-fr-val-0-s4-j50",
+          "family": "scanned-form-fr",
+          "title": "XFUND-FR fr_val_0 · ×4 · JPEG50",
+          "description": "French scanned form from XFUND val split. Lab degradation: Lanczos ×4 then JPEG q=50.",
+          "seed": 20260908,
+          "reference_path": "references/scanned-form-fr/xfund-fr-fr-val-0-s4-j50.png",
+          "input_path": "inputs/scanned-form-fr/xfund-fr-fr-val-0-s4-j50.png",
+          "reference_sha256": "e0007a50ab34f558f3c980c2cd878e06297283e03933c19ace6fedc71a704302",
+          "input_sha256": "9dafb802240517ba96c62b7f899943401e704103110bd2bb07c990cdc9174947",
+          "reference_width": 1131,
+          "reference_height": 1600,
+          "input_width": 283,
+          "input_height": 400,
+          "expected_scale": 4.0,
+          "recipe_id": "xfund-fr-s4-j50",
+          "degradation_steps": [
+            {
+              "operation": "downsample",
+              "parameters": {
+                "factor": 4,
+                "resample": "lanczos"
+              }
+            },
+            {
+              "operation": "jpeg_roundtrip",
+              "parameters": {
+                "quality": 50,
+                "subsampling": 2
+              }
+            }
+          ],
+          "rois": [
+            {
+              "id": "detail-a",
+              "label": "Upper-left",
+              "x": 85,
+              "y": 160,
+              "width": 339,
+              "height": 480
+            },
+            {
+              "id": "detail-b",
+              "label": "Centre",
+              "x": 396,
+              "y": 480,
+              "width": 339,
+              "height": 640
+            },
+            {
+              "id": "detail-c",
+              "label": "Lower-right",
+              "x": 707,
+              "y": 960,
+              "width": 339,
+              "height": 480
+            },
+            {
+              "id": "word-xfund",
+              "label": "Premier mot alphanumérique (annotation locale)",
+              "x": 219,
+              "y": 180,
+              "width": 74,
+              "height": 25
+            }
+          ],
+          "tags": [
+            "scanned",
+            "xfund",
+            "french",
+            "form",
+            "source:fr_val_0",
+            "scale:4",
+            "jpeg:50",
+            "research-benchmark"
+          ],
+          "technical_checks": []
+        }
+      ],
+      "total_cases": 4
+    }
+  ],
+  "raw_inventory": {
+    "output/r16-07/inputs-preparation/doctor.json": {
+      "bytes": 7332,
+      "sha256": "619f0580d067f5416d376c18000d1712ca5bbb3228ae96a0045f7e71aa000aa5"
+    },
+    "output/r16-07/inputs-preparation/generator-default-manifest.json": {
+      "bytes": 71685,
+      "sha256": "3941df2c4ca508c371718c5f6b3d3dfdfff169f7d154dfd4bb45a46d7469aa31"
+    },
+    "output/r16-07/inputs-preparation/preparation.json": {
+      "bytes": 29687,
+      "sha256": "b4f710517c5b4a949f6dbe53faa106f5e444886dd05c71b21ae56ee77e462fc8"
+    },
+    "output/r16-07/cells-preparation/doctr-offline/process.json": {
+      "bytes": 3364,
+      "sha256": "faa5ffeb9a1483fb59d0c69e8736f7360e6acf0c9dc6a67ab1f77e2a386b320e"
+    },
+    "output/r16-07/cells-preparation/doctr-offline/rss.jsonl": {
+      "bytes": 55047,
+      "sha256": "1bacb8350d2a5b7b44db0bf85ca213fc31df8eb3aa1cf741eeb67c99245e7282"
+    },
+    "output/r16-07/cells-preparation/doctr-offline/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "output/r16-07/cells-preparation/doctr-offline/stdout.log": {
+      "bytes": 1029,
+      "sha256": "fb17411197912bbc0a2da03c635cce194ed69a638dc52384398753408cde83f6"
+    },
+    "output/r16-07/cells-preparation/paddle-offline/process.json": {
+      "bytes": 2535,
+      "sha256": "13eb7903d030b5eeb9d7cd419c48e83b3f2db0488320178e26cd7c539beca122"
+    },
+    "output/r16-07/cells-preparation/paddle-offline/rss.jsonl": {
+      "bytes": 31793,
+      "sha256": "3a8f372fbad585f335ebd2d06b3579912f4fe05328b7c0b6b6110c8b3c4d34b0"
+    },
+    "output/r16-07/cells-preparation/paddle-offline/stderr.log": {
+      "bytes": 848,
+      "sha256": "b72f8be4075016d62d9d96701b1d0d7b09b91d8c4e22e808e3d8413694ed6bde"
+    },
+    "output/r16-07/cells-preparation/paddle-offline/stdout.log": {
+      "bytes": 451,
+      "sha256": "08950a3ded4891f9596cc49257ef8531ef505dd79d615039ea7bf2d3c645f6e8"
+    },
+    "output/r16-07/cells-preparation/paddle-probe.stderr": {
+      "bytes": 848,
+      "sha256": "b72f8be4075016d62d9d96701b1d0d7b09b91d8c4e22e808e3d8413694ed6bde"
+    },
+    "output/r16-07/cells-preparation/paddle-probe.stdout": {
+      "bytes": 451,
+      "sha256": "08950a3ded4891f9596cc49257ef8531ef505dd79d615039ea7bf2d3c645f6e8"
+    },
+    "output/r16-07/cells-preparation/preparation.json": {
+      "bytes": 114036,
+      "sha256": "db71a359276713c46e512aeac1bd90b7eb5cfa339d7028a6503ddbd527286363"
+    },
+    "output/r16-07/provenance-preparation/README.md": {
+      "bytes": 3786,
+      "sha256": "75fdef20126c5feeb4519f7e849a07ee10ba16be397425bd99a394c1475ffccc"
+    },
+    "output/r16-07/provenance-preparation/model-info.json": {
+      "bytes": 2214,
+      "sha256": "f974cbbbbe4da92889609ed6779d30f946095c11aa9c4e7e2cdf226a8f56468c"
+    },
+    "output/r16-07/provenance-preparation/provenance.json": {
+      "bytes": 1041,
+      "sha256": "1a1a14bdfdb5da88b62658dad91b43a89266950cd0bf242efa957b38164a0fc7"
+    }
+  },
+  "initial_ocr_probe_interrupted": "tmp_312954f9 stopped voluntarily before completion after inspection found historical probes instantiate pretrained models; definitive probes run with network denied in tmp_2400c918; no new asset accepted; observed OCR caches predate this run"
+}
