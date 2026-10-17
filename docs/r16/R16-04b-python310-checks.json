@@ -1,0 +1,42 @@
+{
+  "lot": "R16-04b-complement-python310",
+  "date": "2026-10-17",
+  "actual_model_effort": "non attestés par l’interface ; tâche Codex",
+  "base_commit": "1080e5c1ce58dc5d7205962d93d2aac321876bd6",
+  "cause": "Three new measurement modules imported datetime.UTC, which Python 3.10 workers do not expose.",
+  "fix": "Use datetime.timezone.utc with the existing local UP017 compatibility annotation; no test, skip, dependency, threshold or app timeout changed.",
+  "failed_integrated_gate": {
+    "portly_job": "tmp_a51e1e26",
+    "status": "failed",
+    "python_passed": 1245,
+    "failed": 1,
+    "existing_skips": 2,
+    "coverage_percent": 82.49,
+    "failed_test": "tests/test_measurement_contract.py::test_measurement_modules_keep_python_310_grammar_and_worker_import_fallback",
+    "tracked_sources_helper_and_runtime_unchanged": true
+  },
+  "targeted_checks": {
+    "portly_job": "tmp_73d6d2c5",
+    "passed": 36,
+    "failures": 0,
+    "skips": 0,
+    "ruff": "passed",
+    "mypy_source_files": 10,
+    "native_python310_execution": false,
+    "python310_grammar_and_local_worker_imports": "passed"
+  },
+  "source_sha256": {
+    "src/raster_upscale/measurement/sample_journal.py": "2c7196a06db1dcc14a2732915e213d58b4c80d3dccc3569432dd8f8a6c153d9e",
+    "src/raster_upscale/measurement/campaign.py": "ce6e57a94b0ed231639061e1eb5d27481dfec9a24031565f7a6969e6b438e2c1",
+    "src/raster_upscale/measurement/r16_campaign.py": "d8b4fe2f1158808f82ea3cacc957d0e785c122436e453dfe5a446d0ede01eb14"
+  },
+  "raw_sha256": {
+    "output/r16-04b/python310-tests.xml": "d0105d0e561932c12556c155e7dbd131b0cf88bf0547f367fdd327116edb1417",
+    "output/r16-04b/python310-tests.log": "86b2f53720e5cf1945ebb4a02807673fe01142c871e7805f31ebdfce481635cd",
+    "output/r16-04b/gate-failed-1080e5c-gate.log": "f83aaabc1ed18b3fb50779f056b46436322a29868285f5f1788c561392e8f943",
+    "output/r16-04b/gate-failed-1080e5c-gate-state.json": "1f124115e746fbeada3cdf93fdc665db7cf07b0d989d2e847bc7d60bc636467e",
+    "output/r16-04b/gate-failed-1080e5c-gate-pytest.xml": "143fe52dbd1279dd62d27a7c9fc0811ab92ea7aba995ab4b081a362eda6c98a0"
+  },
+  "campaign_executed": false,
+  "remaining": "Repeat integrated gate on the corrected, committed sources before campaign preparation."
+}

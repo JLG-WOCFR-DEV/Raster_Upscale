@@ -7,7 +7,7 @@ import threading
 import time
 from collections.abc import Callable
 from contextlib import suppress
-from datetime import UTC, datetime
+from datetime import datetime, timezone  # Python 3.10 worker compatibility.
 from pathlib import Path
 from typing import Any
 
@@ -122,7 +122,7 @@ def run_timed_process(
         "argv": argv,
         "budget_seconds": budget_seconds,
         "rss_limit_bytes": rss_limit_bytes,
-        "started_at_utc": datetime.now(UTC).isoformat(),
+        "started_at_utc": datetime.now(timezone.utc).isoformat(),  # noqa: UP017
         "status": "running",
         "stop_reason": None,
         "pressure_samples": [],
@@ -204,7 +204,7 @@ def run_timed_process(
             result["exit_code"] = process.returncode
             result["memory"] = monitor.snapshot() if monitor else None
             result["wall_seconds_including_cleanup"] = time.monotonic() - started
-            result["completed_at_utc"] = datetime.now(UTC).isoformat()
+            result["completed_at_utc"] = datetime.now(timezone.utc).isoformat()  # noqa: UP017
             result["status"] = (
                 "stopped"
                 if result["stop_reason"]

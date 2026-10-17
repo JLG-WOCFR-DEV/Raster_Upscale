@@ -18,7 +18,7 @@ import subprocess
 import sys
 import time
 import urllib.request
-from datetime import UTC, datetime
+from datetime import datetime, timezone  # Python 3.10 worker compatibility.
 from pathlib import Path
 from typing import Any
 
@@ -143,7 +143,7 @@ def build_corpus(directory: Path) -> Path:
     manifest = CorpusManifest(
         id="r16-performance-seed42",
         title="R16 performance locale 1K/2K/4K",
-        created_at=datetime(2026, 10, 16, tzinfo=UTC),
+        created_at=datetime(2026, 10, 16, tzinfo=timezone.utc),  # noqa: UP017
         generator_version=__version__,
         seed=42,
         cases_per_family=3,
@@ -300,7 +300,7 @@ def prepare(repository: Path, directory: Path) -> Path:
     manifest: dict[str, Any] = {
         "schema_version": 1,
         "campaign": "R16-04b-initiale",
-        "prepared_at_utc": datetime.now(UTC).isoformat(),
+        "prepared_at_utc": datetime.now(timezone.utc).isoformat(),  # noqa: UP017
         "source_commit": _git(repository, "rev-parse", "HEAD"),
         "repository": str(repository),
         "protocol_sha256": sha256_file(repository / "docs/r16/R16-04a-protocole-perf.md"),
@@ -442,7 +442,7 @@ def run(path: Path, expected_hash: str) -> None:
                     write_json_atomic(
                         output / "contexts" / f"{case['id']}.json",
                         {
-                            "at_utc": datetime.now(UTC).isoformat(),
+                            "at_utc": datetime.now(timezone.utc).isoformat(),  # noqa: UP017
                             "load_average": os.getloadavg(),
                             "free_disk_bytes": shutil.disk_usage(output).free,
                             "power": _command("/usr/bin/pmset", "-g", "batt"),

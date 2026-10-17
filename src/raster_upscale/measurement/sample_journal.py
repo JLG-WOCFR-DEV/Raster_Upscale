@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime, timezone
+from datetime import datetime, timezone  # Python 3.10 worker compatibility.
 from pathlib import Path
 from typing import Any
 
@@ -31,8 +31,8 @@ class SampleJournal:
             {
                 "sample": sample.model_dump(mode="json"),
                 "adapter_metrics": metrics,
-                "recorded_at_utc": datetime.now(UTC).isoformat(),
-            }  # noqa: UP017
+                "recorded_at_utc": datetime.now(timezone.utc).isoformat(),  # noqa: UP017
+            }
         )
         write_json_atomic(self.path, self.payload)
 
