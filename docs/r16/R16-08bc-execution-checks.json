@@ -1,0 +1,3124 @@
+{
+  "summarized_at_utc": "2026-10-17T11:19:33.005489+00:00",
+  "portly_job": "tmp_c3362db7",
+  "supervision_exit_code": 0,
+  "supervision_scope": "guards and receipts completed, not a SeedVR2 success",
+  "contract_sha256": "0c1a61847f4e5e2728b69de2b67343c8ef126f6e698c482b340f43567b278bc9",
+  "execution": {
+    "started_at_utc": "2026-10-17T11:15:56.473018+00:00",
+    "contract_sha256": "0c1a61847f4e5e2728b69de2b67343c8ef126f6e698c482b340f43567b278bc9",
+    "git_head": "f6a25b3b54773194b02550ac411bfea84b7b863c",
+    "git_clean": true,
+    "worker_sha256": "efa7bd7382d33413cd081af843c184812d86ea51811ee01f598eb9967a0fb8f4",
+    "driver_sha256": "6f4a2e60c66d15b2d0669a84357d5936856d8f566ef67a01f64752d558f8a221",
+    "runtime": {
+      "root": "<utilisateur>/Library/Application Support/dev.wocfr.raster-upscale-evidence/runtimes/seedvr2-v1",
+      "python": "<utilisateur>/Library/Application Support/dev.wocfr.raster-upscale-evidence/runtimes/seedvr2-v1/instances/seedvr2-cbeffede93bf4e83b4b635e5ca8b9f02/python/bin/python3.12",
+      "active": {
+        "schema_version": 1,
+        "runtime_id": "seedvr2-mflux-0.18.0-py312-macos-arm64",
+        "instance_id": "seedvr2-cbeffede93bf4e83b4b635e5ca8b9f02",
+        "state": "verified",
+        "recipe_sha256": "f92b96aa301d22b4d3633fb1b7635f7b248c922b1407bcac441c86349a4b42ab",
+        "license_set_sha256": "b9a785c2574a839d2f4c982878b0a34b2126389cdfad2a378e3bea98d6b3c6a9",
+        "python_relative": "python/bin/python3.12",
+        "python_sha256": "71a0ce1d0a3462999c82e4c4975c2acec8c214c7c2522f4e5fc289d4cfc8025e",
+        "integrity_sha256": "c5547a60a0f9dcad3bb08590a81fdfcfdab9e418172ead424fca9f9672e41fc2",
+        "receipt_sha256": "a75927230285022c7d9e54c569d467cbed1b368a7c8146f5dff8feeda982e766"
+      },
+      "active_sha256": "eeffb012ca311e96e6a6d3799f827b2c3c26592c11feeb2c2227ca7879fa4a9f",
+      "probe_without_weights": {
+        "schema_version": 1,
+        "python": "3.12.13",
+        "executable": "<utilisateur>/Library/Application Support/dev.wocfr.raster-upscale-evidence/runtimes/seedvr2-v1/instances/seedvr2-cbeffede93bf4e83b4b635e5ca8b9f02/python/bin/python3.12",
+        "platform": "Darwin",
+        "machine": "arm64",
+        "packages": {
+          "mflux": "0.18.0",
+          "mlx": "0.31.2",
+          "mlx-metal": "0.31.2",
+          "Pillow": "12.3.0",
+          "pydantic": "2.13.4",
+          "raster-upscale": "0.5.0"
+        },
+        "imports": {
+          "mlx.core": true,
+          "mflux_seedvr2": true
+        },
+        "mlx_memory_api": {
+          "get_active_memory": true,
+          "get_peak_memory": true,
+          "get_cache_memory": true,
+          "reset_peak_memory": true,
+          "set_cache_limit": true,
+          "clear_cache": true
+        },
+        "metal_available": true,
+        "expected_mflux_version": "0.18.0",
+        "ready_without_model_load": true
+      }
+    },
+    "weights": [
+      {
+        "path": "<utilisateur>/Library/Caches/Raster_Upscale/models/mflux-seedvr2-3b/seedvr2_ema_3b_fp16.safetensors",
+        "bytes": 6783018808,
+        "sha256": "2fd0e03a3dad24e07086750360727ca437de4ecd456f769856e960ae93e2b304",
+        "receipt_sha256": "4cc613d0538685ffba8ae5710bbe0c895cf72326eed92ac06f1d69617bc1d041",
+        "license": "Apache-2.0",
+        "hf_revision": "09ced71023636e9bc8cdf9cdecfb2625d1e691e8"
+      },
+      {
+        "path": "<utilisateur>/Library/Caches/Raster_Upscale/models/mflux-seedvr2-3b/ema_vae_fp16.safetensors",
+        "bytes": 501324814,
+        "sha256": "20678548f420d98d26f11442d3528f8b8c94e57ee046ef93dbb7633da8612ca1",
+        "receipt_sha256": "c36d0f2cea4415b5c53e6810fe29f4fff11f7c136465449e976977ab4ae51e24",
+        "license": "Apache-2.0",
+        "hf_revision": "09ced71023636e9bc8cdf9cdecfb2625d1e691e8"
+      }
+    ],
+    "anchors": [
+      {
+        "id": "s6-latin-v1-x2-lanczos-seed42",
+        "network_isolation": "macos-sandbox-exec",
+        "process": {
+          "schema_version": 1,
+          "argv": [
+            "sandbox-exec",
+            "-p",
+            "(version 1)(allow default)(deny network*)",
+            "<depot>/.venv/bin/python",
+            "output/r16-08/study_worker.py",
+            "hy14",
+            "s6-latin-v1-x2",
+            "42",
+            "lanczos"
+          ],
+          "budget_seconds": 30,
+          "rss_limit_bytes": 20615843020,
+          "started_at_utc": "2026-10-17T11:15:56.512632+00:00",
+          "status": "succeeded",
+          "stop_reason": null,
+          "pressure_samples": [
+            {
+              "elapsed_seconds": 0.007683458970859647,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 1.0078093750053085,
+              "dispatch_mask": 1
+            }
+          ],
+          "memory": {
+            "interval_seconds": 0.1,
+            "sample_count": 14,
+            "incomplete_samples": 0,
+            "peak_rss_sum_bytes": 130842624,
+            "latest": {
+              "at_utc": "2026-10-17T11:15:57.831101+00:00",
+              "monotonic_seconds": 353245.61436425,
+              "root_pid": 79843,
+              "processes": [
+                {
+                  "pid": 79843,
+                  "ppid": 78653,
+                  "created_at": 1792235756.513466,
+                  "rss_bytes": 124731392
+                }
+              ],
+              "rss_sum_bytes": 124731392,
+              "complete": true,
+              "errors": []
+            },
+            "observer_error": null,
+            "rss_limit_bytes": 20615843020,
+            "rss_over_limit_consecutive": 0,
+            "rss_limit_reached": false,
+            "observed_processes": [
+              {
+                "pid": 79843,
+                "ppid": 78653,
+                "created_at": 1792235756.513466,
+                "rss_bytes": 124731392
+              }
+            ],
+            "definition": "Sampled sum of root and descendant RSS; shared pages may be counted multiple times; separate from MLX metrics."
+          },
+          "memory_error": null,
+          "exit_code": 0,
+          "wall_seconds_including_cleanup": 1.3764273339766078,
+          "completed_at_utc": "2026-10-17T11:15:57.889571+00:00"
+        },
+        "status": "succeeded"
+      },
+      {
+        "id": "s6-counters-806-x2-lanczos-seed42",
+        "network_isolation": "macos-sandbox-exec",
+        "process": {
+          "schema_version": 1,
+          "argv": [
+            "sandbox-exec",
+            "-p",
+            "(version 1)(allow default)(deny network*)",
+            "<depot>/.venv/bin/python",
+            "output/r16-08/study_worker.py",
+            "hy14",
+            "s6-counters-806-x2",
+            "42",
+            "lanczos"
+          ],
+          "budget_seconds": 30,
+          "rss_limit_bytes": 20615843020,
+          "started_at_utc": "2026-10-17T11:15:57.910471+00:00",
+          "status": "succeeded",
+          "stop_reason": null,
+          "pressure_samples": [
+            {
+              "elapsed_seconds": 0.011324291001074016,
+              "dispatch_mask": 1
+            }
+          ],
+          "memory": {
+            "interval_seconds": 0.1,
+            "sample_count": 10,
+            "incomplete_samples": 1,
+            "peak_rss_sum_bytes": 107560960,
+            "latest": {
+              "at_utc": "2026-10-17T11:15:58.832284+00:00",
+              "monotonic_seconds": 353246.615582583,
+              "root_pid": 79864,
+              "processes": [],
+              "rss_sum_bytes": 0,
+              "complete": false,
+              "errors": [
+                {
+                  "pid": 79864,
+                  "error": "ZombieProcess"
+                }
+              ]
+            },
+            "observer_error": null,
+            "rss_limit_bytes": 20615843020,
+            "rss_over_limit_consecutive": 0,
+            "rss_limit_reached": false,
+            "observed_processes": [
+              {
+                "pid": 79864,
+                "ppid": 78653,
+                "created_at": 1792235757.911421,
+                "rss_bytes": 104988672
+              }
+            ],
+            "definition": "Sampled sum of root and descendant RSS; shared pages may be counted multiple times; separate from MLX metrics."
+          },
+          "memory_error": null,
+          "exit_code": 0,
+          "wall_seconds_including_cleanup": 0.9228267500293441,
+          "completed_at_utc": "2026-10-17T11:15:58.833736+00:00"
+        },
+        "status": "succeeded"
+      },
+      {
+        "id": "s6-fr-digits-x2-lanczos-seed42",
+        "network_isolation": "macos-sandbox-exec",
+        "process": {
+          "schema_version": 1,
+          "argv": [
+            "sandbox-exec",
+            "-p",
+            "(version 1)(allow default)(deny network*)",
+            "<depot>/.venv/bin/python",
+            "output/r16-08/study_worker.py",
+            "hy14",
+            "s6-fr-digits-x2",
+            "42",
+            "lanczos"
+          ],
+          "budget_seconds": 30,
+          "rss_limit_bytes": 20615843020,
+          "started_at_utc": "2026-10-17T11:15:58.854476+00:00",
+          "status": "succeeded",
+          "stop_reason": null,
+          "pressure_samples": [
+            {
+              "elapsed_seconds": 0.008783833007328212,
+              "dispatch_mask": 1
+            }
+          ],
+          "memory": {
+            "interval_seconds": 0.1,
+            "sample_count": 8,
+            "incomplete_samples": 0,
+            "peak_rss_sum_bytes": 85819392,
+            "latest": {
+              "at_utc": "2026-10-17T11:15:59.574141+00:00",
+              "monotonic_seconds": 353247.357494333,
+              "root_pid": 79885,
+              "processes": [
+                {
+                  "pid": 79885,
+                  "ppid": 78653,
+                  "created_at": 1792235758.855428,
+                  "rss_bytes": 85819392
+                }
+              ],
+              "rss_sum_bytes": 85819392,
+              "complete": true,
+              "errors": []
+            },
+            "observer_error": null,
+            "rss_limit_bytes": 20615843020,
+            "rss_over_limit_consecutive": 0,
+            "rss_limit_reached": false,
+            "observed_processes": [
+              {
+                "pid": 79885,
+                "ppid": 78653,
+                "created_at": 1792235758.855428,
+                "rss_bytes": 85819392
+              }
+            ],
+            "definition": "Sampled sum of root and descendant RSS; shared pages may be counted multiple times; separate from MLX metrics."
+          },
+          "memory_error": null,
+          "exit_code": 0,
+          "wall_seconds_including_cleanup": 0.8061085420195013,
+          "completed_at_utc": "2026-10-17T11:15:59.661159+00:00"
+        },
+        "status": "succeeded"
+      },
+      {
+        "id": "s6-latin-v1-x4-lanczos-seed42",
+        "network_isolation": "macos-sandbox-exec",
+        "process": {
+          "schema_version": 1,
+          "argv": [
+            "sandbox-exec",
+            "-p",
+            "(version 1)(allow default)(deny network*)",
+            "<depot>/.venv/bin/python",
+            "output/r16-08/study_worker.py",
+            "hy14",
+            "s6-latin-v1-x4",
+            "42",
+            "lanczos"
+          ],
+          "budget_seconds": 30,
+          "rss_limit_bytes": 20615843020,
+          "started_at_utc": "2026-10-17T11:15:59.679575+00:00",
+          "status": "succeeded",
+          "stop_reason": null,
+          "pressure_samples": [
+            {
+              "elapsed_seconds": 0.007646959042176604,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 1.016628292039968,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 2.0222564170253463,
+              "dispatch_mask": 1
+            }
+          ],
+          "memory": {
+            "interval_seconds": 0.1,
+            "sample_count": 29,
+            "incomplete_samples": 1,
+            "peak_rss_sum_bytes": 340623360,
+            "latest": {
+              "at_utc": "2026-10-17T11:16:02.494818+00:00",
+              "monotonic_seconds": 353250.27822575,
+              "root_pid": 79896,
+              "processes": [],
+              "rss_sum_bytes": 0,
+              "complete": false,
+              "errors": [
+                {
+                  "pid": 79896,
+                  "error": "ZombieProcess"
+                }
+              ]
+            },
+            "observer_error": null,
+            "rss_limit_bytes": 20615843020,
+            "rss_over_limit_consecutive": 0,
+            "rss_limit_reached": false,
+            "observed_processes": [
+              {
+                "pid": 79896,
+                "ppid": 78653,
+                "created_at": 1792235759.680232,
+                "rss_bytes": 291913728
+              }
+            ],
+            "definition": "Sampled sum of root and descendant RSS; shared pages may be counted multiple times; separate from MLX metrics."
+          },
+          "memory_error": null,
+          "exit_code": 0,
+          "wall_seconds_including_cleanup": 2.8249031250015832,
+          "completed_at_utc": "2026-10-17T11:16:02.504768+00:00"
+        },
+        "status": "succeeded"
+      },
+      {
+        "id": "s6-counters-806-x4-lanczos-seed42",
+        "network_isolation": "macos-sandbox-exec",
+        "process": {
+          "schema_version": 1,
+          "argv": [
+            "sandbox-exec",
+            "-p",
+            "(version 1)(allow default)(deny network*)",
+            "<depot>/.venv/bin/python",
+            "output/r16-08/study_worker.py",
+            "hy14",
+            "s6-counters-806-x4",
+            "42",
+            "lanczos"
+          ],
+          "budget_seconds": 30,
+          "rss_limit_bytes": 20615843020,
+          "started_at_utc": "2026-10-17T11:16:02.523636+00:00",
+          "status": "succeeded",
+          "stop_reason": null,
+          "pressure_samples": [
+            {
+              "elapsed_seconds": 0.00915754196466878,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 1.019910707953386,
+              "dispatch_mask": 1
+            }
+          ],
+          "memory": {
+            "interval_seconds": 0.1,
+            "sample_count": 17,
+            "incomplete_samples": 0,
+            "peak_rss_sum_bytes": 215810048,
+            "latest": {
+              "at_utc": "2026-10-17T11:16:04.140182+00:00",
+              "monotonic_seconds": 353251.923631291,
+              "root_pid": 79920,
+              "processes": [
+                {
+                  "pid": 79920,
+                  "ppid": 78653,
+                  "created_at": 1792235762.524436,
+                  "rss_bytes": 193232896
+                }
+              ],
+              "rss_sum_bytes": 193232896,
+              "complete": true,
+              "errors": []
+            },
+            "observer_error": null,
+            "rss_limit_bytes": 20615843020,
+            "rss_over_limit_consecutive": 0,
+            "rss_limit_reached": false,
+            "observed_processes": [
+              {
+                "pid": 79920,
+                "ppid": 78653,
+                "created_at": 1792235762.524436,
+                "rss_bytes": 193232896
+              }
+            ],
+            "definition": "Sampled sum of root and descendant RSS; shared pages may be counted multiple times; separate from MLX metrics."
+          },
+          "memory_error": null,
+          "exit_code": 0,
+          "wall_seconds_including_cleanup": 1.646291749959346,
+          "completed_at_utc": "2026-10-17T11:16:04.170354+00:00"
+        },
+        "status": "succeeded"
+      },
+      {
+        "id": "s6-fr-digits-x4-lanczos-seed42",
+        "network_isolation": "macos-sandbox-exec",
+        "process": {
+          "schema_version": 1,
+          "argv": [
+            "sandbox-exec",
+            "-p",
+            "(version 1)(allow default)(deny network*)",
+            "<depot>/.venv/bin/python",
+            "output/r16-08/study_worker.py",
+            "hy14",
+            "s6-fr-digits-x4",
+            "42",
+            "lanczos"
+          ],
+          "budget_seconds": 30,
+          "rss_limit_bytes": 20615843020,
+          "started_at_utc": "2026-10-17T11:16:04.188904+00:00",
+          "status": "succeeded",
+          "stop_reason": null,
+          "pressure_samples": [
+            {
+              "elapsed_seconds": 0.007528916990850121,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 1.01784658402903,
+              "dispatch_mask": 1
+            }
+          ],
+          "memory": {
+            "interval_seconds": 0.1,
+            "sample_count": 12,
+            "incomplete_samples": 0,
+            "peak_rss_sum_bytes": 134709248,
+            "latest": {
+              "at_utc": "2026-10-17T11:16:05.304188+00:00",
+              "monotonic_seconds": 353253.087664333,
+              "root_pid": 79940,
+              "processes": [
+                {
+                  "pid": 79940,
+                  "ppid": 78653,
+                  "created_at": 1792235764.189565,
+                  "rss_bytes": 123879424
+                }
+              ],
+              "rss_sum_bytes": 123879424,
+              "complete": true,
+              "errors": []
+            },
+            "observer_error": null,
+            "rss_limit_bytes": 20615843020,
+            "rss_over_limit_consecutive": 0,
+            "rss_limit_reached": false,
+            "observed_processes": [
+              {
+                "pid": 79940,
+                "ppid": 78653,
+                "created_at": 1792235764.189565,
+                "rss_bytes": 123879424
+              }
+            ],
+            "definition": "Sampled sum of root and descendant RSS; shared pages may be counted multiple times; separate from MLX metrics."
+          },
+          "memory_error": null,
+          "exit_code": 0,
+          "wall_seconds_including_cleanup": 1.157845250039827,
+          "completed_at_utc": "2026-10-17T11:16:05.347146+00:00"
+        },
+        "status": "succeeded"
+      }
+    ],
+    "hy14": [
+      {
+        "id": "s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410",
+        "chart": "s6-latin-v1",
+        "scale": 2,
+        "seed": 2026091410,
+        "case": "s6-latin-v1-x2",
+        "network_isolation": "macos-sandbox-exec",
+        "process": {
+          "schema_version": 1,
+          "argv": [
+            "sandbox-exec",
+            "-p",
+            "(version 1)(allow default)(deny network*)",
+            "<depot>/.venv/bin/python",
+            "output/r16-08/study_worker.py",
+            "hy14",
+            "s6-latin-v1-x2",
+            "2026091410",
+            "mflux-seedvr2-3b"
+          ],
+          "budget_seconds": 180,
+          "rss_limit_bytes": 20615843020,
+          "started_at_utc": "2026-10-17T11:16:05.388804+00:00",
+          "status": "stopped",
+          "stop_reason": "critical_macos_memory_pressure",
+          "pressure_samples": [
+            {
+              "elapsed_seconds": 0.010040916968137026,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 1.0106744169606827,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 2.027933834004216,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 3.0446469169692136,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 4.045977125002537,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 5.070391208981164,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 6.081534833996557,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 7.082386084017344,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 8.096764334011823,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 9.10877629200695,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 10.114438417018391,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 11.118075958976988,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 12.129900500003714,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 13.153046791965608,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 14.154972916992847,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 15.157282250002027,
+              "dispatch_mask": 1
+            },
+            {
+              "elapsed_seconds": 16.17218754196074,
+              "dispatch_mask": 2
+            },
+            {
+              "elapsed_seconds": 17.18197983398568,
+              "dispatch_mask": 2
+            },
+            {
+              "elapsed_seconds": 18.19645099999616,
+              "dispatch_mask": 2
+            },
+            {
+              "elapsed_seconds": 19.21723429200938,
+              "dispatch_mask": 2
+            },
+            {
+              "elapsed_seconds": 20.228614833962638,
+              "dispatch_mask": 4
+            }
+          ],
+          "memory": {
+            "interval_seconds": 0.1,
+            "sample_count": 202,
+            "incomplete_samples": 0,
+            "peak_rss_sum_bytes": 882933760,
+            "latest": {
+              "at_utc": "2026-10-17T11:16:25.597082+00:00",
+              "monotonic_seconds": 353273.380858291,
+              "root_pid": 79958,
+              "processes": [
+                {
+                  "pid": 79958,
+                  "ppid": 78653,
+                  "created_at": 1792235765.389429,
+                  "rss_bytes": 20758528
+                },
+                {
+                  "pid": 80452,
+                  "ppid": 79958,
+                  "created_at": 1792235769.977509,
+                  "rss_bytes": 780664832
+                },
+                {
+                  "pid": 80580,
+                  "ppid": 80452,
+                  "created_at": 1792235783.146922,
+                  "rss_bytes": 13631488
+                }
+              ],
+              "rss_sum_bytes": 815054848,
+              "complete": true,
+              "errors": []
+            },
+            "observer_error": null,
+            "rss_limit_bytes": 20615843020,
+            "rss_over_limit_consecutive": 0,
+            "rss_limit_reached": false,
+            "observed_processes": [
+              {
+                "pid": 79958,
+                "ppid": 78653,
+                "created_at": 1792235765.389429,
+                "rss_bytes": 20758528
+              },
+              {
+                "pid": 80452,
+                "ppid": 79958,
+                "created_at": 1792235769.977509,
+                "rss_bytes": 780664832
+              },
+              {
+                "pid": 80580,
+                "ppid": 80452,
+                "created_at": 1792235783.146922,
+                "rss_bytes": 13631488
+              }
+            ],
+            "definition": "Sampled sum of root and descendant RSS; shared pages may be counted multiple times; separate from MLX metrics."
+          },
+          "memory_error": null,
+          "exit_code": -2,
+          "stop_requested_after_seconds": 20.266251499997452,
+          "surviving_owned_pids": [],
+          "wall_seconds_including_cleanup": 20.9841304589645,
+          "completed_at_utc": "2026-10-17T11:16:26.373004+00:00"
+        },
+        "status": "stopped"
+      },
+      {
+        "id": "s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091411",
+        "chart": "s6-latin-v1",
+        "scale": 2,
+        "seed": 2026091411,
+        "case": "s6-latin-v1-x2",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091412",
+        "chart": "s6-latin-v1",
+        "scale": 2,
+        "seed": 2026091412,
+        "case": "s6-latin-v1-x2",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091413",
+        "chart": "s6-latin-v1",
+        "scale": 2,
+        "seed": 2026091413,
+        "case": "s6-latin-v1-x2",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091414",
+        "chart": "s6-latin-v1",
+        "scale": 2,
+        "seed": 2026091414,
+        "case": "s6-latin-v1-x2",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091415",
+        "chart": "s6-latin-v1",
+        "scale": 2,
+        "seed": 2026091415,
+        "case": "s6-latin-v1-x2",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091416",
+        "chart": "s6-latin-v1",
+        "scale": 2,
+        "seed": 2026091416,
+        "case": "s6-latin-v1-x2",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091417",
+        "chart": "s6-latin-v1",
+        "scale": 2,
+        "seed": 2026091417,
+        "case": "s6-latin-v1-x2",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091418",
+        "chart": "s6-latin-v1",
+        "scale": 2,
+        "seed": 2026091418,
+        "case": "s6-latin-v1-x2",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091419",
+        "chart": "s6-latin-v1",
+        "scale": 2,
+        "seed": 2026091419,
+        "case": "s6-latin-v1-x2",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091420",
+        "chart": "s6-latin-v1",
+        "scale": 2,
+        "seed": 2026091420,
+        "case": "s6-latin-v1-x2",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-counters-806-x2-mflux-seedvr2-3b-seed2026091410",
+        "chart": "s6-counters-806",
+        "scale": 2,
+        "seed": 2026091410,
+        "case": "s6-counters-806-x2",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-counters-806-x2-mflux-seedvr2-3b-seed2026091411",
+        "chart": "s6-counters-806",
+        "scale": 2,
+        "seed": 2026091411,
+        "case": "s6-counters-806-x2",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-counters-806-x2-mflux-seedvr2-3b-seed2026091412",
+        "chart": "s6-counters-806",
+        "scale": 2,
+        "seed": 2026091412,
+        "case": "s6-counters-806-x2",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-counters-806-x2-mflux-seedvr2-3b-seed2026091413",
+        "chart": "s6-counters-806",
+        "scale": 2,
+        "seed": 2026091413,
+        "case": "s6-counters-806-x2",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-counters-806-x2-mflux-seedvr2-3b-seed2026091414",
+        "chart": "s6-counters-806",
+        "scale": 2,
+        "seed": 2026091414,
+        "case": "s6-counters-806-x2",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-counters-806-x2-mflux-seedvr2-3b-seed2026091415",
+        "chart": "s6-counters-806",
+        "scale": 2,
+        "seed": 2026091415,
+        "case": "s6-counters-806-x2",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-counters-806-x2-mflux-seedvr2-3b-seed2026091416",
+        "chart": "s6-counters-806",
+        "scale": 2,
+        "seed": 2026091416,
+        "case": "s6-counters-806-x2",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-counters-806-x2-mflux-seedvr2-3b-seed2026091417",
+        "chart": "s6-counters-806",
+        "scale": 2,
+        "seed": 2026091417,
+        "case": "s6-counters-806-x2",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-counters-806-x2-mflux-seedvr2-3b-seed2026091418",
+        "chart": "s6-counters-806",
+        "scale": 2,
+        "seed": 2026091418,
+        "case": "s6-counters-806-x2",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-counters-806-x2-mflux-seedvr2-3b-seed2026091419",
+        "chart": "s6-counters-806",
+        "scale": 2,
+        "seed": 2026091419,
+        "case": "s6-counters-806-x2",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-counters-806-x2-mflux-seedvr2-3b-seed2026091420",
+        "chart": "s6-counters-806",
+        "scale": 2,
+        "seed": 2026091420,
+        "case": "s6-counters-806-x2",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-fr-digits-x2-mflux-seedvr2-3b-seed2026091410",
+        "chart": "s6-fr-digits",
+        "scale": 2,
+        "seed": 2026091410,
+        "case": "s6-fr-digits-x2",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-fr-digits-x2-mflux-seedvr2-3b-seed2026091411",
+        "chart": "s6-fr-digits",
+        "scale": 2,
+        "seed": 2026091411,
+        "case": "s6-fr-digits-x2",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-fr-digits-x2-mflux-seedvr2-3b-seed2026091412",
+        "chart": "s6-fr-digits",
+        "scale": 2,
+        "seed": 2026091412,
+        "case": "s6-fr-digits-x2",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-fr-digits-x2-mflux-seedvr2-3b-seed2026091413",
+        "chart": "s6-fr-digits",
+        "scale": 2,
+        "seed": 2026091413,
+        "case": "s6-fr-digits-x2",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-fr-digits-x2-mflux-seedvr2-3b-seed2026091414",
+        "chart": "s6-fr-digits",
+        "scale": 2,
+        "seed": 2026091414,
+        "case": "s6-fr-digits-x2",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-fr-digits-x2-mflux-seedvr2-3b-seed2026091415",
+        "chart": "s6-fr-digits",
+        "scale": 2,
+        "seed": 2026091415,
+        "case": "s6-fr-digits-x2",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-fr-digits-x2-mflux-seedvr2-3b-seed2026091416",
+        "chart": "s6-fr-digits",
+        "scale": 2,
+        "seed": 2026091416,
+        "case": "s6-fr-digits-x2",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-fr-digits-x2-mflux-seedvr2-3b-seed2026091417",
+        "chart": "s6-fr-digits",
+        "scale": 2,
+        "seed": 2026091417,
+        "case": "s6-fr-digits-x2",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-fr-digits-x2-mflux-seedvr2-3b-seed2026091418",
+        "chart": "s6-fr-digits",
+        "scale": 2,
+        "seed": 2026091418,
+        "case": "s6-fr-digits-x2",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-fr-digits-x2-mflux-seedvr2-3b-seed2026091419",
+        "chart": "s6-fr-digits",
+        "scale": 2,
+        "seed": 2026091419,
+        "case": "s6-fr-digits-x2",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-fr-digits-x2-mflux-seedvr2-3b-seed2026091420",
+        "chart": "s6-fr-digits",
+        "scale": 2,
+        "seed": 2026091420,
+        "case": "s6-fr-digits-x2",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-latin-v1-x4-mflux-seedvr2-3b-seed2026091410",
+        "chart": "s6-latin-v1",
+        "scale": 4,
+        "seed": 2026091410,
+        "case": "s6-latin-v1-x4",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-latin-v1-x4-mflux-seedvr2-3b-seed2026091411",
+        "chart": "s6-latin-v1",
+        "scale": 4,
+        "seed": 2026091411,
+        "case": "s6-latin-v1-x4",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-latin-v1-x4-mflux-seedvr2-3b-seed2026091412",
+        "chart": "s6-latin-v1",
+        "scale": 4,
+        "seed": 2026091412,
+        "case": "s6-latin-v1-x4",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-latin-v1-x4-mflux-seedvr2-3b-seed2026091413",
+        "chart": "s6-latin-v1",
+        "scale": 4,
+        "seed": 2026091413,
+        "case": "s6-latin-v1-x4",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-latin-v1-x4-mflux-seedvr2-3b-seed2026091414",
+        "chart": "s6-latin-v1",
+        "scale": 4,
+        "seed": 2026091414,
+        "case": "s6-latin-v1-x4",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-latin-v1-x4-mflux-seedvr2-3b-seed2026091415",
+        "chart": "s6-latin-v1",
+        "scale": 4,
+        "seed": 2026091415,
+        "case": "s6-latin-v1-x4",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-latin-v1-x4-mflux-seedvr2-3b-seed2026091416",
+        "chart": "s6-latin-v1",
+        "scale": 4,
+        "seed": 2026091416,
+        "case": "s6-latin-v1-x4",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-latin-v1-x4-mflux-seedvr2-3b-seed2026091417",
+        "chart": "s6-latin-v1",
+        "scale": 4,
+        "seed": 2026091417,
+        "case": "s6-latin-v1-x4",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-latin-v1-x4-mflux-seedvr2-3b-seed2026091418",
+        "chart": "s6-latin-v1",
+        "scale": 4,
+        "seed": 2026091418,
+        "case": "s6-latin-v1-x4",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-latin-v1-x4-mflux-seedvr2-3b-seed2026091419",
+        "chart": "s6-latin-v1",
+        "scale": 4,
+        "seed": 2026091419,
+        "case": "s6-latin-v1-x4",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-latin-v1-x4-mflux-seedvr2-3b-seed2026091420",
+        "chart": "s6-latin-v1",
+        "scale": 4,
+        "seed": 2026091420,
+        "case": "s6-latin-v1-x4",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-counters-806-x4-mflux-seedvr2-3b-seed2026091410",
+        "chart": "s6-counters-806",
+        "scale": 4,
+        "seed": 2026091410,
+        "case": "s6-counters-806-x4",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-counters-806-x4-mflux-seedvr2-3b-seed2026091411",
+        "chart": "s6-counters-806",
+        "scale": 4,
+        "seed": 2026091411,
+        "case": "s6-counters-806-x4",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-counters-806-x4-mflux-seedvr2-3b-seed2026091412",
+        "chart": "s6-counters-806",
+        "scale": 4,
+        "seed": 2026091412,
+        "case": "s6-counters-806-x4",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-counters-806-x4-mflux-seedvr2-3b-seed2026091413",
+        "chart": "s6-counters-806",
+        "scale": 4,
+        "seed": 2026091413,
+        "case": "s6-counters-806-x4",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-counters-806-x4-mflux-seedvr2-3b-seed2026091414",
+        "chart": "s6-counters-806",
+        "scale": 4,
+        "seed": 2026091414,
+        "case": "s6-counters-806-x4",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-counters-806-x4-mflux-seedvr2-3b-seed2026091415",
+        "chart": "s6-counters-806",
+        "scale": 4,
+        "seed": 2026091415,
+        "case": "s6-counters-806-x4",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-counters-806-x4-mflux-seedvr2-3b-seed2026091416",
+        "chart": "s6-counters-806",
+        "scale": 4,
+        "seed": 2026091416,
+        "case": "s6-counters-806-x4",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-counters-806-x4-mflux-seedvr2-3b-seed2026091417",
+        "chart": "s6-counters-806",
+        "scale": 4,
+        "seed": 2026091417,
+        "case": "s6-counters-806-x4",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-counters-806-x4-mflux-seedvr2-3b-seed2026091418",
+        "chart": "s6-counters-806",
+        "scale": 4,
+        "seed": 2026091418,
+        "case": "s6-counters-806-x4",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-counters-806-x4-mflux-seedvr2-3b-seed2026091419",
+        "chart": "s6-counters-806",
+        "scale": 4,
+        "seed": 2026091419,
+        "case": "s6-counters-806-x4",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-counters-806-x4-mflux-seedvr2-3b-seed2026091420",
+        "chart": "s6-counters-806",
+        "scale": 4,
+        "seed": 2026091420,
+        "case": "s6-counters-806-x4",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-fr-digits-x4-mflux-seedvr2-3b-seed2026091410",
+        "chart": "s6-fr-digits",
+        "scale": 4,
+        "seed": 2026091410,
+        "case": "s6-fr-digits-x4",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-fr-digits-x4-mflux-seedvr2-3b-seed2026091411",
+        "chart": "s6-fr-digits",
+        "scale": 4,
+        "seed": 2026091411,
+        "case": "s6-fr-digits-x4",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-fr-digits-x4-mflux-seedvr2-3b-seed2026091412",
+        "chart": "s6-fr-digits",
+        "scale": 4,
+        "seed": 2026091412,
+        "case": "s6-fr-digits-x4",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-fr-digits-x4-mflux-seedvr2-3b-seed2026091413",
+        "chart": "s6-fr-digits",
+        "scale": 4,
+        "seed": 2026091413,
+        "case": "s6-fr-digits-x4",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-fr-digits-x4-mflux-seedvr2-3b-seed2026091414",
+        "chart": "s6-fr-digits",
+        "scale": 4,
+        "seed": 2026091414,
+        "case": "s6-fr-digits-x4",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-fr-digits-x4-mflux-seedvr2-3b-seed2026091415",
+        "chart": "s6-fr-digits",
+        "scale": 4,
+        "seed": 2026091415,
+        "case": "s6-fr-digits-x4",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-fr-digits-x4-mflux-seedvr2-3b-seed2026091416",
+        "chart": "s6-fr-digits",
+        "scale": 4,
+        "seed": 2026091416,
+        "case": "s6-fr-digits-x4",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-fr-digits-x4-mflux-seedvr2-3b-seed2026091417",
+        "chart": "s6-fr-digits",
+        "scale": 4,
+        "seed": 2026091417,
+        "case": "s6-fr-digits-x4",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-fr-digits-x4-mflux-seedvr2-3b-seed2026091418",
+        "chart": "s6-fr-digits",
+        "scale": 4,
+        "seed": 2026091418,
+        "case": "s6-fr-digits-x4",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-fr-digits-x4-mflux-seedvr2-3b-seed2026091419",
+        "chart": "s6-fr-digits",
+        "scale": 4,
+        "seed": 2026091419,
+        "case": "s6-fr-digits-x4",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "id": "s6-fr-digits-x4-mflux-seedvr2-3b-seed2026091420",
+        "chart": "s6-fr-digits",
+        "scale": 4,
+        "seed": 2026091420,
+        "case": "s6-fr-digits-x4",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      }
+    ],
+    "hy25": [
+      {
+        "case": "portrait-01",
+        "stage": "direct-x4",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "case": "portrait-01",
+        "stage": "chain-stage1-x2",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "case": "portrait-01",
+        "stage": "chain-stage2-x2",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "case": "portrait-02",
+        "stage": "direct-x4",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "case": "portrait-02",
+        "stage": "chain-stage1-x2",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "case": "portrait-02",
+        "stage": "chain-stage2-x2",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "case": "glyph-s6",
+        "stage": "direct-x4",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "case": "glyph-s6",
+        "stage": "chain-stage1-x2",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "case": "glyph-s6",
+        "stage": "chain-stage2-x2",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "case": "word-funsd",
+        "stage": "direct-x4",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "case": "word-funsd",
+        "stage": "chain-stage1-x2",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      },
+      {
+        "case": "word-funsd",
+        "stage": "chain-stage2-x2",
+        "status": "not-executed-after-stop",
+        "reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure"
+      }
+    ],
+    "neural_stop_reason": "HY14 s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410: critical_macos_memory_pressure",
+    "first_neural_preflight_pressure": 1,
+    "completed_at_utc": "2026-10-17T11:16:26.571821+00:00",
+    "sources_unchanged": true,
+    "historical_contracts_unchanged": true,
+    "accepted_runtime_pointer_unchanged": true,
+    "final_pressure_mask": 1,
+    "status": "partial"
+  },
+  "anchors": [
+    {
+      "id": "s6-latin-v1-x2-lanczos-seed42",
+      "case": "s6-latin-v1-x2",
+      "chart": "s6-latin-v1",
+      "scale": 2,
+      "seed": 42,
+      "model": "lanczos",
+      "run_json": "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-lanczos-seed42/sessions/20261017T111557Z_lanczos_e14b8160/runs/20261017T111557Z_lanczos_s6-latin-v1_064a22b2/run.json",
+      "run_sha256": "29e6fb88b8816a6ffebad89c1dd63bccc391e58badc18a27254da13b44cd8346",
+      "output_path": "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-lanczos-seed42/sessions/20261017T111557Z_lanczos_e14b8160/runs/20261017T111557Z_lanczos_s6-latin-v1_064a22b2/artifacts/output.png",
+      "output_sha256": "369b91b14e6592515e228f136e693c49e60445ed85935643f7ebf051e1c4ed25",
+      "evaluation": {
+        "schema_version": 2,
+        "document_type": "glyph-hallucination-evaluation",
+        "created_at": "2026-10-17T11:15:57.779015Z",
+        "protocol": "glyph-addition-deletion-v2",
+        "calibration": "uncalibrated",
+        "qualification_status": "exploratory",
+        "scale": 2,
+        "ink_threshold": 32,
+        "margin_px": 3,
+        "far_field_addition_fraction": 0.0,
+        "stroke_deletion_fraction": 0.0,
+        "near_field_addition_fraction": 0.16870818,
+        "counter_fill_fraction": 0.0,
+        "glyphs": [
+          {
+            "glyph_id": "digit-0",
+            "character": "0",
+            "x": 48,
+            "y": 48,
+            "width": 80,
+            "height": 112,
+            "stroke_deletion_fraction": 0.0,
+            "near_field_addition_fraction": 0.18650794,
+            "counter_fill_fraction": 0.0
+          },
+          {
+            "glyph_id": "digit-1",
+            "character": "1",
+            "x": 160,
+            "y": 48,
+            "width": 80,
+            "height": 112,
+            "stroke_deletion_fraction": 0.0,
+            "near_field_addition_fraction": 0.16985646,
+            "counter_fill_fraction": 0.0
+          },
+          {
+            "glyph_id": "digit-2",
+            "character": "2",
+            "x": 272,
+            "y": 48,
+            "width": 80,
+            "height": 112,
+            "stroke_deletion_fraction": 0.0,
+            "near_field_addition_fraction": 0.18324607,
+            "counter_fill_fraction": 0.0
+          },
+          {
+            "glyph_id": "digit-3",
+            "character": "3",
+            "x": 384,
+            "y": 48,
+            "width": 80,
+            "height": 112,
+            "stroke_deletion_fraction": 0.0,
+            "near_field_addition_fraction": 0.18454259,
+            "counter_fill_fraction": 0.0
+          },
+          {
+            "glyph_id": "digit-4",
+            "character": "4",
+            "x": 496,
+            "y": 48,
+            "width": 80,
+            "height": 112,
+            "stroke_deletion_fraction": 0.0,
+            "near_field_addition_fraction": 0.18611848,
+            "counter_fill_fraction": 0.0
+          },
+          {
+            "glyph_id": "digit-5",
+            "character": "5",
+            "x": 608,
+            "y": 48,
+            "width": 80,
+            "height": 112,
+            "stroke_deletion_fraction": 0.0,
+            "near_field_addition_fraction": 0.18117229,
+            "counter_fill_fraction": 0.0
+          },
+          {
+            "glyph_id": "digit-6",
+            "character": "6",
+            "x": 720,
+            "y": 48,
+            "width": 80,
+            "height": 112,
+            "stroke_deletion_fraction": 0.0,
+            "near_field_addition_fraction": 0.1846543,
+            "counter_fill_fraction": 0.0
+          },
+          {
+            "glyph_id": "digit-7",
+            "character": "7",
+            "x": 832,
+            "y": 48,
+            "width": 80,
+            "height": 112,
+            "stroke_deletion_fraction": 0.0,
+            "near_field_addition_fraction": 0.1755603,
+            "counter_fill_fraction": 0.0
+          },
+          {
+            "glyph_id": "digit-8",
+            "character": "8",
+            "x": 944,
+            "y": 48,
+            "width": 80,
+            "height": 112,
+            "stroke_deletion_fraction": 0.0,
+            "near_field_addition_fraction": 0.19642857,
+            "counter_fill_fraction": 0.0
+          },
+          {
+            "glyph_id": "digit-9",
+            "character": "9",
+            "x": 1056,
+            "y": 48,
+            "width": 80,
+            "height": 112,
+            "stroke_deletion_fraction": 0.0,
+            "near_field_addition_fraction": 0.18541301,
+            "counter_fill_fraction": 0.0
+          }
+        ],
+        "artifacts": {
+          "output": "<depot>/benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-lanczos-seed42/sessions/20261017T111557Z_lanczos_e14b8160/runs/20261017T111557Z_lanczos_s6-latin-v1_064a22b2/artifacts/output.png",
+          "chart": "<depot>/output/r16-08/materials/charts/s6-latin-v1/glyph-chart.png",
+          "mask": "<depot>/output/r16-08/materials/charts/s6-latin-v1/glyph-mask.png",
+          "run": "<depot>/benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-lanczos-seed42/sessions/20261017T111557Z_lanczos_e14b8160/runs/20261017T111557Z_lanczos_s6-latin-v1_064a22b2/run.json"
+        },
+        "limitations": [
+          "Addition is ink in a masked-empty region; deletion is missing ink in a stroke interior. Edge pixels inside the margin are excluded.",
+          "This is not OCR, not a VLM judgment, and not a product hallucination score.",
+          "Counter-fill is ink inside a closed hole (0, 4, 6, 8, 9). It is not far-field addition.",
+          "S6 remains open: human calibration and other hallucination classes are pending. best-of-n stays forbidden."
+        ]
+      },
+      "evaluation_path": "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-lanczos-seed42/glyph-evaluation.json",
+      "evaluation_sha256": "786ef48c9b8a9b585fa3376c67a4faf0f4cbe631cbfb0d586866521ddc05d8ac",
+      "session_directory": "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-lanczos-seed42/sessions/20261017T111557Z_lanczos_e14b8160",
+      "audit": {
+        "session_id": "20261017T111557Z_lanczos_e14b8160",
+        "successful_runs": 1,
+        "failed_runs": 0,
+        "checked_artifacts": 14,
+        "errors": [],
+        "warnings": []
+      },
+      "bundle_path": "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-lanczos-seed42/evidence.zip",
+      "bundle_sha256": "61da64ce2c3b3034fea31f2e308d63ee43c72df3e7d8864bc8ca1271c54a4a40",
+      "bundle_id": "20261017T111557Z_evidence_7a0d52d7",
+      "timings": {
+        "prepare_seconds": 0.00975049997214228,
+        "load_seconds": 0.0,
+        "infer_seconds": 0.003437125007621944,
+        "unload_seconds": 0.0,
+        "report_seconds": 0.10644487396348268,
+        "total_seconds": 0.25639708194648847
+      },
+      "adapter_metrics": {
+        "model_session_reused": true,
+        "model_session_use_index": 1,
+        "technical_alpha_preserved": true,
+        "technical_icc_preserved": true,
+        "postprocess_diagnostics_sha256": "f8f7ff9d30de37ac807d17fdc71bc3ca21fbe32d9bcc7919077fda2ed0931059"
+      }
+    },
+    {
+      "id": "s6-counters-806-x2-lanczos-seed42",
+      "case": "s6-counters-806-x2",
+      "chart": "s6-counters-806",
+      "scale": 2,
+      "seed": 42,
+      "model": "lanczos",
+      "run_json": "benchmarks/r16-08-20261017/hy14/s6-counters-806-x2-lanczos-seed42/sessions/20261017T111558Z_lanczos_0f4950c6/runs/20261017T111558Z_lanczos_s6-counters-806_1925f227/run.json",
+      "run_sha256": "f3909a6325feee732a23849a87ab959c1962b5b3bdb934f87eba4625a79f8b36",
+      "output_path": "benchmarks/r16-08-20261017/hy14/s6-counters-806-x2-lanczos-seed42/sessions/20261017T111558Z_lanczos_0f4950c6/runs/20261017T111558Z_lanczos_s6-counters-806_1925f227/artifacts/output.png",
+      "output_sha256": "bf36f7b1efd4ed8f6031edbd1004283647656d4fc4ea2803135809a52bef787d",
+      "evaluation": {
+        "schema_version": 2,
+        "document_type": "glyph-hallucination-evaluation",
+        "created_at": "2026-10-17T11:15:58.732029Z",
+        "protocol": "glyph-addition-deletion-v2",
+        "calibration": "uncalibrated",
+        "qualification_status": "exploratory",
+        "scale": 2,
+        "ink_threshold": 32,
+        "margin_px": 3,
+        "far_field_addition_fraction": 0.0,
+        "stroke_deletion_fraction": 0.0,
+        "near_field_addition_fraction": 0.16997136,
+        "counter_fill_fraction": 0.0,
+        "glyphs": [
+          {
+            "glyph_id": "counter-8",
+            "character": "8",
+            "x": 48,
+            "y": 48,
+            "width": 120,
+            "height": 168,
+            "stroke_deletion_fraction": 0.0,
+            "near_field_addition_fraction": 0.18518519,
+            "counter_fill_fraction": 0.0
+          },
+          {
+            "glyph_id": "counter-0",
+            "character": "0",
+            "x": 200,
+            "y": 48,
+            "width": 120,
+            "height": 168,
+            "stroke_deletion_fraction": 0.0,
+            "near_field_addition_fraction": 0.17929293,
+            "counter_fill_fraction": 0.0
+          },
+          {
+            "glyph_id": "counter-6",
+            "character": "6",
+            "x": 352,
+            "y": 48,
+            "width": 120,
+            "height": 168,
+            "stroke_deletion_fraction": 0.0,
+            "near_field_addition_fraction": 0.17814855,
+            "counter_fill_fraction": 0.0
+          }
+        ],
+        "artifacts": {
+          "output": "<depot>/benchmarks/r16-08-20261017/hy14/s6-counters-806-x2-lanczos-seed42/sessions/20261017T111558Z_lanczos_0f4950c6/runs/20261017T111558Z_lanczos_s6-counters-806_1925f227/artifacts/output.png",
+          "chart": "<depot>/output/r16-08/materials/charts/s6-counters-806/glyph-chart.png",
+          "mask": "<depot>/output/r16-08/materials/charts/s6-counters-806/glyph-mask.png",
+          "run": "<depot>/benchmarks/r16-08-20261017/hy14/s6-counters-806-x2-lanczos-seed42/sessions/20261017T111558Z_lanczos_0f4950c6/runs/20261017T111558Z_lanczos_s6-counters-806_1925f227/run.json"
+        },
+        "limitations": [
+          "Addition is ink in a masked-empty region; deletion is missing ink in a stroke interior. Edge pixels inside the margin are excluded.",
+          "This is not OCR, not a VLM judgment, and not a product hallucination score.",
+          "Counter-fill is ink inside a closed hole (0, 4, 6, 8, 9). It is not far-field addition.",
+          "S6 remains open: human calibration and other hallucination classes are pending. best-of-n stays forbidden."
+        ]
+      },
+      "evaluation_path": "benchmarks/r16-08-20261017/hy14/s6-counters-806-x2-lanczos-seed42/glyph-evaluation.json",
+      "evaluation_sha256": "50d0e3a37ede9cb9758c8fbc63b707f8740234ae763506bc7bd82466df184745",
+      "session_directory": "benchmarks/r16-08-20261017/hy14/s6-counters-806-x2-lanczos-seed42/sessions/20261017T111558Z_lanczos_0f4950c6",
+      "audit": {
+        "session_id": "20261017T111558Z_lanczos_0f4950c6",
+        "successful_runs": 1,
+        "failed_runs": 0,
+        "checked_artifacts": 14,
+        "errors": [],
+        "warnings": []
+      },
+      "bundle_path": "benchmarks/r16-08-20261017/hy14/s6-counters-806-x2-lanczos-seed42/evidence.zip",
+      "bundle_sha256": "34233e2c9f8604ca6fb641c4a95d987b6ab1124340a3c8c4d111811fcbc040c7",
+      "bundle_id": "20261017T111558Z_evidence_0dffd1ff",
+      "timings": {
+        "prepare_seconds": 0.00434683304047212,
+        "load_seconds": 0.0,
+        "infer_seconds": 0.0016645000432617962,
+        "unload_seconds": 0.0,
+        "report_seconds": 0.06474625004921108,
+        "total_seconds": 0.15229100006399676
+      },
+      "adapter_metrics": {
+        "model_session_reused": true,
+        "model_session_use_index": 1,
+        "technical_alpha_preserved": true,
+        "technical_icc_preserved": true,
+        "postprocess_diagnostics_sha256": "d4de84981263f5669956e2cdc8692f116a86ed2376b5bb62d29eddbb94ee8302"
+      }
+    },
+    {
+      "id": "s6-fr-digits-x2-lanczos-seed42",
+      "case": "s6-fr-digits-x2",
+      "chart": "s6-fr-digits",
+      "scale": 2,
+      "seed": 42,
+      "model": "lanczos",
+      "run_json": "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x2-lanczos-seed42/sessions/20261017T111559Z_lanczos_e88048e1/runs/20261017T111559Z_lanczos_s6-fr-digits_641be8a7/run.json",
+      "run_sha256": "62c30d9ffa9881cee19847455d41e07832a1cf623ef2cc297977cd2a36f10f41",
+      "output_path": "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x2-lanczos-seed42/sessions/20261017T111559Z_lanczos_e88048e1/runs/20261017T111559Z_lanczos_s6-fr-digits_641be8a7/artifacts/output.png",
+      "output_sha256": "e2c5c2678329bb1159b5212fd670680063333459f2ed442f3bec4d43090192a3",
+      "evaluation": {
+        "schema_version": 2,
+        "document_type": "glyph-hallucination-evaluation",
+        "created_at": "2026-10-17T11:15:59.557638Z",
+        "protocol": "glyph-addition-deletion-v2",
+        "calibration": "uncalibrated",
+        "qualification_status": "exploratory",
+        "scale": 2,
+        "ink_threshold": 32,
+        "margin_px": 3,
+        "far_field_addition_fraction": 0.0,
+        "stroke_deletion_fraction": 0.0,
+        "near_field_addition_fraction": 0.16526611,
+        "counter_fill_fraction": 0.0,
+        "glyphs": [
+          {
+            "glyph_id": "fr-1",
+            "character": "1",
+            "x": 48,
+            "y": 48,
+            "width": 80,
+            "height": 112,
+            "stroke_deletion_fraction": 0.0,
+            "near_field_addition_fraction": 0.17478814,
+            "counter_fill_fraction": 0.0
+          },
+          {
+            "glyph_id": "fr-7",
+            "character": "7",
+            "x": 160,
+            "y": 48,
+            "width": 80,
+            "height": 112,
+            "stroke_deletion_fraction": 0.0,
+            "near_field_addition_fraction": 0.17826501,
+            "counter_fill_fraction": 0.0
+          }
+        ],
+        "artifacts": {
+          "output": "<depot>/benchmarks/r16-08-20261017/hy14/s6-fr-digits-x2-lanczos-seed42/sessions/20261017T111559Z_lanczos_e88048e1/runs/20261017T111559Z_lanczos_s6-fr-digits_641be8a7/artifacts/output.png",
+          "chart": "<depot>/output/r16-08/materials/charts/s6-fr-digits/glyph-chart.png",
+          "mask": "<depot>/output/r16-08/materials/charts/s6-fr-digits/glyph-mask.png",
+          "run": "<depot>/benchmarks/r16-08-20261017/hy14/s6-fr-digits-x2-lanczos-seed42/sessions/20261017T111559Z_lanczos_e88048e1/runs/20261017T111559Z_lanczos_s6-fr-digits_641be8a7/run.json"
+        },
+        "limitations": [
+          "Addition is ink in a masked-empty region; deletion is missing ink in a stroke interior. Edge pixels inside the margin are excluded.",
+          "This is not OCR, not a VLM judgment, and not a product hallucination score.",
+          "Counter-fill is ink inside a closed hole (0, 4, 6, 8, 9). It is not far-field addition.",
+          "S6 remains open: human calibration and other hallucination classes are pending. best-of-n stays forbidden."
+        ]
+      },
+      "evaluation_path": "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x2-lanczos-seed42/glyph-evaluation.json",
+      "evaluation_sha256": "cf40e4bbd255c1ba73176388d9e72095dcdef25f2d03b9f81b257dd259e9f946",
+      "session_directory": "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x2-lanczos-seed42/sessions/20261017T111559Z_lanczos_e88048e1",
+      "audit": {
+        "session_id": "20261017T111559Z_lanczos_e88048e1",
+        "successful_runs": 1,
+        "failed_runs": 0,
+        "checked_artifacts": 14,
+        "errors": [],
+        "warnings": []
+      },
+      "bundle_path": "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x2-lanczos-seed42/evidence.zip",
+      "bundle_sha256": "0b810158d3b40b03a6963a48527b7752ed3b588c06eff83bea972fac406e8286",
+      "bundle_id": "20261017T111559Z_evidence_9659f22c",
+      "timings": {
+        "prepare_seconds": 0.0036412920453585684,
+        "load_seconds": 0.0,
+        "infer_seconds": 0.0010051249992102385,
+        "unload_seconds": 0.0,
+        "report_seconds": 0.03159212495665997,
+        "total_seconds": 0.08352612494491041
+      },
+      "adapter_metrics": {
+        "model_session_reused": true,
+        "model_session_use_index": 1,
+        "technical_alpha_preserved": true,
+        "technical_icc_preserved": true,
+        "postprocess_diagnostics_sha256": "ddfed66cce99c443983c58dbcee7485964ca36ba5565a4d70c7196dc003f84ab"
+      }
+    },
+    {
+      "id": "s6-latin-v1-x4-lanczos-seed42",
+      "case": "s6-latin-v1-x4",
+      "chart": "s6-latin-v1",
+      "scale": 4,
+      "seed": 42,
+      "model": "lanczos",
+      "run_json": "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x4-lanczos-seed42/sessions/20261017T111600Z_lanczos_377badf8/runs/20261017T111600Z_lanczos_s6-latin-v1_4d319322/run.json",
+      "run_sha256": "9722184be629f7ef949b1f026e72075942b0e2e0be257471aabd1cc8375c7805",
+      "output_path": "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x4-lanczos-seed42/sessions/20261017T111600Z_lanczos_377badf8/runs/20261017T111600Z_lanczos_s6-latin-v1_4d319322/artifacts/output.png",
+      "output_sha256": "643801c09ff41e5b67c57f3e87c8f523dc9ac7ca59a0c3c53fac8b4182548b71",
+      "evaluation": {
+        "schema_version": 2,
+        "document_type": "glyph-hallucination-evaluation",
+        "created_at": "2026-10-17T11:16:02.393335Z",
+        "protocol": "glyph-addition-deletion-v2",
+        "calibration": "uncalibrated",
+        "qualification_status": "exploratory",
+        "scale": 4,
+        "ink_threshold": 32,
+        "margin_px": 3,
+        "far_field_addition_fraction": 0.0,
+        "stroke_deletion_fraction": 0.0,
+        "near_field_addition_fraction": 0.08505611,
+        "counter_fill_fraction": 0.0,
+        "glyphs": [
+          {
+            "glyph_id": "digit-0",
+            "character": "0",
+            "x": 96,
+            "y": 96,
+            "width": 160,
+            "height": 224,
+            "stroke_deletion_fraction": 0.0,
+            "near_field_addition_fraction": 0.0952381,
+            "counter_fill_fraction": 0.0
+          },
+          {
+            "glyph_id": "digit-1",
+            "character": "1",
+            "x": 320,
+            "y": 96,
+            "width": 160,
+            "height": 224,
+            "stroke_deletion_fraction": 0.0,
+            "near_field_addition_fraction": 0.08561237,
+            "counter_fill_fraction": 0.0
+          },
+          {
+            "glyph_id": "digit-2",
+            "character": "2",
+            "x": 544,
+            "y": 96,
+            "width": 160,
+            "height": 224,
+            "stroke_deletion_fraction": 0.0,
+            "near_field_addition_fraction": 0.09362809,
+            "counter_fill_fraction": 0.0
+          },
+          {
+            "glyph_id": "digit-3",
+            "character": "3",
+            "x": 768,
+            "y": 96,
+            "width": 160,
+            "height": 224,
+            "stroke_deletion_fraction": 0.0,
+            "near_field_addition_fraction": 0.09426551,
+            "counter_fill_fraction": 0.0
+          },
+          {
+            "glyph_id": "digit-4",
+            "character": "4",
+            "x": 992,
+            "y": 96,
+            "width": 160,
+            "height": 224,
+            "stroke_deletion_fraction": 0.0,
+            "near_field_addition_fraction": 0.09517515,
+            "counter_fill_fraction": 0.0
+          },
+          {
+            "glyph_id": "digit-5",
+            "character": "5",
+            "x": 1216,
+            "y": 96,
+            "width": 160,
+            "height": 224,
+            "stroke_deletion_fraction": 0.0,
+            "near_field_addition_fraction": 0.09215773,
+            "counter_fill_fraction": 0.0
+          },
+          {
+            "glyph_id": "digit-6",
+            "character": "6",
+            "x": 1440,
+            "y": 96,
+            "width": 160,
+            "height": 224,
+            "stroke_deletion_fraction": 0.0,
+            "near_field_addition_fraction": 0.09423643,
+            "counter_fill_fraction": 0.0
+          },
+          {
+            "glyph_id": "digit-7",
+            "character": "7",
+            "x": 1664,
+            "y": 96,
+            "width": 160,
+            "height": 224,
+            "stroke_deletion_fraction": 0.0,
+            "near_field_addition_fraction": 0.0890538,
+            "counter_fill_fraction": 0.0
+          },
+          {
+            "glyph_id": "digit-8",
+            "character": "8",
+            "x": 1888,
+            "y": 96,
+            "width": 160,
+            "height": 224,
+            "stroke_deletion_fraction": 0.0,
+            "near_field_addition_fraction": 0.10119048,
+            "counter_fill_fraction": 0.0
+          },
+          {
+            "glyph_id": "digit-9",
+            "character": "9",
+            "x": 2112,
+            "y": 96,
+            "width": 160,
+            "height": 224,
+            "stroke_deletion_fraction": 0.0,
+            "near_field_addition_fraction": 0.09469531,
+            "counter_fill_fraction": 0.0
+          }
+        ],
+        "artifacts": {
+          "output": "<depot>/benchmarks/r16-08-20261017/hy14/s6-latin-v1-x4-lanczos-seed42/sessions/20261017T111600Z_lanczos_377badf8/runs/20261017T111600Z_lanczos_s6-latin-v1_4d319322/artifacts/output.png",
+          "chart": "<depot>/output/r16-08/materials/charts/s6-latin-v1/glyph-chart.png",
+          "mask": "<depot>/output/r16-08/materials/charts/s6-latin-v1/glyph-mask.png",
+          "run": "<depot>/benchmarks/r16-08-20261017/hy14/s6-latin-v1-x4-lanczos-seed42/sessions/20261017T111600Z_lanczos_377badf8/runs/20261017T111600Z_lanczos_s6-latin-v1_4d319322/run.json"
+        },
+        "limitations": [
+          "Addition is ink in a masked-empty region; deletion is missing ink in a stroke interior. Edge pixels inside the margin are excluded.",
+          "This is not OCR, not a VLM judgment, and not a product hallucination score.",
+          "Counter-fill is ink inside a closed hole (0, 4, 6, 8, 9). It is not far-field addition.",
+          "S6 remains open: human calibration and other hallucination classes are pending. best-of-n stays forbidden."
+        ]
+      },
+      "evaluation_path": "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x4-lanczos-seed42/glyph-evaluation.json",
+      "evaluation_sha256": "207fc38dd1a3f4b85b1d9b3bcd8a1de98390cd4ff4416ec817507c02569dda52",
+      "session_directory": "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x4-lanczos-seed42/sessions/20261017T111600Z_lanczos_377badf8",
+      "audit": {
+        "session_id": "20261017T111600Z_lanczos_377badf8",
+        "successful_runs": 1,
+        "failed_runs": 0,
+        "checked_artifacts": 14,
+        "errors": [],
+        "warnings": []
+      },
+      "bundle_path": "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x4-lanczos-seed42/evidence.zip",
+      "bundle_sha256": "2901cac28cc54149b2880bd3317b9dbbd5ac74d72a1a852f2c9862ef3656ee95",
+      "bundle_id": "20261017T111602Z_evidence_7a5e630b",
+      "timings": {
+        "prepare_seconds": 0.004274292034097016,
+        "load_seconds": 0.0,
+        "infer_seconds": 0.01046287501230836,
+        "unload_seconds": 0.0,
+        "report_seconds": 0.44099954300327227,
+        "total_seconds": 0.8689690849860199
+      },
+      "adapter_metrics": {
+        "model_session_reused": true,
+        "model_session_use_index": 1,
+        "technical_alpha_preserved": true,
+        "technical_icc_preserved": true,
+        "postprocess_diagnostics_sha256": "81a9854c0ca792203c9d5e519d498c524a9834c57b36888cbb356ff882623c09"
+      }
+    },
+    {
+      "id": "s6-counters-806-x4-lanczos-seed42",
+      "case": "s6-counters-806-x4",
+      "chart": "s6-counters-806",
+      "scale": 4,
+      "seed": 42,
+      "model": "lanczos",
+      "run_json": "benchmarks/r16-08-20261017/hy14/s6-counters-806-x4-lanczos-seed42/sessions/20261017T111602Z_lanczos_11a76bb0/runs/20261017T111603Z_lanczos_s6-counters-806_33c21e12/run.json",
+      "run_sha256": "8eaaa70bb837ac1c43ce427d50775a132f0dd427c1e7e68a8d5dc31d737af519",
+      "output_path": "benchmarks/r16-08-20261017/hy14/s6-counters-806-x4-lanczos-seed42/sessions/20261017T111602Z_lanczos_11a76bb0/runs/20261017T111603Z_lanczos_s6-counters-806_33c21e12/artifacts/output.png",
+      "output_sha256": "165fd150913f6f00b409fbeb42e4c2c35d38885fd6122d769d0f9f7250868886",
+      "evaluation": {
+        "schema_version": 2,
+        "document_type": "glyph-hallucination-evaluation",
+        "created_at": "2026-10-17T11:16:04.075449Z",
+        "protocol": "glyph-addition-deletion-v2",
+        "calibration": "uncalibrated",
+        "qualification_status": "exploratory",
+        "scale": 4,
+        "ink_threshold": 32,
+        "margin_px": 3,
+        "far_field_addition_fraction": 0.0,
+        "stroke_deletion_fraction": 0.0,
+        "near_field_addition_fraction": 0.08556854,
+        "counter_fill_fraction": 0.0,
+        "glyphs": [
+          {
+            "glyph_id": "counter-8",
+            "character": "8",
+            "x": 96,
+            "y": 96,
+            "width": 240,
+            "height": 336,
+            "stroke_deletion_fraction": 0.0,
+            "near_field_addition_fraction": 0.09444444,
+            "counter_fill_fraction": 0.0
+          },
+          {
+            "glyph_id": "counter-0",
+            "character": "0",
+            "x": 400,
+            "y": 96,
+            "width": 240,
+            "height": 336,
+            "stroke_deletion_fraction": 0.0,
+            "near_field_addition_fraction": 0.09090909,
+            "counter_fill_fraction": 0.0
+          },
+          {
+            "glyph_id": "counter-6",
+            "character": "6",
+            "x": 704,
+            "y": 96,
+            "width": 240,
+            "height": 336,
+            "stroke_deletion_fraction": 0.0,
+            "near_field_addition_fraction": 0.09029831,
+            "counter_fill_fraction": 0.0
+          }
+        ],
+        "artifacts": {
+          "output": "<depot>/benchmarks/r16-08-20261017/hy14/s6-counters-806-x4-lanczos-seed42/sessions/20261017T111602Z_lanczos_11a76bb0/runs/20261017T111603Z_lanczos_s6-counters-806_33c21e12/artifacts/output.png",
+          "chart": "<depot>/output/r16-08/materials/charts/s6-counters-806/glyph-chart.png",
+          "mask": "<depot>/output/r16-08/materials/charts/s6-counters-806/glyph-mask.png",
+          "run": "<depot>/benchmarks/r16-08-20261017/hy14/s6-counters-806-x4-lanczos-seed42/sessions/20261017T111602Z_lanczos_11a76bb0/runs/20261017T111603Z_lanczos_s6-counters-806_33c21e12/run.json"
+        },
+        "limitations": [
+          "Addition is ink in a masked-empty region; deletion is missing ink in a stroke interior. Edge pixels inside the margin are excluded.",
+          "This is not OCR, not a VLM judgment, and not a product hallucination score.",
+          "Counter-fill is ink inside a closed hole (0, 4, 6, 8, 9). It is not far-field addition.",
+          "S6 remains open: human calibration and other hallucination classes are pending. best-of-n stays forbidden."
+        ]
+      },
+      "evaluation_path": "benchmarks/r16-08-20261017/hy14/s6-counters-806-x4-lanczos-seed42/glyph-evaluation.json",
+      "evaluation_sha256": "23d655600d132f220185d79920e70181824afe899c0af39f182b0eec31e8c5a5",
+      "session_directory": "benchmarks/r16-08-20261017/hy14/s6-counters-806-x4-lanczos-seed42/sessions/20261017T111602Z_lanczos_11a76bb0",
+      "audit": {
+        "session_id": "20261017T111602Z_lanczos_11a76bb0",
+        "successful_runs": 1,
+        "failed_runs": 0,
+        "checked_artifacts": 14,
+        "errors": [],
+        "warnings": []
+      },
+      "bundle_path": "benchmarks/r16-08-20261017/hy14/s6-counters-806-x4-lanczos-seed42/evidence.zip",
+      "bundle_sha256": "15e1621d2bf217bcb200ba5d2deafb9e54430b7958ff78dd124eca8d4b9f461b",
+      "bundle_id": "20261017T111604Z_evidence_d9540003",
+      "timings": {
+        "prepare_seconds": 0.004458000010345131,
+        "load_seconds": 0.0,
+        "infer_seconds": 0.005249125009868294,
+        "unload_seconds": 0.0,
+        "report_seconds": 0.2021327079855837,
+        "total_seconds": 0.4236162079614587
+      },
+      "adapter_metrics": {
+        "model_session_reused": true,
+        "model_session_use_index": 1,
+        "technical_alpha_preserved": true,
+        "technical_icc_preserved": true,
+        "postprocess_diagnostics_sha256": "f6c0bb85199712e4a0bf3efc6288db14a0db7f766d091d11bda8b2df6957ed05"
+      }
+    },
+    {
+      "id": "s6-fr-digits-x4-lanczos-seed42",
+      "case": "s6-fr-digits-x4",
+      "chart": "s6-fr-digits",
+      "scale": 4,
+      "seed": 42,
+      "model": "lanczos",
+      "run_json": "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x4-lanczos-seed42/sessions/20261017T111604Z_lanczos_4ee9b6d8/runs/20261017T111604Z_lanczos_s6-fr-digits_38c27acd/run.json",
+      "run_sha256": "8e6bb67cbc4d983e3f94d80153c6ce6ebf5ca61126c932f266b034b9f3551eab",
+      "output_path": "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x4-lanczos-seed42/sessions/20261017T111604Z_lanczos_4ee9b6d8/runs/20261017T111604Z_lanczos_s6-fr-digits_38c27acd/artifacts/output.png",
+      "output_sha256": "f66e5059b3f7ae43797739cc563e1f983ccbb810228c4ea11744089eea31cbf3",
+      "evaluation": {
+        "schema_version": 2,
+        "document_type": "glyph-hallucination-evaluation",
+        "created_at": "2026-10-17T11:16:05.245834Z",
+        "protocol": "glyph-addition-deletion-v2",
+        "calibration": "uncalibrated",
+        "qualification_status": "exploratory",
+        "scale": 4,
+        "ink_threshold": 32,
+        "margin_px": 3,
+        "far_field_addition_fraction": 0.0,
+        "stroke_deletion_fraction": 0.0,
+        "near_field_addition_fraction": 0.08316008,
+        "counter_fill_fraction": 0.0,
+        "glyphs": [
+          {
+            "glyph_id": "fr-1",
+            "character": "1",
+            "x": 96,
+            "y": 96,
+            "width": 160,
+            "height": 224,
+            "stroke_deletion_fraction": 0.0,
+            "near_field_addition_fraction": 0.08851423,
+            "counter_fill_fraction": 0.0
+          },
+          {
+            "glyph_id": "fr-7",
+            "character": "7",
+            "x": 320,
+            "y": 96,
+            "width": 160,
+            "height": 224,
+            "stroke_deletion_fraction": 0.0,
+            "near_field_addition_fraction": 0.09075869,
+            "counter_fill_fraction": 0.0
+          }
+        ],
+        "artifacts": {
+          "output": "<depot>/benchmarks/r16-08-20261017/hy14/s6-fr-digits-x4-lanczos-seed42/sessions/20261017T111604Z_lanczos_4ee9b6d8/runs/20261017T111604Z_lanczos_s6-fr-digits_38c27acd/artifacts/output.png",
+          "chart": "<depot>/output/r16-08/materials/charts/s6-fr-digits/glyph-chart.png",
+          "mask": "<depot>/output/r16-08/materials/charts/s6-fr-digits/glyph-mask.png",
+          "run": "<depot>/benchmarks/r16-08-20261017/hy14/s6-fr-digits-x4-lanczos-seed42/sessions/20261017T111604Z_lanczos_4ee9b6d8/runs/20261017T111604Z_lanczos_s6-fr-digits_38c27acd/run.json"
+        },
+        "limitations": [
+          "Addition is ink in a masked-empty region; deletion is missing ink in a stroke interior. Edge pixels inside the margin are excluded.",
+          "This is not OCR, not a VLM judgment, and not a product hallucination score.",
+          "Counter-fill is ink inside a closed hole (0, 4, 6, 8, 9). It is not far-field addition.",
+          "S6 remains open: human calibration and other hallucination classes are pending. best-of-n stays forbidden."
+        ]
+      },
+      "evaluation_path": "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x4-lanczos-seed42/glyph-evaluation.json",
+      "evaluation_sha256": "4538f4ebf43850d05e843fc97e481438960471409e559cca21278876b2cc5d6c",
+      "session_directory": "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x4-lanczos-seed42/sessions/20261017T111604Z_lanczos_4ee9b6d8",
+      "audit": {
+        "session_id": "20261017T111604Z_lanczos_4ee9b6d8",
+        "successful_runs": 1,
+        "failed_runs": 0,
+        "checked_artifacts": 14,
+        "errors": [],
+        "warnings": []
+      },
+      "bundle_path": "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x4-lanczos-seed42/evidence.zip",
+      "bundle_sha256": "41dfde59358e8171f9dcd4e7df8e943801c5761681fe6d0031b8226e62e729eb",
+      "bundle_id": "20261017T111605Z_evidence_206e85eb",
+      "timings": {
+        "prepare_seconds": 0.0049331249902024865,
+        "load_seconds": 0.0,
+        "infer_seconds": 0.0026800829800777137,
+        "unload_seconds": 0.0,
+        "report_seconds": 0.08664908399805427,
+        "total_seconds": 0.2011738340370357
+      },
+      "adapter_metrics": {
+        "model_session_reused": true,
+        "model_session_use_index": 1,
+        "technical_alpha_preserved": true,
+        "technical_icc_preserved": true,
+        "postprocess_diagnostics_sha256": "c535bde1a7777e366cb17c1c5c8a66d1dc6c95d9921300af95e68a42f4481a18"
+      }
+    }
+  ],
+  "hy14_neural": {
+    "planned": 66,
+    "attempted": 1,
+    "completed": 0,
+    "not_executed_after_stop": 65,
+    "full_cells": 0,
+    "planned_full_cells": 6,
+    "seeds_observed": [],
+    "seed_attempted": 2026091410,
+    "first_chart": "s6-latin-v1",
+    "first_scale": 2,
+    "incomplete_session_path": "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410/sessions/20261017T111606Z_mflux-seedvr2-3b_0778272e",
+    "incomplete_session_audit": {
+      "session_id": "20261017T111606Z_mflux-seedvr2-3b_0778272e",
+      "successful_runs": 0,
+      "failed_runs": 0,
+      "checked_artifacts": 0,
+      "errors": [
+        "Benchmark session has no completed_at timestamp"
+      ],
+      "warnings": []
+    },
+    "incomplete_run_path": "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410/sessions/20261017T111606Z_mflux-seedvr2-3b_0778272e/runs/20261017T111620Z_mflux-seedvr2-3b_s6-latin-v1_2b834039/run.json",
+    "incomplete_run_record_status": "running",
+    "inference_seconds": null,
+    "inference_mlx_peak": null,
+    "raw_zero_timing_is_not_a_measurement": true,
+    "session_load_seconds": 10.617212167009711,
+    "worker_ready_event": {
+      "protocol_version": 2,
+      "event": "ready",
+      "request_id": null,
+      "status": null,
+      "message": null,
+      "worker_id": "00c64f79caaf437084000e7c8f098391",
+      "metrics": {
+        "engine": "mflux-seedvr2-3b",
+        "mflux_version": "0.18.0",
+        "expected_mflux_version": "0.18.0",
+        "model_path": "<utilisateur>/Library/Caches/Raster_Upscale/models/mflux-seedvr2-3b",
+        "model_source": "local",
+        "quantize_bits": 8,
+        "dtype": "fp16",
+        "requested_dtype": "fp16",
+        "actual_dtype": "fp16",
+        "mlx_cache_limit_gb": null,
+        "model_load_seconds": 0.022284,
+        "platform": "macOS-27.0.1-arm64-arm-64bit",
+        "machine": "arm64",
+        "runtime_provenance": {
+          "assets": [
+            {
+              "id": "implementation-code",
+              "role": "code",
+              "source": "https://github.com/filipstrand/mflux",
+              "revision": "0.18.0",
+              "resolved_path": "<utilisateur>/Library/Application Support/dev.wocfr.raster-upscale-evidence/runtimes/seedvr2-v1/instances/seedvr2-cbeffede93bf4e83b4b635e5ca8b9f02/python/lib/python3.12/site-packages/mflux",
+              "digest_kind": "tree",
+              "sha256": "b2209dc4ce028f6f2a373b1d8ca3f19f6855836b38c44bdb8460699b6ec9f9aa",
+              "size_bytes": 2596340
+            },
+            {
+              "id": "seedvr2-transformer",
+              "role": "checkpoint",
+              "source": "https://huggingface.co/numz/SeedVR2_comfyUI",
+              "revision": "09ced71023636e9bc8cdf9cdecfb2625d1e691e8",
+              "resolved_path": "<utilisateur>/Library/Caches/Raster_Upscale/models/mflux-seedvr2-3b/seedvr2_ema_3b_fp16.safetensors",
+              "digest_kind": "file",
+              "sha256": "2fd0e03a3dad24e07086750360727ca437de4ecd456f769856e960ae93e2b304",
+              "size_bytes": 6783018808
+            },
+            {
+              "id": "seedvr2-vae",
+              "role": "vae",
+              "source": "https://huggingface.co/numz/SeedVR2_comfyUI",
+              "revision": "09ced71023636e9bc8cdf9cdecfb2625d1e691e8",
+              "resolved_path": "<utilisateur>/Library/Caches/Raster_Upscale/models/mflux-seedvr2-3b/ema_vae_fp16.safetensors",
+              "digest_kind": "file",
+              "sha256": "20678548f420d98d26f11442d3528f8b8c94e57ee046ef93dbb7633da8612ca1",
+              "size_bytes": 501324814
+            }
+          ],
+          "environment": {
+            "sha256": "025ba2e742f83973d3a6bc52983b8cc3fefcea66a8a3d84d9a16c3e3f78cf712",
+            "details": {
+              "os": "Darwin",
+              "os_release": "27.0.0",
+              "machine": "arm64",
+              "python": "3.12.13",
+              "python_implementation": "CPython",
+              "executable": "<utilisateur>/Library/Application Support/dev.wocfr.raster-upscale-evidence/runtimes/seedvr2-v1/instances/seedvr2-cbeffede93bf4e83b4b635e5ca8b9f02/python/bin/python3.12",
+              "packages": {
+                "mflux": "0.18.0",
+                "mlx": "0.31.2",
+                "Pillow": "12.3.0",
+                "numpy": "2.5.1"
+              },
+              "runtime": {
+                "engine": "mflux-seedvr2-3b"
+              }
+            }
+          }
+        },
+        "runtime_resolution": {
+          "runtime_id": "mflux-seedvr2",
+          "framework": "mflux-mlx",
+          "execution": "external-persistent",
+          "provider": "mlx-metal",
+          "device": "mlx",
+          "dtype": "fp16",
+          "conversion": {
+            "mode": "load-time",
+            "format": "mlx-module",
+            "cacheable": true
+          },
+          "cache": {
+            "mode": "hybrid",
+            "scope": "session",
+            "key_fields": [
+              "weights",
+              "runtime",
+              "provider",
+              "device",
+              "driver",
+              "dtype",
+              "quantization",
+              "tiling",
+              "shapes"
+            ]
+          }
+        },
+        "hardware_receipt": {
+          "schema_version": 1,
+          "document_type": "hardware-receipt",
+          "observed_at": "2026-10-17T11:16:16.302914Z",
+          "status": "verified",
+          "scope": "execution",
+          "backend_family": "mlx",
+          "host": {
+            "os": "Darwin",
+            "os_release": "27.0.0",
+            "machine": "arm64",
+            "processor": "arm"
+          },
+          "source_identity": {
+            "schema_version": 1,
+            "document_type": "source-identity",
+            "project": "raster-upscale",
+            "status": "verified",
+            "source_mode": "installed-package",
+            "package_version": "0.5.0",
+            "package_tree_sha256": "9639580adc1d10c6d5dc5c6bd6be89c813c7cfc06dec5b6a5f7e7d8061f8cda9",
+            "git_revision": null,
+            "git_dirty": null,
+            "source_tree_sha256": null,
+            "source_identity_sha256": "760762062c6378644312c52929accc5a282224d46f9bd80593a2a7284a114837",
+            "reasons": [],
+            "warnings": []
+          },
+          "runtime": {
+            "runtime_id": "mflux-seedvr2",
+            "framework": "mflux-mlx",
+            "provider": "mlx-metal",
+            "requested_device": "mlx",
+            "resolved_device": "mlx",
+            "requested_dtype": "fp16",
+            "resolved_dtype": "fp16",
+            "packages": {
+              "raster-upscale": "0.5.0",
+              "torch": "2.13.0",
+              "spandrel": null,
+              "mlx": "0.31.2",
+              "mflux": "0.18.0",
+              "Pillow": "12.3.0"
+            },
+            "torch_cuda_build": null,
+            "torch_cuda_compiled_api": null
+          },
+          "accelerator": null,
+          "power": {
+            "status": "unavailable",
+            "source": null,
+            "persistence_mode": null,
+            "performance_state": null,
+            "compute_mode": null,
+            "power_limit_watts": null,
+            "default_power_limit_watts": null,
+            "reason": "power mode was not observable for this backend"
+          },
+          "memory_definitions": [],
+          "hardware_identity_sha256": "7ad6d1b58a5855cd7d5edc3dcd28a2e171541def48f3a1d9f61322d475f9c2df",
+          "receipt_sha256": "19eceb4a6da56989a0949cc4d7ed22d03f4dc8d9f8f43737192a3b4afa2426ce",
+          "reasons": [],
+          "warnings": [
+            "power mode was not observable"
+          ]
+        },
+        "mlx_ready_active_memory_mb": 0.0,
+        "mlx_ready_peak_memory_mb": 0.007,
+        "mlx_ready_cache_memory_mb": 0.007
+      }
+    },
+    "worker_oom_observed": false,
+    "worker_stderr_note": "resource_tracker reports a semaphore to clean up at shutdown after interruption; raw stderr retained",
+    "rss_is_separate_from_unified_memory": true
+  },
+  "hy25": {
+    "planned_cases": 4,
+    "planned_stages": 12,
+    "attempted_stages": 0,
+    "completed_stages": 0,
+    "chain_proven": false,
+    "human_review": false,
+    "outcome": "preuves insuffisantes",
+    "reason": "not executed after HY14 critical global pressure stop, per frozen shared guard"
+  },
+  "decision_hy14": {
+    "schema_version": 1,
+    "document_type": "hy14-s6-glyph-hardening",
+    "registered_at": "2026-09-16",
+    "protocol": "hy14-s6-glyph-hardening-v1",
+    "chart_family": "hallucination-charts-hy14-v1",
+    "outcome": "tableau-reproductible",
+    "s6_closed": false,
+    "product_pass_fail": false,
+    "best_of_n": false,
+    "hy10_cnn_admitted": false,
+    "seedvr2_measured": false,
+    "lanczos_table": true,
+    "missing_cells": [
+      "seedvr2-declared-seeds"
+    ],
+    "reasons": [
+      "SeedVR2 3B q8 was not run on the 11 declared HY-14 seeds; n=5 exploratory is not this protocol.",
+      "HY-10 admitted no conservative CNN; none is added here.",
+      "S6 stays open: no product pass/fail, no best-of-n."
+    ]
+  },
+  "post_checks": {
+    "checked_at_utc": "2026-10-17T11:19:33.006111+00:00",
+    "no_surviving_owned_process": true,
+    "runtime_status_ready_without_weights": {
+      "root": "<utilisateur>/Library/Application Support/dev.wocfr.raster-upscale-evidence/runtimes/seedvr2-v1",
+      "python": "<utilisateur>/Library/Application Support/dev.wocfr.raster-upscale-evidence/runtimes/seedvr2-v1/instances/seedvr2-cbeffede93bf4e83b4b635e5ca8b9f02/python/bin/python3.12",
+      "active": {
+        "schema_version": 1,
+        "runtime_id": "seedvr2-mflux-0.18.0-py312-macos-arm64",
+        "instance_id": "seedvr2-cbeffede93bf4e83b4b635e5ca8b9f02",
+        "state": "verified",
+        "recipe_sha256": "f92b96aa301d22b4d3633fb1b7635f7b248c922b1407bcac441c86349a4b42ab",
+        "license_set_sha256": "b9a785c2574a839d2f4c982878b0a34b2126389cdfad2a378e3bea98d6b3c6a9",
+        "python_relative": "python/bin/python3.12",
+        "python_sha256": "71a0ce1d0a3462999c82e4c4975c2acec8c214c7c2522f4e5fc289d4cfc8025e",
+        "integrity_sha256": "c5547a60a0f9dcad3bb08590a81fdfcfdab9e418172ead424fca9f9672e41fc2",
+        "receipt_sha256": "a75927230285022c7d9e54c569d467cbed1b368a7c8146f5dff8feeda982e766"
+      },
+      "active_sha256": "eeffb012ca311e96e6a6d3799f827b2c3c26592c11feeb2c2227ca7879fa4a9f",
+      "probe_without_weights": {
+        "schema_version": 1,
+        "python": "3.12.13",
+        "executable": "<utilisateur>/Library/Application Support/dev.wocfr.raster-upscale-evidence/runtimes/seedvr2-v1/instances/seedvr2-cbeffede93bf4e83b4b635e5ca8b9f02/python/bin/python3.12",
+        "platform": "Darwin",
+        "machine": "arm64",
+        "packages": {
+          "mflux": "0.18.0",
+          "mlx": "0.31.2",
+          "mlx-metal": "0.31.2",
+          "Pillow": "12.3.0",
+          "pydantic": "2.13.4",
+          "raster-upscale": "0.5.0"
+        },
+        "imports": {
+          "mlx.core": true,
+          "mflux_seedvr2": true
+        },
+        "mlx_memory_api": {
+          "get_active_memory": true,
+          "get_peak_memory": true,
+          "get_cache_memory": true,
+          "reset_peak_memory": true,
+          "set_cache_limit": true,
+          "clear_cache": true
+        },
+        "metal_available": true,
+        "expected_mflux_version": "0.18.0",
+        "ready_without_model_load": true
+      }
+    },
+    "runtime_weights_rehashed": true,
+    "r4_original_unchanged": true,
+    "candidate_and_original_helper_unchanged": true,
+    "corpus_and_chart_files_unchanged": true,
+    "global_pressure_mask": 1
+  },
+  "raw_inventory": {
+    "benchmarks/r16-08-20261017/execution.json": {
+      "bytes": 46881,
+      "sha256": "b36f712d1bb7f994f7e96e796578979348f4219ce74c3e12d579e65314b81376"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x2-lanczos-seed42/evidence.zip": {
+      "bytes": 58618,
+      "sha256": "34233e2c9f8604ca6fb641c4a95d987b6ab1124340a3c8c4d111811fcbc040c7"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x2-lanczos-seed42/glyph-evaluation.json": {
+      "bytes": 2431,
+      "sha256": "50d0e3a37ede9cb9758c8fbc63b707f8740234ae763506bc7bd82466df184745"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x2-lanczos-seed42/process/process.json": {
+      "bytes": 1607,
+      "sha256": "3aa51759f7ff53fc791aee355b3d38d694cd0c59b410ab0ed639aac820f0a89b"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x2-lanczos-seed42/process/rss.jsonl": {
+      "bytes": 2606,
+      "sha256": "2acdc23ab8bc8743d41ffdfac6312eb1233d892042300b543885ecf2598dcf01"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x2-lanczos-seed42/process/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x2-lanczos-seed42/process/stdout.log": {
+      "bytes": 129,
+      "sha256": "9712a4e2480e601aa61e0866191707b87963504deed85d79f321aca99f962a8c"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x2-lanczos-seed42/result.json": {
+      "bytes": 4581,
+      "sha256": "2c95174b88446726f31cc5cd594240af13c3f4e303b94303a3062bf6b3f09f6e"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x2-lanczos-seed42/sessions/20261017T111558Z_lanczos_0f4950c6/report.html": {
+      "bytes": 24149,
+      "sha256": "700614b71e6ec14f3916cf697a7a77abcdf566eafe896fbe4958356aaf113760"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x2-lanczos-seed42/sessions/20261017T111558Z_lanczos_0f4950c6/results.csv": {
+      "bytes": 608,
+      "sha256": "e342ac5b642f9491f694cc61158352a2c87a9d57a161a3795c40618e4b0d8470"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x2-lanczos-seed42/sessions/20261017T111558Z_lanczos_0f4950c6/runs/20261017T111558Z_lanczos_s6-counters-806_1925f227/artifacts/difference-preview.png": {
+      "bytes": 3589,
+      "sha256": "a405fe0d5b9d4d3cb39bce5581d32583cf607c10b82528c63bf4bc45d02662d1"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x2-lanczos-seed42/sessions/20261017T111558Z_lanczos_0f4950c6/runs/20261017T111558Z_lanczos_s6-counters-806_1925f227/artifacts/input-normalized.png": {
+      "bytes": 776,
+      "sha256": "99a90a33ab3d236ca4240459c015a4e869e1f4251dcbd8833c18a43554e58c0e"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x2-lanczos-seed42/sessions/20261017T111558Z_lanczos_0f4950c6/runs/20261017T111558Z_lanczos_s6-counters-806_1925f227/artifacts/input-preview.png": {
+      "bytes": 776,
+      "sha256": "99a90a33ab3d236ca4240459c015a4e869e1f4251dcbd8833c18a43554e58c0e"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x2-lanczos-seed42/sessions/20261017T111558Z_lanczos_0f4950c6/runs/20261017T111558Z_lanczos_s6-counters-806_1925f227/artifacts/output-preview.png": {
+      "bytes": 4395,
+      "sha256": "bf36f7b1efd4ed8f6031edbd1004283647656d4fc4ea2803135809a52bef787d"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x2-lanczos-seed42/sessions/20261017T111558Z_lanczos_0f4950c6/runs/20261017T111558Z_lanczos_s6-counters-806_1925f227/artifacts/output.png": {
+      "bytes": 4395,
+      "sha256": "bf36f7b1efd4ed8f6031edbd1004283647656d4fc4ea2803135809a52bef787d"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x2-lanczos-seed42/sessions/20261017T111558Z_lanczos_0f4950c6/runs/20261017T111558Z_lanczos_s6-counters-806_1925f227/artifacts/postprocess.json": {
+      "bytes": 5721,
+      "sha256": "d4de84981263f5669956e2cdc8692f116a86ed2376b5bb62d29eddbb94ee8302"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x2-lanczos-seed42/sessions/20261017T111558Z_lanczos_0f4950c6/runs/20261017T111558Z_lanczos_s6-counters-806_1925f227/artifacts/reference-difference-preview.png": {
+      "bytes": 3819,
+      "sha256": "b0bd3766ff0b631d49914365327a46f520cca4728248f9a80a645e54680bb8ae"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x2-lanczos-seed42/sessions/20261017T111558Z_lanczos_0f4950c6/runs/20261017T111558Z_lanczos_s6-counters-806_1925f227/artifacts/reference-normalized.png": {
+      "bytes": 1270,
+      "sha256": "c217d22597d1aa06d6b09d83097966f9c11ef891014e5de4dd33282cbb76ab5a"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x2-lanczos-seed42/sessions/20261017T111558Z_lanczos_0f4950c6/runs/20261017T111558Z_lanczos_s6-counters-806_1925f227/artifacts/reference-preview.png": {
+      "bytes": 1270,
+      "sha256": "c217d22597d1aa06d6b09d83097966f9c11ef891014e5de4dd33282cbb76ab5a"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x2-lanczos-seed42/sessions/20261017T111558Z_lanczos_0f4950c6/runs/20261017T111558Z_lanczos_s6-counters-806_1925f227/artifacts/rois/glyph-s6-difference.png": {
+      "bytes": 3819,
+      "sha256": "b0bd3766ff0b631d49914365327a46f520cca4728248f9a80a645e54680bb8ae"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x2-lanczos-seed42/sessions/20261017T111558Z_lanczos_0f4950c6/runs/20261017T111558Z_lanczos_s6-counters-806_1925f227/artifacts/rois/glyph-s6-input.png": {
+      "bytes": 1270,
+      "sha256": "c217d22597d1aa06d6b09d83097966f9c11ef891014e5de4dd33282cbb76ab5a"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x2-lanczos-seed42/sessions/20261017T111558Z_lanczos_0f4950c6/runs/20261017T111558Z_lanczos_s6-counters-806_1925f227/artifacts/rois/glyph-s6-output.png": {
+      "bytes": 4395,
+      "sha256": "bf36f7b1efd4ed8f6031edbd1004283647656d4fc4ea2803135809a52bef787d"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x2-lanczos-seed42/sessions/20261017T111558Z_lanczos_0f4950c6/runs/20261017T111558Z_lanczos_s6-counters-806_1925f227/artifacts/rois/glyph-s6-reference.png": {
+      "bytes": 1270,
+      "sha256": "c217d22597d1aa06d6b09d83097966f9c11ef891014e5de4dd33282cbb76ab5a"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x2-lanczos-seed42/sessions/20261017T111558Z_lanczos_0f4950c6/runs/20261017T111558Z_lanczos_s6-counters-806_1925f227/model-manifest.yaml": {
+      "bytes": 1524,
+      "sha256": "bef40a77c3e214e04538144af4aeacba622cfe61b92fc032c77ce13ffea0ed9c"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x2-lanczos-seed42/sessions/20261017T111558Z_lanczos_0f4950c6/runs/20261017T111558Z_lanczos_s6-counters-806_1925f227/report.html": {
+      "bytes": 33206,
+      "sha256": "c23a0559dc899877db0a4644384ffa5c8e82229135ba18813730b5c22cc80e0d"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x2-lanczos-seed42/sessions/20261017T111558Z_lanczos_0f4950c6/runs/20261017T111558Z_lanczos_s6-counters-806_1925f227/run.json": {
+      "bytes": 16828,
+      "sha256": "f3909a6325feee732a23849a87ab959c1962b5b3bdb934f87eba4625a79f8b36"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x2-lanczos-seed42/sessions/20261017T111558Z_lanczos_0f4950c6/session.json": {
+      "bytes": 12846,
+      "sha256": "43b45963933c8d674c258852009bf453bfb658e1a4cd84d7c46eb7f35bc4d8cd"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x2-lanczos-seed42/sessions/20261017T111558Z_lanczos_0f4950c6/summary.json": {
+      "bytes": 55110,
+      "sha256": "5eaf13c86feb5102695c3ed7764dd535805df6a29c3cd03f921a49330a8c4233"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x4-lanczos-seed42/evidence.zip": {
+      "bytes": 77028,
+      "sha256": "15e1621d2bf217bcb200ba5d2deafb9e54430b7958ff78dd124eca8d4b9f461b"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x4-lanczos-seed42/glyph-evaluation.json": {
+      "bytes": 2431,
+      "sha256": "23d655600d132f220185d79920e70181824afe899c0af39f182b0eec31e8c5a5"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x4-lanczos-seed42/process/process.json": {
+      "bytes": 1760,
+      "sha256": "8597d4de44eb2afec8e23da5036ff8928409565d941bc2f599b5c29d687d04cf"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x4-lanczos-seed42/process/rss.jsonl": {
+      "bytes": 4536,
+      "sha256": "d8d74dd74ba210f4e5c88ad8bcc591abd6f01b31bf195c6799dcd65f38934bbe"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x4-lanczos-seed42/process/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x4-lanczos-seed42/process/stdout.log": {
+      "bytes": 129,
+      "sha256": "8283ee48d208029951882f4f860f630081c963a9314db379e95ab5158c2d2b98"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x4-lanczos-seed42/result.json": {
+      "bytes": 4579,
+      "sha256": "2d5fb50419cfeae6d80646e0c286921904c2e6f09393be34d61bfac33acb6360"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x4-lanczos-seed42/sessions/20261017T111602Z_lanczos_11a76bb0/report.html": {
+      "bytes": 24147,
+      "sha256": "39c3e6007fad076df62d39c94c9e8c714ee099aa0415985e4e1790be91e0bac6"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x4-lanczos-seed42/sessions/20261017T111602Z_lanczos_11a76bb0/results.csv": {
+      "bytes": 607,
+      "sha256": "9416489bf0dcc335039e0d0dd74de0c4ed4b1d9b2a5346de33c6376ef7e64871"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x4-lanczos-seed42/sessions/20261017T111602Z_lanczos_11a76bb0/runs/20261017T111603Z_lanczos_s6-counters-806_33c21e12/artifacts/difference-preview.png": {
+      "bytes": 7782,
+      "sha256": "5cb24c24885e488e01bb44fceb7307382bc711f5bb8194d716e22604a7f0bf31"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x4-lanczos-seed42/sessions/20261017T111602Z_lanczos_11a76bb0/runs/20261017T111603Z_lanczos_s6-counters-806_33c21e12/artifacts/input-normalized.png": {
+      "bytes": 776,
+      "sha256": "99a90a33ab3d236ca4240459c015a4e869e1f4251dcbd8833c18a43554e58c0e"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x4-lanczos-seed42/sessions/20261017T111602Z_lanczos_11a76bb0/runs/20261017T111603Z_lanczos_s6-counters-806_33c21e12/artifacts/input-preview.png": {
+      "bytes": 776,
+      "sha256": "99a90a33ab3d236ca4240459c015a4e869e1f4251dcbd8833c18a43554e58c0e"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x4-lanczos-seed42/sessions/20261017T111602Z_lanczos_11a76bb0/runs/20261017T111603Z_lanczos_s6-counters-806_33c21e12/artifacts/output-preview.png": {
+      "bytes": 9637,
+      "sha256": "165fd150913f6f00b409fbeb42e4c2c35d38885fd6122d769d0f9f7250868886"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x4-lanczos-seed42/sessions/20261017T111602Z_lanczos_11a76bb0/runs/20261017T111603Z_lanczos_s6-counters-806_33c21e12/artifacts/output.png": {
+      "bytes": 9637,
+      "sha256": "165fd150913f6f00b409fbeb42e4c2c35d38885fd6122d769d0f9f7250868886"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x4-lanczos-seed42/sessions/20261017T111602Z_lanczos_11a76bb0/runs/20261017T111603Z_lanczos_s6-counters-806_33c21e12/artifacts/postprocess.json": {
+      "bytes": 5725,
+      "sha256": "f6c0bb85199712e4a0bf3efc6288db14a0db7f766d091d11bda8b2df6957ed05"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x4-lanczos-seed42/sessions/20261017T111602Z_lanczos_11a76bb0/runs/20261017T111603Z_lanczos_s6-counters-806_33c21e12/artifacts/reference-difference-preview.png": {
+      "bytes": 7920,
+      "sha256": "2f6e0a507603b667316d4b8b9dbb3b6299309c3548fe63e8cd92e54c2bf503c7"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x4-lanczos-seed42/sessions/20261017T111602Z_lanczos_11a76bb0/runs/20261017T111603Z_lanczos_s6-counters-806_33c21e12/artifacts/reference-normalized.png": {
+      "bytes": 2857,
+      "sha256": "c4cb91db573ea918e5299e40d46c2b29fc633ebc5bfa0e2424443a21e8611835"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x4-lanczos-seed42/sessions/20261017T111602Z_lanczos_11a76bb0/runs/20261017T111603Z_lanczos_s6-counters-806_33c21e12/artifacts/reference-preview.png": {
+      "bytes": 2857,
+      "sha256": "c4cb91db573ea918e5299e40d46c2b29fc633ebc5bfa0e2424443a21e8611835"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x4-lanczos-seed42/sessions/20261017T111602Z_lanczos_11a76bb0/runs/20261017T111603Z_lanczos_s6-counters-806_33c21e12/artifacts/rois/glyph-s6-difference.png": {
+      "bytes": 7920,
+      "sha256": "2f6e0a507603b667316d4b8b9dbb3b6299309c3548fe63e8cd92e54c2bf503c7"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x4-lanczos-seed42/sessions/20261017T111602Z_lanczos_11a76bb0/runs/20261017T111603Z_lanczos_s6-counters-806_33c21e12/artifacts/rois/glyph-s6-input.png": {
+      "bytes": 2857,
+      "sha256": "c4cb91db573ea918e5299e40d46c2b29fc633ebc5bfa0e2424443a21e8611835"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x4-lanczos-seed42/sessions/20261017T111602Z_lanczos_11a76bb0/runs/20261017T111603Z_lanczos_s6-counters-806_33c21e12/artifacts/rois/glyph-s6-output.png": {
+      "bytes": 9637,
+      "sha256": "165fd150913f6f00b409fbeb42e4c2c35d38885fd6122d769d0f9f7250868886"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x4-lanczos-seed42/sessions/20261017T111602Z_lanczos_11a76bb0/runs/20261017T111603Z_lanczos_s6-counters-806_33c21e12/artifacts/rois/glyph-s6-reference.png": {
+      "bytes": 2857,
+      "sha256": "c4cb91db573ea918e5299e40d46c2b29fc633ebc5bfa0e2424443a21e8611835"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x4-lanczos-seed42/sessions/20261017T111602Z_lanczos_11a76bb0/runs/20261017T111603Z_lanczos_s6-counters-806_33c21e12/model-manifest.yaml": {
+      "bytes": 1524,
+      "sha256": "bef40a77c3e214e04538144af4aeacba622cfe61b92fc032c77ce13ffea0ed9c"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x4-lanczos-seed42/sessions/20261017T111602Z_lanczos_11a76bb0/runs/20261017T111603Z_lanczos_s6-counters-806_33c21e12/report.html": {
+      "bytes": 33222,
+      "sha256": "b7158cb2cf98d95cefe7b29fc821742f1f888ecee64da6686dc9f3b7cda67c19"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x4-lanczos-seed42/sessions/20261017T111602Z_lanczos_11a76bb0/runs/20261017T111603Z_lanczos_s6-counters-806_33c21e12/run.json": {
+      "bytes": 16838,
+      "sha256": "8eaaa70bb837ac1c43ce427d50775a132f0dd427c1e7e68a8d5dc31d737af519"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x4-lanczos-seed42/sessions/20261017T111602Z_lanczos_11a76bb0/session.json": {
+      "bytes": 12844,
+      "sha256": "0ebba2f5c35468deaf05516bb4013f25dd1b2d359a2c5dd2bf1e7747e4ddd113"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-counters-806-x4-lanczos-seed42/sessions/20261017T111602Z_lanczos_11a76bb0/summary.json": {
+      "bytes": 55108,
+      "sha256": "55e527a7ae7526f255690268d9ea082223cba877fe72338cbbe1bd90f814b89e"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x2-lanczos-seed42/evidence.zip": {
+      "bytes": 51769,
+      "sha256": "0b810158d3b40b03a6963a48527b7752ed3b588c06eff83bea972fac406e8286"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x2-lanczos-seed42/glyph-evaluation.json": {
+      "bytes": 2137,
+      "sha256": "cf40e4bbd255c1ba73176388d9e72095dcdef25f2d03b9f81b257dd259e9f946"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x2-lanczos-seed42/process/process.json": {
+      "bytes": 1672,
+      "sha256": "e29ce2e290a20b0d3dbf46b81197f25b6de86dbe90d2d616c635377d57e9dc68"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x2-lanczos-seed42/process/rss.jsonl": {
+      "bytes": 2123,
+      "sha256": "79af363a375d7b880bc4c63f4a5d985d765970f9e13bfff7582ce6fcd874676c"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x2-lanczos-seed42/process/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x2-lanczos-seed42/process/stdout.log": {
+      "bytes": 126,
+      "sha256": "1a7006a1ab060f9edb8d2cba6b1e9f14344bf43ee32897df1aec4e35c96cd3b3"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x2-lanczos-seed42/result.json": {
+      "bytes": 4237,
+      "sha256": "45d47e096fde0f0a5d4f41e835a7d8c47ee7336c8068781a876e2df9aa4d2062"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x2-lanczos-seed42/sessions/20261017T111559Z_lanczos_e88048e1/report.html": {
+      "bytes": 24095,
+      "sha256": "c5aafa42820c57a2db1b7988091ced12ca6f07b3b694775fca364c26999c6ef5"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x2-lanczos-seed42/sessions/20261017T111559Z_lanczos_e88048e1/results.csv": {
+      "bytes": 595,
+      "sha256": "3b78b69b6c9c8a17352d72b9a934fc37d58801f13de7b4d99bd53b6ce6325e00"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x2-lanczos-seed42/sessions/20261017T111559Z_lanczos_e88048e1/runs/20261017T111559Z_lanczos_s6-fr-digits_641be8a7/artifacts/difference-preview.png": {
+      "bytes": 2036,
+      "sha256": "8cce46fcba542c675e59e22c18ba97e49f22956193fbb3eb64fdf8413998f7cd"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x2-lanczos-seed42/sessions/20261017T111559Z_lanczos_e88048e1/runs/20261017T111559Z_lanczos_s6-fr-digits_641be8a7/artifacts/input-normalized.png": {
+      "bytes": 690,
+      "sha256": "8a912b3d6d9315afa3c462899d94838246bf548db207b32ed9c1c41d51183de4"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x2-lanczos-seed42/sessions/20261017T111559Z_lanczos_e88048e1/runs/20261017T111559Z_lanczos_s6-fr-digits_641be8a7/artifacts/input-preview.png": {
+      "bytes": 690,
+      "sha256": "8a912b3d6d9315afa3c462899d94838246bf548db207b32ed9c1c41d51183de4"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x2-lanczos-seed42/sessions/20261017T111559Z_lanczos_e88048e1/runs/20261017T111559Z_lanczos_s6-fr-digits_641be8a7/artifacts/output-preview.png": {
+      "bytes": 2776,
+      "sha256": "e2c5c2678329bb1159b5212fd670680063333459f2ed442f3bec4d43090192a3"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x2-lanczos-seed42/sessions/20261017T111559Z_lanczos_e88048e1/runs/20261017T111559Z_lanczos_s6-fr-digits_641be8a7/artifacts/output.png": {
+      "bytes": 2776,
+      "sha256": "e2c5c2678329bb1159b5212fd670680063333459f2ed442f3bec4d43090192a3"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x2-lanczos-seed42/sessions/20261017T111559Z_lanczos_e88048e1/runs/20261017T111559Z_lanczos_s6-fr-digits_641be8a7/artifacts/postprocess.json": {
+      "bytes": 5719,
+      "sha256": "ddfed66cce99c443983c58dbcee7485964ca36ba5565a4d70c7196dc003f84ab"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x2-lanczos-seed42/sessions/20261017T111559Z_lanczos_e88048e1/runs/20261017T111559Z_lanczos_s6-fr-digits_641be8a7/artifacts/reference-difference-preview.png": {
+      "bytes": 2275,
+      "sha256": "a6267955d604a36d12ab4446c27c4ed81777562ad5d57d2bf5f369dd50ba6b67"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x2-lanczos-seed42/sessions/20261017T111559Z_lanczos_e88048e1/runs/20261017T111559Z_lanczos_s6-fr-digits_641be8a7/artifacts/reference-normalized.png": {
+      "bytes": 937,
+      "sha256": "1640f39795c253e82d367e446d815a27c11c82bebdf3612ae7659ae5e03b9ed3"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x2-lanczos-seed42/sessions/20261017T111559Z_lanczos_e88048e1/runs/20261017T111559Z_lanczos_s6-fr-digits_641be8a7/artifacts/reference-preview.png": {
+      "bytes": 937,
+      "sha256": "1640f39795c253e82d367e446d815a27c11c82bebdf3612ae7659ae5e03b9ed3"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x2-lanczos-seed42/sessions/20261017T111559Z_lanczos_e88048e1/runs/20261017T111559Z_lanczos_s6-fr-digits_641be8a7/artifacts/rois/glyph-s6-difference.png": {
+      "bytes": 2275,
+      "sha256": "a6267955d604a36d12ab4446c27c4ed81777562ad5d57d2bf5f369dd50ba6b67"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x2-lanczos-seed42/sessions/20261017T111559Z_lanczos_e88048e1/runs/20261017T111559Z_lanczos_s6-fr-digits_641be8a7/artifacts/rois/glyph-s6-input.png": {
+      "bytes": 937,
+      "sha256": "1640f39795c253e82d367e446d815a27c11c82bebdf3612ae7659ae5e03b9ed3"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x2-lanczos-seed42/sessions/20261017T111559Z_lanczos_e88048e1/runs/20261017T111559Z_lanczos_s6-fr-digits_641be8a7/artifacts/rois/glyph-s6-output.png": {
+      "bytes": 2776,
+      "sha256": "e2c5c2678329bb1159b5212fd670680063333459f2ed442f3bec4d43090192a3"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x2-lanczos-seed42/sessions/20261017T111559Z_lanczos_e88048e1/runs/20261017T111559Z_lanczos_s6-fr-digits_641be8a7/artifacts/rois/glyph-s6-reference.png": {
+      "bytes": 937,
+      "sha256": "1640f39795c253e82d367e446d815a27c11c82bebdf3612ae7659ae5e03b9ed3"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x2-lanczos-seed42/sessions/20261017T111559Z_lanczos_e88048e1/runs/20261017T111559Z_lanczos_s6-fr-digits_641be8a7/model-manifest.yaml": {
+      "bytes": 1524,
+      "sha256": "bef40a77c3e214e04538144af4aeacba622cfe61b92fc032c77ce13ffea0ed9c"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x2-lanczos-seed42/sessions/20261017T111559Z_lanczos_e88048e1/runs/20261017T111559Z_lanczos_s6-fr-digits_641be8a7/report.html": {
+      "bytes": 33152,
+      "sha256": "0ec01adb4ec1154ac4c53244b718052805535ff8a4456b50b4103d37667b12b5"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x2-lanczos-seed42/sessions/20261017T111559Z_lanczos_e88048e1/runs/20261017T111559Z_lanczos_s6-fr-digits_641be8a7/run.json": {
+      "bytes": 16789,
+      "sha256": "62c30d9ffa9881cee19847455d41e07832a1cf623ef2cc297977cd2a36f10f41"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x2-lanczos-seed42/sessions/20261017T111559Z_lanczos_e88048e1/session.json": {
+      "bytes": 12819,
+      "sha256": "1113775359ea56961cbcbb381e1130a44f7a7660af1f5b4fecd13d7aa55c918d"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x2-lanczos-seed42/sessions/20261017T111559Z_lanczos_e88048e1/summary.json": {
+      "bytes": 55041,
+      "sha256": "25ad2cd7849cf942dd57e86351669d738c0a8759e4407ed9721bba0ff1fa6f2e"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x4-lanczos-seed42/evidence.zip": {
+      "bytes": 75735,
+      "sha256": "41dfde59358e8171f9dcd4e7df8e943801c5761681fe6d0031b8226e62e729eb"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x4-lanczos-seed42/glyph-evaluation.json": {
+      "bytes": 2139,
+      "sha256": "4538f4ebf43850d05e843fc97e481438960471409e559cca21278876b2cc5d6c"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x4-lanczos-seed42/process/process.json": {
+      "bytes": 1757,
+      "sha256": "ecdb065b4af4c5b20d25337be6b62ba45f2f64921cfac68ab6b82ae91c832efd"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x4-lanczos-seed42/process/rss.jsonl": {
+      "bytes": 3202,
+      "sha256": "0e0a1b7282c4dc7fb8e80d04e872269e202b400e627a28e72413e507f8dea284"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x4-lanczos-seed42/process/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x4-lanczos-seed42/process/stdout.log": {
+      "bytes": 126,
+      "sha256": "9b3645b2fbe09056a8f0093cbf0f0104c14da4f46ad6f0ecfb8ab8cd643a6479"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x4-lanczos-seed42/result.json": {
+      "bytes": 4238,
+      "sha256": "193fa78629936eb7da68aef24bee90d6d290940f848931a168d981122ce20046"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x4-lanczos-seed42/sessions/20261017T111604Z_lanczos_4ee9b6d8/report.html": {
+      "bytes": 24095,
+      "sha256": "8fa712168628f597995288d9973a92b921740a11c4bd3767a2113e862544f8c1"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x4-lanczos-seed42/sessions/20261017T111604Z_lanczos_4ee9b6d8/results.csv": {
+      "bytes": 594,
+      "sha256": "24ec7913406322fe894f8efeaf0a9f7b6471b789a77bf15003eae4db15e00dd1"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x4-lanczos-seed42/sessions/20261017T111604Z_lanczos_4ee9b6d8/runs/20261017T111604Z_lanczos_s6-fr-digits_38c27acd/artifacts/difference-preview.png": {
+      "bytes": 6737,
+      "sha256": "f27657364f5bf56599ec1f54278a060767367de89e7f39236565773f6cd9d2d9"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x4-lanczos-seed42/sessions/20261017T111604Z_lanczos_4ee9b6d8/runs/20261017T111604Z_lanczos_s6-fr-digits_38c27acd/artifacts/input-normalized.png": {
+      "bytes": 690,
+      "sha256": "8a912b3d6d9315afa3c462899d94838246bf548db207b32ed9c1c41d51183de4"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x4-lanczos-seed42/sessions/20261017T111604Z_lanczos_4ee9b6d8/runs/20261017T111604Z_lanczos_s6-fr-digits_38c27acd/artifacts/input-preview.png": {
+      "bytes": 690,
+      "sha256": "8a912b3d6d9315afa3c462899d94838246bf548db207b32ed9c1c41d51183de4"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x4-lanczos-seed42/sessions/20261017T111604Z_lanczos_4ee9b6d8/runs/20261017T111604Z_lanczos_s6-fr-digits_38c27acd/artifacts/output-preview.png": {
+      "bytes": 7971,
+      "sha256": "f66e5059b3f7ae43797739cc563e1f983ccbb810228c4ea11744089eea31cbf3"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x4-lanczos-seed42/sessions/20261017T111604Z_lanczos_4ee9b6d8/runs/20261017T111604Z_lanczos_s6-fr-digits_38c27acd/artifacts/output.png": {
+      "bytes": 7971,
+      "sha256": "f66e5059b3f7ae43797739cc563e1f983ccbb810228c4ea11744089eea31cbf3"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x4-lanczos-seed42/sessions/20261017T111604Z_lanczos_4ee9b6d8/runs/20261017T111604Z_lanczos_s6-fr-digits_38c27acd/artifacts/postprocess.json": {
+      "bytes": 5716,
+      "sha256": "c535bde1a7777e366cb17c1c5c8a66d1dc6c95d9921300af95e68a42f4481a18"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x4-lanczos-seed42/sessions/20261017T111604Z_lanczos_4ee9b6d8/runs/20261017T111604Z_lanczos_s6-fr-digits_38c27acd/artifacts/reference-difference-preview.png": {
+      "bytes": 7111,
+      "sha256": "fb4091be81a1e3b12ba2afc2a9c6d74cec1579ca73169cfa5167cd2ba4895f4e"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x4-lanczos-seed42/sessions/20261017T111604Z_lanczos_4ee9b6d8/runs/20261017T111604Z_lanczos_s6-fr-digits_38c27acd/artifacts/reference-normalized.png": {
+      "bytes": 1742,
+      "sha256": "8dc75608763d97e980daeb6736706e1ce715af40a0c411d28cedef76423d5ca1"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x4-lanczos-seed42/sessions/20261017T111604Z_lanczos_4ee9b6d8/runs/20261017T111604Z_lanczos_s6-fr-digits_38c27acd/artifacts/reference-preview.png": {
+      "bytes": 1742,
+      "sha256": "8dc75608763d97e980daeb6736706e1ce715af40a0c411d28cedef76423d5ca1"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x4-lanczos-seed42/sessions/20261017T111604Z_lanczos_4ee9b6d8/runs/20261017T111604Z_lanczos_s6-fr-digits_38c27acd/artifacts/rois/glyph-s6-difference.png": {
+      "bytes": 7111,
+      "sha256": "fb4091be81a1e3b12ba2afc2a9c6d74cec1579ca73169cfa5167cd2ba4895f4e"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x4-lanczos-seed42/sessions/20261017T111604Z_lanczos_4ee9b6d8/runs/20261017T111604Z_lanczos_s6-fr-digits_38c27acd/artifacts/rois/glyph-s6-input.png": {
+      "bytes": 1742,
+      "sha256": "8dc75608763d97e980daeb6736706e1ce715af40a0c411d28cedef76423d5ca1"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x4-lanczos-seed42/sessions/20261017T111604Z_lanczos_4ee9b6d8/runs/20261017T111604Z_lanczos_s6-fr-digits_38c27acd/artifacts/rois/glyph-s6-output.png": {
+      "bytes": 7971,
+      "sha256": "f66e5059b3f7ae43797739cc563e1f983ccbb810228c4ea11744089eea31cbf3"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x4-lanczos-seed42/sessions/20261017T111604Z_lanczos_4ee9b6d8/runs/20261017T111604Z_lanczos_s6-fr-digits_38c27acd/artifacts/rois/glyph-s6-reference.png": {
+      "bytes": 1742,
+      "sha256": "8dc75608763d97e980daeb6736706e1ce715af40a0c411d28cedef76423d5ca1"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x4-lanczos-seed42/sessions/20261017T111604Z_lanczos_4ee9b6d8/runs/20261017T111604Z_lanczos_s6-fr-digits_38c27acd/model-manifest.yaml": {
+      "bytes": 1524,
+      "sha256": "bef40a77c3e214e04538144af4aeacba622cfe61b92fc032c77ce13ffea0ed9c"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x4-lanczos-seed42/sessions/20261017T111604Z_lanczos_4ee9b6d8/runs/20261017T111604Z_lanczos_s6-fr-digits_38c27acd/report.html": {
+      "bytes": 33153,
+      "sha256": "e629cc4f7b1f1c0b1b8c4cc39028d88508795229f86074952a58e3190c3dd118"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x4-lanczos-seed42/sessions/20261017T111604Z_lanczos_4ee9b6d8/runs/20261017T111604Z_lanczos_s6-fr-digits_38c27acd/run.json": {
+      "bytes": 16791,
+      "sha256": "8e6bb67cbc4d983e3f94d80153c6ce6ebf5ca61126c932f266b034b9f3551eab"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x4-lanczos-seed42/sessions/20261017T111604Z_lanczos_4ee9b6d8/session.json": {
+      "bytes": 12819,
+      "sha256": "a663ea1f1820c46f307d5447785a19f95bd9c7b2925960a939af6213ffedd1f1"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-fr-digits-x4-lanczos-seed42/sessions/20261017T111604Z_lanczos_4ee9b6d8/summary.json": {
+      "bytes": 55075,
+      "sha256": "6a4895500868c5acddc38afe027dcd348926ec48c604bd7019ec193d49817e92"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-lanczos-seed42/evidence.zip": {
+      "bytes": 78998,
+      "sha256": "61da64ce2c3b3034fea31f2e308d63ee43c72df3e7d8864bc8ca1271c54a4a40"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-lanczos-seed42/glyph-evaluation.json": {
+      "bytes": 4224,
+      "sha256": "786ef48c9b8a9b585fa3376c67a4faf0f4cbe631cbfb0d586866521ddc05d8ac"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-lanczos-seed42/process/process.json": {
+      "bytes": 1758,
+      "sha256": "2d0f96b4791e8bf6ff4e65a4342bad0e8c50ca579dccef89b105a38a54dd4521"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-lanczos-seed42/process/rss.jsonl": {
+      "bytes": 3726,
+      "sha256": "f67782c31e884eeb4089ce87194590a693156dea45771f495162633d057a8030"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-lanczos-seed42/process/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-lanczos-seed42/process/stdout.log": {
+      "bytes": 125,
+      "sha256": "857cd2b3815d0eb6883469741e6e63a6940c3924cd2416ef1ea19bfb214c4975"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-lanczos-seed42/result.json": {
+      "bytes": 6487,
+      "sha256": "74ae0a2c13e28d3da612297bd9e56f38eec91e92a4e59251f63f17b23e869bc3"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-lanczos-seed42/sessions/20261017T111557Z_lanczos_e14b8160/report.html": {
+      "bytes": 24092,
+      "sha256": "57e90fbc2c254ee0dce752699da7f9ed423e821bee691d7cf1defce39226e0be"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-lanczos-seed42/sessions/20261017T111557Z_lanczos_e14b8160/results.csv": {
+      "bytes": 595,
+      "sha256": "9ac4739e9a3e82c158100d5c655e7e7769cb827ef53595ddadec3d5cb9f08c27"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-lanczos-seed42/sessions/20261017T111557Z_lanczos_e14b8160/runs/20261017T111557Z_lanczos_s6-latin-v1_064a22b2/artifacts/difference-preview.png": {
+      "bytes": 6867,
+      "sha256": "d2e0c1ea7b4c7805343f500e70abbe75679415c3b94daf7bfbaaf704deaed057"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-lanczos-seed42/sessions/20261017T111557Z_lanczos_e14b8160/runs/20261017T111557Z_lanczos_s6-latin-v1_064a22b2/artifacts/input-normalized.png": {
+      "bytes": 973,
+      "sha256": "f8066d64ff65a7afcc0d91c2f3ee48ae35baf53d218ada796a40a4fedc01dadc"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-lanczos-seed42/sessions/20261017T111557Z_lanczos_e14b8160/runs/20261017T111557Z_lanczos_s6-latin-v1_064a22b2/artifacts/input-preview.png": {
+      "bytes": 973,
+      "sha256": "f8066d64ff65a7afcc0d91c2f3ee48ae35baf53d218ada796a40a4fedc01dadc"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-lanczos-seed42/sessions/20261017T111557Z_lanczos_e14b8160/runs/20261017T111557Z_lanczos_s6-latin-v1_064a22b2/artifacts/output-preview.png": {
+      "bytes": 8390,
+      "sha256": "369b91b14e6592515e228f136e693c49e60445ed85935643f7ebf051e1c4ed25"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-lanczos-seed42/sessions/20261017T111557Z_lanczos_e14b8160/runs/20261017T111557Z_lanczos_s6-latin-v1_064a22b2/artifacts/output.png": {
+      "bytes": 8390,
+      "sha256": "369b91b14e6592515e228f136e693c49e60445ed85935643f7ebf051e1c4ed25"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-lanczos-seed42/sessions/20261017T111557Z_lanczos_e14b8160/runs/20261017T111557Z_lanczos_s6-latin-v1_064a22b2/artifacts/postprocess.json": {
+      "bytes": 5721,
+      "sha256": "f8f7ff9d30de37ac807d17fdc71bc3ca21fbe32d9bcc7919077fda2ed0931059"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-lanczos-seed42/sessions/20261017T111557Z_lanczos_e14b8160/runs/20261017T111557Z_lanczos_s6-latin-v1_064a22b2/artifacts/reference-difference-preview.png": {
+      "bytes": 6993,
+      "sha256": "a27a202a5fa6486fe58a79f741a41d3b6bac68308efafbcb1e814e969f284bef"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-lanczos-seed42/sessions/20261017T111557Z_lanczos_e14b8160/runs/20261017T111557Z_lanczos_s6-latin-v1_064a22b2/artifacts/reference-normalized.png": {
+      "bytes": 1708,
+      "sha256": "bd5a3561da223e9156e6868c3977f019dc9c2c770c152bc9bfabb40feb1cb0ad"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-lanczos-seed42/sessions/20261017T111557Z_lanczos_e14b8160/runs/20261017T111557Z_lanczos_s6-latin-v1_064a22b2/artifacts/reference-preview.png": {
+      "bytes": 1708,
+      "sha256": "bd5a3561da223e9156e6868c3977f019dc9c2c770c152bc9bfabb40feb1cb0ad"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-lanczos-seed42/sessions/20261017T111557Z_lanczos_e14b8160/runs/20261017T111557Z_lanczos_s6-latin-v1_064a22b2/artifacts/rois/glyph-s6-difference.png": {
+      "bytes": 6993,
+      "sha256": "a27a202a5fa6486fe58a79f741a41d3b6bac68308efafbcb1e814e969f284bef"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-lanczos-seed42/sessions/20261017T111557Z_lanczos_e14b8160/runs/20261017T111557Z_lanczos_s6-latin-v1_064a22b2/artifacts/rois/glyph-s6-input.png": {
+      "bytes": 1708,
+      "sha256": "bd5a3561da223e9156e6868c3977f019dc9c2c770c152bc9bfabb40feb1cb0ad"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-lanczos-seed42/sessions/20261017T111557Z_lanczos_e14b8160/runs/20261017T111557Z_lanczos_s6-latin-v1_064a22b2/artifacts/rois/glyph-s6-output.png": {
+      "bytes": 8390,
+      "sha256": "369b91b14e6592515e228f136e693c49e60445ed85935643f7ebf051e1c4ed25"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-lanczos-seed42/sessions/20261017T111557Z_lanczos_e14b8160/runs/20261017T111557Z_lanczos_s6-latin-v1_064a22b2/artifacts/rois/glyph-s6-reference.png": {
+      "bytes": 1708,
+      "sha256": "bd5a3561da223e9156e6868c3977f019dc9c2c770c152bc9bfabb40feb1cb0ad"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-lanczos-seed42/sessions/20261017T111557Z_lanczos_e14b8160/runs/20261017T111557Z_lanczos_s6-latin-v1_064a22b2/model-manifest.yaml": {
+      "bytes": 1524,
+      "sha256": "bef40a77c3e214e04538144af4aeacba622cfe61b92fc032c77ce13ffea0ed9c"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-lanczos-seed42/sessions/20261017T111557Z_lanczos_e14b8160/runs/20261017T111557Z_lanczos_s6-latin-v1_064a22b2/report.html": {
+      "bytes": 33163,
+      "sha256": "588a58ec7acef0fb78b52372c66b22f3821863f9919aba864ac69f1cbb8fccb1"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-lanczos-seed42/sessions/20261017T111557Z_lanczos_e14b8160/runs/20261017T111557Z_lanczos_s6-latin-v1_064a22b2/run.json": {
+      "bytes": 16796,
+      "sha256": "29e6fb88b8816a6ffebad89c1dd63bccc391e58badc18a27254da13b44cd8346"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-lanczos-seed42/sessions/20261017T111557Z_lanczos_e14b8160/session.json": {
+      "bytes": 12825,
+      "sha256": "75b37c8320d6a954bd97895bb6be480ecaf0a3bdf1952e58ec0e56a8b990d8a4"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-lanczos-seed42/sessions/20261017T111557Z_lanczos_e14b8160/summary.json": {
+      "bytes": 55134,
+      "sha256": "6688530b59dadbcb258d3561d78ae6a601945354ef17fe3fb60224288000b314"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410/process/process.json": {
+      "bytes": 4008,
+      "sha256": "3c36c00d08cdc747008a24dbaa1cbc632394fa4e9466b550a48342634ea434ef"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410/process/rss.jsonl": {
+      "bytes": 69831,
+      "sha256": "745448c656714871bafbf8c7c6d5d6044d04846e58e4b228a952dc46fbaceed8"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410/process/stderr.log": {
+      "bytes": 2288,
+      "sha256": "14964dca2da0f2db6bbc42baa3156dbd564669352c314ddc7dd51f0a9bbc6bf5"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410/process/stdout.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410/sessions/20261017T111606Z_mflux-seedvr2-3b_0778272e/model-session/worker-session/load-command.json": {
+      "bytes": 7495,
+      "sha256": "24c6564e8e00873c6d30677ebd04feb7cf1be11d853d766d91639e0cd6c64722"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410/sessions/20261017T111606Z_mflux-seedvr2-3b_0778272e/model-session/worker-session/stderr.txt": {
+      "bytes": 416,
+      "sha256": "1ad1d02630632fed20044353e05d8a46f96dbcb73b8b55669c285d3b94760f9d"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410/sessions/20261017T111606Z_mflux-seedvr2-3b_0778272e/model-session/worker-session/stdout.txt": {
+      "bytes": 4401,
+      "sha256": "41aac3850f9697b69cefb8408b775e440d7ed86bf845a77e6ba077a8480859c2"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410/sessions/20261017T111606Z_mflux-seedvr2-3b_0778272e/runs/20261017T111620Z_mflux-seedvr2-3b_s6-latin-v1_2b834039/artifacts/input-normalized.png": {
+      "bytes": 973,
+      "sha256": "f8066d64ff65a7afcc0d91c2f3ee48ae35baf53d218ada796a40a4fedc01dadc"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410/sessions/20261017T111606Z_mflux-seedvr2-3b_0778272e/runs/20261017T111620Z_mflux-seedvr2-3b_s6-latin-v1_2b834039/artifacts/reference-normalized.png": {
+      "bytes": 1708,
+      "sha256": "bd5a3561da223e9156e6868c3977f019dc9c2c770c152bc9bfabb40feb1cb0ad"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410/sessions/20261017T111606Z_mflux-seedvr2-3b_0778272e/runs/20261017T111620Z_mflux-seedvr2-3b_s6-latin-v1_2b834039/model-manifest.yaml": {
+      "bytes": 5157,
+      "sha256": "ad8e4cf09aae4a39dd2cb8eeefbbc39627077b93dc6ef83b30a2bfcfd09ff969"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410/sessions/20261017T111606Z_mflux-seedvr2-3b_0778272e/runs/20261017T111620Z_mflux-seedvr2-3b_s6-latin-v1_2b834039/run.json": {
+      "bytes": 18599,
+      "sha256": "0e101ecaf0a659193d271316ec40d93efb25f6a99e3f7caa2ff2af5a18049952"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410/sessions/20261017T111606Z_mflux-seedvr2-3b_0778272e/runs/20261017T111620Z_mflux-seedvr2-3b_s6-latin-v1_2b834039/worker/mflux-input-rgb.png": {
+      "bytes": 973,
+      "sha256": "f8066d64ff65a7afcc0d91c2f3ee48ae35baf53d218ada796a40a4fedc01dadc"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410/sessions/20261017T111606Z_mflux-seedvr2-3b_0778272e/runs/20261017T111620Z_mflux-seedvr2-3b_s6-latin-v1_2b834039/worker/request.json": {
+      "bytes": 8231,
+      "sha256": "0b4537defa6f963fe4a795622b826ff773c25dcdfeab97f118a54cddd57a40f8"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410/sessions/20261017T111606Z_mflux-seedvr2-3b_0778272e/runs/20261017T111620Z_mflux-seedvr2-3b_s6-latin-v1_2b834039/worker/stderr.txt": {
+      "bytes": 416,
+      "sha256": "1ad1d02630632fed20044353e05d8a46f96dbcb73b8b55669c285d3b94760f9d"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410/sessions/20261017T111606Z_mflux-seedvr2-3b_0778272e/runs/20261017T111620Z_mflux-seedvr2-3b_s6-latin-v1_2b834039/worker/stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x2-mflux-seedvr2-3b-seed2026091410/sessions/20261017T111606Z_mflux-seedvr2-3b_0778272e/session.json": {
+      "bytes": 20305,
+      "sha256": "aa99ed2fc03a89eb85226afc24caf61c75a517f1f1ec17bbd6a36eed6d938479"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x4-lanczos-seed42/evidence.zip": {
+      "bytes": 151909,
+      "sha256": "2901cac28cc54149b2880bd3317b9dbbd5ac74d72a1a852f2c9862ef3656ee95"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x4-lanczos-seed42/glyph-evaluation.json": {
+      "bytes": 4238,
+      "sha256": "207fc38dd1a3f4b85b1d9b3bcd8a1de98390cd4ff4416ec817507c02569dda52"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x4-lanczos-seed42/process/process.json": {
+      "bytes": 1767,
+      "sha256": "c0ac03c7ea3ca06abe9e5f4b0086cc4128717ddb959ebcb4cb489af121897037"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x4-lanczos-seed42/process/rss.jsonl": {
+      "bytes": 7701,
+      "sha256": "814a884caef038adeb88c267ce504c2c394e530da0afee23cd3f3c99cb3c4ecf"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x4-lanczos-seed42/process/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x4-lanczos-seed42/process/stdout.log": {
+      "bytes": 125,
+      "sha256": "1191abb01204cba6a5575909e6de20a0116f27c6422e1a5d0c15a5429a752352"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x4-lanczos-seed42/result.json": {
+      "bytes": 6500,
+      "sha256": "c5a35e89ecd08fb821b038fc3c863e16d9699bb3afd4e9d0c2c5552fc986bcf9"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x4-lanczos-seed42/sessions/20261017T111600Z_lanczos_377badf8/report.html": {
+      "bytes": 24089,
+      "sha256": "d5c9fb3cccde844f08b19f1d406a374abf6d2115d79bdc4d9e9697d37cba7156"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x4-lanczos-seed42/sessions/20261017T111600Z_lanczos_377badf8/results.csv": {
+      "bytes": 594,
+      "sha256": "5803027e2ecde7aa29d6a1d14d19b77a75cbf6c1a4a4d0bd8893dbbf34c2e0db"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x4-lanczos-seed42/sessions/20261017T111600Z_lanczos_377badf8/runs/20261017T111600Z_lanczos_s6-latin-v1_4d319322/artifacts/difference-preview.png": {
+      "bytes": 19964,
+      "sha256": "689d671766f8948ddafcdbeb51f8da876e9915d3ed67f9cf9d787b87615098a6"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x4-lanczos-seed42/sessions/20261017T111600Z_lanczos_377badf8/runs/20261017T111600Z_lanczos_s6-latin-v1_4d319322/artifacts/input-normalized.png": {
+      "bytes": 973,
+      "sha256": "f8066d64ff65a7afcc0d91c2f3ee48ae35baf53d218ada796a40a4fedc01dadc"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x4-lanczos-seed42/sessions/20261017T111600Z_lanczos_377badf8/runs/20261017T111600Z_lanczos_s6-latin-v1_4d319322/artifacts/input-preview.png": {
+      "bytes": 973,
+      "sha256": "f8066d64ff65a7afcc0d91c2f3ee48ae35baf53d218ada796a40a4fedc01dadc"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x4-lanczos-seed42/sessions/20261017T111600Z_lanczos_377badf8/runs/20261017T111600Z_lanczos_s6-latin-v1_4d319322/artifacts/output-preview.png": {
+      "bytes": 23396,
+      "sha256": "fc5e997d8606d236ad2d8419f479bae065a477e8c270298a429ca6edcb780472"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x4-lanczos-seed42/sessions/20261017T111600Z_lanczos_377badf8/runs/20261017T111600Z_lanczos_s6-latin-v1_4d319322/artifacts/output.png": {
+      "bytes": 19434,
+      "sha256": "643801c09ff41e5b67c57f3e87c8f523dc9ac7ca59a0c3c53fac8b4182548b71"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x4-lanczos-seed42/sessions/20261017T111600Z_lanczos_377badf8/runs/20261017T111600Z_lanczos_s6-latin-v1_4d319322/artifacts/postprocess.json": {
+      "bytes": 5720,
+      "sha256": "81a9854c0ca792203c9d5e519d498c524a9834c57b36888cbb356ff882623c09"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x4-lanczos-seed42/sessions/20261017T111600Z_lanczos_377badf8/runs/20261017T111600Z_lanczos_s6-latin-v1_4d319322/artifacts/reference-difference-preview.png": {
+      "bytes": 24632,
+      "sha256": "a4eff3f5f0a692291420e3f220a0235df48742ed68256e848738c76c28576b23"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x4-lanczos-seed42/sessions/20261017T111600Z_lanczos_377badf8/runs/20261017T111600Z_lanczos_s6-latin-v1_4d319322/artifacts/reference-normalized.png": {
+      "bytes": 4180,
+      "sha256": "82f9c1087fcb865e8ef8f48509628ae3aa490681f65d0a5960b2528f3257229a"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x4-lanczos-seed42/sessions/20261017T111600Z_lanczos_377badf8/runs/20261017T111600Z_lanczos_s6-latin-v1_4d319322/artifacts/reference-preview.png": {
+      "bytes": 9004,
+      "sha256": "2f59d4e0e90874d4321dff09a17922fc590e32125b6844c3bc320519de876d21"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x4-lanczos-seed42/sessions/20261017T111600Z_lanczos_377badf8/runs/20261017T111600Z_lanczos_s6-latin-v1_4d319322/artifacts/rois/glyph-s6-difference.png": {
+      "bytes": 14846,
+      "sha256": "ba413208bf4952331483646f4fb38526d911619c656cac8281bb47eb5bc015e0"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x4-lanczos-seed42/sessions/20261017T111600Z_lanczos_377badf8/runs/20261017T111600Z_lanczos_s6-latin-v1_4d319322/artifacts/rois/glyph-s6-input.png": {
+      "bytes": 4180,
+      "sha256": "82f9c1087fcb865e8ef8f48509628ae3aa490681f65d0a5960b2528f3257229a"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x4-lanczos-seed42/sessions/20261017T111600Z_lanczos_377badf8/runs/20261017T111600Z_lanczos_s6-latin-v1_4d319322/artifacts/rois/glyph-s6-output.png": {
+      "bytes": 19434,
+      "sha256": "643801c09ff41e5b67c57f3e87c8f523dc9ac7ca59a0c3c53fac8b4182548b71"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x4-lanczos-seed42/sessions/20261017T111600Z_lanczos_377badf8/runs/20261017T111600Z_lanczos_s6-latin-v1_4d319322/artifacts/rois/glyph-s6-reference.png": {
+      "bytes": 4180,
+      "sha256": "82f9c1087fcb865e8ef8f48509628ae3aa490681f65d0a5960b2528f3257229a"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x4-lanczos-seed42/sessions/20261017T111600Z_lanczos_377badf8/runs/20261017T111600Z_lanczos_s6-latin-v1_4d319322/model-manifest.yaml": {
+      "bytes": 1524,
+      "sha256": "bef40a77c3e214e04538144af4aeacba622cfe61b92fc032c77ce13ffea0ed9c"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x4-lanczos-seed42/sessions/20261017T111600Z_lanczos_377badf8/runs/20261017T111600Z_lanczos_s6-latin-v1_4d319322/report.html": {
+      "bytes": 33163,
+      "sha256": "3edd286e4b79b5a40e25009ec5eb6550cc5f92eb4ddcacea6d12cbf1f46e9a1e"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x4-lanczos-seed42/sessions/20261017T111600Z_lanczos_377badf8/runs/20261017T111600Z_lanczos_s6-latin-v1_4d319322/run.json": {
+      "bytes": 16796,
+      "sha256": "9722184be629f7ef949b1f026e72075942b0e2e0be257471aabd1cc8375c7805"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x4-lanczos-seed42/sessions/20261017T111600Z_lanczos_377badf8/session.json": {
+      "bytes": 12822,
+      "sha256": "615338e8a8e5e2c79a50771bdf346989aad102453537de07216a8863433e5fcb"
+    },
+    "benchmarks/r16-08-20261017/hy14/s6-latin-v1-x4-lanczos-seed42/sessions/20261017T111600Z_lanczos_377badf8/summary.json": {
+      "bytes": 55132,
+      "sha256": "eda7c4f05af83e2e041bdb676dee3b89186c1ec588b7126c050b8ebb8bbc96bb"
+    }
+  }
+}

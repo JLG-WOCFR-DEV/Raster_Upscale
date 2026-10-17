@@ -9,7 +9,7 @@ est lié depuis la table ci-dessous.
 Ordre de vérité inchangé ([protocole](.grok/skills/upscale-lab-protocol/SKILL.md)) :
 qualité mesurée → choix du moteur → portage matériel → garde-fous → interface.
 
-## État au 16 octobre 2026
+## État au 17 octobre 2026
 
 - **App livrée localement le 26 septembre** : paquet Mac arm64 signé ad hoc, Lanczos
   inclus, SeedVR2 créatif expérimental installé séparément.
@@ -24,10 +24,13 @@ qualité mesurée → choix du moteur → portage matériel → garde-fous → i
   nouvelle livraison utilisateur.
 - **M18** : lots 01 à 07 livrés côté sources ; M18-08 partiel (VoiceOver, compte
   vierge, Intel et notarisation non validés). [Détail par lot](docs/m18/).
-- **Recherche** : finition SDXL arrêtée après 4/4 préférences pour SeedVR2 seul
+- **Recherche** : Nomos vérifié techniquement sur MPS en R16-07b, sans admission ;
+  six ancres S6 remises en R16-08b, première tentative SeedVR2 interrompue pour
+  pression mémoire globale ; HY-25 préparé, non exécuté après cet arrêt.
+  Finition SDXL arrêtée après 4/4 préférences pour SeedVR2 seul
   ([décision](docs/cd/CD-08-finish-decision.md)) ; A05 conclu « preuves insuffisantes »
-  ([décision](docs/a05-conservative-decision.md)) ; HY-14 S6 ouvert, HY-25 préenregistré
-  non exécuté.
+  ([décision](docs/a05-conservative-decision.md)) ; HY-14 S6 ouvert, aucun résultat
+  neural R16-08 complet ni revue humaine.
 - **Dépôt** : les dix commits R16-01 depuis `574b2a0` (17 septembre) ont été poussés
   sur `origin/codex/macos-local-workflow`, jusqu’à `cd431dd`. Les 688 empreintes
   de septembre correspondent aux sources historiques committées ;
@@ -65,11 +68,12 @@ qualité mesurée → choix du moteur → portage matériel → garde-fous → i
 
 ## Affectation IA et effort
 
-Les huit priorités proposées par Claude sont conservées. Le découpage reprend la
-préférence du projet pour Grok sur les tâches bornées ; ces IA développent l'app,
-elles ne remplacent pas les moteurs d'image. Affectations prévues, sans lancement
-d'agent ni changement de configuration automatique ; seuls les lots munis d'une
-preuve de clôture ci-dessous sont terminés.
+Les huit priorités proposées par Claude sont conservées. Le découpage initial
+attribuait les tâches bornées à Grok ; depuis le 17 octobre, Codex reprend toutes
+ces parties IA sur demande du propriétaire. Les modèles et efforts ci-dessous
+restent les repères du plan initial, sans lancement d’agent ni changement de
+configuration automatique. Ces IA développent l’app ; elles ne remplacent pas
+les moteurs d’image. Seuls les lots munis d’une preuve de clôture sont terminés.
 
 | IA | Modèle prévu | Effort et rôle |
 | --- | --- | --- |
@@ -108,10 +112,14 @@ manifestes et corpus séparés figés ; MPS et sondes OCR hors ligne disponibles
 contrôle Real-ESRGAN et revue humaine encore manquants.
 R16-07b est [terminé techniquement](docs/r16/R16-07b.md) : trois sessions
 auditées et ZIP vérifiés, Nomos MPS fp32 ×4/×2 et refus de dtype ; aucune admission.
-R16-07c/d attendent contrôle et revue. Prochaine action IA prête : préparer
-R16-08b/c sous leurs [contrats et gardes matériels propres](docs/r16/R16-08bc-annexe-execution.md),
-figés avant nouvelles inférences ; pression globale 2 à la préparation,
-lecture fraîche normale exigée avant la première inférence neurale.
+R16-07c/d attendent contrôle et revue. R16-08b/c ont avancé jusqu’aux
+[gardes figées](docs/r16/R16-08bc-annexe-execution.md) : six ancres CPU complètes,
+premier cas SeedVR2 interrompu pour pression globale critique après préflight
+normal ; 65 autres cas glyphes et les douze étapes HY-25 non exécutés.
+[Constats séparés et manquants](docs/r16/R16-08d.md). Aucune relance automatique.
+Prochaine action : réunir les conditions humaines R16-05b/c et licence/contrôle
+R16-07c, ou un état matériel favorable avec reprise des cas R16-08 explicitement
+figée ; aucun autre sous-lot IA prêt dans le périmètre actuel.
 Les trois extractions R16-06 sont terminées ; les autres dépendances restent applicables.
 Les suffixes sont les unités de remise.
 Une dépendance sans suffixe désigne tous les sous-lots du lot. L'ordre R16-01 à
@@ -149,9 +157,9 @@ remises sont plus petites. L'effort de raisonnement est distinct de cette charge
 | R16-07c | **Partiel** — corpus et runbook prêts, campagne qualité en attente | Codex — reprise Grok, `medium` prévu + humain | XL | [Contrôle manquant/licence non résolue, transcriptions et revue absentes ; aucune campagne d’admission lancée](docs/r16/R16-07c.md) | R16-07b, matériel et lecteurs |
 | R16-07d | **Non clos** — preuves insuffisantes actuellement | Astra `high` prévu ; tâche Codex | S | [Constat provisoire, aucune admission/rejet étayé ni nouveau slot ; décision finale après campagne/revue](docs/r16/R16-07d.md) | R16-07c |
 | R16-08a | **Terminé** — contrats HY-14 S6 et HY-25 rapprochés, M18-11 | Astra `high` prévu ; tâche Codex | S | [Préenregistrements inchangés, données/manquants inventoriés ; deux études distinctes ; fermeture S6 exclue par le contrat actuel](docs/r16/R16-08a.md) | R16-01 |
-| R16-08b | Qualification glyphes HY-14 S6 | Codex — reprise Grok, `medium` prévu + humain | XL | Critères S6 exécutés avec preuves ; fermeture uniquement selon son protocole ; blocage ou effectif incomplet explicite | R16-08a, matériel et lecteurs |
-| R16-08c | SeedVR2 ×2→×2 contre ×4 direct, HY-25 | Codex — reprise Grok, `medium` prévu + humain | XL | Géométrie commune, seeds figées, temps et axes séparés ; revue nommée ; aucun best-of-n | R16-08a, matériel et lecteurs |
-| R16-08d | Décisions glyphes et deux passes, séparément | Astra `high` | S | État S6 selon son protocole ; HY-25 « sans écart utile / pire / à revoir avec humain », ou preuves insuffisantes ; aucune admission produit HY-25 | R16-08b ou R16-08c, pour l'étude concernée |
+| R16-08b | **Partiel** — six ancres S6, zéro seed neurale complète | Codex — reprise Grok, `medium` prévu + humain | XL | [Six audits/ZIP verts ; première seed interrompue pour pression globale critique, 65 cas suivants non exécutés ; S6 ouvert](docs/r16/R16-08b.md) | R16-08a, matériel et lecteurs |
+| R16-08c | **Partiel** — deux passes préparées, aucune étape exécutée | Codex — reprise Grok, `medium` prévu + humain | XL | [Quatre cas à géométrie commune gelés ; douze étapes non exécutées après arrêt HY-14, aucune chaîne ou revue inventée](docs/r16/R16-08c.md) | R16-08a, matériel et lecteurs |
+| R16-08d | **Non clos** — constats séparés remis | Astra `high` prévu ; tâche Codex | S | [Ancres reproductibles, panel neural absent, HY-25 preuves insuffisantes ; études ouvertes et aucune admission produit](docs/r16/R16-08d.md) | R16-08b ou R16-08c, pour l'étude concernée |
 
 R16-01b compare le commit aux [empreintes des sources du 26 septembre](docs/releases/2026-09-26/source-snapshot.json).
 Un commit fait aujourd'hui ne prouve pas à lui seul l'origine du paquet ancien :
