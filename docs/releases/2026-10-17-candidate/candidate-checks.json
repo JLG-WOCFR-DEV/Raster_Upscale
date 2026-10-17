@@ -1,0 +1,793 @@
+{
+  "scope": "candidate locale, qualification partielle, aucune livraison utilisateur",
+  "model_effort": "non attestés par l’interface ; tâche Codex",
+  "build_portly_job": "tmp_d6b5507b",
+  "build_exit_code": 0,
+  "gate_proof": "../../r16/R16-04b-integrated-checks.json",
+  "build_state": {
+    "status": "built_and_smoked",
+    "source_commit": "86b119348119e96d205288634afe675ef957c1cb",
+    "source_path": "<checkout-candidate>",
+    "destination": "<depot>/output/r16-05/candidate-86b1193-ready",
+    "started_at_utc": "2026-10-17T01:07:37.028516+00:00",
+    "command": [
+      "bash",
+      "scripts/macos/build-app.sh"
+    ],
+    "source_files": 1169,
+    "gate_portly_job": "tmp_77f00cf6",
+    "demo_corpus_files": 74,
+    "demo_corpus_manifest_sha256": "751f3a1dd14b94b72d02d0362686d73f1652da2bc29e61f89e7f6213889b44b2",
+    "environment_overrides": {
+      "PYTHONPATH": "<checkout-candidate>/src",
+      "RASTER_UPSCALE_PYTHON": "<depot>/.venv/bin/python",
+      "RUSTFLAGS": "-C strip=none"
+    },
+    "build_driver_sha256": "fc37d3f05feb98ae6fff2e88d14b54aa0a04d0daafe84545d5390df05c21aff2",
+    "build_exit_code": 0,
+    "build_seconds": 198.45188670797506,
+    "sources_unchanged": true,
+    "original_approved_helper_unchanged": true,
+    "demo_source_and_copy_unchanged": true,
+    "git_still_clean": true,
+    "finished_at_utc": "2026-10-17T01:11:00.474906+00:00",
+    "source_files_unchanged_after_copy_smoke": true,
+    "candidate_bundle": "<depot>/output/r16-05/candidate-86b1193-ready/Raster Upscale.app",
+    "candidate_app_sha256": "27efb2c47d3d0d635d1ae2a660406c2309c4f7c50f90af991a06880f47f96652",
+    "candidate_helper_sha256": "fd2ac93dd651c05881eff25a2fdebee05f8655a1b67632152ec98a5d72967361",
+    "source_snapshot_sha256": "70beb71d9c7cec68650018efd0b5cca962ab538b49b764f4d2ab51e28b11c934",
+    "build_log_sha256": "f0c240527f1b9b268010d753dff30c00c75221b7c08a1dec2c740b53d42bf9b9",
+    "copy_codesign_verified": true,
+    "copy_hashes_match_final_receipt": true,
+    "bundled_demo_matches_original_bytes": true
+  },
+  "final_receipt": {
+    "schema_version": 1,
+    "kind": "raster-final-receipt",
+    "bundle_path": "<checkout-candidate>/app/src-tauri/target/release/bundle/macos/Raster Upscale.app",
+    "git_head": "86b119348119e96d205288634afe675ef957c1cb",
+    "git_dirty": false,
+    "signature": "adhoc",
+    "notarization": false,
+    "frontend": {
+      "path": "Contents/MacOS/raster-upscale-evidence-app",
+      "sha256_before_last_app_sign": "0227f9167edc11cf685db4bed568e32125b193d7b1a1cff02da160278c4c9954",
+      "sha256": "27efb2c47d3d0d635d1ae2a660406c2309c4f7c50f90af991a06880f47f96652"
+    },
+    "helper": {
+      "path": "Contents/Helpers/Raster Runtime.app/Contents/MacOS/raster-upscale-sidecar",
+      "sha256_before_last_app_sign": "fd2ac93dd651c05881eff25a2fdebee05f8655a1b67632152ec98a5d72967361",
+      "sha256": "fd2ac93dd651c05881eff25a2fdebee05f8655a1b67632152ec98a5d72967361",
+      "core_version": "0.5.0",
+      "git_head": "86b119348119e96d205288634afe675ef957c1cb",
+      "capabilities": {
+        "lanczos_uint8_png": true,
+        "lanczos_native16_tiff": true,
+        "lanczos_native16_png": true,
+        "jpeg16_refused": true,
+        "webp16_refused": true
+      },
+      "helper_sha256_before_app_sign": "f4a4857b1c246da9c4977b47aeecd2f960b909c3e832fe1f698117fc052ace27"
+    },
+    "internal_identities": {
+      "raster-bundle-identity": {
+        "schema_version": 1,
+        "kind": "raster-bundle-identity",
+        "git_head": "86b119348119e96d205288634afe675ef957c1cb",
+        "git_dirty": false,
+        "signature": "adhoc",
+        "frontend": {
+          "path": "Contents/MacOS/raster-upscale-evidence-app",
+          "sha256": "0227f9167edc11cf685db4bed568e32125b193d7b1a1cff02da160278c4c9954"
+        },
+        "helper": {
+          "path": "Contents/Helpers/Raster Runtime.app/Contents/MacOS/raster-upscale-sidecar",
+          "sha256": "fd2ac93dd651c05881eff25a2fdebee05f8655a1b67632152ec98a5d72967361",
+          "core_version": "0.5.0",
+          "git_head": "86b119348119e96d205288634afe675ef957c1cb",
+          "capabilities": {
+            "lanczos_uint8_png": true,
+            "lanczos_native16_tiff": true,
+            "lanczos_native16_png": true,
+            "jpeg16_refused": true,
+            "webp16_refused": true
+          }
+        }
+      },
+      "raster-runtime-identity": {
+        "schema_version": 1,
+        "kind": "raster-runtime-identity",
+        "core_version": "0.5.0",
+        "git_head": "86b119348119e96d205288634afe675ef957c1cb",
+        "git_dirty": false,
+        "target_arch": "arm64",
+        "helper_sha256_before_app_sign": "f4a4857b1c246da9c4977b47aeecd2f960b909c3e832fe1f698117fc052ace27",
+        "source_module": "src/raster_upscale",
+        "capabilities": {
+          "lanczos_uint8_png": true,
+          "lanczos_native16_tiff": true,
+          "lanczos_native16_png": true,
+          "jpeg16_refused": true,
+          "webp16_refused": true
+        },
+        "delivery_smoke": {
+          "lanczos_uint8_png": {
+            "status": "succeeded",
+            "output": "<temporaire>/raster-upscale-sidecar.s8CbEY/smoke/delivery/out-8-png/chart8-upscaled.png",
+            "shape": [
+              12,
+              16,
+              3
+            ],
+            "dtype": "uint8",
+            "source_unchanged": true
+          },
+          "lanczos_native16_tiff": {
+            "status": "succeeded",
+            "output": "<temporaire>/raster-upscale-sidecar.s8CbEY/smoke/delivery/out-16-tiff/chart16-upscaled.tif",
+            "shape": [
+              12,
+              16,
+              3
+            ],
+            "dtype": "uint16",
+            "source_unchanged": true
+          },
+          "lanczos_native16_png": {
+            "status": "succeeded",
+            "output": "<temporaire>/raster-upscale-sidecar.s8CbEY/smoke/delivery/out-16-png/chart16-upscaled.png",
+            "shape": [
+              12,
+              16,
+              3
+            ],
+            "dtype": "uint16",
+            "source_unchanged": true
+          },
+          "jpeg16_refused": {
+            "status": "failed",
+            "code": "batch.configuration",
+            "message": "native16 delivery refuses JPEG/WebP",
+            "source_unchanged": true
+          },
+          "webp16_refused": {
+            "status": "failed",
+            "code": "batch.configuration",
+            "message": "native16 delivery refuses JPEG/WebP",
+            "source_unchanged": true
+          }
+        }
+      }
+    },
+    "codesign_verify_deep_strict": true
+  },
+  "relocated_exact_helper_smoke": {
+    "helper": "<temporaire>/r16-candidate-helper-woyu5b1f/Raster Runtime.app/Contents/MacOS/raster-upscale-sidecar",
+    "cases": {
+      "lanczos_uint8_png": {
+        "status": "succeeded",
+        "output": "<temporaire>/r16-candidate-helper-woyu5b1f/delivery/out-8-png/chart8-upscaled.png",
+        "shape": [
+          12,
+          16,
+          3
+        ],
+        "dtype": "uint8",
+        "source_unchanged": true
+      },
+      "lanczos_native16_tiff": {
+        "status": "succeeded",
+        "output": "<temporaire>/r16-candidate-helper-woyu5b1f/delivery/out-16-tiff/chart16-upscaled.tif",
+        "shape": [
+          12,
+          16,
+          3
+        ],
+        "dtype": "uint16",
+        "source_unchanged": true
+      },
+      "lanczos_native16_png": {
+        "status": "succeeded",
+        "output": "<temporaire>/r16-candidate-helper-woyu5b1f/delivery/out-16-png/chart16-upscaled.png",
+        "shape": [
+          12,
+          16,
+          3
+        ],
+        "dtype": "uint16",
+        "source_unchanged": true
+      },
+      "jpeg16_refused": {
+        "status": "failed",
+        "code": "batch.configuration",
+        "message": "native16 delivery refuses JPEG/WebP",
+        "source_unchanged": true
+      },
+      "webp16_refused": {
+        "status": "failed",
+        "code": "batch.configuration",
+        "message": "native16 delivery refuses JPEG/WebP",
+        "source_unchanged": true
+      }
+    }
+  },
+  "raw_files": {
+    "output/r16-05/candidate-86b1193-ready/build-state.json": {
+      "bytes": 1892,
+      "sha256": "d2765545a1bcffb7709353ba0167607faa8fd74e433258cb73b5208181cff6f5"
+    },
+    "output/r16-05/candidate-86b1193-ready/build.log": {
+      "bytes": 79074,
+      "sha256": "f0c240527f1b9b268010d753dff30c00c75221b7c08a1dec2c740b53d42bf9b9"
+    },
+    "output/r16-05/candidate-86b1193-ready/helper-delivery/delivery-smoke.json": {
+      "bytes": 1523,
+      "sha256": "cd4a66edd7403d08631215940c8d14a988ca7c64aa41fbd50c1217464faa9214"
+    },
+    "output/r16-05/candidate-86b1193-ready/helper-delivery/out-16-png/.raster-upscale-evidence/20261017t011059z_batch_0481484d/batch.json": {
+      "bytes": 10801,
+      "sha256": "9cdb68c3dd94772bce14538e3c6418070010c6d34d6e2b2229458c517b3a27a3"
+    },
+    "output/r16-05/candidate-86b1193-ready/helper-delivery/out-16-png/.raster-upscale-evidence/20261017t011059z_batch_0481484d/job.json": {
+      "bytes": 7194,
+      "sha256": "cfe7943508214537b5b0208fc74823b4e0ae0b7fb835531a8b787af6bc46bd3d"
+    },
+    "output/r16-05/candidate-86b1193-ready/helper-delivery/out-16-png/.raster-upscale-evidence/20261017t011059z_batch_0481484d/runs/20261017T011059Z_lanczos_chart16_c1d656b8/run.json": {
+      "bytes": 10080,
+      "sha256": "926f2c2ffe10c862abfe30a4ba5779457690d64fc4b9859f03036f6bb71ff2df"
+    },
+    "output/r16-05/candidate-86b1193-ready/helper-delivery/out-16-tiff/.raster-upscale-evidence/20261017t011058z_batch_9f30bc61/batch.json": {
+      "bytes": 10734,
+      "sha256": "80a977dec6f8ad2c2a3e548359d731daa25b44e2df06b11c300757489b49999d"
+    },
+    "output/r16-05/candidate-86b1193-ready/helper-delivery/out-16-tiff/.raster-upscale-evidence/20261017t011058z_batch_9f30bc61/job.json": {
+      "bytes": 7178,
+      "sha256": "7aa2e3e80257fc328d87bc9d9e482a0e9aa3b55a27c1802d5365cc555c7c61f4"
+    },
+    "output/r16-05/candidate-86b1193-ready/helper-delivery/out-16-tiff/.raster-upscale-evidence/20261017t011058z_batch_9f30bc61/runs/20261017T011058Z_lanczos_chart16_f6a75fcb/run.json": {
+      "bytes": 10080,
+      "sha256": "aa714fb50e3fc43b11f8120a488991a90f038c0c79e35d92f07b25c34260c731"
+    },
+    "output/r16-05/candidate-86b1193-ready/helper-delivery/out-8-png/.raster-upscale-evidence/20261017t011057z_batch_1f97732b/batch.json": {
+      "bytes": 11914,
+      "sha256": "d854b1af7d12b755adfda474283ea8f15ee036677352ff38286a7e822760ae1d"
+    },
+    "output/r16-05/candidate-86b1193-ready/helper-delivery/out-8-png/.raster-upscale-evidence/20261017t011057z_batch_1f97732b/job.json": {
+      "bytes": 7187,
+      "sha256": "a2594e369a941fdc0c4d47118458d8b3e1ea0cfc383ab1aec639635ada298301"
+    },
+    "output/r16-05/candidate-86b1193-ready/helper-delivery/out-8-png/.raster-upscale-evidence/20261017t011057z_batch_1f97732b/runs/20261017T011057Z_lanczos_chart8_bc8c2ff4/artifacts/postprocess.json": {
+      "bytes": 5516,
+      "sha256": "620a5fb21260b453f203b1cb14a4b9313f76699f90351ebba42146142b340dd4"
+    },
+    "output/r16-05/candidate-86b1193-ready/helper-delivery/out-8-png/.raster-upscale-evidence/20261017t011057z_batch_1f97732b/runs/20261017T011057Z_lanczos_chart8_bc8c2ff4/run.json": {
+      "bytes": 13717,
+      "sha256": "66084d8f72cb0ebf418071a1dff2f0c480243a95ff8503ca9a7b86a42950acf1"
+    },
+    "output/r16-05/candidate-86b1193-ready/original-build-receipt.json": {
+      "bytes": 4477,
+      "sha256": "36a4842ba60698a46ea28ac7e0275ced89a8934a946e8700f3562b3f968a6baf"
+    },
+    "output/r16-05/candidate-86b1193-ready/source-snapshot.json": {
+      "bytes": 139918,
+      "sha256": "70beb71d9c7cec68650018efd0b5cca962ab538b49b764f4d2ab51e28b11c934"
+    }
+  },
+  "native_output_validation": {
+    "checked_at_utc": "2026-10-17T10:50:25.451685+00:00",
+    "source_commit": "86b119348119e96d205288634afe675ef957c1cb",
+    "final_build_state": {
+      "status": "built_and_smoked",
+      "source_commit": "86b119348119e96d205288634afe675ef957c1cb",
+      "source_path": "<checkout-candidate>",
+      "destination": "<depot>/output/r16-05/candidate-86b1193-ready",
+      "started_at_utc": "2026-10-17T01:07:37.028516+00:00",
+      "command": [
+        "bash",
+        "scripts/macos/build-app.sh"
+      ],
+      "source_files": 1169,
+      "gate_portly_job": "tmp_77f00cf6",
+      "demo_corpus_files": 74,
+      "demo_corpus_manifest_sha256": "751f3a1dd14b94b72d02d0362686d73f1652da2bc29e61f89e7f6213889b44b2",
+      "environment_overrides": {
+        "PYTHONPATH": "<checkout-candidate>/src",
+        "RASTER_UPSCALE_PYTHON": "<depot>/.venv/bin/python",
+        "RUSTFLAGS": "-C strip=none"
+      },
+      "build_driver_sha256": "fc37d3f05feb98ae6fff2e88d14b54aa0a04d0daafe84545d5390df05c21aff2",
+      "build_exit_code": 0,
+      "build_seconds": 198.45188670797506,
+      "sources_unchanged": true,
+      "original_approved_helper_unchanged": true,
+      "demo_source_and_copy_unchanged": true,
+      "git_still_clean": true,
+      "finished_at_utc": "2026-10-17T01:11:00.474906+00:00",
+      "source_files_unchanged_after_copy_smoke": true,
+      "candidate_bundle": "<depot>/output/r16-05/candidate-86b1193-ready/Raster Upscale.app",
+      "candidate_app_sha256": "27efb2c47d3d0d635d1ae2a660406c2309c4f7c50f90af991a06880f47f96652",
+      "candidate_helper_sha256": "fd2ac93dd651c05881eff25a2fdebee05f8655a1b67632152ec98a5d72967361",
+      "source_snapshot_sha256": "70beb71d9c7cec68650018efd0b5cca962ab538b49b764f4d2ab51e28b11c934",
+      "build_log_sha256": "f0c240527f1b9b268010d753dff30c00c75221b7c08a1dec2c740b53d42bf9b9",
+      "copy_codesign_verified": true,
+      "copy_hashes_match_final_receipt": true,
+      "bundled_demo_matches_original_bytes": true
+    },
+    "signature_strict_verified": true,
+    "original_helper_unchanged": true,
+    "accepted_runtime_pointer_unchanged": true,
+    "fixture_hashes_unchanged": true,
+    "records": [
+      {
+        "path": "output/r16-05/native-qa/results-8/.raster-upscale-evidence/20261017t104420z_batch_bdaa31f1/runs/20261017T104421Z_lanczos_r16-rgb8_3fd06ce8/run.json",
+        "sha256": "fcdf6016a812a856eef46255034b3dbbe19b1b112ea64dc85b818a5548c2d266",
+        "run_id": "20261017T104421Z_lanczos_r16-rgb8_3fd06ce8",
+        "created_at": "2026-10-17T10:44:21.307455Z",
+        "source_sha256": "09db2c61e8f56305443b487125adfecc1077a52f24f4115326a65d432e876134",
+        "timings": {
+          "prepare_seconds": 0.015799082990270108,
+          "load_seconds": 0.0,
+          "infer_seconds": 0.006727041967678815,
+          "unload_seconds": 0.0,
+          "report_seconds": 0.0,
+          "total_seconds": 0.08418316597817466
+        },
+        "pixel_precision": {
+          "path": "production-eight-bit",
+          "source_encoding": "uint8",
+          "working_space": "profile-encoded",
+          "compute_kind": "uint8-pillow-lanczos",
+          "master_encoding": "png-uint8",
+          "delivery_lane": "eight-bit-safe",
+          "identity_sha256": "daf29e954d4fa716bb5a84f3d78f020675cc8cf7b5dc8b85fd00512163a31284"
+        },
+        "request_parameters": {
+          "reducing_gap": 3.0,
+          "sharpening": 0.0
+        },
+        "output": {
+          "path": "<depot>/output/r16-05/native-qa/results-8/.raster-upscale-evidence/20261017t104420z_batch_bdaa31f1/runs/20261017T104421Z_lanczos_r16-rgb8_3fd06ce8/artifacts/output.png",
+          "sha256": "5f869f1e1d55f75acc6336e12581026b8f58c5608e541be50568da7358e512a1",
+          "format": "PNG",
+          "width": 320,
+          "height": 240,
+          "display_width": 320,
+          "display_height": 240,
+          "mode": "RGB",
+          "bit_depth": 8,
+          "bands": [
+            "R",
+            "G",
+            "B"
+          ],
+          "has_alpha": false,
+          "icc_profile_sha256": "81d313ce695fe3d921806c24018e87561b90127a69057797cfe20f9b508359b8",
+          "icc_profile_bytes": 588,
+          "exif_present": false,
+          "exif_orientation": null,
+          "gps_present": false,
+          "thumbnail_present": false,
+          "orientation_applied": false
+        },
+        "runtime": {
+          "status": "verified",
+          "requested": {
+            "provider": "auto",
+            "device": "cpu",
+            "dtype": "uint8"
+          },
+          "resolved": {
+            "runtime_id": "pillow-lanczos",
+            "framework": "pillow",
+            "execution": "in-process",
+            "provider": "pillow-cpu",
+            "device": "cpu",
+            "dtype": "uint8",
+            "conversion": {
+              "mode": "none",
+              "format": null,
+              "cacheable": false
+            },
+            "cache": {
+              "mode": "none",
+              "scope": "request",
+              "key_fields": []
+            }
+          },
+          "reasons": [],
+          "fallbacks": []
+        }
+      },
+      {
+        "path": "output/r16-05/native-qa/results-8/.raster-upscale-evidence/20261017t104453z_batch_7e27a19a/runs/20261017T104453Z_lanczos_r16-rgb8_b3dd7bb7/run.json",
+        "sha256": "4a935d55491acf6f361e4846b54b7c02aa5c2ca2f102d7856c6607d755bf2b81",
+        "run_id": "20261017T104453Z_lanczos_r16-rgb8_b3dd7bb7",
+        "created_at": "2026-10-17T10:44:53.518351Z",
+        "source_sha256": "09db2c61e8f56305443b487125adfecc1077a52f24f4115326a65d432e876134",
+        "timings": {
+          "prepare_seconds": 0.012387249968014657,
+          "load_seconds": 0.0,
+          "infer_seconds": 0.007056667003780603,
+          "unload_seconds": 0.0,
+          "report_seconds": 0.0,
+          "total_seconds": 0.08335579204140231
+        },
+        "pixel_precision": {
+          "path": "production-eight-bit",
+          "source_encoding": "uint8",
+          "working_space": "profile-encoded",
+          "compute_kind": "uint8-pillow-lanczos",
+          "master_encoding": "png-uint8",
+          "delivery_lane": "eight-bit-safe",
+          "identity_sha256": "daf29e954d4fa716bb5a84f3d78f020675cc8cf7b5dc8b85fd00512163a31284"
+        },
+        "request_parameters": {
+          "reducing_gap": 3.0,
+          "sharpening": 0.65
+        },
+        "output": {
+          "path": "<depot>/output/r16-05/native-qa/results-8/.raster-upscale-evidence/20261017t104453z_batch_7e27a19a/runs/20261017T104453Z_lanczos_r16-rgb8_b3dd7bb7/artifacts/output.png",
+          "sha256": "77a0ecd527b17e86b22305c3877016904e69aa38ed81c959cfb539b454a4ef4b",
+          "format": "PNG",
+          "width": 320,
+          "height": 240,
+          "display_width": 320,
+          "display_height": 240,
+          "mode": "RGB",
+          "bit_depth": 8,
+          "bands": [
+            "R",
+            "G",
+            "B"
+          ],
+          "has_alpha": false,
+          "icc_profile_sha256": "81d313ce695fe3d921806c24018e87561b90127a69057797cfe20f9b508359b8",
+          "icc_profile_bytes": 588,
+          "exif_present": false,
+          "exif_orientation": null,
+          "gps_present": false,
+          "thumbnail_present": false,
+          "orientation_applied": false
+        },
+        "runtime": {
+          "status": "verified",
+          "requested": {
+            "provider": "auto",
+            "device": "cpu",
+            "dtype": "uint8"
+          },
+          "resolved": {
+            "runtime_id": "pillow-lanczos",
+            "framework": "pillow",
+            "execution": "in-process",
+            "provider": "pillow-cpu",
+            "device": "cpu",
+            "dtype": "uint8",
+            "conversion": {
+              "mode": "none",
+              "format": null,
+              "cacheable": false
+            },
+            "cache": {
+              "mode": "none",
+              "scope": "request",
+              "key_fields": []
+            }
+          },
+          "reasons": [],
+          "fallbacks": []
+        }
+      },
+      {
+        "path": "output/r16-05/native-qa/results-16/.raster-upscale-evidence/20261017t104735z_batch_247623fa/runs/20261017T104735Z_lanczos_r16-rgba16-classic_83ad5c8f/run.json",
+        "sha256": "a102011ed854a92bcb0043fd96fcae200fcf6b6941f823b67c5560dcc21548c9",
+        "run_id": "20261017T104735Z_lanczos_r16-rgba16-classic_83ad5c8f",
+        "created_at": "2026-10-17T10:47:35.522065Z",
+        "source_sha256": "cc4b83e43260eb9680d6dfe7a738f56affe9788ceadce3bb6769ae3f07cedb8e",
+        "timings": {
+          "prepare_seconds": 0.0977102920296602,
+          "load_seconds": 0.0,
+          "infer_seconds": 0.0,
+          "unload_seconds": 0.0,
+          "report_seconds": 0.0,
+          "total_seconds": 0.11283054103842005
+        },
+        "pixel_precision": {
+          "path": "lanczos-native16",
+          "source_encoding": "uint16",
+          "working_space": "profile-encoded",
+          "compute_kind": "float32-planar-lanczos",
+          "master_encoding": "png-uint16",
+          "delivery_lane": "native16-lossless",
+          "identity_sha256": "4eb4fb63c30558f7798860eaf2c735d29d74eb18f5109d745e96cbb9fe512d40"
+        },
+        "request_parameters": {
+          "reducing_gap": 3.0,
+          "sharpening": 0.0
+        },
+        "output": {
+          "path": "<depot>/output/r16-05/native-qa/results-16/.raster-upscale-evidence/20261017t104735z_batch_247623fa/runs/20261017T104735Z_lanczos_r16-rgba16-classic_83ad5c8f/artifacts/output.png",
+          "sha256": "ae9d54736c7eb9a69e47195b69e98c67b7188832d5d14c48ebb556608e466be9",
+          "format": "PNG",
+          "width": 320,
+          "height": 240,
+          "display_width": 320,
+          "display_height": 240,
+          "mode": "RGBA",
+          "bit_depth": 16,
+          "bands": [
+            "R",
+            "G",
+            "B",
+            "A"
+          ],
+          "has_alpha": true,
+          "icc_profile_sha256": "3d334c89b1198d0198e80aabf3c82c2151b611d4f9786825acbbc41f0cdbdc9e",
+          "icc_profile_bytes": 456,
+          "exif_present": false,
+          "exif_orientation": null,
+          "gps_present": false,
+          "thumbnail_present": false,
+          "orientation_applied": false
+        },
+        "runtime": {
+          "status": "verified",
+          "requested": {
+            "provider": "auto",
+            "device": "cpu",
+            "dtype": "uint8"
+          },
+          "resolved": {
+            "runtime_id": "pillow-lanczos",
+            "framework": "pillow",
+            "execution": "in-process",
+            "provider": "pillow-cpu",
+            "device": "cpu",
+            "dtype": "uint8",
+            "conversion": {
+              "mode": "none",
+              "format": null,
+              "cacheable": false
+            },
+            "cache": {
+              "mode": "none",
+              "scope": "request",
+              "key_fields": []
+            }
+          },
+          "reasons": [],
+          "fallbacks": []
+        }
+      }
+    ],
+    "outputs": [
+      {
+        "path": "output/r16-05/native-qa/results-8/r16-rgb8-upscaled-2x-2.png",
+        "bytes": 25182,
+        "sha256": "1113e70919f0e37fa589d9c599a20c731d2c2f2c6e9a424edf1700f0e547a647"
+      },
+      {
+        "path": "output/r16-05/native-qa/results-8/r16-rgb8-upscaled-2x.png",
+        "bytes": 25567,
+        "sha256": "689e862b42bcabf72bb0a56dd4caa3bc959ae98c62236feb2762be333b10152c"
+      },
+      {
+        "path": "output/r16-05/native-qa/results-16/r16-rgba16-classic-upscaled-2x.png",
+        "bytes": 549417,
+        "sha256": "ae9d54736c7eb9a69e47195b69e98c67b7188832d5d14c48ebb556608e466be9"
+      }
+    ],
+    "native16": {
+      "shape": [
+        240,
+        320,
+        4
+      ],
+      "dtype": "uint16",
+      "icc_preserved": true,
+      "non_8bit_low_samples_present": true,
+      "partial_alpha_present": true
+    },
+    "raw_inventory": {
+      "output/r16-05/native-qa/classic-fixture.json": {
+        "bytes": 345,
+        "sha256": "b48009f6666c9fe7267d03656a5a8908c981155d34b069f0d3eda65864614edc"
+      },
+      "output/r16-05/native-qa/fixture-manifest.json": {
+        "bytes": 383,
+        "sha256": "3d1f9c9cc312153484ff5465176698f89e2c1326a800c0291b59d2ff204ddc75"
+      },
+      "output/r16-05/native-qa/r16-rgb8.png": {
+        "bytes": 2059,
+        "sha256": "09db2c61e8f56305443b487125adfecc1077a52f24f4115326a65d432e876134"
+      },
+      "output/r16-05/native-qa/r16-rgba16-classic.tif": {
+        "bytes": 117404,
+        "sha256": "cc4b83e43260eb9680d6dfe7a738f56affe9788ceadce3bb6769ae3f07cedb8e"
+      },
+      "output/r16-05/native-qa/r16-rgba16.tif": {
+        "bytes": 131484,
+        "sha256": "75679ad6c0ef81edbd00888f481c586ade833751822800d0fb9aa322d1ebc8af"
+      },
+      "output/r16-05/native-qa/results-16/.raster-upscale-evidence/20261017t104735z_batch_247623fa/batch.json": {
+        "bytes": 10924,
+        "sha256": "c1e69acaac0ea9b518606b2c3c8b24439d0dfc6bd6f4a20d850e10cfca74b42f"
+      },
+      "output/r16-05/native-qa/results-16/.raster-upscale-evidence/20261017t104735z_batch_247623fa/job.json": {
+        "bytes": 7208,
+        "sha256": "f7e871b7fa2ad3f335eeb29a9ecffe4fe268b7ff2e53c6f859be9d9dd7651217"
+      },
+      "output/r16-05/native-qa/results-16/.raster-upscale-evidence/20261017t104735z_batch_247623fa/runs/20261017T104735Z_lanczos_r16-rgba16-classic_83ad5c8f/artifacts/input-normalized.png": {
+        "bytes": 130922,
+        "sha256": "50c0aa0e8fc87a788a12073ce09370339918c4a4f1dad3fa02492562e45c42fb"
+      },
+      "output/r16-05/native-qa/results-16/.raster-upscale-evidence/20261017t104735z_batch_247623fa/runs/20261017T104735Z_lanczos_r16-rgba16-classic_83ad5c8f/artifacts/output.png": {
+        "bytes": 549417,
+        "sha256": "ae9d54736c7eb9a69e47195b69e98c67b7188832d5d14c48ebb556608e466be9"
+      },
+      "output/r16-05/native-qa/results-16/.raster-upscale-evidence/20261017t104735z_batch_247623fa/runs/20261017T104735Z_lanczos_r16-rgba16-classic_83ad5c8f/artifacts/output.tif": {
+        "bytes": 509548,
+        "sha256": "16ce2d7c74ecb4499042546e34f5b35ebd4704917be3429ba75ce091df4c1be2"
+      },
+      "output/r16-05/native-qa/results-16/.raster-upscale-evidence/20261017t104735z_batch_247623fa/runs/20261017T104735Z_lanczos_r16-rgba16-classic_83ad5c8f/model-manifest.yaml": {
+        "bytes": 1524,
+        "sha256": "bef40a77c3e214e04538144af4aeacba622cfe61b92fc032c77ce13ffea0ed9c"
+      },
+      "output/r16-05/native-qa/results-16/.raster-upscale-evidence/20261017t104735z_batch_247623fa/runs/20261017T104735Z_lanczos_r16-rgba16-classic_83ad5c8f/run.json": {
+        "bytes": 10284,
+        "sha256": "a102011ed854a92bcb0043fd96fcae200fcf6b6941f823b67c5560dcc21548c9"
+      },
+      "output/r16-05/native-qa/results-16/r16-rgba16-classic-upscaled-2x.png": {
+        "bytes": 549417,
+        "sha256": "ae9d54736c7eb9a69e47195b69e98c67b7188832d5d14c48ebb556608e466be9"
+      },
+      "output/r16-05/native-qa/results-8/.raster-upscale-evidence/20261017t104420z_batch_bdaa31f1/batch.json": {
+        "bytes": 11948,
+        "sha256": "be9f10d272fdeabf2c322944d17dc27b557b26b1b6ad19ae610074fab26369fa"
+      },
+      "output/r16-05/native-qa/results-8/.raster-upscale-evidence/20261017t104420z_batch_bdaa31f1/job.json": {
+        "bytes": 7176,
+        "sha256": "62552bc3ca9c3574646c4570bfed318cd9ba5e44f87aa598e083d4210efd0019"
+      },
+      "output/r16-05/native-qa/results-8/.raster-upscale-evidence/20261017t104420z_batch_bdaa31f1/runs/20261017T104421Z_lanczos_r16-rgb8_3fd06ce8/artifacts/input-normalized.png": {
+        "bytes": 2059,
+        "sha256": "09db2c61e8f56305443b487125adfecc1077a52f24f4115326a65d432e876134"
+      },
+      "output/r16-05/native-qa/results-8/.raster-upscale-evidence/20261017t104420z_batch_bdaa31f1/runs/20261017T104421Z_lanczos_r16-rgb8_3fd06ce8/artifacts/output.png": {
+        "bytes": 27107,
+        "sha256": "5f869f1e1d55f75acc6336e12581026b8f58c5608e541be50568da7358e512a1"
+      },
+      "output/r16-05/native-qa/results-8/.raster-upscale-evidence/20261017t104420z_batch_bdaa31f1/runs/20261017T104421Z_lanczos_r16-rgb8_3fd06ce8/artifacts/postprocess.json": {
+        "bytes": 5733,
+        "sha256": "b1eaca775b37113dcd8d44622e215c2458bf299c1a842ef1708bf9f68e16c536"
+      },
+      "output/r16-05/native-qa/results-8/.raster-upscale-evidence/20261017t104420z_batch_bdaa31f1/runs/20261017T104421Z_lanczos_r16-rgb8_3fd06ce8/model-manifest.yaml": {
+        "bytes": 1524,
+        "sha256": "bef40a77c3e214e04538144af4aeacba622cfe61b92fc032c77ce13ffea0ed9c"
+      },
+      "output/r16-05/native-qa/results-8/.raster-upscale-evidence/20261017t104420z_batch_bdaa31f1/runs/20261017T104421Z_lanczos_r16-rgb8_3fd06ce8/run.json": {
+        "bytes": 13992,
+        "sha256": "fcdf6016a812a856eef46255034b3dbbe19b1b112ea64dc85b818a5548c2d266"
+      },
+      "output/r16-05/native-qa/results-8/.raster-upscale-evidence/20261017t104453z_batch_7e27a19a/batch.json": {
+        "bytes": 11959,
+        "sha256": "1c9efd9f268d219cc4ba913640c8335c7d3a0966cafb7671cf11873f5d8893e6"
+      },
+      "output/r16-05/native-qa/results-8/.raster-upscale-evidence/20261017t104453z_batch_7e27a19a/job.json": {
+        "bytes": 7183,
+        "sha256": "b72b09e04bf0186650a90510a8229a244da777c9df092a59401e0ece58d3acab"
+      },
+      "output/r16-05/native-qa/results-8/.raster-upscale-evidence/20261017t104453z_batch_7e27a19a/runs/20261017T104453Z_lanczos_r16-rgb8_b3dd7bb7/artifacts/input-normalized.png": {
+        "bytes": 2059,
+        "sha256": "09db2c61e8f56305443b487125adfecc1077a52f24f4115326a65d432e876134"
+      },
+      "output/r16-05/native-qa/results-8/.raster-upscale-evidence/20261017t104453z_batch_7e27a19a/runs/20261017T104453Z_lanczos_r16-rgb8_b3dd7bb7/artifacts/output.png": {
+        "bytes": 26662,
+        "sha256": "77a0ecd527b17e86b22305c3877016904e69aa38ed81c959cfb539b454a4ef4b"
+      },
+      "output/r16-05/native-qa/results-8/.raster-upscale-evidence/20261017t104453z_batch_7e27a19a/runs/20261017T104453Z_lanczos_r16-rgb8_b3dd7bb7/artifacts/postprocess.json": {
+        "bytes": 5732,
+        "sha256": "2a8b8e059f60043abbbfe5e5b0a3a346b81c1780d293de4d4adec5e5ec60f296"
+      },
+      "output/r16-05/native-qa/results-8/.raster-upscale-evidence/20261017t104453z_batch_7e27a19a/runs/20261017T104453Z_lanczos_r16-rgb8_b3dd7bb7/model-manifest.yaml": {
+        "bytes": 1524,
+        "sha256": "bef40a77c3e214e04538144af4aeacba622cfe61b92fc032c77ce13ffea0ed9c"
+      },
+      "output/r16-05/native-qa/results-8/.raster-upscale-evidence/20261017t104453z_batch_7e27a19a/runs/20261017T104453Z_lanczos_r16-rgb8_b3dd7bb7/run.json": {
+        "bytes": 13994,
+        "sha256": "4a935d55491acf6f361e4846b54b7c02aa5c2ca2f102d7856c6607d755bf2b81"
+      },
+      "output/r16-05/native-qa/results-8/r16-rgb8-upscaled-2x-2.png": {
+        "bytes": 25182,
+        "sha256": "1113e70919f0e37fa589d9c599a20c731d2c2f2c6e9a424edf1700f0e547a647"
+      },
+      "output/r16-05/native-qa/results-8/r16-rgb8-upscaled-2x.png": {
+        "bytes": 25567,
+        "sha256": "689e862b42bcabf72bb0a56dd4caa3bc959ae98c62236feb2762be333b10152c"
+      }
+    }
+  },
+  "native_observations": {
+    "date": "2026-10-17",
+    "source": "gestes CUA dans WKWebView de la copie native identifiée ; observations AX de cette conversation",
+    "model_effort": "non attestés par l’interface ; tâche Codex",
+    "source_commit": "86b119348119e96d205288634afe675ef957c1cb",
+    "observations": [
+      {
+        "case": "models-managed",
+        "result": "passé",
+        "observed": "Hôte compatible ; Runtime géré installé, intégrité vérifiée ; interpréteur Runtime géré ; poids vérifiés ; MFLUX 0.18.0 et Metal hors ligne. Relire activé puis état stable retrouvé. Aucun poids chargé."
+      },
+      {
+        "case": "license-boundary",
+        "result": "passé",
+        "observed": "Dossier candidat 23194696b18ff89e8a94d027cbcad2e084889b6ecdaa2c1de679f407fdd8cd43 affiché ; case non cochée et installation désactivée. Aucune nouvelle acceptation ni installation. Le runtime actif déjà accepté reste inchangé."
+      },
+      {
+        "case": "rgb8-faithful",
+        "result": "passé",
+        "observed": "Import r16-rgb8.png ; profil Fidèle ×2 PNG ; sortie 320×240, 84 ms, SHA 689e862b42bcabf72bb0a56dd4caa3bc959ae98c62236feb2762be333b10152c."
+      },
+      {
+        "case": "audition-lazy",
+        "result": "passé pour ouverture et fermeture seulement",
+        "observed": "Tester une zone ouvre le dialogue ; focus sur son titre ; Échap le ferme et rend le focus au bouton Tester une zone. Aucun traitement d’audition lancé."
+      },
+      {
+        "case": "rgb8-soft",
+        "result": "passé",
+        "observed": "Créer une autre version, Netteté douce ; sortie -2.png sans écrasement, 83 ms, SHA 1113e70919f0e37fa589d9c599a20c731d2c2f2c6e9a424edf1700f0e547a647. Tab depuis Netteté douce atteint Créatif IA."
+      },
+      {
+        "case": "comparison-lazy",
+        "result": "passé",
+        "observed": "Comparer les 2 versions ouvre le dialogue ; focus sur titre ; deux versions CPU à 84/83 ms. Échap ferme et rend le focus à Comparer les 2 versions."
+      },
+      {
+        "case": "comparison-reopen",
+        "result": "passé",
+        "observed": "Retirer l’image puis Rouvrir la comparaison ; mêmes fichiers, empreintes et durées de 84/83 ms. Aucune nouvelle inférence."
+      },
+      {
+        "case": "bigtiff-big-endian",
+        "result": "refus conservé",
+        "observed": "ImageIO affiche l’aperçu mais profondeur inconnue. Création refusée batch.configuration : cannot identify image file. Aucune sortie BigTIFF publiée. Limite Pillow déjà couverte par tests/test_image_precision.py ; ce refus ne vaut pas réussite TIFF16."
+      },
+      {
+        "case": "classic-tiff16",
+        "result": "passé",
+        "observed": "Fixture supplémentaire TIFF classique little-endian, pixels identiques à l’original BigTIFF conservé ; 16 bits reconnus, Créatif IA/JPEG/WebP désactivés ; PNG RGBA16 320×240 à 113 ms, profil Display P3 conservé."
+      },
+      {
+        "case": "duration16-reopen",
+        "result": "passé",
+        "observed": "Retirer puis Rouvrir le résultat : toujours 113 ms, PNG16 et même SHA ae9d54736c7eb9a69e47195b69e98c67b7188832d5d14c48ebb556608e466be9."
+      },
+      {
+        "case": "restart",
+        "result": "passé",
+        "observed": "Quitter via le menu Raster Upscale, app absente de l’inventaire CUA ; relancer le chemin exact de la candidate ; raccourci retrouvé puis réouverture du même PNG16, 113 ms et même SHA."
+      },
+      {
+        "case": "folder-navigation",
+        "result": "réussi après reprise de saisie",
+        "observed": "Première saisie trop tôt dans Aller au dossier ; plusieurs observations/reprises CUA avant validation du dossier réservé. Cette navigation ne valide pas un parcours sans aide ni un succès clavier seul."
+      }
+    ],
+    "not_tested": [
+      "parcours complet clavier seul",
+      "VoiceOver",
+      "compte macOS vierge",
+      "nouvelle installation native et premier résultat SeedVR2",
+      "5 utilisateurs",
+      "Intel",
+      "reprise réseau native"
+    ],
+    "seed_native_reason": "La campagne R16-04 a été arrêtée pour pression mémoire globale avant son premier retour SeedVR2 ; aucune relance native pour forcer une qualification GPU."
+  },
+  "validation_job": "tmp_b4abe870",
+  "validator_only_failures": [
+    "tmp_e742ac43: lecteur de preuve utilisait source au lieu de input.source",
+    "tmp_274dc7e7: lecteur utilisait input.sha256 au lieu de input.source.sha256"
+  ]
+}

@@ -19,7 +19,9 @@ qualité mesurée → choix du moteur → portage matériel → garde-fous → i
   82,64 %. Les 38 UI passent séparément.
   [Preuve de reprise des lots Grok](docs/r16/R16-04b-integrated-checks.json).
   Les sources suivies, le helper approuvé et le pointeur du runtime installé
-  restent identiques pendant le gate. Aucun nouveau paquet livré.
+  restent identiques pendant le gate. Une candidate locale `86b1193` est construite
+  et signée ; [qualification native partielle](docs/r16/R16-05-matrice.md), aucune
+  nouvelle livraison utilisateur.
 - **M18** : lots 01 à 07 livrés côté sources ; M18-08 partiel (VoiceOver, compte
   vierge, Intel et notarisation non validés). [Détail par lot](docs/m18/).
 - **Recherche** : finition SDXL arrêtée après 4/4 préférences pour SeedVR2 seul
@@ -98,7 +100,10 @@ et 29 UI verts ; [remise et preuves](docs/r16/R16-02b.md).** R16-03c est égalem
 complets, SeedVR2 1K interrompu par pression mémoire globale avant son premier
 retour, 2K/4K non exécutés après arrêt. La baseline SeedVR2 reste insuffisante ;
 aucun plafond produit n’est déduit et aucune relance n’est effectuée.
-Prochaine action : R16-05a, candidate locale sur la révision validée `86b1193`.
+R16-05a est [terminé](docs/r16/R16-05a.md) : candidate locale signée sur `86b1193`,
+helper portable et trois sorties CPU natifs vérifiés. R16-05b/c restent
+[partiels](docs/r16/R16-05-matrice.md), en attente des essais humains.
+Prochaine action IA prête : R16-07a, candidat unique et protocole par domaine.
 Les trois extractions R16-06 sont terminées ; les autres dépendances restent applicables.
 Les suffixes sont les unités de remise.
 Une dépendance sans suffixe désigne tous les sous-lots du lot. L'ordre R16-01 à
@@ -124,9 +129,9 @@ remises sont plus petites. L'effort de raisonnement est distinct de cette charge
 | R16-04a | **Terminé** — protocole de baseline Lanczos / SeedVR2 1K–2K–4K | Astra `high` prévu ; tâche Codex | S | [Géométries, identité, répétitions, budgets, mémoire, échecs et règle du p95 préenregistrés ; aucune mesure exécutée](docs/r16/R16-04a.md) | R16-01 |
 | R16-04b | **Terminé** — campagne initiale et arrêts conservés | Codex — reprise Grok, `medium` prévu | M | [Trois cas Lanczos complets, SeedVR2 1K censuré par pression globale, tailles supérieures non exécutées ; identités et journaux conservés](docs/r16/R16-04b.md) | R16-04a |
 | R16-04c | **Terminé** — tableau et conclusions bornées | Astra `high` prévu ; tâche Codex | S | [p50 descriptifs Lanczos à n=3, p95 non estimé ; baseline SeedVR2 insuffisante et aucun plafond produit justifié](docs/r16/R16-04c.md) | R16-04b |
-| R16-05a | Candidate locale qui embarque R16-02/03 | Sol `medium` | M | Gate vert sur la révision construite ; reçu commit/hashes après signature ad hoc ; helper 8/16 bits vérifié hors dépôt ; matrice native préparée | R16-02, R16-03, R16-04 |
-| R16-05b | Qualification VoiceOver, clavier et compte macOS vierge | Codex — reprise Grok, `low` prévu + humain | M | Cas passé/échoué/non testé avec preuve du paquet R16-05a ; installation SeedVR2 puis premier résultat sans runtime préalable ; réserves explicites | R16-05a |
-| R16-05c | Test formatif du parcours import → sortie → réouverture | Codex — reprise Grok, `low` prévu + humain | M | 4 réussites sans aide sur 5 personnes ; 3 premières sessions possibles comme étape partielle ; erreurs et temps conservés, sans conclusion statistique | R16-05b |
+| R16-05a | **Terminé** — candidate locale qui embarque R16-02/03/06 | Sol `medium` prévu ; tâche Codex | M | [Gate sur `86b1193`, reçus finaux après signature, 1 169 sources + 74 démo, helper portable et matrice native](docs/r16/R16-05a.md) | R16-02, R16-03, R16-04 |
+| R16-05b | **Partiel** — qualification native, VoiceOver, clavier et compte macOS vierge | Codex — reprise Grok, `low` prévu + humain | M | [PNG8/RGBA16, réouverture, dialogues et runtime observés ; cas humains et premier SeedVR2 non testés](docs/r16/R16-05b.md) | R16-05a |
+| R16-05c | **Partiel** — matériel du test formatif préparé, zéro personne | Codex — reprise Grok, `low` prévu + humain | M | [Consigne et fiche prêtes](docs/r16/R16-05c.md) ; objectif 4 réussites sans aide sur 5 personnes, aucune séance inventée | R16-05b |
 | R16-06a | **Terminé** — frontières d’extraction Rust, M18-09 | Astra `high` prévu ; tâche Codex | S | [Image/crop, enveloppes, exécution, contrats publics, tests et risques figés](docs/r16/R16-06a.md) | R16-01 |
 | R16-06b | **Terminé** — extraction image/crop | Sol `high` prévu ; tâche Codex | M | [Corps et IPC conservés, 110 Rust et 276 frontend verts sur `7e5bb0f` ; validation intégrée en R16-06d](docs/r16/R16-06b.md) | R16-06a |
 | R16-06c | **Terminé** — extraction des enveloppes et records | Sol `high` prévu ; tâche Codex | M | [Corps et IPC conservés, 110 Rust et 276 frontend verts sur `a1ca5d6` ; validation intégrée en R16-06d](docs/r16/R16-06c.md) | R16-06b |
