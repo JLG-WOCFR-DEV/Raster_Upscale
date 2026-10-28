@@ -1,0 +1,260 @@
+{
+  "scope": "candidate locale R16-09 (option A), qualification au niveau du paquet ; aucune livraison utilisateur",
+  "model_effort": "Claude Code, Opus 5.5 ; effort non attesté par l’interface",
+  "gate": {
+    "portly_job": "tmp_0f4e9624",
+    "exit_code": 0,
+    "seconds": 815,
+    "python": "1272 passed, 2 skipped (autorisés)",
+    "coverage_percent": 82.66,
+    "frontend_tests": 297,
+    "rust_tests": 116,
+    "log_sha256": "218cab6aa93b6ebadacc03257caa7f215f7290f5affdf82272465c8f70a84222"
+  },
+  "build_portly_job": "tmp_f8c2e110",
+  "build_exit_code": 0,
+  "build_driver_sha256": "00033d9fb78cf448d762357bf12b354f4ac4dd5a01b6f73d208edc597193e60d",
+  "build_state": {
+    "status": "built",
+    "source_commit": "8e5836bc6e5783a25759cee4072a40aec9ce05d0",
+    "source_path": "<checkout-candidate>",
+    "started_at_utc": "2026-10-28T12:54:53Z",
+    "command": [
+      "bash",
+      "scripts/macos/build-app.sh"
+    ],
+    "environment_overrides": {
+      "PYTHONPATH": "<checkout-candidate>/src",
+      "RASTER_UPSCALE_PYTHON": "<depot>/.venv/bin/python",
+      "RUSTFLAGS": "-C strip=none"
+    },
+    "build_seconds": 112,
+    "demo_corpus_manifest_sha256": "ea00b25cd4659cd7fd684578e7d2f9d3d7b2125789599ebc02c1cf27b83706db",
+    "demo_copy_unchanged_after_build": true,
+    "bundled_demo_matches_original_bytes": true,
+    "checkout_still_clean": true,
+    "main_tree_still_clean": true,
+    "candidate_app_sha256": "4c3f4698b2cf2875e2c52a19dbc2e8a61855947d0a57715f3276fe1d8927e7e7",
+    "candidate_helper_sha256": "5bffb98ab87cf0d7b74e4d957c23b78b31ac5760b23daf85530ec521bf259448",
+    "copy_hashes_match_final_receipt": true,
+    "copy_codesign_verified": true,
+    "build_identity": {
+      "version": "0.2.0",
+      "revision": "8e5836bc6e5783a25759cee4072a40aec9ce05d0",
+      "tree_state": "clean",
+      "build_date_utc": "2026-10-28T12:54:56Z"
+    },
+    "bundle_identity_matches_receipt": true,
+    "receipt_git_head": "8e5836bc6e5783a25759cee4072a40aec9ce05d0",
+    "receipt_git_dirty": false
+  },
+  "build_log_sha256": "595385edfa51f31cefca9f14f17f44a409c344915047dcc3459f6c2016ac107e",
+  "final_receipt": {
+    "schema_version": 2,
+    "kind": "raster-final-receipt",
+    "bundle_path": "<checkout-candidate>/app/src-tauri/target/release/bundle/macos/Raster Upscale.app",
+    "git_head": "8e5836bc6e5783a25759cee4072a40aec9ce05d0",
+    "git_dirty": false,
+    "build_identity": {
+      "version": "0.2.0",
+      "revision": "8e5836bc6e5783a25759cee4072a40aec9ce05d0",
+      "tree_state": "clean",
+      "build_date_utc": "2026-10-28T12:54:56Z"
+    },
+    "signature": "adhoc",
+    "notarization": false,
+    "frontend": {
+      "path": "Contents/MacOS/raster-upscale-evidence-app",
+      "sha256_before_last_app_sign": "2a179c15d12cd8739c76970576910a9a3be571b2b3863e316861f19f0d934ef8",
+      "sha256": "4c3f4698b2cf2875e2c52a19dbc2e8a61855947d0a57715f3276fe1d8927e7e7"
+    },
+    "helper": {
+      "path": "Contents/Helpers/Raster Runtime.app/Contents/MacOS/raster-upscale-sidecar",
+      "sha256_before_last_app_sign": "5bffb98ab87cf0d7b74e4d957c23b78b31ac5760b23daf85530ec521bf259448",
+      "sha256": "5bffb98ab87cf0d7b74e4d957c23b78b31ac5760b23daf85530ec521bf259448",
+      "core_version": "0.5.0",
+      "git_head": "8e5836bc6e5783a25759cee4072a40aec9ce05d0",
+      "capabilities": {
+        "lanczos_uint8_png": true,
+        "lanczos_native16_tiff": true,
+        "lanczos_native16_png": true,
+        "jpeg16_refused": true,
+        "webp16_refused": true
+      },
+      "helper_sha256_before_app_sign": "eb7d0d791d0c666ed8faba5c39fafee1fd3d7223e07794963c7e340460a72397"
+    },
+    "internal_identities": {
+      "raster-bundle-identity": {
+        "schema_version": 2,
+        "kind": "raster-bundle-identity",
+        "git_head": "8e5836bc6e5783a25759cee4072a40aec9ce05d0",
+        "git_dirty": false,
+        "build_identity": {
+          "version": "0.2.0",
+          "revision": "8e5836bc6e5783a25759cee4072a40aec9ce05d0",
+          "tree_state": "clean",
+          "build_date_utc": "2026-10-28T12:54:56Z"
+        },
+        "signature": "adhoc",
+        "frontend": {
+          "path": "Contents/MacOS/raster-upscale-evidence-app",
+          "sha256": "2a179c15d12cd8739c76970576910a9a3be571b2b3863e316861f19f0d934ef8"
+        },
+        "helper": {
+          "path": "Contents/Helpers/Raster Runtime.app/Contents/MacOS/raster-upscale-sidecar",
+          "sha256": "5bffb98ab87cf0d7b74e4d957c23b78b31ac5760b23daf85530ec521bf259448",
+          "core_version": "0.5.0",
+          "git_head": "8e5836bc6e5783a25759cee4072a40aec9ce05d0",
+          "capabilities": {
+            "lanczos_uint8_png": true,
+            "lanczos_native16_tiff": true,
+            "lanczos_native16_png": true,
+            "jpeg16_refused": true,
+            "webp16_refused": true
+          }
+        }
+      },
+      "raster-runtime-identity": {
+        "schema_version": 1,
+        "kind": "raster-runtime-identity",
+        "core_version": "0.5.0",
+        "git_head": "8e5836bc6e5783a25759cee4072a40aec9ce05d0",
+        "git_dirty": false,
+        "target_arch": "arm64",
+        "helper_sha256_before_app_sign": "eb7d0d791d0c666ed8faba5c39fafee1fd3d7223e07794963c7e340460a72397",
+        "source_module": "src/raster_upscale",
+        "capabilities": {
+          "lanczos_uint8_png": true,
+          "lanczos_native16_tiff": true,
+          "lanczos_native16_png": true,
+          "jpeg16_refused": true,
+          "webp16_refused": true
+        },
+        "delivery_smoke": {
+          "lanczos_uint8_png": {
+            "status": "succeeded",
+            "output": "<temporaire>/raster-upscale-sidecar/smoke/delivery/out-8-png/chart8-upscaled.png",
+            "shape": [
+              12,
+              16,
+              3
+            ],
+            "dtype": "uint8",
+            "source_unchanged": true
+          },
+          "lanczos_native16_tiff": {
+            "status": "succeeded",
+            "output": "<temporaire>/raster-upscale-sidecar/smoke/delivery/out-16-tiff/chart16-upscaled.tif",
+            "shape": [
+              12,
+              16,
+              3
+            ],
+            "dtype": "uint16",
+            "source_unchanged": true
+          },
+          "lanczos_native16_png": {
+            "status": "succeeded",
+            "output": "<temporaire>/raster-upscale-sidecar/smoke/delivery/out-16-png/chart16-upscaled.png",
+            "shape": [
+              12,
+              16,
+              3
+            ],
+            "dtype": "uint16",
+            "source_unchanged": true
+          },
+          "jpeg16_refused": {
+            "status": "failed",
+            "code": "batch.configuration",
+            "message": "native16 delivery refuses JPEG/WebP",
+            "source_unchanged": true
+          },
+          "webp16_refused": {
+            "status": "failed",
+            "code": "batch.configuration",
+            "message": "native16 delivery refuses JPEG/WebP",
+            "source_unchanged": true
+          }
+        }
+      }
+    },
+    "codesign_verify_deep_strict": true
+  },
+  "package_replay": {
+    "checked_at_utc": "2026-10-28T12:57:09+00:00",
+    "scope": "rejeu au niveau du paquet ; aucun geste WKWebView",
+    "bundle": {
+      "codesign_verify_deep_strict": true,
+      "app_sha256": "4c3f4698b2cf2875e2c52a19dbc2e8a61855947d0a57715f3276fe1d8927e7e7",
+      "app_sha256_matches_receipt": true,
+      "cf_bundle_short_version": "0.2.0",
+      "build_identity": {
+        "version": "0.2.0",
+        "revision": "8e5836bc6e5783a25759cee4072a40aec9ce05d0",
+        "tree_state": "clean",
+        "build_date_utc": "2026-10-28T12:54:56Z"
+      },
+      "bundle_identity_matches_receipt": true,
+      "binary_embeds_revision": true,
+      "binary_embeds_build_date": true,
+      "receipt_git_dirty": false
+    },
+    "relocated_helper_sha256_matches_receipt": true,
+    "helper_version": "0.5.0",
+    "delivery_smoke": {
+      "exit_code": 0,
+      "cases": {
+        "lanczos_uint8_png": "succeeded",
+        "lanczos_native16_tiff": "succeeded",
+        "lanczos_native16_png": "succeeded",
+        "jpeg16_refused": "failed",
+        "webp16_refused": "failed"
+      }
+    },
+    "matrix_fixtures": {
+      "r16-rgb8.png": {
+        "exit_code": 0,
+        "status": "succeeded",
+        "error_code": null,
+        "error_message": null,
+        "succeeded": 1,
+        "delivered_files": [
+          "r16-rgb8-upscaled.png"
+        ],
+        "destination_created": true
+      },
+      "r16-rgba16-classic.tif": {
+        "exit_code": 0,
+        "status": "succeeded",
+        "error_code": null,
+        "error_message": null,
+        "succeeded": 1,
+        "delivered_files": [
+          "r16-rgba16-classic-upscaled.png"
+        ],
+        "destination_created": true
+      },
+      "r16-rgba16.tif": {
+        "exit_code": 2,
+        "status": "failed",
+        "error_code": "input.unsupported-tiff-variant",
+        "error_message": "BigTIFF big-endian (ordre des octets Motorola) non pris en charge : r16-rgba16.tif. Réenregistrez l’image en TIFF classique ou en BigTIFF little-endian, puis réessayez.",
+        "succeeded": null,
+        "delivered_files": [],
+        "destination_created": false
+      }
+    },
+    "fixtures_unchanged": true,
+    "fixture_sha256": {
+      "r16-rgb8.png": "09db2c61e8f56305443b487125adfecc1077a52f24f4115326a65d432e876134",
+      "r16-rgba16-classic.tif": "cc4b83e43260eb9680d6dfe7a738f56affe9788ceadce3bb6769ae3f07cedb8e",
+      "r16-rgba16.tif": "75679ad6c0ef81edbd00888f481c586ade833751822800d0fb9aa322d1ebc8af"
+    }
+  },
+  "replay_script_sha256": "539804bbeaa7899016158ffc27546d9d77350f71c8b340c2aedd0f1658405457",
+  "not_replayed": [
+    "gestes WKWebView de la matrice R16-05 : outil de contrôle du bureau absent de cette session",
+    "VoiceOver, clavier seul de bout en bout, compte macOS vierge, premier SeedVR2 natif, étude formative"
+  ]
+}

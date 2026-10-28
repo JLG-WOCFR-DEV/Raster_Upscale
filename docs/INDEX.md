@@ -26,6 +26,7 @@ accessibles ; elles ne déterminent plus le prochain lot.
 | [ROADMAP.md](../ROADMAP.md) | **Seule roadmap active** : état, sous-lots R16, IA/effort, critères de sortie, dépendances, clos et backlog Lab |
 | [Handoff Codex R16](HANDOFF_CODEX_R16_2026-10-16.md) | Procédures R16 ; reprise des sous-lots Grok par Codex autorisée le 17 octobre |
 | [Bilan pour Claude du 28 octobre](BILAN_APP_POUR_CLAUDE_2026-10-28.md) | Sources et paquets distingués, BigTIFF reproduit, bugs corrigés, contrôles rejoués et qualification restante |
+| [Candidate du 28 octobre](releases/2026-10-28-candidate/RELEASE.md) | `8e5836b`, `0.2.0` : gate vert, build signé, identité concordante, rejeu R16-05 au niveau du helper ; gestes de fenêtre à rejouer |
 | [R16-09b — refus BigTIFF big-endian](r16/R16-09b.md) | Terminé côté sources : refus 8/16 bits avant aperçu, file et lancement, code `input.unsupported-tiff-variant`, fixtures rejouées |
 | [R16-09a — identification des paquets](r16/R16-09a.md) | Terminé côté sources : `0.2.0`, révision et date injectées, ligne Application, export support v2 ; reçus exercés à la prochaine candidate |
 | [R16-09 — proposition adoptée le 28 octobre](audits/2026-10-28/PROPOSITION_R16-09.md) | Option A : identification visible des paquets et BigTIFF big-endian rattachés en fin de table, critères et choix de candidate |

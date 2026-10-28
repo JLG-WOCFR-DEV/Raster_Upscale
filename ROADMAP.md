@@ -81,6 +81,12 @@ qualité mesurée → choix du moteur → portage matériel → garde-fous → i
   `input.unsupported-tiff-variant`, au lieu de `batch.configuration` ; les trois autres
   variantes restent admises. Aucun paquet construit.
   [Remise et rejeu](docs/r16/R16-09b.md).
+- **Candidate du 28 octobre (`8e5836b`, option A)** : gate complet vert (1 272 Python,
+  couverture 82,66 %, 297 frontend, 116 Rust), build signé depuis un arbre propre,
+  identité `0.2.0 · 8e5836bc6e57 · 2026-10-28 12:54 UTC` concordante entre binaire,
+  bundle et reçu. Rejeu R16-05 au niveau du helper conforme. Les gestes dans la fenêtre
+  restent à rejouer. Elle remplace `86b1193` pour R16-05b/c.
+  [Remise](docs/releases/2026-10-28-candidate/RELEASE.md), [matrice](docs/r16/R16-05-matrice.md).
 
 ## Affectation IA et effort
 
@@ -139,9 +145,11 @@ une nouvelle candidate identifiée rejoue ensuite les cas automatisables de la
 [matrice R16-05](docs/r16/R16-05-matrice.md), et les sessions humaines R16-05b/c se
 font sur ce paquet. R16-09c reste conditionnel.
 R16-09a et R16-09b sont terminés côté sources ([a](docs/r16/R16-09a.md),
-[b](docs/r16/R16-09b.md)). Prochaine action : construire la nouvelle candidate
-identifiée et rejouer les cas automatisables de la matrice R16-05 (option A), avant
-les sessions humaines R16-05b/c. Les conditions humaines R16-05b/c,
+[b](docs/r16/R16-09b.md)). La candidate `8e5836b` est
+[construite](docs/releases/2026-10-28-candidate/RELEASE.md) et rejouée au niveau du
+paquet. Prochaine action : rejouer sur elle les gestes de la fenêtre de la
+[matrice](docs/r16/R16-05-matrice.md), avec contrôle du bureau ou par le propriétaire,
+puis les sessions humaines R16-05b/c. Les conditions humaines R16-05b/c,
 licence/contrôle R16-07c et l’état matériel des cas R16-08 restent attendus.
 Les trois extractions R16-06 sont terminées ; les autres dépendances restent applicables.
 Les suffixes sont les unités de remise.
@@ -196,8 +204,8 @@ restent locaux ; seul leur inventaire partageable entre dans Git.
 R16-05 ferme la qualification du périmètre annoncé, avec zéro défaut bloquant ;
 un cas obligatoire échoué ou non testé garde le sous-lot partiel. Les corrections
 nécessitent un paquet identifié et un rejeu des cas affectés. Option A de R16-09 :
-la candidate qui embarque R16-09a/b remplace `86b1193` pour les sessions humaines
-R16-05b/c ; ses cas automatisables déjà passés sont rejoués dans la matrice. Intel reste non
+la candidate `8e5836b`, qui embarque R16-09a/b, remplace `86b1193` pour les sessions
+humaines R16-05b/c ; ses cas sont rejoués dans la matrice, gestes de la fenêtre encore à faire. Intel reste non
 qualifié ; la notarisation reste hors périmètre. R16-07/08 restent conditionnels :
 leurs attentes matérielles ou humaines ne bloquent pas la maintenance de l'app.
 

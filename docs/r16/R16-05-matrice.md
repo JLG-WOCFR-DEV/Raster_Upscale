@@ -37,3 +37,23 @@ R16-05a est terminé ; R16-05b/c restent partiels. Un cas obligatoire non testé
 empêche de déclarer la qualification complète. Une correction future exige un
 nouveau paquet identifié et un rejeu des cas affectés. Intel non qualifié,
 notarisation hors périmètre.
+
+## Candidate du 28 octobre (`8e5836b`, option A de R16-09)
+
+[Remise](../releases/2026-10-28-candidate/RELEASE.md) et
+[reçu](../releases/2026-10-28-candidate/candidate-checks.json). Cette candidate remplace
+`86b1193` pour les sessions humaines. Le tableau ci-dessus reste l’historique de
+`86b1193` : ses observations dans la fenêtre ne valent pas automatiquement pour
+`8e5836b`. Rejeu par Claude au niveau du paquet seulement ; aucun outil de contrôle du
+bureau n’était disponible.
+
+| Cas | État sur `8e5836b` | Preuve / limite |
+| --- | --- | --- |
+| Révision, build, signature finale | Passé | Gate `tmp_0f4e9624` vert ; build `tmp_f8c2e110` depuis un arbre propre ; copie signée vérifiée, empreintes = reçu |
+| Identité du paquet | Passé côté paquet | `0.2.0`, révision et date dans le binaire, l’identité du bundle et le reçu ; ligne Application non observée dans la fenêtre |
+| Helper portable signé exact | Passé | PNG8/PNG16/TIFF16 réussis, JPEG/WebP16 refusés, sources intactes, copie hors dépôt |
+| PNG8 Fidèle ×2 | Passé au niveau du helper | `r16-rgb8.png` → PNG ; geste dans la fenêtre non rejoué |
+| TIFF classique RGBA16 Fidèle ×2 | Passé au niveau du helper | PNG16 livré ; geste dans la fenêtre non rejoué |
+| BigTIFF big-endian RGBA16 | Refus explicite au niveau du helper | `input.unsupported-tiff-variant`, aucune destination ; refus avant aperçu dans la fenêtre non observé |
+| Démarrage/relance, Netteté douce, audition, comparaison, durée après réouverture, refus UI 16 bits, runtime géré, consentement | Non rejoués | Gestes WKWebView à refaire sur cette candidate |
+| VoiceOver, clavier seul, compte vierge, premier SeedVR2, étude formative | Non testés — propriétaire/lecteurs | Inchangé |
