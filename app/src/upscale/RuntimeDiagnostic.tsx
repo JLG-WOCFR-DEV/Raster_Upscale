@@ -14,8 +14,10 @@ import { useId } from "react";
 
 import { ActivitySpinner } from "../ActivitySpinner";
 import { tokens } from "../tokens.stylex";
+import { appBuildIdentityCopy } from "./appBuildIdentity";
 import { formatBytes } from "./format";
 import type { RuntimeState } from "./types";
+import { useAppBuildIdentity } from "./useAppBuildIdentity";
 import {
   type SupportDiagnosticExportState,
   useSupportDiagnosticExport,
@@ -272,6 +274,7 @@ export function RuntimeDiagnostic({
   runtime: RuntimeState;
 }) {
   const summary = diagnosticSummary(runtime);
+  const buildIdentity = useAppBuildIdentity(canExport);
   const privacyNoteId = useId();
   const { exportDiagnostic, state: supportState } = useSupportDiagnosticExport();
   const supportBusy = supportState.status === "exporting";
@@ -295,6 +298,14 @@ export function RuntimeDiagnostic({
         </span>
       </summary>
       <div {...stylex.props(styles.body)}>
+        <dl {...stylex.props(styles.facts)}>
+          <div {...stylex.props(styles.fact)}>
+            <dt {...stylex.props(styles.term)}>Application</dt>
+            <dd {...stylex.props(styles.value)} data-app-build-identity={buildIdentity.status}>
+              {appBuildIdentityCopy(buildIdentity)}
+            </dd>
+          </div>
+        </dl>
         {runtime.status === "checking" ? (
           <output {...stylex.props(styles.loading)}>
             <ActivitySpinner size={14} />
@@ -319,7 +330,7 @@ export function RuntimeDiagnostic({
           <>
             <dl {...stylex.props(styles.facts)}>
               <div {...stylex.props(styles.fact)}>
-                <dt {...stylex.props(styles.term)}>Raster Upscale</dt>
+                <dt {...stylex.props(styles.term)}>Cœur Python</dt>
                 <dd {...stylex.props(styles.value)}>{runtime.probe.version ?? "inconnue"}</dd>
               </div>
               <div {...stylex.props(styles.fact)}>
@@ -397,8 +408,8 @@ export function RuntimeDiagnostic({
           <dl {...stylex.props(styles.privacyFacts)}>
             <dt {...stylex.props(styles.privacyTerm)}>Inclus</dt>
             <dd {...stylex.props(styles.privacyValue)}>
-              Versions sûres, macOS, architecture, mémoire unifiée et disponibilité codifiée des
-              moteurs.
+              Version, révision et date de build de l’app, versions sûres, macOS, architecture,
+              mémoire unifiée et disponibilité codifiée des moteurs.
             </dd>
             <dt {...stylex.props(styles.privacyTerm)}>Exclus</dt>
             <dd {...stylex.props(styles.privacyValue)}>

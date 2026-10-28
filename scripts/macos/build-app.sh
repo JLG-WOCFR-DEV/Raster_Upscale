@@ -14,6 +14,21 @@ if [[ -d "$BUNDLE" && ! -d "$G19_KEEP" ]]; then
   fi
 fi
 
+# R16-09a : identité mesurée une fois, injectée dans l'app par build.rs et
+# recopiée telle quelle dans les reçus.
+GIT_HEAD="$(git -C "$ROOT" rev-parse HEAD)"
+if [[ -n "$(git -C "$ROOT" status --porcelain)" ]]; then
+  GIT_DIRTY=true
+  BUILD_TREE_STATE=dirty
+else
+  GIT_DIRTY=false
+  BUILD_TREE_STATE=clean
+fi
+export RASTER_UPSCALE_BUILD_REVISION="$GIT_HEAD"
+export RASTER_UPSCALE_BUILD_TREE_STATE="$BUILD_TREE_STATE"
+RASTER_UPSCALE_BUILD_DATE_UTC="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+export RASTER_UPSCALE_BUILD_DATE_UTC
+
 "$ROOT/scripts/macos/build-sidecar.sh"
 cd "$ROOT/app"
 "$ROOT/app/node_modules/.bin/tauri" build --config src-tauri/tauri.sidecar.conf.json
@@ -46,24 +61,38 @@ ditto "$BUNDLE/Contents/Helpers/Raster Runtime.app" "$RELOCATED/Raster Runtime.a
   "$RELOCATED/work"
 rm -rf "$RELOCATED"
 
-GIT_HEAD="$(git -C "$ROOT" rev-parse HEAD)"
-if [[ -n "$(git -C "$ROOT" status --porcelain)" ]]; then
-  GIT_DIRTY=true
-else
-  GIT_DIRTY=false
+if [[ "$(git -C "$ROOT" rev-parse HEAD)" != "$GIT_HEAD" ]] \
+  || { [[ -n "$(git -C "$ROOT" status --porcelain)" ]] && [[ "$GIT_DIRTY" == false ]]; }; then
+  echo "source tree changed during the build; the injected identity is no longer exact" >&2
+  exit 2
 fi
+for value in "$RASTER_UPSCALE_BUILD_REVISION" "$RASTER_UPSCALE_BUILD_DATE_UTC"; do
+  if ! grep -aqF "$value" "$APP_BIN"; then
+    echo "app binary does not embed the injected build identity: $value" >&2
+    exit 2
+  fi
+done
+APP_VERSION="$("$PYTHON" -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' \
+  "$ROOT/app/src-tauri/tauri.conf.json")"
 "$PYTHON" - "$BUNDLE/Contents/Resources/raster-bundle-identity.json" \
-  "$RUNTIME_IDENTITY" "$APP_SHA" "$HELPER_SHA" "$GIT_HEAD" "$GIT_DIRTY" <<'PY'
+  "$RUNTIME_IDENTITY" "$APP_SHA" "$HELPER_SHA" "$GIT_HEAD" "$GIT_DIRTY" \
+  "$APP_VERSION" "$BUILD_TREE_STATE" "$RASTER_UPSCALE_BUILD_DATE_UTC" <<'PY'
 import json
 import sys
 from pathlib import Path
 
 runtime = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
 payload = {
-    "schema_version": 1,
+    "schema_version": 2,
     "kind": "raster-bundle-identity",
     "git_head": sys.argv[5],
     "git_dirty": sys.argv[6] == "true",
+    "build_identity": {
+        "version": sys.argv[7],
+        "revision": sys.argv[5],
+        "tree_state": sys.argv[8],
+        "build_date_utc": sys.argv[9],
+    },
     "signature": "adhoc",
     "frontend": {
         "path": "Contents/MacOS/raster-upscale-evidence-app",
@@ -100,11 +129,12 @@ runtime = json.loads(Path(sys.argv[3]).read_text(encoding="utf-8"))
 identity_path = bundle / "Contents" / "Resources" / "raster-bundle-identity.json"
 bundle_identity = json.loads(identity_path.read_text(encoding="utf-8")) if identity_path.is_file() else None
 payload = {
-    "schema_version": 1,
+    "schema_version": 2,
     "kind": "raster-final-receipt",
     "bundle_path": str(bundle),
     "git_head": sys.argv[8],
     "git_dirty": sys.argv[9] == "true",
+    "build_identity": bundle_identity["build_identity"] if bundle_identity else None,
     "signature": "adhoc",
     "notarization": False,
     "frontend": {

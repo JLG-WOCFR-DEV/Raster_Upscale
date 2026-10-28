@@ -352,6 +352,15 @@ def test_frozen_user_batch_v6_schema_stays_eight_bit() -> None:
     assert "user-batch-v7.schema.json" in exported_json_schemas()
 
 
+def test_frozen_support_diagnostic_v1_schema_has_no_build_identity() -> None:
+    root = Path(__file__).parents[1] / "schemas"
+    schema = json.loads((root / "support-diagnostic-v1.schema.json").read_text(encoding="utf-8"))
+    application = schema["$defs"]["SupportDiagnosticApplicationRecord"]["properties"]
+    assert not {"build_revision", "build_tree_state", "build_date_utc"} & application.keys()
+    assert "support-diagnostic-v1.schema.json" not in exported_json_schemas()
+    assert "support-diagnostic-v2.schema.json" in exported_json_schemas()
+
+
 def test_future_user_batch_version_fails_closed() -> None:
     with pytest.raises(ValidationError, match="newer than supported"):
         BatchRecord.model_validate({"schema_version": 999})

@@ -33,6 +33,12 @@ quatre objets, sauf les pointeurs locaux de l’app.
 Aucun service cloud n’est utilisé pour traiter l’image. Le mode **Lab** ajoute le diagnostic
 runtime et le choix exact du moteur ; ce n’est pas requis pour un premier Lanczos.
 
+Pour savoir quelle app tu utilises : **Lab** → **Diagnostic local** → ligne **Application**.
+Elle affiche version, révision et date de build UTC, plus « arbre modifié » pour un build
+fait hors d’un commit propre. L’export de diagnostic expurgé contient les mêmes valeurs.
+Les paquets antérieurs à la version `0.2.0` n’ont pas cette ligne : identifie-les par leur
+chemin et leur empreinte.
+
 ## File d’attente
 
 Écran **File d’attente** : plusieurs images, ou **Dossier** (coche **Sous-dossiers** seulement

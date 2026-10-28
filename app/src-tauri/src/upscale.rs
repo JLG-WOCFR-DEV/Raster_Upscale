@@ -199,6 +199,9 @@ pub struct RuntimeProbe {
 struct SupportDiagnosticApplication {
     product: &'static str,
     app_version: String,
+    build_revision: Option<&'static str>,
+    build_tree_state: &'static str,
+    build_date_utc: &'static str,
     runtime_version: Option<String>,
     runtime_source_class: &'static str,
 }
@@ -3045,14 +3048,18 @@ fn build_support_diagnostic(probe: &RuntimeProbe) -> Result<SupportDiagnosticDoc
         .duration_since(std::time::UNIX_EPOCH)
         .map_err(|_| "horloge locale invalide pour le diagnostic expurgé".to_string())?
         .as_millis();
+    let build = crate::build_identity::current();
     let mut document = SupportDiagnosticDocument {
-        schema_version: 1,
+        schema_version: 2,
         document_type: "support-diagnostic",
         created_at_unix_ms,
         diagnostic_id: "0".repeat(64),
         application: SupportDiagnosticApplication {
             product: "raster-upscale",
-            app_version: support_identifier(env!("CARGO_PKG_VERSION"), "de version app")?,
+            app_version: support_identifier(build.version, "de version app")?,
+            build_revision: build.revision,
+            build_tree_state: build.tree_state,
+            build_date_utc: build.build_date_utc,
             runtime_version: probe
                 .version
                 .as_deref()
@@ -7331,8 +7338,13 @@ mod tests {
         let document = build_support_diagnostic(&support_test_probe()).unwrap();
         let serialized = serde_json::to_string_pretty(&document).unwrap();
 
-        assert_eq!(document.schema_version, 1);
+        assert_eq!(document.schema_version, 2);
         assert_eq!(document.document_type, "support-diagnostic");
+        let build = crate::build_identity::current();
+        assert_eq!(document.application.app_version, build.version);
+        assert_eq!(document.application.build_revision, build.revision);
+        assert_eq!(document.application.build_tree_state, build.tree_state);
+        assert_eq!(document.application.build_date_utc, build.build_date_utc);
         assert_eq!(
             document.application.runtime_source_class,
             "configured-environment"

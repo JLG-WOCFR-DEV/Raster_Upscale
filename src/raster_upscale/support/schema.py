@@ -28,6 +28,10 @@ SupportDiagnosticExcludedFields = tuple[
 
 _SAFE_IDENTIFIER = r"^[A-Za-z0-9][A-Za-z0-9._+()-]{0,79}$"
 _SAFE_CODE = r"^[a-z0-9][a-z0-9._-]{0,79}$"
+_GIT_REVISION = r"^[0-9a-f]{40}$"
+_UTC_TIMESTAMP = r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+_BUILD_FIELDS = frozenset({"build_revision", "build_tree_state", "build_date_utc"})
+BUILD_IDENTITY_NOT_RECORDED = "non enregistré"
 
 
 class StrictModel(BaseModel):
@@ -37,8 +41,13 @@ class StrictModel(BaseModel):
 class SupportDiagnosticApplicationRecord(StrictModel):
     product: Literal["raster-upscale"] = "raster-upscale"
     app_version: str = Field(pattern=_SAFE_IDENTIFIER)
+    # Identité de build, présente à partir du schéma 2 (R16-09a).
+    build_revision: str | None = Field(default=None, pattern=_GIT_REVISION)
+    build_tree_state: Literal["clean", "dirty", "unknown"] | None = None
+    build_date_utc: str | None = Field(default=None, pattern=_UTC_TIMESTAMP)
     runtime_version: str | None = Field(default=None, pattern=_SAFE_IDENTIFIER)
     runtime_source_class: Literal[
+        "bundled-sidecar",
         "configured-environment",
         "project-environment",
         "local-path",
@@ -108,7 +117,7 @@ class SupportDiagnosticPrivacyRecord(StrictModel):
 
 
 class SupportDiagnosticRecord(StrictModel):
-    schema_version: Literal[1] = 1
+    schema_version: Literal[1, 2] = 2
     document_type: Literal["support-diagnostic"] = "support-diagnostic"
     created_at_unix_ms: int = Field(ge=0)
     diagnostic_id: str = Field(pattern=r"^[0-9a-f]{64}$")
@@ -116,3 +125,35 @@ class SupportDiagnosticRecord(StrictModel):
     platform: SupportDiagnosticPlatformRecord
     runtime: SupportDiagnosticRuntimeRecord
     privacy: SupportDiagnosticPrivacyRecord
+
+    @model_validator(mode="after")
+    def validate_build_identity(self) -> SupportDiagnosticRecord:
+        application = self.application
+        present = _BUILD_FIELDS & application.model_fields_set
+        if self.schema_version == 1:
+            if present:
+                raise ValueError("a schema 1 diagnostic cannot contain a build identity")
+            return self
+        if present != _BUILD_FIELDS:
+            raise ValueError("a schema 2 diagnostic requires the complete build identity")
+        if application.build_tree_state is None or application.build_date_utc is None:
+            raise ValueError("a schema 2 diagnostic requires a build tree state and date")
+        if (application.build_revision is None) != (application.build_tree_state == "unknown"):
+            raise ValueError("only an unknown build tree may omit its revision")
+        return self
+
+    def build_identity_label(self) -> str:
+        """Même libellé que l'app ; un export v1 n'a pas d'identité de build."""
+        application = self.application
+        if self.schema_version == 1 or application.build_date_utc is None:
+            return BUILD_IDENTITY_NOT_RECORDED
+        revision = (
+            application.build_revision[:12]
+            if application.build_revision is not None
+            else "révision inconnue"
+        )
+        date = application.build_date_utc
+        label = f"{application.app_version} · {revision} · {date[:10]} {date[11:16]} UTC"
+        if application.build_tree_state == "dirty":
+            label += " · arbre modifié"
+        return label

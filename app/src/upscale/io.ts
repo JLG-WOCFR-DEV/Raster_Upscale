@@ -7,6 +7,7 @@ import type { CoreItemIdentity } from "./batchItemIdentity";
 import type { ComparisonPreview } from "./comparisonPreviews";
 import type { MasterCrop } from "./masterCrop";
 import type {
+  AppBuildIdentity,
   AuditionRequest,
   AuditionResult,
   CommercialChallengeExport,
@@ -235,6 +236,10 @@ export async function exportUpscaleRecipe(
     domain,
     treatmentProfile,
   });
+}
+
+export async function readAppBuildIdentity(): Promise<AppBuildIdentity> {
+  return invoke<AppBuildIdentity>("app_build_identity");
 }
 
 export async function exportSupportDiagnostic(): Promise<SupportDiagnosticExport | null> {

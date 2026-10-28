@@ -1,3 +1,4 @@
+mod build_identity;
 mod controller;
 mod evidence;
 mod image_header;
@@ -43,6 +44,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .invoke_handler(tauri::generate_handler![
+            build_identity::app_build_identity,
             evidence::allow_evidence_directory,
             upscale::images::prepare_image,
             upscale::inventory_batch_folder,

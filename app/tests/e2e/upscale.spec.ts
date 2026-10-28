@@ -95,6 +95,9 @@ test("prepares an image through the practical upscale surface", async ({ page })
   ).toBeVisible();
   await page.getByText("Diagnostic local", { exact: true }).click();
   await expect(page.getByText("Le traitement réel s’exécute dans l’app macOS.")).toBeVisible();
+  await expect(page.locator("[data-app-build-identity='outside-app']")).toHaveText(
+    "Disponible dans l’app macOS",
+  );
   await expect(
     page.getByRole("button", { name: "Exporter un diagnostic expurgé…" }),
   ).toBeDisabled();
@@ -271,6 +274,15 @@ test("exports a redacted local support diagnostic with retryable privacy states"
         transformCallback: () => 1,
         unregisterCallback: () => {},
         invoke: async (command: string) => {
+          if (command === "app_build_identity") {
+            return {
+              version: "0.2.0",
+              revision: "0123456789abcdef0123456789abcdef01234567",
+              treeState: "clean",
+              buildDateUtc: "2026-10-28T14:03:09Z",
+              label: "0.2.0 · 0123456789ab · 2026-10-28 14:03 UTC",
+            };
+          }
           if (command === "probe_upscale_runtime") {
             return {
               available: true,
@@ -337,6 +349,10 @@ test("exports a redacted local support diagnostic with retryable privacy states"
   await expect(
     page.getByText("Relancé automatiquement · protocole v1 · génération 2", { exact: true }),
   ).toBeVisible();
+  await expect(
+    page.getByText("0.2.0 · 0123456789ab · 2026-10-28 14:03 UTC", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("0.5.0-test", { exact: true })).toBeVisible();
 
   const diagnostic = page.getByRole("region", { name: "Diagnostic support expurgé" });
   await expect(diagnostic.getByText("support-safe-v1", { exact: true })).toBeVisible();

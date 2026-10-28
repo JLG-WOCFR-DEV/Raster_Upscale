@@ -106,7 +106,9 @@ def exported_json_schemas() -> dict[str, dict[str, Any]]:
         "degradation-distribution-spec-v1.schema.json": DegradationDistributionSpec,
         "upscale-recipe-v1.schema.json": UpscaleRecipe,
         "precision-admission-v1.schema.json": PrecisionAdmission,
-        "support-diagnostic-v1.schema.json": SupportDiagnosticRecord,
+        # support-diagnostic-v1 stays frozen: schema 2 adds the build identity (R16-09a)
+        # and the model still reads v1 exports. Do not regenerate the v1 file.
+        "support-diagnostic-v2.schema.json": SupportDiagnosticRecord,
         "metric-catalog-v1.schema.json": MetricCatalog,
     }
     schemas: dict[str, dict[str, Any]] = {}

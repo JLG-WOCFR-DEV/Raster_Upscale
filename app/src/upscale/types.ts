@@ -33,6 +33,14 @@ export interface DesktopControllerProbe {
   recovered: boolean;
 }
 
+export interface AppBuildIdentity {
+  version: string;
+  revision: string | null;
+  treeState: "clean" | "dirty" | "unknown";
+  buildDateUtc: string;
+  label: string;
+}
+
 export interface SupportDiagnosticExport {
   path: string;
   fileName: string;

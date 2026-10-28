@@ -21,7 +21,7 @@ def test_declared_core_and_desktop_versions_match_their_manifests() -> None:
 
     assert core == __version__ == "0.5.0"
     assert cargo["name"] == "raster-upscale-evidence-app"
-    assert package == cargo["version"] == tauri["version"] == locked["version"] == "0.1.0"
+    assert package == cargo["version"] == tauri["version"] == locked["version"] == "0.2.0"
     # Distinct numbers are the current policy, not a compatibility proof.
     assert package != core
 
@@ -35,3 +35,18 @@ def test_release_matrix_prep_quotes_the_declared_versions() -> None:
     assert "200 images Lanczos **exécutées**" in text
     assert "moteur par item" in text
     assert "GitHub Actions" in text
+
+
+def test_package_script_injects_the_build_identity_read_by_build_rs() -> None:
+    root = Path(__file__).resolve().parents[1]
+    script = (root / "scripts" / "macos" / "build-app.sh").read_text(encoding="utf-8")
+    build_rs = (root / "app" / "src-tauri" / "build.rs").read_text(encoding="utf-8")
+    for name in (
+        "RASTER_UPSCALE_BUILD_REVISION",
+        "RASTER_UPSCALE_BUILD_TREE_STATE",
+        "RASTER_UPSCALE_BUILD_DATE_UTC",
+    ):
+        assert f'"{name}"' in build_rs
+        assert f"export {name}" in script
+    assert '"build_identity"' in script
+    assert "grep -aqF" in script

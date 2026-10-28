@@ -119,4 +119,5 @@ la candidate doit le reconsigner s'il reste nécessaire.
 
 Le 28 octobre, le propriétaire adopte R16-09 avec l'**option A**. Les trois lignes sont
 inscrites à la fin de la table de [ROADMAP.md](../../../ROADMAP.md), sans changer le rang
-de R16-01 à R16-08. Prochaine action : R16-09a, puis R16-09b.
+de R16-01 à R16-08. R16-09a est [terminé côté sources](../../r16/R16-09a.md) le même
+jour ; prochaine action : R16-09b.
