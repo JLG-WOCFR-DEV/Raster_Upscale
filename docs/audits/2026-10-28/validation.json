@@ -1,0 +1,79 @@
+{
+  "date": "2026-10-28",
+  "head": "17e782afd5bb67e8fa45d7dc4ba505bcf410c6d0",
+  "branch": "codex/macos-local-workflow",
+  "arbre_initial_propre": true,
+  "sources_identiques_candidate": true,
+  "host": {
+    "system": "Darwin",
+    "release": "27.0.0",
+    "machine": "arm64",
+    "python": "3.12.13"
+  },
+  "controles": [
+    {
+      "commande": "npm --prefix app run check",
+      "sortie": 0,
+      "tests_reussis": 295,
+      "fichiers_tests": 50,
+      "entree_js_kb": 490.65
+    },
+    {
+      "commande": "cargo test --locked --manifest-path app/src-tauri/Cargo.toml",
+      "sortie": 0,
+      "tests_reussis": 110,
+      "tests_ignores": 0,
+      "duree_tests_secondes": 107.9
+    },
+    {
+      "commande": ".venv/bin/python -m pytest -q tests/test_desktop_controller.py tests/test_desktop_versions.py tests/test_seedvr2_runtime.py tests/test_native16_lanczos_run.py tests/test_native16_conversion.py tests/test_preflight.py tests/test_batch_fault_matrix.py",
+      "sortie": 0,
+      "tests_reussis": 97,
+      "tests_ignores": 0,
+      "avertissement": "Dépréciation tifffile lors de l’affectation de shape sous NumPy 2.5."
+    }
+  ],
+  "logs_locaux_sha256": {
+    "output/bilan-app-2026-10-28/frontend.log": "3b491d020c86a7ebdf921e38964c6835fc9c5055799fadd502e5e8e603847732",
+    "output/bilan-app-2026-10-28/rust.log": "f720da926687db95443339bdda9614ff5b423b7c2d11f22bfd5894fb18cd52ab",
+    "output/bilan-app-2026-10-28/python.log": "294a047633ab849e0c6e839e03bd4fd66894c22a63d5746eb1b3ba31fa8cd92e",
+    "output/bilan-app-2026-10-28/documentation.log": "3064c4d524b3b7773ca06fa00846e528379c0f979a7feba5dadf68e41aa1d90c"
+  },
+  "paquets": [
+    {
+      "chemin": "output/app-final-2026-09-26/Raster Upscale.app",
+      "version": "0.1.0",
+      "sha256_executable": "517b30ad935d2006e1d6fcc694c9500f9dbef9f984d7692b00aa25d0aee92418"
+    },
+    {
+      "chemin": "output/r16-05/candidate-86b1193-ready/Raster Upscale.app",
+      "version": "0.1.0",
+      "sha256_executable": "27efb2c47d3d0d635d1ae2a660406c2309c4f7c50f90af991a06880f47f96652"
+    }
+  ],
+  "non_executes": [
+    "gate complet",
+    "suite UI Chromium",
+    "nouvelle session native",
+    "build macOS",
+    "inférence neurale",
+    "installation de runtime ou de poids"
+  ],
+  "outillage": {
+    "portly_status": "échec",
+    "detail": "Portly.app ne démarre pas : kLSNoExecutableErr, code -10827 ; aucun serveur lancé."
+  },
+  "controles_finaux": {
+    "liens_locaux_bilan": 28,
+    "liens_absents": 0,
+    "json_valides": true,
+    "git_diff_check": "réussi",
+    "generateur_roadmap_check": "réussi",
+    "tests_complementaires": {
+      "commande": ".venv/bin/python -m pytest -o addopts= -q tests/test_document_gate.py tests/test_roadmap_state.py",
+      "sortie": 0,
+      "reussis": 5,
+      "portee": "Quatre tests du rapport OCR stratifié et un test du générateur de roadmap ; distincts des 97 tests ciblés."
+    }
+  }
+}

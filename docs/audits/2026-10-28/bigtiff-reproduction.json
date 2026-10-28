@@ -1,0 +1,73 @@
+{
+  "date": "2026-10-28",
+  "python": "3.12.13",
+  "pillow": "12.3.0",
+  "scope": "Quatre fixtures synthétiques RGBA uint16 8×6 ; préflight uniquement, aucune inférence.",
+  "cases": [
+    {
+      "fixture": "classic-le.tif",
+      "sha256": "157356d6d25bab3b4fd87f423b06100f88a2da059770be8d183d140387d55af7",
+      "native_reader_equal": true,
+      "inspect": {
+        "status": "passed",
+        "bit_depth": 16,
+        "width": 8,
+        "height": 6
+      },
+      "preflight": {
+        "status": "returned",
+        "can_execute": true
+      },
+      "source_unchanged": true
+    },
+    {
+      "fixture": "classic-be.tif",
+      "sha256": "081bb69fd0a5e3f87d4a4a293316008634d81cf34e53fde07e0f068896823f09",
+      "native_reader_equal": true,
+      "inspect": {
+        "status": "passed",
+        "bit_depth": 16,
+        "width": 8,
+        "height": 6
+      },
+      "preflight": {
+        "status": "returned",
+        "can_execute": true
+      },
+      "source_unchanged": true
+    },
+    {
+      "fixture": "big-le.tif",
+      "sha256": "6cf25a93e534ef794506d3bcebce645134c857db38d88c0b3dda65b71dfa4b90",
+      "native_reader_equal": true,
+      "inspect": {
+        "status": "passed",
+        "bit_depth": 16,
+        "width": 8,
+        "height": 6
+      },
+      "preflight": {
+        "status": "returned",
+        "can_execute": true
+      },
+      "source_unchanged": true
+    },
+    {
+      "fixture": "big-be.tif",
+      "sha256": "a6529d5bef380d522d95ed066bbc45a8d3cc64365ad730d4517561f6eeaf5cb8",
+      "native_reader_equal": true,
+      "inspect": {
+        "status": "failed",
+        "exception": "UnidentifiedImageError",
+        "message": "cannot identify image file '[fixture]'"
+      },
+      "preflight": {
+        "status": "failed",
+        "exception": "UnidentifiedImageError",
+        "message": "cannot identify image file '[fixture]'"
+      },
+      "source_unchanged": true
+    }
+  ],
+  "run_directory_created": false
+}

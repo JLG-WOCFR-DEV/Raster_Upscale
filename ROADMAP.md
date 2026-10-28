@@ -9,7 +9,7 @@ est lié depuis la table ci-dessous.
 Ordre de vérité inchangé ([protocole](.grok/skills/upscale-lab-protocol/SKILL.md)) :
 qualité mesurée → choix du moteur → portage matériel → garde-fous → interface.
 
-## État au 17 octobre 2026
+## État au 28 octobre 2026
 
 - **App livrée localement le 26 septembre** : paquet Mac arm64 signé ad hoc, Lanczos
   inclus, SeedVR2 créatif expérimental installé séparément.
@@ -65,6 +65,13 @@ qualité mesurée → choix du moteur → portage matériel → garde-fous → i
 - **R16-08a terminé** : [contrats glyphes/deux passes rapprochés](docs/r16/R16-08a.md).
   Ancien n=5 vérifié, panel HY-14 n=11 et sessions HY-25 non retrouvés localement ;
   S6 reste ouvert, son protocole excluant explicitement une clôture produit.
+- **Bilan du 28 octobre** : code applicatif de `17e782a` identique à `86b1193` ;
+  frontend, Rust et Python ciblé verts, sans gate complet ni build. Refus BigTIFF
+  big-endian reproduit ; septembre et octobre déclarent tous deux `0.1.0`.
+  [Bilan](docs/BILAN_APP_POUR_CLAUDE_2026-10-28.md).
+- **R16-09 adopté le 28 octobre par le propriétaire, option A** : identification
+  visible des paquets et refus BigTIFF explicite avant les sessions humaines
+  R16-05b/c. [Critères](docs/audits/2026-10-28/PROPOSITION_R16-09.md).
 
 ## Affectation IA et effort
 
@@ -117,9 +124,13 @@ R16-07c/d attendent contrôle et revue. R16-08b/c ont avancé jusqu’aux
 premier cas SeedVR2 interrompu pour pression globale critique après préflight
 normal ; 65 autres cas glyphes et les douze étapes HY-25 non exécutés.
 [Constats séparés et manquants](docs/r16/R16-08d.md). Aucune relance automatique.
-Prochaine action : réunir les conditions humaines R16-05b/c et licence/contrôle
-R16-07c, ou un état matériel favorable avec reprise des cas R16-08 explicitement
-figée ; aucun autre sous-lot IA prêt dans le périmètre actuel.
+R16-09 est [adopté le 28 octobre](docs/audits/2026-10-28/PROPOSITION_R16-09.md)
+avec l’option A : R16-09a/b sont les sous-lots IA prêts pendant l’attente humaine ;
+une nouvelle candidate identifiée rejoue ensuite les cas automatisables de la
+[matrice R16-05](docs/r16/R16-05-matrice.md), et les sessions humaines R16-05b/c se
+font sur ce paquet. R16-09c reste conditionnel.
+Prochaine action : R16-09a, puis R16-09b. Les conditions humaines R16-05b/c,
+licence/contrôle R16-07c et l’état matériel des cas R16-08 restent attendus.
 Les trois extractions R16-06 sont terminées ; les autres dépendances restent applicables.
 Les suffixes sont les unités de remise.
 Une dépendance sans suffixe désigne tous les sous-lots du lot. L'ordre R16-01 à
@@ -160,6 +171,9 @@ remises sont plus petites. L'effort de raisonnement est distinct de cette charge
 | R16-08b | **Partiel** — six ancres S6, zéro seed neurale complète | Codex — reprise Grok, `medium` prévu + humain | XL | [Six audits/ZIP verts ; première seed interrompue pour pression globale critique, 65 cas suivants non exécutés ; S6 ouvert](docs/r16/R16-08b.md) | R16-08a, matériel et lecteurs |
 | R16-08c | **Partiel** — deux passes préparées, aucune étape exécutée | Codex — reprise Grok, `medium` prévu + humain | XL | [Quatre cas à géométrie commune gelés ; douze étapes non exécutées après arrêt HY-14, aucune chaîne ou revue inventée](docs/r16/R16-08c.md) | R16-08a, matériel et lecteurs |
 | R16-08d | **Non clos** — constats séparés remis | Astra `high` prévu ; tâche Codex | S | [Ancres reproductibles, panel neural absent, HY-25 preuves insuffisantes ; études ouvertes et aucune admission produit](docs/r16/R16-08d.md) | R16-08b ou R16-08c, pour l'étude concernée |
+| R16-09a | **À faire** — identification visible et exportée des paquets | Codex, `medium` prévu | S | [Version, révision et date de build visibles, exportées et concordantes avec les reçus](docs/audits/2026-10-28/PROPOSITION_R16-09.md#critères-r16-09a--identification) | R16-05a |
+| R16-09b | **À faire** — refus explicite du BigTIFF big-endian avant lancement | Codex, `medium` prévu | S | [Même admission pour aperçu et préflight, code et message dédiés, limite documentée](docs/audits/2026-10-28/PROPOSITION_R16-09.md#critères-r16-09b--refus-explicite) | R16-05a |
+| R16-09c | **Conditionnel** — prise en charge BigTIFF big-endian | Sol `high` prévu | M | [Sortie identique au TIFF classique ; profondeur, alpha, profil et orientation préservés](docs/audits/2026-10-28/PROPOSITION_R16-09.md#critères-r16-09c--prise-en-charge-si-décidée) | R16-09b, décision du propriétaire |
 
 R16-01b compare le commit aux [empreintes des sources du 26 septembre](docs/releases/2026-09-26/source-snapshot.json).
 Un commit fait aujourd'hui ne prouve pas à lui seul l'origine du paquet ancien :
@@ -169,7 +183,9 @@ restent locaux ; seul leur inventaire partageable entre dans Git.
 
 R16-05 ferme la qualification du périmètre annoncé, avec zéro défaut bloquant ;
 un cas obligatoire échoué ou non testé garde le sous-lot partiel. Les corrections
-nécessitent un paquet identifié et un rejeu des cas affectés. Intel reste non
+nécessitent un paquet identifié et un rejeu des cas affectés. Option A de R16-09 :
+la candidate qui embarque R16-09a/b remplace `86b1193` pour les sessions humaines
+R16-05b/c ; ses cas automatisables déjà passés sont rejoués dans la matrice. Intel reste non
 qualifié ; la notarisation reste hors périmètre. R16-07/08 restent conditionnels :
 leurs attentes matérielles ou humaines ne bloquent pas la maintenance de l'app.
 
