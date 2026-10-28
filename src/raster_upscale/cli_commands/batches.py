@@ -32,6 +32,7 @@ from raster_upscale.cli_support import (
 )
 from raster_upscale.conflicts import ConflictPolicy
 from raster_upscale.contracts.machine import MachineResultStatus
+from raster_upscale.image.io import UnsupportedImageVariantError
 from raster_upscale.jobs.cancellation import (
     CancellationToken,
     JobInterrupted,
@@ -513,6 +514,15 @@ def run_batch(
             as_json=as_json,
             command="batch.run",
             interruption=exc,
+        )
+    except UnsupportedImageVariantError as exc:
+        exit_with_error(
+            as_json=as_json,
+            command="batch.run",
+            code=exc.code,
+            message=str(exc),
+            exit_code=2,
+            details={"variant": exc.variant},
         )
     except (JobJournalError, ManifestError, OSError, ValueError) as exc:
         exit_with_error(

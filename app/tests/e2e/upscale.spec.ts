@@ -257,6 +257,69 @@ test("announces an 8-bit screen preview for a 16-bit Lanczos source", async ({ p
   await expect(page.getByText("Refusé sur une source 16 bits")).toBeVisible();
 });
 
+test("refuses a big-endian BigTIFF before any preview with its dedicated code", async ({
+  page,
+}) => {
+  const refusal =
+    "input.unsupported-tiff-variant : BigTIFF big-endian (ordre des octets Motorola) non pris en charge : archive-be.tif. Réenregistrez l’image en TIFF classique ou en BigTIFF little-endian, puis réessayez.";
+  await page.addInitScript((message) => {
+    window.localStorage.setItem("raster-upscale:first-run-guide:v1", "completed");
+    Object.defineProperty(window, "__TAURI_INTERNALS__", {
+      configurable: true,
+      value: {
+        metadata: {
+          currentWindow: { label: "main" },
+          currentWebview: { label: "main" },
+        },
+        convertFileSrc: (path: string) => path,
+        transformCallback: () => 1,
+        unregisterCallback: () => {},
+        invoke: async (command: string) => {
+          if (command === "probe_upscale_runtime") {
+            return {
+              available: true,
+              version: "0.5.0-test",
+              interpreter: "/mock/python",
+              source: "fixture Playwright",
+              totalMemoryBytes: 24 * 1024 ** 3,
+              detail: "Runtime local simulé.",
+              engines: [
+                {
+                  engineId: "lanczos",
+                  label: "Lanczos local",
+                  available: true,
+                  experimental: false,
+                  runtimeId: "pillow-lanczos",
+                  provider: "pillow-cpu",
+                  device: "cpu",
+                  dtype: "uint8",
+                  detail: "Disponible",
+                },
+              ],
+            };
+          }
+          if (command === "discover_latest_upscale_run") return null;
+          if (command === "plugin:event|listen") return 1;
+          if (command === "plugin:event|unlisten") return null;
+          if (command === "plugin:dialog|open") return "/mock/source/archive-be.tif";
+          if (command === "prepare_image") throw new Error(message);
+          throw new Error(`Commande Tauri inattendue : ${command}`);
+        },
+      },
+    });
+    Object.defineProperty(window, "__TAURI_EVENT_PLUGIN_INTERNALS__", {
+      configurable: true,
+      value: { unregisterListener: () => {} },
+    });
+  }, refusal);
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Déposer ou choisir une image à agrandir" }).click();
+  await expect(page.getByText(refusal, { exact: false })).toBeVisible();
+  await expect(page.getByText(/batch\.configuration/)).toHaveCount(0);
+  await expect(page.locator("img[src='/mock/source/archive-be.tif']")).toHaveCount(0);
+});
+
 test("exports a redacted local support diagnostic with retryable privacy states", async ({
   page,
 }) => {

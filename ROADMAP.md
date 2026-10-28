@@ -76,6 +76,11 @@ qualité mesurée → choix du moteur → portage matériel → garde-fous → i
   d’arbre et date UTC injectés au build, affichés dans Diagnostic local et exportés
   (diagnostic support v2, v1 toujours lisible). Aucun paquet construit.
   [Remise et contrôles](docs/r16/R16-09a.md).
+- **R16-09b terminé côté sources le 28 octobre** : tout BigTIFF big-endian (8 ou
+  16 bits) est refusé avant aperçu, file, préflight ou lancement avec le code
+  `input.unsupported-tiff-variant`, au lieu de `batch.configuration` ; les trois autres
+  variantes restent admises. Aucun paquet construit.
+  [Remise et rejeu](docs/r16/R16-09b.md).
 
 ## Affectation IA et effort
 
@@ -133,8 +138,10 @@ avec l’option A : R16-09a/b sont les sous-lots IA prêts pendant l’attente h
 une nouvelle candidate identifiée rejoue ensuite les cas automatisables de la
 [matrice R16-05](docs/r16/R16-05-matrice.md), et les sessions humaines R16-05b/c se
 font sur ce paquet. R16-09c reste conditionnel.
-R16-09a est [terminé côté sources](docs/r16/R16-09a.md).
-Prochaine action : R16-09b. Les conditions humaines R16-05b/c,
+R16-09a et R16-09b sont terminés côté sources ([a](docs/r16/R16-09a.md),
+[b](docs/r16/R16-09b.md)). Prochaine action : construire la nouvelle candidate
+identifiée et rejouer les cas automatisables de la matrice R16-05 (option A), avant
+les sessions humaines R16-05b/c. Les conditions humaines R16-05b/c,
 licence/contrôle R16-07c et l’état matériel des cas R16-08 restent attendus.
 Les trois extractions R16-06 sont terminées ; les autres dépendances restent applicables.
 Les suffixes sont les unités de remise.
@@ -177,7 +184,7 @@ remises sont plus petites. L'effort de raisonnement est distinct de cette charge
 | R16-08c | **Partiel** — deux passes préparées, aucune étape exécutée | Codex — reprise Grok, `medium` prévu + humain | XL | [Quatre cas à géométrie commune gelés ; douze étapes non exécutées après arrêt HY-14, aucune chaîne ou revue inventée](docs/r16/R16-08c.md) | R16-08a, matériel et lecteurs |
 | R16-08d | **Non clos** — constats séparés remis | Astra `high` prévu ; tâche Codex | S | [Ancres reproductibles, panel neural absent, HY-25 preuves insuffisantes ; études ouvertes et aucune admission produit](docs/r16/R16-08d.md) | R16-08b ou R16-08c, pour l'étude concernée |
 | R16-09a | **Terminé côté sources** — identification visible et exportée des paquets | Codex, `medium` prévu ; remis par Claude | S | [Version `0.2.0`, révision et date injectées, ligne Application, export support v2 et reçus schéma 2 ; 297 frontend, 113 Rust, 38 UI verts ; reçus exercés à la prochaine candidate](docs/r16/R16-09a.md) | R16-05a |
-| R16-09b | **À faire** — refus explicite du BigTIFF big-endian avant lancement | Codex, `medium` prévu | S | [Même admission pour aperçu et préflight, code et message dédiés, limite documentée](docs/audits/2026-10-28/PROPOSITION_R16-09.md#critères-r16-09b--refus-explicite) | R16-05a |
+| R16-09b | **Terminé côté sources** — refus explicite du BigTIFF big-endian avant lancement | Codex, `medium` prévu ; remis par Claude | S | [Signature `MM\0+` refusée en 8 et 16 bits avant aperçu, file, préflight et lancement ; code `input.unsupported-tiff-variant` ; fixtures rejouées ; 116 Rust, 1 272 Python, 39 UI verts](docs/r16/R16-09b.md) | R16-05a |
 | R16-09c | **Conditionnel** — prise en charge BigTIFF big-endian | Sol `high` prévu | M | [Sortie identique au TIFF classique ; profondeur, alpha, profil et orientation préservés](docs/audits/2026-10-28/PROPOSITION_R16-09.md#critères-r16-09c--prise-en-charge-si-décidée) | R16-09b, décision du propriétaire |
 
 R16-01b compare le commit aux [empreintes des sources du 26 septembre](docs/releases/2026-09-26/source-snapshot.json).

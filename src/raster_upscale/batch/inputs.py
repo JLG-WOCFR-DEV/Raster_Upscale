@@ -8,7 +8,13 @@ from pathlib import Path, PurePosixPath
 from raster_upscale.batch.identity import canonical_identity_key
 from raster_upscale.batch.naming import render_output_name
 from raster_upscale.image.gainmap import GainMapObservation, observe_jpeg_gain_map
-from raster_upscale.image.io import inspect_image, sha256_file
+from raster_upscale.image.io import (
+    UNSUPPORTED_TIFF_VARIANT_CODE,
+    UnsupportedImageVariantError,
+    inspect_image,
+    sha256_file,
+    unsupported_image_variant,
+)
 
 SUPPORTED_IMAGE_SUFFIXES = frozenset({".bmp", ".jpeg", ".jpg", ".png", ".tif", ".tiff", ".webp"})
 MAX_BATCH_INVENTORY_ITEMS = 200
@@ -118,8 +124,12 @@ def output_relative_path(
     filename = f"{item.relative_source.stem}{name_suffix}{extension}"
     if name_template is not None:
         filename = render_output_name(
-            name_template, name=item.relative_source.stem, width=target_width,
-            height=target_height, index=index, extension=extension,
+            name_template,
+            name=item.relative_source.stem,
+            width=target_width,
+            height=target_height,
+            index=index,
+            extension=extension,
         )
     relative = parent / filename
     _validate_relative(relative)
@@ -334,6 +344,16 @@ def inventory_batch_sources(
             continue
         if not resolved.is_file() or resolved.suffix.lower() not in SUPPORTED_IMAGE_SUFFIXES:
             continue
+        variant = unsupported_image_variant(resolved)
+        if variant is not None:
+            rejections.append(
+                BatchInventoryRejection(
+                    path=str(resolved),
+                    code=UNSUPPORTED_TIFF_VARIANT_CODE,
+                    message=str(UnsupportedImageVariantError(resolved, variant)),
+                )
+            )
+            continue
         relative = (
             PurePosixPath(candidate.relative_to(root).as_posix())
             if preserve_tree
@@ -449,4 +469,3 @@ def _bounded_directory_files(
                 return found, True, visited, skipped
             found.append(entry)
     return found, truncated, visited, skipped
-

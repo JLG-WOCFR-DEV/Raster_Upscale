@@ -870,6 +870,21 @@ mod tests {
 
     #[test]
     #[cfg(unix)]
+    fn shows_the_dedicated_unsupported_tiff_variant_code() {
+        let stdout = r#"{"status":"failed","result":null,"error":{"code":"input.unsupported-tiff-variant","message":"BigTIFF big-endian (ordre des octets Motorola) non pris en charge : b16-be-big.tif. Réenregistrez l’image en TIFF classique ou en BigTIFF little-endian, puis réessayez.","details":{"variant":"bigtiff-big-endian"},"retryable":false}}"#;
+        let envelope = parse_batch_envelope(stdout, 2).unwrap();
+        let message = machine_ui_error(&envelope);
+
+        // Same text as the bridge refusal in image_header.rs.
+        assert_eq!(
+            message,
+            crate::image_header::refuse_unsupported_variant_message("b16-be-big.tif")
+        );
+        assert!(!message.starts_with("batch.configuration"));
+    }
+
+    #[test]
+    #[cfg(unix)]
     fn keeps_retryable_interruption_details_without_a_batch_result() {
         let stdout = r#"{"status":"failed","result":null,"error":{"code":"batch.run.interrupted","message":"interrupted by SIGINT","details":{"source":"sigint","batch_directory":"/tmp/batch-1"},"retryable":true}}"#;
         let envelope = parse_batch_envelope(stdout, 130).unwrap();

@@ -4,6 +4,33 @@ use std::path::Path;
 
 const PNG_SIGNATURE: &[u8] = b"\x89PNG\r\n\x1a\n";
 const MAX_IFD_ENTRIES: u64 = 256;
+// R16-09b : le cœur Python (Pillow 12.3) n'identifie aucun BigTIFF big-endian.
+// Même signature et même message que `raster_upscale.image.io`.
+const BIGTIFF_BIG_ENDIAN_SIGNATURE: &[u8; 4] = b"MM\x00\x2b";
+pub const UNSUPPORTED_TIFF_VARIANT_CODE: &str = "input.unsupported-tiff-variant";
+
+/// Refuse une source que la chaîne de traitement ne sait pas inspecter, avant
+/// tout aperçu, ajout à la file ou lancement.
+pub fn refuse_unsupported_variant(path: &Path) -> Result<(), String> {
+    let mut signature = [0u8; 4];
+    let read = File::open(path).and_then(|mut file| file.read_exact(&mut signature));
+    if read.is_err() || &signature != BIGTIFF_BIG_ENDIAN_SIGNATURE {
+        return Ok(());
+    }
+    let name = path
+        .file_name()
+        .map(|name| name.to_string_lossy())
+        .unwrap_or_default();
+    Err(refuse_unsupported_variant_message(&name))
+}
+
+pub fn refuse_unsupported_variant_message(file_name: &str) -> String {
+    format!(
+        "{UNSUPPORTED_TIFF_VARIANT_CODE} : BigTIFF big-endian (ordre des octets Motorola) \
+         non pris en charge : {file_name}. Réenregistrez l’image en TIFF classique ou en \
+         BigTIFF little-endian, puis réessayez."
+    )
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SourcePrecision {
@@ -267,6 +294,46 @@ fn read_u64(buffer: &[u8], offset: usize, little: bool) -> u64 {
 mod tests {
     use super::*;
     use std::io::Write;
+
+    #[test]
+    fn refuses_only_big_endian_bigtiff_with_the_core_message() {
+        let dir = std::env::temp_dir().join(format!("raster-tiff-variant-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        let headers: [(&str, &[u8]); 5] = [
+            ("b16-be-big.tif", b"MM\x00\x2b\x00\x08\x00\x00"),
+            ("b16-le-big.tif", b"II\x2b\x00\x08\x00\x00\x00"),
+            ("b16-be-classic.tif", b"MM\x00\x2a\x00\x00\x00\x08"),
+            ("b16-le-classic.tif", b"II\x2a\x00\x08\x00\x00\x00"),
+            ("short.tif", b"MM"),
+        ];
+        for (name, header) in headers {
+            File::create(dir.join(name))
+                .unwrap()
+                .write_all(header)
+                .unwrap();
+        }
+
+        // Same literal as tests/test_unsupported_tiff_variant.py.
+        assert_eq!(
+            refuse_unsupported_variant(&dir.join("b16-be-big.tif")).unwrap_err(),
+            "input.unsupported-tiff-variant : BigTIFF big-endian (ordre des octets Motorola) \
+             non pris en charge : b16-be-big.tif. Réenregistrez l’image en TIFF classique ou \
+             en BigTIFF little-endian, puis réessayez."
+        );
+        for name in [
+            "b16-le-big.tif",
+            "b16-be-classic.tif",
+            "b16-le-classic.tif",
+            "short.tif",
+        ] {
+            assert!(
+                refuse_unsupported_variant(&dir.join(name)).is_ok(),
+                "{name}"
+            );
+        }
+        assert!(refuse_unsupported_variant(&dir.join("missing.tif")).is_ok());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn png_ihdr_reports_sixteen_bit_rgb() {

@@ -1,0 +1,92 @@
+{
+  "date": "2026-10-28",
+  "lot": "R16-09b",
+  "python": "3.12.13",
+  "pillow": "12.3.0",
+  "scope": "Fixtures du bilan du 28 octobre rejouées, plus une variante BigTIFF big-endian RGBA uint8 ; inspection et préflight uniquement, aucune inférence.",
+  "reference": "docs/audits/2026-10-28/bigtiff-reproduction.json",
+  "cases": [
+    {
+      "fixture": "classic-le.tif",
+      "sha256": "157356d6d25bab3b4fd87f423b06100f88a2da059770be8d183d140387d55af7",
+      "sha256_matches_2026_10_28": true,
+      "inspect": {
+        "status": "passed",
+        "bit_depth": 16,
+        "width": 8,
+        "height": 6
+      },
+      "preflight": {
+        "status": "returned",
+        "can_execute": true
+      },
+      "run_directory_created": false,
+      "source_unchanged": true
+    },
+    {
+      "fixture": "classic-be.tif",
+      "sha256": "081bb69fd0a5e3f87d4a4a293316008634d81cf34e53fde07e0f068896823f09",
+      "sha256_matches_2026_10_28": true,
+      "inspect": {
+        "status": "passed",
+        "bit_depth": 16,
+        "width": 8,
+        "height": 6
+      },
+      "preflight": {
+        "status": "returned",
+        "can_execute": true
+      },
+      "run_directory_created": false,
+      "source_unchanged": true
+    },
+    {
+      "fixture": "big-le.tif",
+      "sha256": "6cf25a93e534ef794506d3bcebce645134c857db38d88c0b3dda65b71dfa4b90",
+      "sha256_matches_2026_10_28": true,
+      "inspect": {
+        "status": "passed",
+        "bit_depth": 16,
+        "width": 8,
+        "height": 6
+      },
+      "preflight": {
+        "status": "returned",
+        "can_execute": true
+      },
+      "run_directory_created": false,
+      "source_unchanged": true
+    },
+    {
+      "fixture": "big-be.tif",
+      "sha256": "a6529d5bef380d522d95ed066bbc45a8d3cc64365ad730d4517561f6eeaf5cb8",
+      "sha256_matches_2026_10_28": true,
+      "inspect": {
+        "status": "refused",
+        "code": "input.unsupported-tiff-variant",
+        "variant": "bigtiff-big-endian"
+      },
+      "preflight": {
+        "status": "refused",
+        "code": "input.unsupported-tiff-variant"
+      },
+      "run_directory_created": false,
+      "source_unchanged": true
+    },
+    {
+      "fixture": "big-be-8bit.tif",
+      "sha256": "ab6141492e589602da51563908b678aba5726ec693abe3b3a3c2485d8b27b948",
+      "inspect": {
+        "status": "refused",
+        "code": "input.unsupported-tiff-variant",
+        "variant": "bigtiff-big-endian"
+      },
+      "preflight": {
+        "status": "refused",
+        "code": "input.unsupported-tiff-variant"
+      },
+      "run_directory_created": false,
+      "source_unchanged": true
+    }
+  ]
+}

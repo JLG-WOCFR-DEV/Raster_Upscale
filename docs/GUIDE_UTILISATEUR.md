@@ -193,6 +193,12 @@ deux. Le lancement attend la correction.
 preuve altérée.** Relocaliser, réessayer, ou oublier le raccourci. Pas de lancement
 automatique.
 
+**« BigTIFF big-endian (ordre des octets Motorola) non pris en charge ».** Cette variante
+de TIFF n’est pas lisible par le cœur de traitement : l’image est refusée avant l’aperçu,
+sans rien créer. Réenregistre-la en TIFF classique ou en BigTIFF little-endian (option
+d’ordre des octets « Intel » ou « IBM PC » dans la plupart des logiciels). Dans une file,
+seule cette image est écartée ; les autres restent préparées.
+
 **L’aperçu ne ressemble pas à un TIFF 16 bits.** Normal : l’écran montre 8 bits. Le master
 reste dans le livrable PNG/TIFF 16 bits lorsque ce chemin est admis.
 

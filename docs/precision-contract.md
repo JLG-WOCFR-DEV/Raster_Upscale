@@ -57,6 +57,13 @@ entrée uint16. Aucun repli 16→8 silencieux.
 
 Les nouveautés sans schéma versionné sont refusées. Pas de migration inventée.
 
+**Conteneur refusé : BigTIFF big-endian** (signature `MM\0+`), en 8 comme en 16 bits.
+Pillow 12.3 ne l’identifie pas ; le décodeur native16 le lit, mais l’inspection des
+métadonnées en dépend. L’app le refuse donc avant aperçu, ajout à la file, préflight
+ou lancement, avec le code `input.unsupported-tiff-variant`, sans dossier de run ni
+modification de la source (R16-09b). TIFF classique (little- ou big-endian) et BigTIFF
+little-endian restent admis. La prise en charge éventuelle relève de R16-09c.
+
 ## Tests de sortie R1
 
 - ancien run v1/v5 toujours lisible, octets source inchangés ;

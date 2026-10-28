@@ -127,9 +127,17 @@ pub(super) fn canonical_image(path: &str) -> Result<(PathBuf, String, fs::Metada
     Ok((canonical, extension, metadata))
 }
 
+/// Source admise au traitement : même refus pour l’aperçu, la file, le
+/// préflight et le lancement (R16-09b).
+pub(super) fn admitted_source_image(path: &str) -> Result<(PathBuf, String, fs::Metadata), String> {
+    let source = canonical_image(path)?;
+    crate::image_header::refuse_unsupported_variant(&source.0)?;
+    Ok(source)
+}
+
 #[tauri::command]
 pub fn prepare_image(path: String, app: tauri::AppHandle) -> Result<PreparedImage, String> {
-    let (canonical, extension, metadata) = canonical_image(&path)?;
+    let (canonical, extension, metadata) = admitted_source_image(&path)?;
     app.asset_protocol_scope()
         .allow_file(&canonical)
         .map_err(|error| format!("aperçu local non autorisé : {error}"))?;
@@ -1067,6 +1075,26 @@ mod tests {
     use super::*;
     use std::env;
     use std::time::{SystemTime, UNIX_EPOCH};
+
+    #[test]
+    fn admits_sources_except_big_endian_bigtiff_before_any_preview() {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = env::temp_dir().join(format!("raster-admitted-source-{nonce}"));
+        fs::create_dir_all(&root).unwrap();
+        let png = write_named_bytes(&root, "kept.png", TINY_PNG);
+        let refused = write_named_bytes(&root, "refused.tif", b"MM\x00\x2b\x00\x08\x00\x00");
+        let before = fs::read(&refused).unwrap();
+
+        assert_eq!(admitted_source_image(png.to_str().unwrap()).unwrap().0, png);
+        let error = admitted_source_image(refused.to_str().unwrap()).unwrap_err();
+        assert!(error.starts_with("input.unsupported-tiff-variant : BigTIFF big-endian"));
+        assert!(error.contains("refused.tif"));
+        assert_eq!(fs::read(&refused).unwrap(), before);
+        fs::remove_dir_all(root).unwrap();
+    }
 
     #[test]
     fn accepts_only_supported_image_extensions() {

@@ -10,6 +10,39 @@ from PIL import ExifTags, Image, ImageOps, TiffImagePlugin
 
 from raster_upscale.image.png16 import declared_png_bit_depth
 
+UNSUPPORTED_TIFF_VARIANT_CODE = "input.unsupported-tiff-variant"
+# Pillow 12.3 n'identifie aucun BigTIFF big-endian, en 8 comme en 16 bits (R16-09b).
+# Le pont Rust applique la même signature avant tout aperçu ou lancement.
+_BIGTIFF_BIG_ENDIAN_SIGNATURE = b"MM\x00\x2b"
+
+
+class UnsupportedImageVariantError(ValueError):
+    code = UNSUPPORTED_TIFF_VARIANT_CODE
+
+    def __init__(self, path: Path, variant: str) -> None:
+        self.path = path
+        self.variant = variant
+        super().__init__(
+            "BigTIFF big-endian (ordre des octets Motorola) non pris en charge : "
+            f"{path.name}. Réenregistrez l’image en TIFF classique ou en BigTIFF "
+            "little-endian, puis réessayez."
+        )
+
+
+def unsupported_image_variant(path: Path) -> str | None:
+    try:
+        with path.open("rb") as stream:
+            signature = stream.read(4)
+    except OSError:
+        return None
+    return "bigtiff-big-endian" if signature == _BIGTIFF_BIG_ENDIAN_SIGNATURE else None
+
+
+def reject_unsupported_image_variant(path: Path) -> None:
+    variant = unsupported_image_variant(path)
+    if variant is not None:
+        raise UnsupportedImageVariantError(path, variant)
+
 
 @dataclass(frozen=True)
 class ImageMetadata:
@@ -70,6 +103,7 @@ def sha256_file(path: Path, chunk_size: int = 1024 * 1024) -> str:
 
 
 def inspect_image(path: Path, *, orientation_applied: bool = False) -> ImageMetadata:
+    reject_unsupported_image_variant(path)
     with Image.open(path) as image:
         icc = image.info.get("icc_profile") or b""
         exif = image.getexif()

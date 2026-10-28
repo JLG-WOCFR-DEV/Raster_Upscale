@@ -2391,7 +2391,7 @@ fn build_new_batch_execution(request: &UpscaleBatchRequest) -> Result<BatchExecu
 
     let mut inputs = Vec::with_capacity(request.input_paths.len());
     for path in &request.input_paths {
-        let (canonical, _, _) = canonical_image(path)?;
+        let (canonical, _, _) = images::admitted_source_image(path)?;
         if inputs.contains(&canonical) {
             return Err(format!(
                 "image ajoutée plusieurs fois : {}",
@@ -2612,7 +2612,7 @@ fn build_resume_batch_execution(request: &UpscaleBatchRequest) -> Result<BatchEx
     )?;
     let mut arguments = vec!["batch".into(), "run".into()];
     for item in &batch.items {
-        let (source, _, _) = canonical_image(&item.input.source_path)?;
+        let (source, _, _) = images::admitted_source_image(&item.input.source_path)?;
         arguments.push(
             source
                 .to_str()
@@ -4413,7 +4413,7 @@ fn run_audition_blocking(
     if labels.len() != request.candidates.len() {
         return Err("chaque candidat d’audition doit porter un nom distinct".into());
     }
-    let (source, _, _) = canonical_image(&request.input_path)?;
+    let (source, _, _) = images::admitted_source_image(&request.input_path)?;
     let (source_width, source_height) = sips_image_dimensions(&source)?;
     let fits_dimensions = |width: u32, height: u32| {
         request.roi.x.saturating_add(request.roi.width) <= width
@@ -4663,7 +4663,7 @@ fn build_single_upscale_execution(
     {
         return Err("empreinte du plan de sortie invalide".into());
     }
-    let (input_path, extension, _) = canonical_image(&request.input_path)?;
+    let (input_path, extension, _) = images::admitted_source_image(&request.input_path)?;
     let output_root = canonical_output_root(&request.output_root)?;
     let output_format = validated_output_format(&request.output_format)?;
     let evidence_root = output_root.join(".raster-upscale-evidence");

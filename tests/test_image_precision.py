@@ -123,11 +123,12 @@ def test_big_endian_bigtiff_cannot_silently_enter_eight_bit_execution(
         bigtiff=True,
     )
     destination = tmp_path / "new-parent/normalized.png"
-    # Pillow 12.3 fails to decode this BigTIFF variant. If a future decoder opens
-    # it, our native depth check must still refuse silent 16-to-8 conversion.
+    # Pillow 12.3 fails to decode this BigTIFF variant and R16-09b now refuses it
+    # explicitly first. If a future decoder opens it, our native depth check must
+    # still refuse silent 16-to-8 conversion.
     with pytest.raises(
         (ValueError, UnidentifiedImageError),
-        match="16-bit source pixels are not accepted|cannot identify image",
+        match="BigTIFF big-endian|16-bit source pixels are not accepted|cannot identify image",
     ):
         prepare_input(source, destination)
     assert not destination.parent.exists()
