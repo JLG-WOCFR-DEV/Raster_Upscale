@@ -42,6 +42,7 @@ accessibles ; elles ne déterminent plus le prochain lot.
 | [R16-04c — conclusions de performance](r16/R16-04c.md) | Six dispositions, p50 descriptifs Lanczos, SeedVR2 non estimé et aucune nouvelle limite produit |
 | [R16-05a — candidate locale](r16/R16-05a.md) | Build signé sur `86b1193`, snapshot, reçus finaux et helper portable ; aucune nouvelle livraison utilisateur |
 | [R16-05b — qualification partielle](r16/R16-05b.md) | Trois sorties CPU natives, durées et dialogues vérifiés ; cas humains et premier SeedVR2 non testés ; [matrice](r16/R16-05-matrice.md) |
+| [R16-05 — gestes à rejouer sur `8e5836b`](r16/R16-05-gestes-8e5836b.md) | Liste à cocher des onze cas de la fenêtre, avec l’attendu de chacun, pour le propriétaire |
 | [R16-05c — test formatif préparé](r16/R16-05c.md) | Consigne et fiche pour cinq personnes ; zéro séance réalisée, objectif 4/5 sans aide |
 | [R16-06a — frontières Rust](r16/R16-06a.md) | Contrat d’extraction image/crop, enveloppes et exécution ; IPC et tests réels conservés |
 | [R16-06b — extraction image/crop](r16/R16-06b.md) | Déplacement borné, corps et IPC conservés ; 110 Rust et 276 frontend verts |

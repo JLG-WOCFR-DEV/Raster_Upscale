@@ -55,5 +55,5 @@ bureau n’était disponible.
 | PNG8 Fidèle ×2 | Passé au niveau du helper | `r16-rgb8.png` → PNG ; geste dans la fenêtre non rejoué |
 | TIFF classique RGBA16 Fidèle ×2 | Passé au niveau du helper | PNG16 livré ; geste dans la fenêtre non rejoué |
 | BigTIFF big-endian RGBA16 | Refus explicite au niveau du helper | `input.unsupported-tiff-variant`, aucune destination ; refus avant aperçu dans la fenêtre non observé |
-| Démarrage/relance, Netteté douce, audition, comparaison, durée après réouverture, refus UI 16 bits, runtime géré, consentement | Non rejoués | Gestes WKWebView à refaire sur cette candidate |
+| Démarrage/relance, Netteté douce, audition, comparaison, durée après réouverture, refus UI 16 bits, runtime géré, consentement | Non rejoués | Gestes WKWebView à refaire sur cette candidate ; [liste à cocher](R16-05-gestes-8e5836b.md) |
 | VoiceOver, clavier seul, compte vierge, premier SeedVR2, étude formative | Non testés — propriétaire/lecteurs | Inchangé |
