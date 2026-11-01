@@ -1,0 +1,89 @@
+{
+  "lot": "R17-01",
+  "checked_at": "2026-11-01",
+  "agent": "Claude (Claude Code, Opus 5.5), effort non attesté",
+  "driver": {
+    "path": "scripts/macos/build-candidate.sh",
+    "portly_job": "tmp_70e56cbf",
+    "exit_code": 0
+  },
+  "rebuild": {
+    "source_commit": "8e5836bc6e5783a25759cee4072a40aec9ce05d0",
+    "started_at_utc": "2026-11-01T15:34:23Z",
+    "build_seconds": 176,
+    "toolchain": {
+      "rustc": "rustc 1.97.1 (8bab26f4f 2026-07-14)",
+      "rust_workaround_flags": "-C strip=none",
+      "rustflags": "-C strip=none"
+    },
+    "lockfiles_match_main_repository": [
+      "app/package-lock.json",
+      "uv.lock"
+    ],
+    "demo_corpus_manifest_sha256": "ea00b25cd4659cd7fd684578e7d2f9d3d7b2125789599ebc02c1cf27b83706db",
+    "demo_copy_unchanged_after_build": true,
+    "bundled_demo_matches_original_bytes": true,
+    "checkout_still_clean": true,
+    "main_repository_status_unchanged": true,
+    "candidate_app_sha256": "390558d23949251f8fa678e28fd0b61ee4840023c617c15b11e6893c1bd8a1b0",
+    "candidate_helper_sha256": "4e3383ea2ba132c037ff7cf0b171c060ec16f52bf490301985751f13cb2d4d9a",
+    "copy_hashes_match_final_receipt": true,
+    "copy_codesign_verified": true,
+    "build_identity": {
+      "version": "0.2.0",
+      "revision": "8e5836bc6e5783a25759cee4072a40aec9ce05d0",
+      "tree_state": "clean",
+      "build_date_utc": "2026-11-01T15:34:25Z"
+    },
+    "bundle_identity_matches_receipt": true,
+    "receipt_git_head": "8e5836bc6e5783a25759cee4072a40aec9ce05d0",
+    "receipt_git_dirty": false
+  },
+  "reference": {
+    "candidate": "8e5836b du 28 octobre",
+    "app_sha256": "4c3f4698b2cf2875e2c52a19dbc2e8a61855947d0a57715f3276fe1d8927e7e7",
+    "helper_sha256": "5bffb98ab87cf0d7b74e4d957c23b78b31ac5760b23daf85530ec521bf259448",
+    "build_date_utc": "2026-10-28T12:54:56Z"
+  },
+  "comparison": {
+    "files_reference": 523,
+    "files_rebuild": 523,
+    "identical_files": 514,
+    "only_in_one": [],
+    "frontend_dist_identical": true,
+    "different_files_and_cause": {
+      "Contents/MacOS/raster-upscale-evidence-app": "2 chaînes de chemin du checkout et 2 dates de build ; aucune autre chaîne différente",
+      "Contents/Resources/raster-bundle-identity.json": "date de build et empreintes reportées",
+      "Contents/_CodeSignature/CodeResources": "sceau des ressources ci-dessus",
+      "Contents/Helpers/Raster Runtime.app/Contents/MacOS/raster-upscale-sidecar": "32 octets, tous dans LC_CODE_SIGNATURE (empreinte des ressources scellées) ; code identique",
+      "Contents/Helpers/Raster Runtime.app/Contents/Resources/base_library.zip": "mêmes 155 membres au même contenu, ordre d'archivage différent (PyInstaller)",
+      "Contents/Helpers/Raster Runtime.app/Contents/Resources/raster_upscale/runtime_assets/payload/raster_upscale-0.5.0-py3-none-any.whl": "mêmes 256 membres au même contenu, horodatages des membres différents (pas de SOURCE_DATE_EPOCH)",
+      "Contents/Helpers/Raster Runtime.app/Contents/Resources/raster_upscale/runtime_assets/payload/payload.json": "empreinte de la wheel reportée",
+      "Contents/Helpers/Raster Runtime.app/Contents/Resources/raster-runtime-identity.json": "empreinte du helper avant signature et chemins temporaires du smoke",
+      "Contents/Helpers/Raster Runtime.app/Contents/_CodeSignature/CodeResources": "sceau des ressources ci-dessus"
+    },
+    "app_strings_by_cause": {
+      "chemin du checkout": 2,
+      "date de build": 2
+    },
+    "sidecar_strings_differing": 0,
+    "wheel": {
+      "members": 256,
+      "same_members": true,
+      "content_differs": [],
+      "n_content_differs": 0,
+      "timestamps_differ": 256
+    },
+    "base_library_zip": {
+      "members": 155,
+      "same_members": true,
+      "content_differs": [],
+      "n_content_differs": 0,
+      "timestamps_differ": 0
+    }
+  },
+  "failed_attempt": {
+    "portly_job": "tmp_e8774d80",
+    "cause": "dossier de travail relatif : PYTHONPATH invalide depuis le worktree, refus de runtime.spec ; corrigé et testé"
+  }
+}

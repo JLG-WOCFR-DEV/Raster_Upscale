@@ -29,6 +29,15 @@ export RASTER_UPSCALE_BUILD_TREE_STATE="$BUILD_TREE_STATE"
 RASTER_UPSCALE_BUILD_DATE_UTC="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 export RASTER_UPSCALE_BUILD_DATE_UTC
 
+# R17-01 : contournement Rust appliqué selon la version réelle de rustc, consigné
+# dans le reçu final.
+# shellcheck source=rust-toolchain-workarounds.sh
+source "$ROOT/scripts/macos/rust-toolchain-workarounds.sh"
+raster_apply_rust_workarounds "$ROOT/app/src-tauri"
+if [[ -n "$RASTER_UPSCALE_RUST_WORKAROUND_FLAGS" ]]; then
+  echo "Rust workaround for $RASTER_UPSCALE_RUSTC_VERSION: $RASTER_UPSCALE_RUST_WORKAROUND_FLAGS"
+fi
+
 "$ROOT/scripts/macos/build-sidecar.sh"
 cd "$ROOT/app"
 "$ROOT/app/node_modules/.bin/tauri" build --config src-tauri/tauri.sidecar.conf.json
@@ -120,6 +129,7 @@ RECEIPT="$(dirname "$BUNDLE")/Raster Upscale.final-receipt.json"
   "$APP_SHA" "$HELPER_SHA" "$FINAL_APP_SHA" "$FINAL_HELPER_SHA" \
   "$GIT_HEAD" "$GIT_DIRTY" <<'PY'
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -137,6 +147,11 @@ payload = {
     "build_identity": bundle_identity["build_identity"] if bundle_identity else None,
     "signature": "adhoc",
     "notarization": False,
+    "toolchain": {
+        "rustc": os.environ["RASTER_UPSCALE_RUSTC_VERSION"],
+        "rust_workaround_flags": os.environ["RASTER_UPSCALE_RUST_WORKAROUND_FLAGS"] or None,
+        "rustflags": os.environ.get("RUSTFLAGS") or None,
+    },
     "frontend": {
         "path": "Contents/MacOS/raster-upscale-evidence-app",
         "sha256_before_last_app_sign": sys.argv[4],

@@ -60,6 +60,7 @@ cargo test --manifest-path app/src-tauri/Cargo.toml
 .venv/bin/python -m pytest -q tests/<fichier>
 bash scripts/check-local.sh
 bash scripts/macos/build-sidecar.sh && bash scripts/macos/build-app.sh
+bash scripts/macos/build-candidate.sh <révision>   # candidate depuis un worktree propre (R17-01)
 ```
 
 ## 4. R16-01 — Versionner le travail

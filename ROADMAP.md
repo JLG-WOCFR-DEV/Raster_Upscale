@@ -96,6 +96,11 @@ qualité mesurée → choix du moteur → portage matériel → garde-fous → i
   pendant l’attente humaine ; lots R17 de maintenance regroupés dans une candidate
   suivante ; R16-07c/d et R16-08b/c/d mis en attente explicite.
   [Bilan et proposition](docs/BILAN_APP_2026-10-31.md).
+- **R17-01 terminé le 1er novembre** : `scripts/macos/build-candidate.sh` construit une
+  candidate depuis une révision dans un worktree propre ; le contournement Rust
+  `1.97.1` est appliqué par les scripts suivis et consigné dans le reçu. Le build à
+  blanc de `8e5836b` est vert ; ses 9 écarts sur 523 fichiers sont expliqués, sans
+  différence de code. Paquet livré inchangé. [Remise](docs/r17/R17-01.md).
 
 ## Affectation IA et effort
 
@@ -166,7 +171,7 @@ paquet. **Ordre adopté le 1er novembre** ([bilan](docs/BILAN_APP_2026-10-31.md)
 gestes de la fenêtre sur `8e5836b` ([liste](docs/r16/R16-05-gestes-8e5836b.md)),
 puis cas humains R16-05b, puis livraison `0.2.0` (R17-02). Pendant cette attente,
 seuls R17-01 et R17-03 avancent, car ils ne modifient pas le paquet. Prochaine
-action IA prête : R17-01. Prochaine action humaine : les onze gestes de la liste.
+action IA prête : R17-03 (R17-01 terminé). Prochaine action humaine : les onze gestes de la liste.
 Les trois extractions R16-06 sont terminées ; les autres dépendances restent applicables.
 Les suffixes sont les unités de remise.
 Une dépendance sans suffixe désigne tous les sous-lots du lot. L'ordre de la table fixe la
@@ -206,7 +211,7 @@ remises sont plus petites. L'effort de raisonnement est distinct de cette charge
 | R16-09a | **Terminé côté sources** — identification visible et exportée des paquets | Codex, `medium` prévu ; remis par Claude | S | [Version `0.2.0`, révision et date injectées, ligne Application, export support v2 et reçus schéma 2 ; 297 frontend, 113 Rust, 38 UI verts ; reçus exercés à la prochaine candidate](docs/r16/R16-09a.md) | R16-05a |
 | R16-09b | **Terminé côté sources** — refus explicite du BigTIFF big-endian avant lancement | Codex, `medium` prévu ; remis par Claude | S | [Signature `MM\0+` refusée en 8 et 16 bits avant aperçu, file, préflight et lancement ; code `input.unsupported-tiff-variant` ; fixtures rejouées ; 116 Rust, 1 272 Python, 39 UI verts](docs/r16/R16-09b.md) | R16-05a |
 | R16-09c | **Conditionnel** — prise en charge BigTIFF big-endian | Sol `high` prévu | M | [Sortie identique au TIFF classique ; profondeur, alpha, profil et orientation préservés](docs/audits/2026-10-28/PROPOSITION_R16-09.md#critères-r16-09c--prise-en-charge-si-décidée) | R16-09b, décision du propriétaire |
-| R17-01 | **Prêt** — build de candidate reproductible depuis Git | IA `medium` | S | `build-app.sh` (ou un `build-candidate.sh` suivi) applique le contournement Rust pour les versions de `rustc` concernées et le consigne dans le reçu ; refus d’un arbre sale ; pilote worktree et copie de `node_modules` committés ; un build à blanc redonne les empreintes de `8e5836b` ou l’écart est expliqué | — |
+| R17-01 | **Terminé** — build de candidate reproductible depuis Git | Claude, `medium` prévu | S | [Pilote `build-candidate.sh` suivi, contournement Rust partagé et consigné dans le reçu, refus d’arbre sale ou de lockfiles divergents ; build à blanc de `8e5836b` vert, 514/523 fichiers identiques et 9 écarts expliqués (date, chemins, horodatages, ordre d’archive)](docs/r17/R17-01.md) | — |
 | R17-02 | **À faire** — livraison utilisateur `0.2.0` | IA `low` + propriétaire | S | Copie qualifiée installée par le propriétaire ; remise de livraison avec empreintes, limites et différences avec le 26 septembre ; guide à jour ; livraison du 26 septembre archivée et conservée | R16-05b |
 | R17-03 | **Prêt** — évaluation des dépendances Python sur une branche | IA `medium` | M | Pillow 13, typer 0.27.3, build et facenet évalués avec le gate complet ; avertissements tifffile/NumPy relevés ; lecture du BigTIFF big-endian par Pillow 13 mesurée pour R16-09c ; fusion seulement dans la candidate R17-04 | — |
 | R17-04 | **À faire** — candidate de maintenance `0.2.1` | IA `medium` | M | Dépendances de R17-03, import inutilisé retiré, `export native16` aligné sur le refus ou contrat documenté ; gate, build, rejeu helper et gestes affectés | R17-02, R17-03 |
