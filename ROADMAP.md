@@ -9,7 +9,7 @@ est lié depuis la table ci-dessous.
 Ordre de vérité inchangé ([protocole](.grok/skills/upscale-lab-protocol/SKILL.md)) :
 qualité mesurée → choix du moteur → portage matériel → garde-fous → interface.
 
-## État au 28 octobre 2026
+## État au 1er novembre 2026
 
 - **App livrée localement le 26 septembre** : paquet Mac arm64 signé ad hoc, Lanczos
   inclus, SeedVR2 créatif expérimental installé séparément.
@@ -87,6 +87,15 @@ qualité mesurée → choix du moteur → portage matériel → garde-fous → i
   bundle et reçu. Rejeu R16-05 au niveau du helper conforme. Les gestes dans la fenêtre
   restent à rejouer. Elle remplace `86b1193` pour R16-05b/c.
   [Remise](docs/releases/2026-10-28-candidate/RELEASE.md), [matrice](docs/r16/R16-05-matrice.md).
+- **Gestes de la fenêtre sur `8e5836b`** : contrôles préalables faits le 30 octobre
+  (signature, empreintes, fixtures, destination vide) ; onze cas en attente du
+  propriétaire, [liste à cocher](docs/r16/R16-05-gestes-8e5836b.md). Computer use
+  n’était disponible dans aucune session Claude du 28 au 30 octobre.
+- **Bilan et roadmap du 31 octobre adoptés le 1er novembre** par le propriétaire :
+  livrer `0.2.0` après R16-05b, sans attendre R16-05c ; ne pas modifier le paquet
+  pendant l’attente humaine ; lots R17 de maintenance regroupés dans une candidate
+  suivante ; R16-07c/d et R16-08b/c/d mis en attente explicite.
+  [Bilan et proposition](docs/BILAN_APP_2026-10-31.md).
 
 ## Affectation IA et effort
 
@@ -111,6 +120,12 @@ l'effort réellement acceptés à chaque remise ; un réglage indisponible se si
 Grok utilise l'accès existant, sans achat ni activation de dépassement. Un contrat
 manquant revient à Astra ; une difficulté runtime sur contrat fixé revient à Sol.
 Pas de revue Astra systématique pour les documents, ni de `max`/`ultra` par défaut.
+
+Depuis le 28 octobre, Claude (Claude Code) remet aussi des sous-lots IA sur demande
+du propriétaire : R16-09a/b, la candidate `8e5836b` et le bilan du 31 octobre. Pour
+les lots R17, la colonne « IA / effort » donne l’effort prévu sans fixer l’agent :
+Claude ou Codex, au choix du propriétaire. Les gestes dans la fenêtre demandent un
+agent qui contrôle le bureau (Codex en CUA le 17 octobre) ou le propriétaire.
 
 ## Prochains lots, dans l'ordre
 
@@ -147,15 +162,17 @@ font sur ce paquet. R16-09c reste conditionnel.
 R16-09a et R16-09b sont terminés côté sources ([a](docs/r16/R16-09a.md),
 [b](docs/r16/R16-09b.md)). La candidate `8e5836b` est
 [construite](docs/releases/2026-10-28-candidate/RELEASE.md) et rejouée au niveau du
-paquet. Prochaine action : rejouer sur elle les gestes de la fenêtre de la
-[matrice](docs/r16/R16-05-matrice.md), avec contrôle du bureau ou par le propriétaire,
-puis les sessions humaines R16-05b/c. Les conditions humaines R16-05b/c,
-licence/contrôle R16-07c et l’état matériel des cas R16-08 restent attendus.
+paquet. **Ordre adopté le 1er novembre** ([bilan](docs/BILAN_APP_2026-10-31.md)) :
+gestes de la fenêtre sur `8e5836b` ([liste](docs/r16/R16-05-gestes-8e5836b.md)),
+puis cas humains R16-05b, puis livraison `0.2.0` (R17-02). Pendant cette attente,
+seuls R17-01 et R17-03 avancent, car ils ne modifient pas le paquet. Prochaine
+action IA prête : R17-01. Prochaine action humaine : les onze gestes de la liste.
 Les trois extractions R16-06 sont terminées ; les autres dépendances restent applicables.
 Les suffixes sont les unités de remise.
-Une dépendance sans suffixe désigne tous les sous-lots du lot. L'ordre R16-01 à
-R16-08 fixe la priorité ; une attente humaine ou matérielle permet de prendre le
-prochain sous-lot prêt, sans lancer plusieurs agents ou inférences lourdes à la fois.
+Une dépendance sans suffixe désigne tous les sous-lots du lot. L'ordre de la table fixe la
+priorité, R17 venant après R16 dans l'ordre adopté le 1er novembre. Une attente
+humaine ou matérielle permet de prendre le prochain sous-lot prêt, sans lancer
+plusieurs agents ou inférences lourdes à la fois, et dans le respect du gel du paquet.
 R16-08 ne dépend pas de l'admission d'un moteur R16-07.
 Faits techniques, fichiers et commandes par sous-lot : [handoff Codex R16](docs/HANDOFF_CODEX_R16_2026-10-16.md).
 
@@ -185,15 +202,16 @@ remises sont plus petites. L'effort de raisonnement est distinct de cette charge
 | R16-06d | **Terminé** — extraction de l’exécution et validation intégrée | Sol `high` prévu ; tâche Codex | M | [Corps et IPC conservés, gate complet, 27 UI, helper 8/16 bits et sélection Tauri release/Metal verts sur `60450da` ; aucun paquet utilisateur](docs/r16/R16-06d.md) | R16-06c |
 | R16-07a | **Terminé** — candidat unique et protocole par domaine, M18-10 | Astra `xhigh` prévu ; tâche Codex | M | [Nomos existant, manifeste Lab épinglé, corpus/ROI et trois cas techniques figés avant mesures ; licences distinctes et A05 inchangé](docs/r16/R16-07a.md) | R16-04 |
 | R16-07b | **Terminé** — adaptateur existant vérifié techniquement | Sol `high` prévu ; tâche Codex | M | [Nomos MPS fp32 ×4/×2, ancre CPU, refus fp16/bf16, trois audits et ZIP verts ; aucune admission](docs/r16/R16-07b.md) | R16-07a |
-| R16-07c | **Partiel** — corpus et runbook prêts, campagne qualité en attente | Codex — reprise Grok, `medium` prévu + humain | XL | [Contrôle manquant/licence non résolue, transcriptions et revue absentes ; aucune campagne d’admission lancée](docs/r16/R16-07c.md) | R16-07b, matériel et lecteurs |
-| R16-07d | **Non clos** — preuves insuffisantes actuellement | Astra `high` prévu ; tâche Codex | S | [Constat provisoire, aucune admission/rejet étayé ni nouveau slot ; décision finale après campagne/revue](docs/r16/R16-07d.md) | R16-07c |
 | R16-08a | **Terminé** — contrats HY-14 S6 et HY-25 rapprochés, M18-11 | Astra `high` prévu ; tâche Codex | S | [Préenregistrements inchangés, données/manquants inventoriés ; deux études distinctes ; fermeture S6 exclue par le contrat actuel](docs/r16/R16-08a.md) | R16-01 |
-| R16-08b | **Partiel** — six ancres S6, zéro seed neurale complète | Codex — reprise Grok, `medium` prévu + humain | XL | [Six audits/ZIP verts ; première seed interrompue pour pression globale critique, 65 cas suivants non exécutés ; S6 ouvert](docs/r16/R16-08b.md) | R16-08a, matériel et lecteurs |
-| R16-08c | **Partiel** — deux passes préparées, aucune étape exécutée | Codex — reprise Grok, `medium` prévu + humain | XL | [Quatre cas à géométrie commune gelés ; douze étapes non exécutées après arrêt HY-14, aucune chaîne ou revue inventée](docs/r16/R16-08c.md) | R16-08a, matériel et lecteurs |
-| R16-08d | **Non clos** — constats séparés remis | Astra `high` prévu ; tâche Codex | S | [Ancres reproductibles, panel neural absent, HY-25 preuves insuffisantes ; études ouvertes et aucune admission produit](docs/r16/R16-08d.md) | R16-08b ou R16-08c, pour l'étude concernée |
 | R16-09a | **Terminé côté sources** — identification visible et exportée des paquets | Codex, `medium` prévu ; remis par Claude | S | [Version `0.2.0`, révision et date injectées, ligne Application, export support v2 et reçus schéma 2 ; 297 frontend, 113 Rust, 38 UI verts ; reçus exercés à la prochaine candidate](docs/r16/R16-09a.md) | R16-05a |
 | R16-09b | **Terminé côté sources** — refus explicite du BigTIFF big-endian avant lancement | Codex, `medium` prévu ; remis par Claude | S | [Signature `MM\0+` refusée en 8 et 16 bits avant aperçu, file, préflight et lancement ; code `input.unsupported-tiff-variant` ; fixtures rejouées ; 116 Rust, 1 272 Python, 39 UI verts](docs/r16/R16-09b.md) | R16-05a |
 | R16-09c | **Conditionnel** — prise en charge BigTIFF big-endian | Sol `high` prévu | M | [Sortie identique au TIFF classique ; profondeur, alpha, profil et orientation préservés](docs/audits/2026-10-28/PROPOSITION_R16-09.md#critères-r16-09c--prise-en-charge-si-décidée) | R16-09b, décision du propriétaire |
+| R17-01 | **Prêt** — build de candidate reproductible depuis Git | IA `medium` | S | `build-app.sh` (ou un `build-candidate.sh` suivi) applique le contournement Rust pour les versions de `rustc` concernées et le consigne dans le reçu ; refus d’un arbre sale ; pilote worktree et copie de `node_modules` committés ; un build à blanc redonne les empreintes de `8e5836b` ou l’écart est expliqué | — |
+| R17-02 | **À faire** — livraison utilisateur `0.2.0` | IA `low` + propriétaire | S | Copie qualifiée installée par le propriétaire ; remise de livraison avec empreintes, limites et différences avec le 26 septembre ; guide à jour ; livraison du 26 septembre archivée et conservée | R16-05b |
+| R17-03 | **Prêt** — évaluation des dépendances Python sur une branche | IA `medium` | M | Pillow 13, typer 0.27.3, build et facenet évalués avec le gate complet ; avertissements tifffile/NumPy relevés ; lecture du BigTIFF big-endian par Pillow 13 mesurée pour R16-09c ; fusion seulement dans la candidate R17-04 | — |
+| R17-04 | **À faire** — candidate de maintenance `0.2.1` | IA `medium` | M | Dépendances de R17-03, import inutilisé retiré, `export native16` aligné sur le refus ou contrat documenté ; gate, build, rejeu helper et gestes affectés | R17-02, R17-03 |
+| R17-05 | **À faire** — nouvelle extraction de `upscale.rs` (9 318 lignes) | IA `high` | M | Contrat R16-06 : corps, constantes et IPC conservés ; gate complet ; nouvelle frontière et taille documentées | R17-04 |
+| R17-06 | **Conditionnel** — baseline SeedVR2 sur un cas 1K en conditions mémoire contrôlées | IA `medium` + propriétaire | S | Préenregistrée comme R16-04a, autres apps fermées ; arrêt et censure conservés ; aucune limite produit sans n suffisant | Premier SeedVR2 natif (R16-05b), décision du propriétaire |
 
 R16-01b compare le commit aux [empreintes des sources du 26 septembre](docs/releases/2026-09-26/source-snapshot.json).
 Un commit fait aujourd'hui ne prouve pas à lui seul l'origine du paquet ancien :
@@ -206,8 +224,28 @@ un cas obligatoire échoué ou non testé garde le sous-lot partiel. Les correct
 nécessitent un paquet identifié et un rejeu des cas affectés. Option A de R16-09 :
 la candidate `8e5836b`, qui embarque R16-09a/b, remplace `86b1193` pour les sessions
 humaines R16-05b/c ; ses cas sont rejoués dans la matrice, gestes de la fenêtre encore à faire. Intel reste non
-qualifié ; la notarisation reste hors périmètre. R16-07/08 restent conditionnels :
-leurs attentes matérielles ou humaines ne bloquent pas la maintenance de l'app.
+qualifié ; la notarisation reste hors périmètre.
+
+**Gel du paquet pendant la qualification (règle adoptée le 1er novembre).** Tant que
+R16-05b n’est pas clos sur `8e5836b`, aucun changement du code livré n’est intégré :
+il invaliderait la candidate et imposerait un nouveau build et un nouveau rejeu. Seul
+un défaut bloquant constaté peut lever ce gel, avec une correction et une nouvelle
+candidate identifiée. R16-05c ne bloque pas R17-02 : l’étude formative se fait sur le
+paquet livré.
+
+## En attente explicite — ne pas relancer sans la condition
+
+Sous-lots de recherche mis en attente le 1er novembre. Leurs remises, gardes et
+préenregistrements restent valides ; ils ne bloquent pas la maintenance de l’app.
+On les réinscrit dans la table active quand leur condition est remplie.
+
+| ID | Livrable borné | IA / effort | Taille | Critère de sortie | Condition de reprise |
+| --- | --- | --- | --- | --- | --- |
+| R16-07c | **Partiel** — corpus et runbook prêts, campagne qualité en attente | Codex — reprise Grok, `medium` prévu + humain | XL | [Contrôle manquant/licence non résolue, transcriptions et revue absentes ; aucune campagne d’admission lancée](docs/r16/R16-07c.md) | Licence des poids Real-ESRGAN résolue, contrôle disponible et lecteurs réunis (R16-07b déjà remis) |
+| R16-07d | **Non clos** — preuves insuffisantes actuellement | Astra `high` prévu ; tâche Codex | S | [Constat provisoire, aucune admission/rejet étayé ni nouveau slot ; décision finale après campagne/revue](docs/r16/R16-07d.md) | R16-07c remis |
+| R16-08b | **Partiel** — six ancres S6, zéro seed neurale complète | Codex — reprise Grok, `medium` prévu + humain | XL | [Six audits/ZIP verts ; première seed interrompue pour pression globale critique, 65 cas suivants non exécutés ; S6 ouvert](docs/r16/R16-08b.md) | Conditions mémoire favorables à SeedVR2 et lecteurs réunis (R16-08a déjà remis) |
+| R16-08c | **Partiel** — deux passes préparées, aucune étape exécutée | Codex — reprise Grok, `medium` prévu + humain | XL | [Quatre cas à géométrie commune gelés ; douze étapes non exécutées après arrêt HY-14, aucune chaîne ou revue inventée](docs/r16/R16-08c.md) | Conditions mémoire favorables à SeedVR2 et lecteurs réunis (R16-08a déjà remis) |
+| R16-08d | **Non clos** — constats séparés remis | Astra `high` prévu ; tâche Codex | S | [Ancres reproductibles, panel neural absent, HY-25 preuves insuffisantes ; études ouvertes et aucune admission produit](docs/r16/R16-08d.md) | R16-08b ou R16-08c remis, pour l'étude concernée |
 
 ## Clos ou arrêtés — ne pas relancer
 
