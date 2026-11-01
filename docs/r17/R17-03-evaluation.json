@@ -1,0 +1,245 @@
+{
+  "lot": "R17-03",
+  "checked_at": "2026-11-01",
+  "agent": "Claude (Claude Code, Opus 5.5), effort non attesté",
+  "branch": {
+    "name": "codex/r17-03-deps",
+    "commit": "93dc067",
+    "base": "da43a76",
+    "merged": false,
+    "changes": {
+      "Pillow": [
+        "<13 (12.3.0)",
+        "<14 (13.0.0)"
+      ],
+      "typer": [
+        "0.27.1",
+        "0.27.3"
+      ]
+    },
+    "unchanged": {
+      "build": "déjà 1.6.0 dans pyproject et le lock",
+      "facenet-pytorch": "<2.6 conservé : la 2.6.0 plafonne Torch sous 2.3, incompatible avec torch>=2.13"
+    },
+    "uv": "0.12.7 (version imposée par [tool.uv]; 0.13.1 installée sur l'hôte)",
+    "lock_check_before_change": "vert",
+    "lock_packages_changed": [
+      "pillow",
+      "typer"
+    ]
+  },
+  "main_build_venv_vs_uv_lock": {
+    "packages_compared": 60,
+    "version_differences": {
+      "build": [
+        "1.6.0",
+        "1.5.0"
+      ],
+      "charset-normalizer": [
+        "3.5.1",
+        "3.4.9"
+      ],
+      "coverage": [
+        "7.16.0",
+        "7.15.4"
+      ],
+      "filelock": [
+        "3.32.4",
+        "3.32.2"
+      ],
+      "idna": [
+        "3.19",
+        "3.18"
+      ],
+      "mypy": [
+        "2.3.1",
+        "2.3.0"
+      ],
+      "numpy": [
+        "2.3.5",
+        "2.5.1"
+      ],
+      "pydantic": [
+        "2.13.5",
+        "2.13.4"
+      ],
+      "pydantic-core": [
+        "2.46.5",
+        "2.46.4"
+      ],
+      "pygments": [
+        "2.21.0",
+        "2.20.0"
+      ],
+      "pyyaml": [
+        "6.0.2",
+        "6.0.3"
+      ],
+      "ruff": [
+        "0.16.5",
+        "0.16.2"
+      ],
+      "scipy": [
+        "1.18.1",
+        "1.18.0"
+      ],
+      "types-pyyaml": [
+        "6.0.12.20260815",
+        "6.0.12.20260724"
+      ],
+      "typing-inspection": [
+        "0.4.4",
+        "0.4.2"
+      ]
+    },
+    "note": "format [lock, venv de build]; le helper de 8e5836b est gelé depuis ce venv"
+  },
+  "lock_resolution_finding": {
+    "numpy_2_5_1_lockable": false,
+    "cause": "extra ocr : paddlex>=3.7 impose numpy>=1.24,<2.4 ; le lock universel fige donc numpy 2.3.5 pour tous les extras",
+    "mypy_with_locked_numpy_2_3_5": "1 erreur no-untyped-call dans src/raster_upscale/image/tiff16.py:108 ; aucune avec numpy 2.5.1 (mypy 2.3.0 ou 2.3.1 indifférent)"
+  },
+  "gates": [
+    {
+      "job": "tmp_bddf665a",
+      "venv": "lock exact, extras dev+release",
+      "exit": 1,
+      "stage": "mypy",
+      "result": "torch introuvable (extras spandrel/metrics/face absents) et erreur tiff16.py liée à numpy 2.3.5"
+    },
+    {
+      "job": "tmp_d368ac0c",
+      "venv": "lock exact, extras dev+release+spandrel+metrics+face, pip ajouté, numpy 2.5.1 en dérogation (version livrée)",
+      "exit": 1,
+      "python": {
+        "passed": 1279,
+        "failed": 1,
+        "skipped": 2,
+        "warnings": 178,
+        "coverage_percent": 82.66,
+        "coverage_threshold": 67
+      },
+      "failed_test": "tests/test_g25_install_pack.py::test_inspect_script_refuses_notarization_and_maps_preserved_paths",
+      "failure_cause": "paquet release absent du worktree neuf (dossier target ignoré) ; inspect-local-bundle.sh sort par « bundle missing »",
+      "failed_test_rerun_with_local_bundle": "2 passed sous Pillow 13.0.0, typer 0.27.3, numpy 2.5.1",
+      "frontend": {
+        "tests": 297,
+        "files": 51,
+        "entry_kB": 491.48
+      },
+      "rust": {
+        "passed": 116
+      },
+      "cli_help_snapshots": "verts avec typer 0.27.3"
+    }
+  ],
+  "reference_gate": {
+    "job": "tmp_0f4e9624",
+    "commit": "8e5836b",
+    "python": {
+      "passed": 1272,
+      "skipped": 2,
+      "warnings": 178,
+      "coverage_percent": 82.66
+    }
+  },
+  "warnings": {
+    "count_reference": 178,
+    "count_branch": 178,
+    "source": "tifffile 2026.3.3, DeprecationWarning « Setting the shape on a NumPy array » (NumPy 2.5)",
+    "tests": {
+      "test_image_precision.py": 8,
+      "test_native16_conversion.py": 22,
+      "test_native16_lanczos_run.py": 7,
+      "test_tiff16.py": 52
+    }
+  },
+  "pillow_bigtiff_probe": {
+    "12.3.0": {
+      "big-be-8bit.tif": {
+        "signature": "4d4d002b",
+        "status": "error",
+        "error": "UnidentifiedImageError: cannot identify image file 'big-be-8bit.tif'"
+      },
+      "big-be.tif": {
+        "signature": "4d4d002b",
+        "status": "error",
+        "error": "UnidentifiedImageError: cannot identify image file 'big-be.tif'"
+      },
+      "big-le-8bit.tif": {
+        "signature": "49492b00",
+        "status": "read",
+        "mode": "RGBA",
+        "pixels_equal_tifffile": true
+      },
+      "big-le.tif": {
+        "signature": "49492b00",
+        "status": "read",
+        "mode": "RGBA",
+        "pixels_equal_tifffile": false
+      },
+      "classic-be.tif": {
+        "signature": "4d4d002a",
+        "status": "read",
+        "mode": "RGBA",
+        "pixels_equal_tifffile": false
+      },
+      "classic-le.tif": {
+        "signature": "49492a00",
+        "status": "read",
+        "mode": "RGBA",
+        "pixels_equal_tifffile": false
+      },
+      "r16-rgba16.tif": {
+        "signature": "4d4d002b",
+        "status": "error",
+        "error": "UnidentifiedImageError: cannot identify image file 'r16-rgba16.tif'"
+      }
+    },
+    "13.0.0": {
+      "big-be-8bit.tif": {
+        "signature": "4d4d002b",
+        "status": "error",
+        "error": "UnidentifiedImageError: cannot identify image file 'big-be-8bit.tif'"
+      },
+      "big-be.tif": {
+        "signature": "4d4d002b",
+        "status": "error",
+        "error": "UnidentifiedImageError: cannot identify image file 'big-be.tif'"
+      },
+      "big-le-8bit.tif": {
+        "signature": "49492b00",
+        "status": "read",
+        "mode": "RGBA",
+        "pixels_equal_tifffile": true
+      },
+      "big-le.tif": {
+        "signature": "49492b00",
+        "status": "read",
+        "mode": "RGBA",
+        "pixels_equal_tifffile": false
+      },
+      "classic-be.tif": {
+        "signature": "4d4d002a",
+        "status": "read",
+        "mode": "RGBA",
+        "pixels_equal_tifffile": false
+      },
+      "classic-le.tif": {
+        "signature": "49492a00",
+        "status": "read",
+        "mode": "RGBA",
+        "pixels_equal_tifffile": false
+      },
+      "r16-rgba16.tif": {
+        "signature": "4d4d002b",
+        "status": "error",
+        "error": "UnidentifiedImageError: cannot identify image file 'r16-rgba16.tif'"
+      }
+    }
+  },
+  "not_done": [
+    "aucun paquet construit avec Pillow 13 ; helper à geler et rejouer en R17-04",
+    "branche non fusionnée"
+  ]
+}

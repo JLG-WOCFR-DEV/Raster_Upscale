@@ -28,6 +28,7 @@ accessibles ; elles ne déterminent plus le prochain lot.
 | [Bilan et proposition de roadmap du 31 octobre](BILAN_APP_2026-10-31.md) | Adoptée le 1er novembre : livrer `0.2.0` après R16-05b, geler le paquet pendant l’attente, lots R17 de maintenance, recherche R16-07/08 en attente explicite |
 | [Bilan pour Claude du 28 octobre](BILAN_APP_POUR_CLAUDE_2026-10-28.md) | Sources et paquets distingués, BigTIFF reproduit, bugs corrigés, contrôles rejoués et qualification restante |
 | [Candidate du 28 octobre](releases/2026-10-28-candidate/RELEASE.md) | `8e5836b`, `0.2.0` : gate vert, build signé, identité concordante, rejeu R16-05 au niveau du helper ; gestes de fenêtre à rejouer |
+| [R17-03 — évaluation des dépendances](r17/R17-03.md) | Terminé sur une branche non fusionnée : Pillow 13 et typer 0.27.3 adoptables, BigTIFF big-endian toujours illisible, lock ≠ venv livré ; [reçu](r17/R17-03-evaluation.json) |
 | [R17-01 — build de candidate reproductible](r17/R17-01.md) | Terminé : pilote `build-candidate.sh` suivi, contournement Rust consigné dans le reçu, build à blanc de `8e5836b` avec écarts expliqués ; [reçu](r17/R17-01-rebuild.json) |
 | [R16-09b — refus BigTIFF big-endian](r16/R16-09b.md) | Terminé côté sources : refus 8/16 bits avant aperçu, file et lancement, code `input.unsupported-tiff-variant`, fixtures rejouées |
 | [R16-09a — identification des paquets](r16/R16-09a.md) | Terminé côté sources : `0.2.0`, révision et date injectées, ligne Application, export support v2 ; reçus exercés à la prochaine candidate |
