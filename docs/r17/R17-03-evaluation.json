@@ -241,5 +241,42 @@
   "not_done": [
     "aucun paquet construit avec Pillow 13 ; helper à geler et rejouer en R17-04",
     "branche non fusionnée"
-  ]
+  ],
+  "decision_2026_11_02": {
+    "option": "A",
+    "branch_commit": "50342d0",
+    "pyproject": "[tool.uv] conflicts = [[{extra=ocr},{extra=release}]]",
+    "lock_check": "vert",
+    "lock_without_ocr": {
+      "numpy": "2.5.4 (py>=3.12) / 2.4.6 (py<3.12)",
+      "pyyaml": "6.0.3",
+      "scipy": "1.18.1"
+    },
+    "lock_with_ocr": {
+      "numpy": "2.3.5",
+      "pyyaml": "6.0.2"
+    },
+    "build_venv_from_lock": {
+      "extras": [
+        "dev",
+        "release",
+        "spandrel",
+        "metrics",
+        "face"
+      ],
+      "paddlex": null,
+      "numpy": "2.5.4",
+      "pyyaml": "6.0.3",
+      "pillow": "13.0.0",
+      "typer": "0.27.3",
+      "pip_check": "vert"
+    },
+    "ocr_with_release": "refusé par uv (conflit déclaré)",
+    "ocr_with_dev": "installable",
+    "targeted_checks": {
+      "mypy_image_color": "vert",
+      "pytest": "138 passed, 178 warnings"
+    },
+    "reserve": "numpy 2.5.1 non fixable exactement ; R17-04 valide 2.5.4"
+  }
 }

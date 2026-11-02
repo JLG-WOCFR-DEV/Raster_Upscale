@@ -105,8 +105,11 @@ qualité mesurée → choix du moteur → portage matériel → garde-fous → i
   fusionnée : Pillow 13.0.0 et typer 0.27.3 passent un gate équivalent à la référence.
   Pillow 13 ne lit toujours pas le BigTIFF big-endian. Constat : le venv qui construit
   le helper a 15 versions différentes de `uv.lock`, et le lock ne peut pas fixer
-  NumPy 2.5 à cause de l’extra `ocr`. Décision à prendre en R17-04.
-  [Remise](docs/r17/R17-03.md).
+  NumPy 2.5 à cause de l’extra `ocr`. [Remise](docs/r17/R17-03.md).
+- **Piste A choisie le 2 novembre** pour R17-04 : `ocr` déclaré en conflit avec
+  `release`. Le lock garde ainsi une résolution sans PaddleX pour le venv de build
+  (NumPy 2.5.4, PyYAML 6.0.3). Vérifiée sur la branche (`50342d0`) par des contrôles
+  ciblés ; le gate complet relève de R17-04.
 
 ## Affectation IA et effort
 
@@ -178,7 +181,7 @@ gestes de la fenêtre sur `8e5836b` ([liste](docs/r16/R16-05-gestes-8e5836b.md))
 puis cas humains R16-05b, puis livraison `0.2.0` (R17-02). Pendant cette attente,
 seuls R17-01 et R17-03 avancent, car ils ne modifient pas le paquet. Prochaine
 action IA prête : aucune sans toucher au paquet (R17-01 et R17-03 terminés) ; R17-04
-attend R17-02 et la décision sur le lock. Prochaine action humaine : les onze gestes de la liste.
+attend R17-02 (piste A choisie pour le lock). Prochaine action humaine : les onze gestes de la liste.
 Les trois extractions R16-06 sont terminées ; les autres dépendances restent applicables.
 Les suffixes sont les unités de remise.
 Une dépendance sans suffixe désigne tous les sous-lots du lot. L'ordre de la table fixe la
@@ -221,7 +224,7 @@ remises sont plus petites. L'effort de raisonnement est distinct de cette charge
 | R17-01 | **Terminé** — build de candidate reproductible depuis Git | Claude, `medium` prévu | S | [Pilote `build-candidate.sh` suivi, contournement Rust partagé et consigné dans le reçu, refus d’arbre sale ou de lockfiles divergents ; build à blanc de `8e5836b` vert, 514/523 fichiers identiques et 9 écarts expliqués (date, chemins, horodatages, ordre d’archive)](docs/r17/R17-01.md) | — |
 | R17-02 | **À faire** — livraison utilisateur `0.2.0` | IA `low` + propriétaire | S | Copie qualifiée installée par le propriétaire ; remise de livraison avec empreintes, limites et différences avec le 26 septembre ; guide à jour ; livraison du 26 septembre archivée et conservée | R16-05b |
 | R17-03 | **Terminé** — évaluation des dépendances Python sur la branche `codex/r17-03-deps` | Claude, `medium` prévu | M | [Pillow 13.0.0 et typer 0.27.3 adoptables (gate équivalent à la référence) ; Pillow 13 ne lit pas le BigTIFF big-endian ; 178 avertissements tifffile/NumPy inchangés ; le lock ne décrit pas le venv livré (extra `ocr` → NumPy 2.3.5)](docs/r17/R17-03.md) | — |
-| R17-04 | **À faire** — candidate de maintenance `0.2.1` | IA `medium` | M | Branche R17-03 fusionnée ; décision du propriétaire sur le lock (pistes A/B/C de [R17-03](docs/r17/R17-03.md#le-lock-ne-décrit-pas-lenvironnement-livré)) et venv de build vérifié contre le lock ; test G25 rendu indépendant d’un build existant, sans skip ; import inutilisé retiré ; `export native16` aligné sur le refus ou contrat documenté ; gate, build, rejeu helper et gestes affectés | R17-02, R17-03, décision du propriétaire |
+| R17-04 | **À faire** — candidate de maintenance `0.2.1` | IA `medium` | M | Branche `codex/r17-03-deps` fusionnée, avec la piste A choisie le 2 novembre ([vérifiée sur la branche](docs/r17/R17-03.md#décision-du-2-novembre--piste-a-vérifiée-sur-la-branche) : `ocr` en conflit avec `release`, NumPy 2.5.4 et PyYAML 6.0.3 hors OCR) ; venv de build recréé depuis le lock et vérifié contre lui par `build-candidate.sh` ; test G25 rendu indépendant d’un build existant, sans skip ; import inutilisé retiré ; `export native16` aligné sur le refus ou contrat documenté ; gate, build, rejeu helper et gestes affectés | R17-02, R17-03 |
 | R17-05 | **À faire** — nouvelle extraction de `upscale.rs` (9 318 lignes) | IA `high` | M | Contrat R16-06 : corps, constantes et IPC conservés ; gate complet ; nouvelle frontière et taille documentées | R17-04 |
 | R17-06 | **Conditionnel** — baseline SeedVR2 sur un cas 1K en conditions mémoire contrôlées | IA `medium` + propriétaire | S | Préenregistrée comme R16-04a, autres apps fermées ; arrêt et censure conservés ; aucune limite produit sans n suffisant | Premier SeedVR2 natif (R16-05b), décision du propriétaire |
 
