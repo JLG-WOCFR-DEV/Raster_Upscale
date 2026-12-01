@@ -23,9 +23,9 @@
   "dependencies": {
     "@base-ui/react": "1.9.0",
     "@stylexjs/stylex": "0.19.2",
-    "@tauri-apps/api": "2.11.1",
-    "@tauri-apps/plugin-dialog": "2.7.2",
-    "@tauri-apps/plugin-fs": "2.5.1",
+    "@tauri-apps/api": "2.13.0",
+    "@tauri-apps/plugin-dialog": "2.9.0",
+    "@tauri-apps/plugin-fs": "2.8.0",
     "lucide-react": "1.37.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
@@ -33,7 +33,7 @@
   "devDependencies": {
     "@playwright/test": "1.62.1",
     "@stylexjs/unplugin": "0.19.2",
-    "@tauri-apps/cli": "2.11.4",
+    "@tauri-apps/cli": "2.13.0",
     "@types/node": "26.4.0",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
