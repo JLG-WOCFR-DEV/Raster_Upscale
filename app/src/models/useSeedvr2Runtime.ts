@@ -53,14 +53,11 @@ export function useSeedvr2Runtime(enabled: boolean, onChanged: () => void | Prom
     };
   }, [enabled, refresh]);
 
+  const plan = overview?.plan;
   const run = useCallback(
     async (action: "prepare" | "install" | "remove", value?: string | boolean) => {
       if (!enabled || busy.current) return;
-      if (
-        action === "install" &&
-        (!overview?.plan?.prepared || value !== overview.plan.license_set_sha256)
-      )
-        return;
+      if (action === "install" && (!plan?.prepared || value !== plan.license_set_sha256)) return;
       busy.current = true;
       const operationId = `seedvr2-runtime-${crypto.randomUUID()}`;
       active.current = action === "remove" ? null : operationId;
@@ -103,7 +100,7 @@ export function useSeedvr2Runtime(enabled: boolean, onChanged: () => void | Prom
         }
       }
     },
-    [enabled, onChanged, overview?.plan, read],
+    [enabled, onChanged, plan, read],
   );
 
   const cancel = useCallback(async () => {
