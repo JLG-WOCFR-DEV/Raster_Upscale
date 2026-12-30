@@ -94,7 +94,7 @@ Ce sont des scans de formulaires pour l'OCR. A05 place leur part réelle sur le 
 | XFUND `fr.val` | Benchmark de recherche (Xu et al., Findings of ACL 2022 / LayoutXLM). Usage recherche et évaluation ; vérifier l'amont avant une redistribution commerciale. Dépôt noté : `https://github.com/doc-analysis/XFUND` |
 | Portraits réels CD | Inconnus : aucune photo, aucune autorisation, aucune provenance de personne |
 
-Les chemins de génération FUNSD et XFUND pointent vers un cache d'un autre checkout (`/Users/legoussejerome/Code/ChatGPT-Upscale_Lab/.cache/external-datasets`). Ce répertoire n'a pas été ouvert.
+Les chemins de génération FUNSD et XFUND pointent vers un cache d'un autre checkout (`~/Code/ChatGPT-Upscale_Lab/.cache/external-datasets`). Ce répertoire n'a pas été ouvert.
 
 La licence du code, celle d'un checkpoint et celle d'une photo restent des faits séparés.
 

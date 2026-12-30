@@ -69,7 +69,7 @@ current bundle exists
 553ddb2a9fcc0d025d9020e78d43062e21ef19993cd3ddee7ca4f04801afb262  app/src-tauri/target/release/bundle/macos/Raster Upscale.app/Contents/MacOS/raster-upscale-evidence-app
 --- running Raster processes ---
 95292 /Volumes/Dev/Code/ChatGPT-Upscale_Lab/app/src-tauri/target/release/bundle/macos/Raster Upscale.app/Contents/MacOS/raster-upscale-evidence-app
-95333 /Volumes/Dev/Code/ChatGPT-Upscale_Lab/app/src-tauri/target/release/bundle/macos/Raster Upscale.app/Contents/Helpers/Raster Runtime.app/Contents/MacOS/raster-upscale-sidecar -m raster_upscale.desktop.controller --state-root /Users/legoussejerome/Library/Application Support/dev.wocfr.raster-upscale-evidence/desktop-controller-v1
+95333 /Volumes/Dev/Code/ChatGPT-Upscale_Lab/app/src-tauri/target/release/bundle/macos/Raster Upscale.app/Contents/Helpers/Raster Runtime.app/Contents/MacOS/raster-upscale-sidecar -m raster_upscale.desktop.controller --state-root ~/Library/Application Support/dev.wocfr.raster-upscale-evidence/desktop-controller-v1
 --- useful untracked hashes ---
 c43f5e650e0e6488e512f939514cfb3aba9fe6d69575ef026055544c7be1e87b  app/src/upscale/masterCropSession.ts
 551d119cfdfaf9ec3eea590e6f3e862025d13122ced90f7c011edd72e38f174d  app/tests/master-crop-session.test.ts

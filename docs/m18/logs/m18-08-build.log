@@ -12,7 +12,7 @@ npm notice run ../scripts/macos/build-app.sh
  '/opt/homebrew/Cellar/python@3.12/3.12.13_4/Frameworks/Python.framework/Versions/3.12/lib/python3.12/lib-dynload',
  '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages',
  '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/src',
- '/Users/legoussejerome/Code/ChatGPT-Upscale_Lab/src',
+ '~/Code/ChatGPT-Upscale_Lab/src',
  '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/src']
 226 INFO: Appending 'datas' from .spec
 229 INFO: checking Analysis

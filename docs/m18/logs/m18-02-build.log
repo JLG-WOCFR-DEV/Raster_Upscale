@@ -13,7 +13,7 @@ Preserved historical G19 bundle at: /Volumes/Dev/Code/ChatGPT-Upscale_Lab/app/sr
  '/opt/homebrew/Cellar/python@3.12/3.12.13_4/Frameworks/Python.framework/Versions/3.12/lib/python3.12/lib-dynload',
  '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/.venv/lib/python3.12/site-packages',
  '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/src',
- '/Users/legoussejerome/Code/ChatGPT-Upscale_Lab/src',
+ '~/Code/ChatGPT-Upscale_Lab/src',
  '/Volumes/Dev/Code/ChatGPT-Upscale_Lab/src']
 329 INFO: Appending 'datas' from .spec
 337 INFO: checking Analysis
